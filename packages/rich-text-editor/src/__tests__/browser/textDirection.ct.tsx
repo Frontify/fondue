@@ -107,23 +107,8 @@ for (const surface of SURFACES) {
     });
 }
 
-const CARET_TOLERANCE = 4;
-
-/** How far the caret's right edge sits from the paragraph's right edge. */
-const caretGapFromRight = (paragraph: Locator): Promise<number> =>
-    paragraph.evaluate((element) => {
-        const selection = window.getSelection();
-        if (!selection || selection.rangeCount === 0) {
-            throw new Error('The editor has no caret');
-        }
-        const range = selection.getRangeAt(0);
-        const caret = range.getClientRects()[0] ?? range.getBoundingClientRect();
-
-        return element.getBoundingClientRect().right - caret.right;
-    });
-
 test.describe('an empty paragraph in the editor', () => {
-    test('keeps the direction of a right-to-left host from the caret to the first letter typed', async ({
+    test('keeps the direction of a right-to-left host, and the first letter typed starts at its right edge', async ({
         mount,
         page,
     }) => {
@@ -134,12 +119,13 @@ test.describe('an empty paragraph in the editor', () => {
 
         await expect(paragraph).not.toHaveAttribute('dir');
         await expect(paragraph).toHaveCSS('direction', 'rtl');
-        expect(Math.abs(await caretGapFromRight(paragraph))).toBeLessThanOrEqual(CARET_TOLERANCE);
 
         await page.keyboard.type(ARABIC_LETTER);
 
         await expect(paragraph).toHaveAttribute('dir', 'auto');
         await expect(paragraph).toHaveCSS('direction', 'rtl');
+        // A collapsed caret in an empty block has no box in Chromium or WebKit, so the typed letter is what is measured.
+        expect(Math.abs(await rightGap(paragraph))).toBeLessThanOrEqual(EDGE_TOLERANCE);
     });
 });
 
