@@ -52,6 +52,9 @@ export type CardThumbnailIconProps = {
      * Accepts any CSS color value or token (e.g., `'#E3A7FD'`, `'var(--color-primary-default)'`)
      */
     customColor?: CSSProperties['color'];
+    /**
+     * The icon. The card sizes it to 20px, so don't pass `size`.
+     */
     children?: ReactNode;
 };
 

@@ -25,7 +25,7 @@ export type CardBannerImagePadding = 'none' | 'small' | 'medium' | 'large';
 /**
  * Background tone of the banner.
  *
- * - `dim` – `surface-dim`, the same as the default.
+ * - `dim` – deprecated: the banner is always `surface-dim`, so omit `tone` instead.
  * - `inverted` – near-black background (`primary-default`) with a white icon,
  *   for states like a folder drop target.
  */
@@ -39,7 +39,7 @@ export type CardBannerProps = {
      */
     size?: CardBannerSize;
     /**
-     * Background tone of the banner.
+     * Background tone of the banner. `dim` is deprecated: it looks the same as the default.
      */
     tone?: CardBannerTone;
     children?: ReactNode;
@@ -128,6 +128,9 @@ export type CardBannerIconProps = {
      * Accepts any CSS color value or token (e.g., `'#E3A7FD'`, `'var(--color-primary-default)'`)
      */
     customColor?: CSSProperties['color'];
+    /**
+     * The icon. The card sizes it to 48px, so don't pass `size`.
+     */
     children?: ReactNode;
 };
 

@@ -249,7 +249,9 @@ test('should fade the hover tint in on hover and out on leave', async ({ mount, 
 
     await card.hover();
     await expect.poll(() => readHoverLayer(card)).toEqual({ opacity: '1', backgroundColor: expectedHover });
-    expect(await card.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    expect(await card.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+        await resolveToken(card, '--color-surface-default'),
+    );
 
     await page.mouse.move(0, 0);
     await expect.poll(() => readHoverOpacity(card)).toBe('0');
@@ -435,7 +437,8 @@ test('should center the banner description below the checkbox when the card is s
     expect(textBox).not.toBeNull();
 
     const spacingXSmall = Number.parseFloat(await resolveToken(wrapper, '--spacing-x-small', 'width'));
-    const areaTop = checkboxBox!.y + checkboxBox!.height + spacingXSmall;
+    const spacingXxLarge = Number.parseFloat(await resolveToken(wrapper, '--spacing-xx-large', 'width'));
+    const areaTop = bannerBox!.y + spacingXxLarge;
     const areaBottom = bannerBox!.y + bannerBox!.height - spacingXSmall;
     const textCenter = textBox!.y + textBox!.height / 2;
     expect(textBox!.y).toBeGreaterThanOrEqual(areaTop);
@@ -790,4 +793,59 @@ test('should mirror the checkbox, badges and actions in a right-to-left layout',
     expect(badgesBox.x - bannerBox.x).toBeCloseTo(badgeSpacing);
     expect(thumbnailBox.x + thumbnailBox.width).toBeCloseTo(bannerBox.x + bannerBox.width);
     expect(actionsBox.x).toBeCloseTo(bannerBox.x);
+});
+
+test('should place card-level badges by the small spacing from the banner corner', async ({ mount, page }) => {
+    await mount(
+        <RouterProvider navigate={() => {}} useHref={(path) => path}>
+            <div style={{ width: 320 }}>
+                <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Card">
+                    <Card.Banner>
+                        <Card.BannerImage src={TRANSPARENT_GIF} />
+                    </Card.Banner>
+                    <Card.Badges>
+                        <span>New</span>
+                    </Card.Badges>
+                    <Card.Title>Card title</Card.Title>
+                </Card.Root>
+            </div>
+        </RouterProvider>,
+    );
+    const card = page.getByTestId(CARD_TEST_ID);
+    const spacing = Number.parseFloat(await resolveToken(card, '--spacing-small', 'width'));
+
+    const bannerBox = await boxOf(card.getByTestId('fondue-card-banner'));
+    const badgesBox = await boxOf(card.getByTestId('fondue-card-badges'));
+
+    expect(badgesBox.y - bannerBox.y).toBeCloseTo(spacing);
+    expect(bannerBox.x + bannerBox.width - (badgesBox.x + badgesBox.width)).toBeCloseTo(spacing);
+});
+
+test('should center the checkbox over the thumbnail on a card without a banner', async ({ mount, page }) => {
+    await mount(
+        <RouterProvider navigate={() => {}} useHref={(path) => path}>
+            <div style={{ width: 320 }}>
+                <Card.Root data-test-id={CARD_TEST_ID} href="/page" onSelect={() => {}} aria-label="Card">
+                    <Card.ThumbnailIcon>
+                        <svg />
+                    </Card.ThumbnailIcon>
+                    <Card.Title>Card title</Card.Title>
+                </Card.Root>
+            </div>
+        </RouterProvider>,
+    );
+    const card = page.getByTestId(CARD_TEST_ID);
+    await card.hover();
+
+    const thumbnailBox = await boxOf(card.getByTestId('fondue-card-thumbnail-icon'));
+    const checkboxBox = await boxOf(card.getByRole('button', { name: 'Select' }));
+
+    expect(checkboxBox.x + checkboxBox.width / 2).toBeCloseTo(thumbnailBox.x + thumbnailBox.width / 2);
+    expect(checkboxBox.y + checkboxBox.height / 2).toBeCloseTo(thumbnailBox.y + thumbnailBox.height / 2);
+});
+
+test('should not set a minimum width on the card', async ({ mount, page }) => {
+    await mount(designCard(false));
+
+    await expect(page.getByTestId(CARD_TEST_ID)).toHaveCSS('min-width', '0px');
 });

@@ -122,7 +122,7 @@ const BannerToneInvertedDemo = () => {
         <Card.Root href="#" selected={selected} onSelect={() => setSelected((s) => !s)}>
             <Card.Banner tone="inverted">
                 <Card.BannerIcon>
-                    <IconArrowAlignDown size={32} />
+                    <IconArrowAlignDown />
                 </Card.BannerIcon>
             </Card.Banner>
 
@@ -164,7 +164,7 @@ const BannerDescriptionDemo = ({ description, title, banner, selectable = true }
                     <Card.BannerImage src="https://picsum.photos/seed/card-description/400/200" alt="" fit="cover" />
                 ) : (
                     <Card.BannerIcon>
-                        <IconFolder size={32} />
+                        <IconFolder />
                     </Card.BannerIcon>
                 )}
                 <Card.BannerDescription>{description}</Card.BannerDescription>
@@ -250,7 +250,7 @@ export const Default: Story = {
                 </Card.Banner>
 
                 <Card.ThumbnailIcon>
-                    <IconFolder size={20} />
+                    <IconFolder />
                 </Card.ThumbnailIcon>
 
                 <Card.Title>[Folder name that is long enough to be truncated]</Card.Title>
@@ -401,7 +401,7 @@ export const SmallBannerWithIcon: Story = {
             <Card.Root href="#" selected={selected} onSelect={() => setSelected((s) => !s)}>
                 <Card.Banner size="small">
                     <Card.BannerIcon>
-                        <IconImageStack size={32} />
+                        <IconImageStack />
                     </Card.BannerIcon>
                 </Card.Banner>
 
@@ -544,7 +544,7 @@ export const BannerIconWithThumbnail: Story = {
             <Card.Root href="#" selected={selected} onSelect={() => setSelected((s) => !s)}>
                 <Card.Banner>
                     <Card.BannerIcon>
-                        <IconHome size={32} />
+                        <IconHome />
                     </Card.BannerIcon>
                 </Card.Banner>
                 <Card.Badges>
@@ -552,7 +552,7 @@ export const BannerIconWithThumbnail: Story = {
                 </Card.Badges>
 
                 <Card.ThumbnailIcon>
-                    <IconFolder size={20} />
+                    <IconFolder />
                 </Card.ThumbnailIcon>
 
                 <Card.Title>[Folder name]</Card.Title>
@@ -595,11 +595,11 @@ export const FolderColors: Story = {
                 <Card.Root key={name} href="#" aria-label={name}>
                     <Card.Banner>
                         <Card.BannerIcon customColor={color}>
-                            <IconFolderFilled size={32} />
+                            <IconFolderFilled />
                         </Card.BannerIcon>
                     </Card.Banner>
                     <Card.ThumbnailIcon customColor={color}>
-                        <IconFolderFilled size={20} />
+                        <IconFolderFilled />
                     </Card.ThumbnailIcon>
                     <Card.Title>{name}</Card.Title>
                     <Card.Description>1,837 assets · No status</Card.Description>
@@ -680,7 +680,7 @@ export const WithoutBanner: Story = {
     render: () => (
         <Card.Root href="#">
             <Card.ThumbnailIcon>
-                <IconLightning size={20} />
+                <IconLightning />
             </Card.ThumbnailIcon>
             <Card.Badges>
                 <Badge emphasis="strong">Installed</Badge>
@@ -757,7 +757,7 @@ export const ResponsiveGrid: Story = {
                                     <Card.BannerImage src={card.banner} alt={card.name} />
                                 ) : (
                                     <Card.BannerIcon>
-                                        <IconIcon size={32} />
+                                        <IconIcon />
                                     </Card.BannerIcon>
                                 )}
                             </Card.Banner>
@@ -799,7 +799,7 @@ export const LinkOnly: Story = {
             </Card.Banner>
 
             <Card.ThumbnailIcon>
-                <IconFolder size={20} />
+                <IconFolder />
             </Card.ThumbnailIcon>
 
             <Card.Title>[Project name]</Card.Title>
@@ -823,7 +823,7 @@ export const NonInteractive: Story = {
             </Card.Banner>
 
             <Card.ThumbnailIcon>
-                <IconFolder size={20} />
+                <IconFolder />
             </Card.ThumbnailIcon>
 
             <Card.Title>[Display-only card]</Card.Title>
