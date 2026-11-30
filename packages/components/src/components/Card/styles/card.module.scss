@@ -4,8 +4,9 @@
 @use '../../../utilities/sizeToken.module.scss';
 @use '../../../utilities/transitions.module.scss';
 
+$thumbnail-gap: var(--spacing-small);
+
 @mixin selection-mark {
-    position: absolute;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -124,6 +125,7 @@
     cursor: pointer;
     outline: none;
     opacity: 0;
+    pointer-events: auto;
     @include transitions.transition((opacity, background-color, border-color, color));
 
     .root[data-selectable='true']:hover &,
@@ -141,25 +143,25 @@
         outline: 4px solid var(--color-focus-default);
     }
 
-    // Shares the banner's grid area so it is offset from the banner, not the card edge.
-    .root:has(> .banner) > & {
-        grid-area: banner;
-        align-self: start;
-        justify-self: start;
-        margin: var(--spacing-x-small);
-    }
-
-    .root:not(:has(> .banner)) > & {
+    // Takes the thumbnail's end gap too, so it centers over the thumbnail, not over its column.
+    .root > & {
         grid-area: thumbnail;
-        align-self: center;
-        justify-self: start;
-        margin-inline-start: var(--spacing-x-small);
+        place-self: center;
+        margin-inline-end: $thumbnail-gap;
     }
-}
 
-// Hide the visual-only selection indicator when an interactive checkbox is present
-.root:has(> .checkbox) > .banner .selectionIndicator {
-    display: none;
+    .bannerLayer > & {
+        grid-area: checkbox;
+        place-self: start;
+    }
+
+    .banner[data-size='large'] .bannerLayer > & {
+        margin-block-end: var(--spacing-x-small);
+    }
+
+    .banner[data-size='small'] .bannerLayer > & {
+        margin-inline-end: var(--spacing-x-small);
+    }
 }
 
 .banner {
@@ -173,7 +175,7 @@
     pointer-events: none;
     @include transitions.transition-colors;
 
-    &[data-tone='inverted'] {
+    &[data-drop-target='true'] {
         background-color: var(--color-primary-default);
     }
 
@@ -234,9 +236,9 @@
     }
 
     // Wins over the hover and semantic-variant colors below.
-    .banner[data-tone='inverted'] &,
-    .root[data-interactive='true']:hover .banner[data-tone='inverted'] &,
-    .root[data-interactive='true']:has([data-state='open']) .banner[data-tone='inverted'] & {
+    .banner[data-drop-target='true'] &,
+    .root[data-interactive='true']:hover .banner[data-drop-target='true'] &,
+    .root[data-interactive='true']:has([data-state='open']) .banner[data-drop-target='true'] & {
         color: var(--color-primary-on-primary);
     }
 
@@ -272,24 +274,42 @@
     }
 }
 
-.bannerDescription {
+// Holds the checkbox and the description in one grid, so the description text starts after the checkbox.
+.bannerLayer {
     position: absolute;
     inset: 0;
-    display: flex;
-    align-items: center;
+    isolation: isolate;
+    display: grid;
+    grid-template:
+        'checkbox' auto
+        'description' minmax(0, 1fr) / minmax(0, 1fr);
     box-sizing: border-box;
     padding: var(--spacing-x-small);
-    background-color: var(--color-surface-dim);
+
+    .banner[data-size='small'] > & {
+        grid-template: 'checkbox description' minmax(0, 1fr) / auto minmax(0, 1fr);
+    }
+}
+
+.bannerDescriptionSlot {
+    display: contents;
+}
+
+.bannerDescription {
+    grid-area: description;
+    display: flex;
+    align-items: center;
+    min-height: 0;
     opacity: 0;
     @include transitions.transition(opacity, $duration: 100ms, $timing-function: ease-out);
 
-    .root[data-selectable='true'] & {
-        padding-block-start: var(--spacing-xx-large);
-    }
-
-    .root[data-selectable='true'] .banner[data-size='small'] & {
-        padding-block: var(--spacing-x-small);
-        padding-inline: var(--spacing-xx-large) var(--spacing-x-small);
+    // Positioned against the layer, so the background covers the whole banner, behind the checkbox too.
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background-color: var(--color-surface-dim);
     }
 
     .root:hover &,
@@ -311,25 +331,6 @@
     font-weight: var(--typography-font-weight-regular);
     line-height: var(--typography-line-height-tight);
     color: var(--color-secondary-default);
-}
-
-.selectionIndicator {
-    @include selection-mark;
-    inset-block-start: var(--spacing-x-small);
-    inset-inline-start: var(--spacing-x-small);
-    display: none;
-    pointer-events: none;
-
-    .root[data-selectable='true']:hover &,
-    .root[data-selectable='true']:has([data-state='open']) & {
-        @include selection-mark-default;
-        display: flex;
-    }
-
-    .root[data-selectable='true'][data-selected='true'] & {
-        @include selection-mark-selected;
-        display: flex;
-    }
 }
 
 .badges {
@@ -364,7 +365,7 @@
     grid-area: thumbnail;
     width: sizeToken.get(9);
     height: sizeToken.get(9);
-    margin-inline-end: var(--spacing-small);
+    margin-inline-end: $thumbnail-gap;
     border-radius: var(--border-radius-large);
     background-color: var(--color-surface-dim);
     align-self: center;

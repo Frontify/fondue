@@ -115,12 +115,12 @@ const BannerImagePaddingDemo = ({ padding, fit }: BannerImagePaddingControls) =>
     );
 };
 
-const BannerToneInvertedDemo = () => {
+const BannerDropTargetDemo = () => {
     const [selected, setSelected] = useState(false);
 
     return (
         <Card.Root href="#" selected={selected} onSelect={() => setSelected((s) => !s)}>
-            <Card.Banner tone="inverted">
+            <Card.Banner dropTarget>
                 <Card.BannerIcon>
                     <IconArrowAlignDown />
                 </Card.BannerIcon>
@@ -423,9 +423,9 @@ export const SmallBannerWithIcon: Story = {
     },
 };
 
-export const BannerToneInverted: Story = {
+export const BannerDropTarget: Story = {
     decorators: singleCardDecorators,
-    render: () => <BannerToneInvertedDemo />,
+    render: () => <BannerDropTargetDemo />,
 };
 
 export const BannerDescription: StoryObj<BannerDescriptionDemoProps> = {
