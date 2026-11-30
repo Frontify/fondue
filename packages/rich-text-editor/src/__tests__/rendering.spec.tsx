@@ -251,7 +251,7 @@ describe('a node no plugin defines', () => {
         ],
     } as unknown as RteDocument;
 
-    it('is skipped, keeping the rest of the document and the text it holds', () => {
+    it('keeps the rest of the document and the text it holds', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         for (const container of [

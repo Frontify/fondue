@@ -137,7 +137,8 @@ describe('a numbered list serialized to HTML', () => {
 
 describe('an inline no plugin defines, serialized to HTML', () => {
     const plugins = [...defaultPlugins, mentionPlugin({ items: [] })];
-    const MENTION_IN_PLACE = /Before <span><span [^>]*data-mention-id="jane"[^>]*><bdi>@jane<\/bdi><\/span><\/span> after/;
+    const MENTION_IN_PLACE =
+        /Before <span><span [^>]*data-mention-id="jane"[^>]*><bdi>@jane<\/bdi><\/span><\/span> after/;
 
     beforeEach(() => {
         vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -158,15 +159,9 @@ describe('an inline no plugin defines, serialized to HTML', () => {
         expect(serializeToHtml(documentWith(UNKNOWN_AROUND_MENTION), { plugins })).toMatch(MENTION_IN_PLACE);
     });
 
-    it('draws the text run beside a child that is not an object', () => {
+    it('writes the text run beside a child that is not an object', () => {
         const html = serializeToHtml(documentWith(UNKNOWN_WITH_NULL_CHILD), { plugins });
 
         expect(html).toContain('Before <span>Read more</span> after');
-    });
-
-    it('writes a known inline in its children through the plugin that defines it', () => {
-        const html = serializeToHtml(documentWith(UNKNOWN_AROUND_MENTION), { plugins });
-
-        expect(html).toContain('data-mention-id="jane"');
     });
 });
