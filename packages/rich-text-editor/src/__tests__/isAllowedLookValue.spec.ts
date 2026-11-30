@@ -34,6 +34,10 @@ const ACCEPTED_VALUES = [
     '"\'>\'"',
     '.5em',
     'RGB(0, 0, 0)',
+    '#ffff',
+    '#ff00ff80',
+    '"a)b"',
+    '"/*"',
 ];
 
 const REJECTED_CASES: readonly (readonly [string, string])[] = [
@@ -60,6 +64,10 @@ const REJECTED_CASES: readonly (readonly [string, string])[] = [
     ['url in a string', '"url(x)"'],
     ['comment inside a function', 'calc(1px /* x */)'],
     ['line break in a string', '"a\nb"'],
+    ['carriage return in a string', '"a\rb"'],
+    ['semicolon in a string', '"a;b"'],
+    ['angle bracket in a string', '"<"'],
+    ['bracket outside a function', '(1px)'],
     ['hex colour of two digits', '#ff'],
     ['hex colour of five digits', '#12345'],
     ['hex colour run into a letter', '#fffg'],
