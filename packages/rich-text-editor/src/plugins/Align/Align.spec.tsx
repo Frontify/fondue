@@ -46,7 +46,10 @@ describe('reading the align attribute from a pasted element', () => {
     });
 
     it('reads no alignment from -webkit-center', () => {
-        expect(align?.parse?.(elementAligned('-webkit-center'))).toBeNull();
+        const element = elementAligned('-webkit-center');
+
+        expect(element.style.textAlign).toBe('-webkit-center');
+        expect(align?.parse?.(element)).toBeNull();
     });
 
     it('reads no alignment from an element that sets none', () => {
@@ -120,6 +123,19 @@ describe('the alignment toolbar entry', () => {
         act(() => radios[2]?.click());
 
         expect(updateAttributes).toHaveBeenCalledWith({ align: null });
+
+        unmount();
+    });
+
+    it.each([
+        ['start', 0, 'left'],
+        ['end', 2, 'right'],
+    ] as const)('stores %s as the physical side its checked radio names, rather than clearing it', (stored, index, written) => {
+        const { radios, updateAttributes, unmount } = mountToolbar({ align: stored });
+
+        act(() => radios[index]?.click());
+
+        expect(updateAttributes).toHaveBeenCalledWith({ align: written });
 
         unmount();
     });
