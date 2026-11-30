@@ -1,0 +1,21 @@
+packages/rich-text-editor/src/core/isEmpty.spec.ts
+  s_f03602157e2fa1::t_f93c465c71b401 5,35-41
+packages/rich-text-editor/src/core/isEmpty.ts
+  s_f03602157e2fa1::t_12cab02308013d 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f64dd1592e60ea963e01b9f500c73d95cc9b4344",
+  "prompts": {},
+  "sessions": {
+    "s_f03602157e2fa1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21757-16e7-7ab1-bb70-bd075e73c424",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

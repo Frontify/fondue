@@ -1,0 +1,47 @@
+packages/rich-text-editor/src/codecs/index.ts
+  s_f7def213d4d07a::t_3382124fd2b684 11,16,30-34,40,43,52-81
+.changeset/rte-markdown-codec.md
+  s_f7def213d4d07a::t_1132e1f2a341ee 6-10
+packages/rich-text-editor/package.json
+  s_f7def213d4d07a::t_065d04eb233121 100
+packages/rich-text-editor/src/codecs/markdown/emptyBlock.ts
+  s_f7def213d4d07a::t_804ca5ff9160d1 3
+packages/rich-text-editor/src/codecs/markdown/escape.ts
+  s_f7def213d4d07a::t_27b1131fab2f3f 116-124,132,136-137
+packages/rich-text-editor/src/codecs/markdown/markdownIt.ts
+  s_f7def213d4d07a::t_1d49f4c3654070 5,16,127-138,144-145,149-158
+packages/rich-text-editor/src/codecs/markdown/parseMarkdown.spec.ts
+  s_f7def213d4d07a::t_d59f2207089b7b 7,24,32-74,284,287
+packages/rich-text-editor/src/codecs/markdown/read.ts
+  s_f7def213d4d07a::t_1a0b12d2cc3c22 20,22-25,31,44-48,77,131-132,134-135,139-143,187-188,194,200,214,220,224-230,233,261,335-338,347-351,358,360,396-402,433,443,446,451,462,465-466
+packages/rich-text-editor/src/codecs/markdown/readBack.ts
+  s_f7def213d4d07a::t_73fa8d437729cb 9-10,114,308
+packages/rich-text-editor/src/codecs/markdown/roundTrip.spec.ts
+  s_f7def213d4d07a::t_a019d5c7799a7e 1004,1013-1020,1024-1025,1027,1164-1169,1172-1178,1182-1187,1202-1203,1205-1206,1208,1211-1216
+packages/rich-text-editor/src/codecs/markdown/serializeToMarkdown.spec.ts
+  s_f7def213d4d07a::t_253f15b9d13caa 209,218,221,230,727,748
+packages/rich-text-editor/src/codecs/markdown/write.ts
+  s_f7def213d4d07a::t_08bf3a90699f56 40,402,785,787
+packages/rich-text-editor/src/stories/RichTextEditor.stories.tsx
+  s_f7def213d4d07a::t_aab9afa00fe867 7-13,801-802,805-806,810-813,815,818-819,829-834
+packages/rich-text-editor/vite.config.ts
+  s_f7def213d4d07a::t_3d873b726b673b 19-22,129-136
+pnpm-lock.yaml
+  s_f7def213d4d07a::t_cdbe1e5965e266 658-660
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c2bd740006eb891b9d0c4d02fb3a20f677c52f97",
+  "prompts": {},
+  "sessions": {
+    "s_f7def213d4d07a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21753-eee7-75d0-8fe7-903dc975d6b7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}
