@@ -2,10 +2,12 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { type RteDocumentOf } from '../../core';
 import { type RteBlock, type RteDocument, type RteDocumentWith } from '../../documentFormat';
-import { bulletListContent, defaultContent, horizontalRuleContent } from '../../plugins';
+import { bulletListContent, defaultContent, horizontalRuleContent, tableContent } from '../../plugins';
 import { type MarkdownOptions, parseMarkdown, serializeToMarkdown } from '../index';
 
+import { linkTargetOverrideOptions } from './markSuffixOverride.fixture';
 import { mentionOverrideOptions } from './mentionOverride.fixture';
 
 type RoundTripCase = {
@@ -15,6 +17,8 @@ type RoundTripCase = {
 };
 
 const OPTIONS: MarkdownOptions = { plugins: defaultContent };
+
+const TABLE_OPTIONS: MarkdownOptions = { plugins: [...defaultContent, tableContent] };
 
 const RULE_OPTIONS: MarkdownOptions = { plugins: [...defaultContent, horizontalRuleContent] };
 
@@ -1124,6 +1128,44 @@ describe('markdown round trip of a mention override', () => {
     });
 });
 
+describe('markdown round trip of a mark suffix override', () => {
+    it('gives back a link that opens in a new tab written with its suffix', () => {
+        const document: RteDocument = {
+            version: 1,
+            blocks: [
+                {
+                    type: 'paragraph',
+                    children: [
+                        { text: 'a', link: { href: 'https://example.test', openInNewTab: true } },
+                        { text: ' after' },
+                    ],
+                },
+            ],
+        };
+
+        expectRoundTrip(
+            {
+                name: 'link in a new tab',
+                markdown: '[a](https://example.test){target="_blank"} after',
+                document,
+            },
+            linkTargetOverrideOptions,
+        );
+    });
+
+    it('gives back a link without a suffix as a link without openInNewTab', () => {
+        const document: RteDocument = {
+            version: 1,
+            blocks: [{ type: 'paragraph', children: [{ text: 'a', link: { href: 'https://example.test' } }] }],
+        };
+
+        expectRoundTrip(
+            { name: 'link in the same tab', markdown: '[a](https://example.test)', document },
+            linkTargetOverrideOptions,
+        );
+    });
+});
+
 describe('markdown round trip with list content only', () => {
     it('gives back a bullet list from bulletListContent alone', () => {
         const document: RteDocument = {
@@ -1137,6 +1179,59 @@ describe('markdown round trip with list content only', () => {
         };
 
         expectRoundTrip({ name: 'bullet list', markdown: '- one', document }, { plugins: [bulletListContent()] });
+    });
+});
+
+describe('markdown round trip of tables', () => {
+    const cellOf = (type: 'tableHeader' | 'tableCell', children: object[]) => ({
+        type,
+        children: [{ type: 'paragraph', children }],
+    });
+    const tableBlock = {
+        type: 'table',
+        children: [
+            {
+                type: 'tableRow',
+                children: [cellOf('tableHeader', [{ text: 'a' }]), cellOf('tableHeader', [{ text: 'b' }])],
+            },
+            {
+                type: 'tableRow',
+                children: [
+                    cellOf('tableCell', [{ text: 'bold', bold: true }]),
+                    cellOf('tableCell', [{ text: 'x|y', code: true }]),
+                ],
+            },
+            {
+                type: 'tableRow',
+                children: [cellOf('tableCell', [{ text: 'p|q' }]), cellOf('tableCell', [])],
+            },
+        ],
+    };
+    const tableMarkdown = `| a | b |
+| --- | --- |
+| **bold** | \`x\\|y\` |
+| p\\\\|q |  |`;
+
+    it('gives back a table with marks, pipes and an empty cell', () => {
+        const document: RteDocumentOf = { version: 1, blocks: [tableBlock] };
+
+        expect(parseMarkdown(tableMarkdown, TABLE_OPTIONS)).toEqual(document);
+        expect(serializeToMarkdown(document, TABLE_OPTIONS)).toEqual({ markdown: tableMarkdown, losses: [] });
+    });
+
+    it('gives back a table between two paragraphs', () => {
+        const document: RteDocumentOf = {
+            version: 1,
+            blocks: [
+                { type: 'paragraph', children: [{ text: 'before' }] },
+                tableBlock,
+                { type: 'paragraph', children: [{ text: 'after' }] },
+            ],
+        };
+        const markdown = `before\n\n${tableMarkdown}\n\nafter`;
+
+        expect(parseMarkdown(markdown, TABLE_OPTIONS)).toEqual(document);
+        expect(serializeToMarkdown(document, TABLE_OPTIONS)).toEqual({ markdown, losses: [] });
     });
 });
 
