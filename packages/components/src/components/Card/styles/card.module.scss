@@ -122,8 +122,8 @@ $selection-mark-clearance: calc(var(--spacing-x-small) * 2 + #{$selection-mark-s
 .checkbox {
     @include selection-mark;
     @include selection-mark-default;
-    top: var(--spacing-medium);
-    left: var(--spacing-medium);
+    inset-block-start: var(--spacing-medium);
+    inset-inline-start: var(--spacing-medium);
     z-index: 1;
     padding: 0;
     cursor: pointer;
@@ -156,7 +156,7 @@ $selection-mark-clearance: calc(var(--spacing-x-small) * 2 + #{$selection-mark-s
     grid-area: banner;
     position: relative;
     display: flex;
-    margin-bottom: var(--spacing-x-small);
+    margin-block-end: var(--spacing-x-small);
     border-radius: var(--border-radius-large);
     overflow: hidden;
     background-color: var(--color-surface-dim);
@@ -187,7 +187,7 @@ $selection-mark-clearance: calc(var(--spacing-x-small) * 2 + #{$selection-mark-s
     box-sizing: border-box;
 
     & + & {
-        border-left: 1px solid var(--color-line-subtle);
+        border-inline-start: 1px solid var(--color-line-subtle);
     }
 
     &[data-fit='cover'] {
@@ -278,11 +278,12 @@ $selection-mark-clearance: calc(var(--spacing-x-small) * 2 + #{$selection-mark-s
     @include transitions.transition(opacity, $duration: 100ms, $timing-function: ease-out);
 
     .root[data-selectable='true'] & {
-        padding-top: $selection-mark-clearance;
+        padding-block-start: $selection-mark-clearance;
     }
 
     .root[data-selectable='true'] .banner[data-size='small'] & {
-        padding: var(--spacing-x-small) var(--spacing-x-small) var(--spacing-x-small) $selection-mark-clearance;
+        padding-block: var(--spacing-x-small);
+        padding-inline: $selection-mark-clearance var(--spacing-x-small);
     }
 
     .root:hover &,
@@ -308,8 +309,8 @@ $selection-mark-clearance: calc(var(--spacing-x-small) * 2 + #{$selection-mark-s
 
 .selectionIndicator {
     @include selection-mark;
-    top: var(--spacing-x-small);
-    left: var(--spacing-x-small);
+    inset-block-start: var(--spacing-x-small);
+    inset-inline-start: var(--spacing-x-small);
     display: none;
     pointer-events: none;
 
@@ -340,19 +341,19 @@ $selection-mark-clearance: calc(var(--spacing-x-small) * 2 + #{$selection-mark-s
 
     .root:has(> .banner) & {
         position: absolute;
-        top: calc(var(--spacing-x-small) + var(--spacing-small));
-        right: calc(var(--spacing-x-small) + var(--spacing-small));
+        inset-block-start: calc(var(--spacing-x-small) + var(--spacing-small));
+        inset-inline-end: calc(var(--spacing-x-small) + var(--spacing-small));
     }
 
     .root .banner > & {
-        top: var(--spacing-small);
-        right: var(--spacing-small);
+        inset-block-start: var(--spacing-small);
+        inset-inline-end: var(--spacing-small);
     }
 
     .root:not(:has(> .banner)) & {
         grid-area: badges;
         align-self: center;
-        margin-left: var(--spacing-small);
+        margin-inline-start: var(--spacing-small);
     }
 }
 
@@ -361,7 +362,7 @@ $selection-mark-clearance: calc(var(--spacing-x-small) * 2 + #{$selection-mark-s
     grid-area: thumbnail;
     width: sizeToken.get(9);
     height: sizeToken.get(9);
-    margin-right: var(--spacing-small);
+    margin-inline-end: var(--spacing-small);
     border-radius: var(--border-radius-large);
     background-color: var(--color-surface-dim);
     align-self: center;
@@ -408,7 +409,7 @@ $selection-mark-clearance: calc(var(--spacing-x-small) * 2 + #{$selection-mark-s
 
 .description {
     grid-area: description;
-    padding-top: var(--spacing-xx-small);
+    padding-block-start: var(--spacing-xx-small);
     font-family: var(--typography-font-family-primary);
     font-size: var(--typography-font-size-small);
     font-weight: var(--typography-font-weight-regular);
@@ -431,14 +432,14 @@ $selection-mark-clearance: calc(var(--spacing-x-small) * 2 + #{$selection-mark-s
     align-items: center;
     align-self: center;
     gap: var(--spacing-xx-small);
-    margin-left: var(--spacing-small);
+    margin-inline-start: var(--spacing-small);
     @include transitions.transition-opacity;
 
     // Collapsed rather than display:none so the buttons stay in the tab order.
     @media (hover: hover) {
         .root[data-actions-visibility='hover']:not(:hover, :has([data-state='open']), :has(:focus-visible)) > & {
             width: 0;
-            margin-left: 0;
+            margin-inline-start: 0;
             overflow: hidden;
             opacity: 0;
         }

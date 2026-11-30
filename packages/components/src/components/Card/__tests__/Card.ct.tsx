@@ -772,3 +772,22 @@ test('should paint a custom icon color over the inverted banner tone', async ({ 
 
     await expect(page.getByTestId('banner-icon')).toHaveCSS('color', 'rgb(227, 167, 253)');
 });
+
+test('should mirror the checkbox, badges and actions in a right-to-left layout', async ({ mount, page }) => {
+    await mount(<div dir="rtl">{designCard(false)}</div>);
+    const card = page.getByTestId(CARD_TEST_ID);
+    await card.hover();
+    const padding = Number.parseFloat(await resolveToken(card, '--spacing-x-small', 'width'));
+    const badgeSpacing = Number.parseFloat(await resolveToken(card, '--spacing-small', 'width'));
+
+    const bannerBox = await boxOf(card.getByTestId('fondue-card-banner'));
+    const checkboxBox = await boxOf(card.getByRole('button', { name: 'Select' }));
+    const badgesBox = await boxOf(card.getByTestId('fondue-card-badges'));
+    const thumbnailBox = await boxOf(card.getByTestId('fondue-card-thumbnail-icon'));
+    const actionsBox = await boxOf(card.getByTestId('fondue-card-actions'));
+
+    expect(bannerBox.x + bannerBox.width - (checkboxBox.x + checkboxBox.width)).toBeCloseTo(padding);
+    expect(badgesBox.x - bannerBox.x).toBeCloseTo(badgeSpacing);
+    expect(thumbnailBox.x + thumbnailBox.width).toBeCloseTo(bannerBox.x + bannerBox.width);
+    expect(actionsBox.x).toBeCloseTo(bannerBox.x);
+});
