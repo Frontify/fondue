@@ -9,6 +9,7 @@ export {
     EDITOR_SHORTCUTS,
     type EditorControlApi,
     type EditorShortcut,
+    type FocusPosition,
     type InsertTextOptions,
     type InsertTextUndo,
     REDO_HOTKEY,
@@ -32,7 +33,7 @@ export {
     type RteTextNode,
     type StoredMarkValue,
 } from './document';
-export { isEmpty, toPlainText, type ToPlainTextOptions } from './documentText';
+export { isEmpty } from './isEmpty';
 export {
     type HotkeyEvent,
     type HotkeyModifier,
@@ -51,6 +52,7 @@ export {
 } from './htmlSpec';
 export { DOCUMENT_GAP_VARIABLES, OWN_MARGIN_VARIABLES } from './documentContract';
 export { LOOK_PROPERTIES, lookProperties, type TextLook } from './look';
+export { ESCAPED_ENTITY_START, MARKDOWN_ENTITY_START, MAX_ORDINAL_DIGITS } from './markdownEscape';
 export {
     type BlockAttributeDefinition,
     type BlockDefinition,
@@ -66,6 +68,19 @@ export {
     gridSpanOf,
     type HotkeyHandler,
     type InlineDefinition,
+    type MarkdownBlockForm,
+    type MarkdownDelimiters,
+    type MarkdownInlineForm,
+    type MarkdownInlineOutput,
+    type MarkdownLinePrefix,
+    type MarkdownListItem,
+    type MarkdownMarkContent,
+    type MarkdownMarkForm,
+    type MarkdownMarkReadRule,
+    type MarkdownReadRule,
+    type MarkdownSuffixPattern,
+    type MarkdownTextPattern,
+    type MarkdownToken,
     type MarkClearRule,
     type MarkDefinition,
     type MarkParseRule,
