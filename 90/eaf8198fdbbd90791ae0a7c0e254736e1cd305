@@ -1,0 +1,19 @@
+packages/rich-text-editor/src/codecs/markdown/roundTrip.spec.ts
+  s_e9eac12e957104::t_e5d8c3b062ce1b 5,13,16,21-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "90eaf8198fdbbd90791ae0a7c0e254736e1cd305",
+  "prompts": {},
+  "sessions": {
+    "s_e9eac12e957104": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7c969045-9767-437e-b5c1-41deb8a7f400",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

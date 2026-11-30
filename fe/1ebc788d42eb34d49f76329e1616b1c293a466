@@ -1,0 +1,63 @@
+packages/rich-text-editor/src/index.ts
+  s_18f5420a85e7b4::t_96a6da321f6384 13-22,144-153,172-181
+packages/rich-text-editor/src/markdown/mentionOverride.fixture.ts
+  s_18f5420a85e7b4::t_b94966a621819b 1-18
+packages/rich-text-editor/src/markdown/parseMarkdown.spec.ts
+  s_18f5420a85e7b4::t_91507fcbf3326f 1-6,10-210,212-217,219-224,226-230
+  s_18f5420a85e7b4::t_b94966a621819b 7,211,218,225
+  s_18f5420a85e7b4::t_7e787ec8d5956e 8-9
+fondue/package.json
+  s_18f5420a85e7b4::t_5e1be159e3952e 73-77,105,114
+fondue/rich-text-editor-markdown.vite.config.ts
+  s_18f5420a85e7b4::t_5e1be159e3952e 1-24
+packages/rich-text-editor/src/__tests__/markdownBundle.spec.ts
+  s_18f5420a85e7b4::t_9be7432e6f6bd6 35
+  s_18f5420a85e7b4::t_f8841cbd193aa2 50-51
+  s_18f5420a85e7b4::t_d0c61cc5699ef4 1-34,36-49,52-75
+packages/rich-text-editor/src/markdown/index.ts
+  s_18f5420a85e7b4::t_e70fb44d671500 1-5,7-59,61-64
+  s_18f5420a85e7b4::t_5e1be159e3952e 6,60
+packages/rich-text-editor/vite.config.ts
+  s_18f5420a85e7b4::t_5e1be159e3952e 109-113
+packages/rich-text-editor/src/core/index.ts
+  s_18f5420a85e7b4::t_ae4437a64e1a78 62-71
+fondue/src/subpackages/rich-text-editor-markdown.ts
+  s_18f5420a85e7b4::t_5e1be159e3952e 1-3
+packages/rich-text-editor/src/markdown/roundTrip.spec.ts
+  s_18f5420a85e7b4::t_7e787ec8d5956e 9-10,146,357-360
+  s_18f5420a85e7b4::t_c7ddc54ed08614 1-5,7,11-145,147-347,349-356,361-378
+  s_18f5420a85e7b4::t_b94966a621819b 6,8,348
+packages/rich-text-editor/src/core/plugin.ts
+  s_18f5420a85e7b4::t_ae4437a64e1a78 296-297,410-411,434-435,442-501
+  s_18f5420a85e7b4::t_e7b08b8a21b8d8 502
+fondue/tsconfig.rich-text-editor-markdown.json
+  s_18f5420a85e7b4::t_5e1be159e3952e 1-5
+packages/rich-text-editor/src/markdown/serializeToMarkdown.spec.ts
+  s_18f5420a85e7b4::t_7e787ec8d5956e 9-10,268-271
+  s_18f5420a85e7b4::t_b94966a621819b 8
+  s_18f5420a85e7b4::t_d0c61cc5699ef4 53,58,236
+  s_18f5420a85e7b4::t_8a492380937d67 1-7,11-52,54-57,59-235,237-267,272-273
+packages/rich-text-editor/src/__tests__/entryPoints.spec.ts
+  s_18f5420a85e7b4::t_9be7432e6f6bd6 11,46,48-49,52-61
+packages/rich-text-editor/package.json
+  s_18f5420a85e7b4::t_b9c5fc41f6b2ad 67
+  s_18f5420a85e7b4::t_5e1be159e3952e 31-34
+pnpm-lock.yaml
+  s_18f5420a85e7b4::t_0440f68d7c66f8 567-569,5290-5292,6097-6100,7065-7067,7154-7157,7249-7251,8026-8029,8807-8809,13568-13569,14361-14362,15547-15550,15642-15650,15876-15877,16917-16918,17770-17771
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fe1ebc788d42eb34d49f76329e1616b1c293a466",
+  "prompts": {},
+  "sessions": {
+    "s_18f5420a85e7b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "453c753f-ffd8-4a04-bc51-55714b34749e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

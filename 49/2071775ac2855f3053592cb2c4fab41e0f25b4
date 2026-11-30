@@ -1,0 +1,19 @@
+packages/rich-text-editor/src/codecs/markdown/write.ts
+  s_69decd98929148::t_f070191ab8ccb3 756-788,794-795
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "492071775ac2855f3053592cb2c4fab41e0f25b4",
+  "prompts": {},
+  "sessions": {
+    "s_69decd98929148": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be168d0b-e4c1-4f22-8975-80215496f8de",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

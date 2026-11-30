@@ -1,0 +1,19 @@
+packages/components/src/components/Slider/Slider.tsx
+  s_d035e4bae4fb44::t_13634cd1119dad 93-96,112-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "development:1.7.6",
+  "base_commit_sha": "cb39cf51135a4a288b0c3d68fbef7e577c387cc9",
+  "prompts": {},
+  "sessions": {
+    "s_d035e4bae4fb44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dd9892ae-1535-47ee-b3bd-e70fe2a45522",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Noah Waldner <noah.waldner@frontify.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+fondue/rich-text-editor-codecs.vite.config.ts
+  s_26f5550929bd08::t_83f0ba396b5231 19-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "28d89cf1e17ba1affb72a84606abc7c9080e19f3",
+  "prompts": {},
+  "sessions": {
+    "s_26f5550929bd08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8b30d055-6636-44cc-a966-8b5db6020baa",
+        "model": "unknown"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

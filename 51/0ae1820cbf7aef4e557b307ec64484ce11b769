@@ -1,0 +1,109 @@
+packages/rich-text-editor/src/editor/RichTextEditor.tsx
+  s_788d7f807e7624::t_56b61dfee9e020 138,152
+  s_788d7f807e7624::t_afcc94bac8a794 139-141
+  s_788d7f807e7624::t_74b97a2754b5e3 149-151
+  s_788d7f807e7624::t_6a2f52b7af6543 153-155
+  s_788d7f807e7624::t_a2f804294eb5dd 5-6,44,52,57-63,125-126,142-143,147-148,156,158,183,338,340-342,346,384-390,392-404,466,565-566,568-569,576-580,595,603-604,652-657,662,696-710,712-746,750-760,768-791
+.changeset/card-banner-corner-transition.md
+  s_788d7f807e7624::t_052e61e9337ce4 1-5
+.changeset/rte-max-rows-keyboard-focus.md
+  s_788d7f807e7624::t_e787ae1a35830a 1-5
+.changeset/rte-renderer-requires-plugins.md
+  s_788d7f807e7624::t_69aa26ad1feac6 1-5
+.changeset/rte-required-and-status.md
+  s_788d7f807e7624::t_b83a365c5fee3c 1-5
+.changeset/rte-text-style-list-keys.md
+  s_788d7f807e7624::t_53c3aca0be2714 1-5
+.changeset/select-list-names-and-selection.md
+  s_788d7f807e7624::t_d66fc83db3ff38 1-5
+packages/components/src/components/Card/__tests__/Card.ct.tsx
+  s_788d7f807e7624::t_642856f5a86554 611-733
+packages/components/src/components/Card/styles/card.module.scss
+  s_788d7f807e7624::t_01e8d79de1d129 206-209
+packages/components/src/components/Select/__tests__/Select.ct.tsx
+  s_788d7f807e7624::t_a5a34b5e5e20f0 529,575-691
+packages/components/src/components/Select/components/ComboboxBase.tsx
+  s_788d7f807e7624::t_842c405dffc347 432
+packages/components/src/components/Select/components/SelectBase.tsx
+  s_788d7f807e7624::t_47d991d2b7a763 164-169,177,187-192,196-225,311
+packages/components/src/components/Select/components/SelectMenu.tsx
+  s_788d7f807e7624::t_90ae0f3c3c3ce9 9,81-85,101,135-136,151
+packages/rich-text-editor/README.md
+  s_788d7f807e7624::t_de326706faee4b 13,17,21-23
+packages/rich-text-editor/src/__tests__/browser/MaxRowsFrame.module.scss
+  s_788d7f807e7624::t_215444c8af7587 1-17
+packages/rich-text-editor/src/__tests__/browser/MaxRowsFrame.tsx
+  s_788d7f807e7624::t_f00411050056ac 1-59
+packages/rich-text-editor/src/__tests__/browser/axeScan.ts
+  s_788d7f807e7624::t_264de99bfe57c8 1-17
+packages/rich-text-editor/src/__tests__/browser/editor.ct.tsx
+  s_788d7f807e7624::t_90a3c5e3683a99 4,6,8,11-12,382,403-427,457,463,532-638
+packages/rich-text-editor/src/__tests__/browser/maxRows.ct.tsx
+  s_788d7f807e7624::t_5be081801a244a 1-362
+packages/rich-text-editor/src/__tests__/browser/maxRowsValues.ts
+  s_788d7f807e7624::t_e155c1fa161fdb 1-33
+packages/rich-text-editor/src/__tests__/documentText.spec.ts
+  s_788d7f807e7624::t_82fbd0f82edf7b 6,27-28
+packages/rich-text-editor/src/__tests__/parseHtml.spec.tsx
+  s_788d7f807e7624::t_d6d8c22dd7c998 8,94,100-102
+packages/rich-text-editor/src/__tests__/rendererBundle.spec.ts
+  s_788d7f807e7624::t_7ab167cf8e6d3f 17,68-77
+packages/rich-text-editor/src/__tests__/rendering.spec.tsx
+  s_788d7f807e7624::t_2ddb8b205b8d3a 107,126,149,216,244,279,299
+packages/rich-text-editor/src/__tests__/serializeToHtml.spec.tsx
+  s_788d7f807e7624::t_6543b48bd77e84 6,64-68,112-114,118-126
+packages/rich-text-editor/src/core/documentText.spec.ts
+  s_788d7f807e7624::t_882a8f5281ea16 97-101,105,119-121,138-142
+packages/rich-text-editor/src/core/documentText.ts
+  s_788d7f807e7624::t_42a0dfe8e1f9e5 91,101
+packages/rich-text-editor/src/editor/RichTextEditor.spec.tsx
+  s_788d7f807e7624::t_6cfa2148eed5e4 601-664
+packages/rich-text-editor/src/editor/components/EditorFallback.tsx
+  s_788d7f807e7624::t_5787d23ac2dd76 4,14-18,33
+packages/rich-text-editor/src/editor/engines/prosemirror/editing.ts
+  s_788d7f807e7624::t_bc7109ccfb80d4 7,49-60
+packages/rich-text-editor/src/editor/hooks/useEditorHandle.ts
+  s_788d7f807e7624::t_f37f7c44d28214 30,138
+packages/rich-text-editor/src/editor/hooks/useKeyboardFocus.spec.tsx
+  s_788d7f807e7624::t_fd1172050c52a2 1-188
+packages/rich-text-editor/src/editor/hooks/useKeyboardFocus.ts
+  s_788d7f807e7624::t_d8d6ea5a7ae909 1-64
+packages/rich-text-editor/src/editor/hooks/useSelectionAnchor.ts
+  s_788d7f807e7624::t_e8f905b7194122 11-12,24-29,48-57
+packages/rich-text-editor/src/editor/hooks/useToolbarRoving.ts
+  s_788d7f807e7624::t_8d062f6be9811f 32-35,104-105,108-119,122,208-213
+packages/rich-text-editor/src/editor/parseHtml.ts
+  s_788d7f807e7624::t_fafcf50be4e9cb 10,28
+packages/rich-text-editor/src/editor/port.ts
+  s_788d7f807e7624::t_2cedb172bc66f8 28-30,41,58
+packages/rich-text-editor/src/editor/richTextEditor.module.scss
+  s_788d7f807e7624::t_cc0d3eb5457eb6 13-15,34-43
+packages/rich-text-editor/src/index.ts
+  s_788d7f807e7624::t_bacf7edb9aea53 65,69,71,75-77,81,84,86-87,92-95,102,112,114,116-117
+packages/rich-text-editor/src/plugins/defaultContent.ts
+  s_788d7f807e7624::t_2efe49631e6e06 24-25
+packages/rich-text-editor/src/renderer/RichTextRenderer.tsx
+  s_788d7f807e7624::t_3553b31cbf28e7 24,60
+packages/rich-text-editor/src/renderer/serializeToHtml.ts
+  s_788d7f807e7624::t_170227ab304404 13,34
+packages/rich-text-editor/src/stories/PluginExamples.stories.tsx
+  s_788d7f807e7624::t_cebed888c64550 37,113-114,974
+packages/rich-text-editor/src/stories/RichTextEditor.stories.tsx
+  s_788d7f807e7624::t_5448e84a17ce93 5,72-86,195-288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "510ae1820cbf7aef4e557b307ec64484ce11b769",
+  "prompts": {},
+  "sessions": {
+    "s_788d7f807e7624": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0bc7188b-68db-41a0-8868-9a12f6de4759",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}
