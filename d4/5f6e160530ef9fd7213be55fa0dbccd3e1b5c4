@@ -1,0 +1,73 @@
+packages/components/src/locales/de-DE.ts
+  s_d035e4bae4fb44::t_d84782221c8b69 36-38
+  s_d035e4bae4fb44::t_e87428467da941 44
+packages/components/src/components/Dropdown/Dropdown.tsx
+  s_d035e4bae4fb44::t_db605991209982 5,219,230-235,237-239
+packages/components/src/locales/it-CH.ts
+  s_d035e4bae4fb44::t_e87428467da941 43
+  s_d035e4bae4fb44::t_d84782221c8b69 35-37
+packages/components/src/components/Tabs/__tests__/Tabs.ct.tsx
+  s_d035e4bae4fb44::t_3505616febdd46 588-608
+packages/components/src/locales/es-ES.ts
+  s_d035e4bae4fb44::t_d84782221c8b69 36-38
+  s_d035e4bae4fb44::t_e87428467da941 44
+packages/components/src/components/Slider/Slider.stories.tsx
+  s_d035e4bae4fb44::t_137e891e08a0bb 102
+packages/components/src/locales/it-IT.ts
+  s_d035e4bae4fb44::t_e87428467da941 43
+  s_d035e4bae4fb44::t_d84782221c8b69 35-37
+packages/components/src/locales/fr-CH.ts
+  s_d035e4bae4fb44::t_d84782221c8b69 36-38
+  s_d035e4bae4fb44::t_e87428467da941 44
+packages/components/src/locales/pl-PL.ts
+  s_d035e4bae4fb44::t_e87428467da941 44
+  s_d035e4bae4fb44::t_d84782221c8b69 36-38
+.changeset/name-slider-menu-tabs-controls.md
+  s_d035e4bae4fb44::t_159a16c4a3789f 1-5
+packages/components/src/locales/pt-PT.ts
+  s_d035e4bae4fb44::t_e87428467da941 43
+  s_d035e4bae4fb44::t_d84782221c8b69 35-37
+packages/components/src/components/Slider/Slider.tsx
+  s_d035e4bae4fb44::t_c94872d371caf2 6,65,70,79,81-86,97,114-116
+  s_d035e4bae4fb44::t_89b5fccda77f8b 111
+  s_d035e4bae4fb44::t_d17cea4923ae55 113
+  s_d035e4bae4fb44::t_03653d6c6a1b69 62-64,72-78,80,87,98
+packages/components/src/locales/nl-NL.ts
+  s_d035e4bae4fb44::t_e87428467da941 44
+  s_d035e4bae4fb44::t_d84782221c8b69 36-38
+packages/components/src/components/Slider/__tests__/Slider.ct.tsx
+  s_d035e4bae4fb44::t_2af4005a2435c0 137
+  s_d035e4bae4fb44::t_b5639b20c38924 7-9,92,101-136,138
+  s_d035e4bae4fb44::t_d430fe155a91fd 80-91,93-100
+packages/components/src/locales/de-CH.ts
+  s_d035e4bae4fb44::t_d84782221c8b69 36-38
+  s_d035e4bae4fb44::t_e87428467da941 44
+packages/components/src/components/Tabs/Tabs.tsx
+  s_d035e4bae4fb44::t_80d3cb4253e7cb 18,106,169
+packages/components/src/components/Label/Label.tsx
+  s_d035e4bae4fb44::t_44477f792dcb31 83,85-91
+packages/components/src/locales/en-US.ts
+  s_d035e4bae4fb44::t_e87428467da941 41
+  s_d035e4bae4fb44::t_d84782221c8b69 33-35
+packages/components/src/locales/fr-FR.ts
+  s_d035e4bae4fb44::t_e87428467da941 44
+  s_d035e4bae4fb44::t_d84782221c8b69 36-38
+packages/components/src/components/Dropdown/__tests__/Dropdown.ct.tsx
+  s_d035e4bae4fb44::t_db605991209982 459
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "development:1.7.6",
+  "base_commit_sha": "d45f6e160530ef9fd7213be55fa0dbccd3e1b5c4",
+  "prompts": {},
+  "sessions": {
+    "s_d035e4bae4fb44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dd9892ae-1535-47ee-b3bd-e70fe2a45522",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Noah Waldner <noah.waldner@frontify.com>"
+    }
+  }
+}
