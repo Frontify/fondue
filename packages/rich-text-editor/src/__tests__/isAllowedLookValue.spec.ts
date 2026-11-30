@@ -51,6 +51,10 @@ const REJECTED_CASES: readonly (readonly [string, string])[] = [
     ['unclosed quote', '"Open Sans'],
     ['important', 'red !important'],
     ['bare operator outside a function', '1px / 2'],
+    ['comma only', ','],
+    ['empty function', 'var()'],
+    ['number directly before a bracket', 'calc(1px(2))'],
+    ['url in a string', '"url(x)"'],
 ];
 
 const SWALLOWING_VALUES = ['red /*', 'calc(1px', '"Open Sans'];

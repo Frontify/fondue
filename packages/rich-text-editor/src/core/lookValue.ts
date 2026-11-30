@@ -1,5 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { staysInDeclaration } from './htmlSpec';
+
 const ALLOWED_FUNCTIONS: ReadonlySet<string> = new Set([
     'var',
     'calc',
@@ -82,7 +84,12 @@ const readNumber = (value: string, start: number): number => {
         return end + 1;
     }
 
-    return scanWhile(value, end, LETTER);
+    const unitEnd = scanWhile(value, end, LETTER);
+    if (value.charAt(unitEnd) === FUNCTION_START) {
+        return NO_TOKEN;
+    }
+
+    return unitEnd;
 };
 
 const readHexColour = (value: string, start: number): number => {
@@ -138,6 +145,8 @@ const VALUE_READERS = [readString, readHexColour, readNumber];
 export const isAllowedLookValue = (value: string): boolean => {
     let index = 0;
     let depth = 0;
+    let tokens = 0;
+    let groupIsEmpty = false;
 
     while (index < value.length) {
         const character = value.charAt(index);
@@ -152,7 +161,7 @@ export const isAllowedLookValue = (value: string): boolean => {
         }
 
         if (character === GROUP_END) {
-            if (depth === 0) {
+            if (depth === 0 || groupIsEmpty) {
                 return false;
             }
             depth -= 1;
@@ -165,6 +174,7 @@ export const isAllowedLookValue = (value: string): boolean => {
                 return false;
             }
             depth += 1;
+            groupIsEmpty = true;
             index += 1;
             continue;
         }
@@ -181,13 +191,17 @@ export const isAllowedLookValue = (value: string): boolean => {
             }
         }
         if (end !== NO_TOKEN) {
+            tokens += 1;
+            groupIsEmpty = false;
             index = end;
             continue;
         }
 
         const identifierEnd = readIdentifier(value, index);
         if (identifierEnd !== NO_TOKEN) {
+            tokens += 1;
             if (value.charAt(identifierEnd) !== FUNCTION_START) {
+                groupIsEmpty = false;
                 index = identifierEnd;
                 continue;
             }
@@ -196,11 +210,13 @@ export const isAllowedLookValue = (value: string): boolean => {
                 return false;
             }
             depth += 1;
+            groupIsEmpty = true;
             index = identifierEnd + 1;
             continue;
         }
 
         if (depth > 0 && CALC_OPERATOR.test(character)) {
+            groupIsEmpty = false;
             index += 1;
             continue;
         }
@@ -208,5 +224,6 @@ export const isAllowedLookValue = (value: string): boolean => {
         return false;
     }
 
-    return depth === 0 && value.trim() !== '';
+    // The style writer drops a value its own backstop rejects, so the look must reject it too.
+    return depth === 0 && tokens > 0 && staysInDeclaration(value);
 };
