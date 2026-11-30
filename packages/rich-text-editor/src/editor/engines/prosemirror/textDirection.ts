@@ -3,7 +3,7 @@
 import { Plugin as PmPlugin } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 
-import { hasStrongDirection, TEXT_BLOCK_DIRECTION } from '#/core';
+import { directionOf } from '#/core';
 
 /**
  * Gives each text block that holds a letter `dir="auto"`, read off its own text.
@@ -18,8 +18,13 @@ export const textDirectionPlugin = (): PmPlugin =>
             decorations(state) {
                 const decorations: Decoration[] = [];
                 state.doc.descendants((node, pos) => {
-                    if (node.isTextblock && hasStrongDirection(node.textContent)) {
-                        decorations.push(Decoration.node(pos, pos + node.nodeSize, { dir: TEXT_BLOCK_DIRECTION }));
+                    if (!node.isTextblock) {
+                        return;
+                    }
+
+                    const dir = directionOf(node.textContent);
+                    if (dir !== undefined) {
+                        decorations.push(Decoration.node(pos, pos + node.nodeSize, { dir }));
                     }
                 });
 

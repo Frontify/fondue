@@ -7,7 +7,6 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
-    defineBlock,
     defineContent,
     defineMark,
     definePlugin,
@@ -188,36 +187,6 @@ describe('a text block with no letter in the readonly view and in export', () =>
 
             expect(paragraphs.map((element) => element.getAttribute('dir'))).toEqual([null, null, 'auto']);
         }
-    });
-});
-
-type NoteBlock = { type: 'note'; children: RtePlugin.InlineNode[] };
-
-describe('a text block drawn by its own component', () => {
-    const notePlugin: RtePlugin = definePlugin({
-        id: 'note',
-        content: defineContent({
-            blocks: {
-                note: defineBlock({
-                    content: 'text',
-                    toHtml: () => ({ tag: 'aside', children: true }),
-                    parse: [{ tag: 'aside' }],
-                    render: {
-                        component: ({ children, dir }) => <aside dir={dir}>{children}</aside>,
-                    },
-                }),
-            },
-        }),
-    });
-    const doc: RteDocumentWith<{ block: NoteBlock }> = {
-        version: 1,
-        blocks: [{ type: 'note', children: [{ text: 'A note' }] }],
-    };
-
-    it('is handed the direction to put on its outermost element', () => {
-        const container = rendered(<RichTextRenderer value={doc} plugins={[notePlugin]} />);
-
-        expect(container.querySelector('aside')?.getAttribute('dir')).toBe('auto');
     });
 });
 

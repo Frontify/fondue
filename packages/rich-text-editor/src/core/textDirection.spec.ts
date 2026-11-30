@@ -2,19 +2,19 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { hasStrongDirection } from './textDirection';
+import { directionOf } from './textDirection';
 
-describe('hasStrongDirection', () => {
+describe('directionOf', () => {
     it.each([
-        ['abc', true],
-        ['مرحبا', true],
-        ['שלום 1', true],
-        ['123', false],
-        ['', false],
-        ['– , .', false],
-        ['\u200F123', true],
-        ['\u200E', true],
-    ])('says %j holds a strong character: %s', (text, expected) => {
-        expect(hasStrongDirection(text)).toBe(expected);
+        ['abc', 'auto'],
+        ['مرحبا', 'auto'],
+        ['שלום 1', 'auto'],
+        ['\u200F123', 'auto'],
+        ['\u200E', 'auto'],
+        ['123', undefined],
+        ['', undefined],
+        ['– , .', undefined],
+    ])('gives %j the direction %s', (text, expected) => {
+        expect(directionOf(text)).toBe(expected);
     });
 });

@@ -8,7 +8,7 @@
 import { type ComponentType, type CSSProperties, type ReactNode } from 'react';
 
 import { type EditorControlApi, type RteSelectionSnapshot } from './commands';
-import { type HtmlSpec, type StyleMap, type TEXT_BLOCK_DIRECTION } from './htmlSpec';
+import { type HtmlSpec, type StyleMap } from './htmlSpec';
 
 /**
  * What a document can hold, apart from how it is edited. The renderer, the HTML
@@ -303,15 +303,10 @@ export type BlockDefinition<TValue = Record<string, unknown>> = {
     gridRole?: GridRole;
     render?: {
         /**
-         * Readonly view in place of `toHtml`. `style` and `dir` carry what every
-         * text block carries (alignment, direction); put them on the outermost element.
+         * Readonly view in place of `toHtml`. `style` carries what every text
+         * block carries (alignment); put it on the outermost element.
          */
-        component?: ComponentType<{
-            value: TValue;
-            children?: ReactNode;
-            style?: CSSProperties;
-            dir?: typeof TEXT_BLOCK_DIRECTION;
-        }>;
+        component?: ComponentType<{ value: TValue; children?: ReactNode; style?: CSSProperties }>;
     };
 };
 

@@ -14,7 +14,8 @@ import {
     blockHtml,
     blockValueOf,
     type ContentRegistry,
-    hasStrongDirection,
+    directionOf,
+    type HtmlAttributes,
     type HtmlSpec,
     type MarkDefinition,
     type RteBlockNode,
@@ -22,7 +23,6 @@ import {
     type RteInlineNode,
     type RteTextNode,
     type StyleMap,
-    TEXT_BLOCK_DIRECTION,
 } from '#/core';
 
 import styles from './document.module.scss';
@@ -37,7 +37,6 @@ export type DrawnNode =
           component: ComponentType<Record<string, unknown>>;
           props: Record<string, unknown>;
           style?: StyleMap;
-          dir?: typeof TEXT_BLOCK_DIRECTION;
           content: DrawnNode[];
       };
 
@@ -73,21 +72,16 @@ const component = <TProps>(
     content: DrawnNode[],
     options: Options,
     style?: StyleMap,
-    dir?: typeof TEXT_BLOCK_DIRECTION,
-): DrawnNode | null => {
-    if (!options.useComponents || !drawn) {
-        return null;
-    }
-
-    return {
-        kind: 'component',
-        component: drawn as unknown as ComponentType<Record<string, unknown>>,
-        props,
-        style,
-        dir,
-        content,
-    };
-};
+): DrawnNode | null =>
+    options.useComponents && drawn
+        ? {
+              kind: 'component',
+              component: drawn as unknown as ComponentType<Record<string, unknown>>,
+              props,
+              style,
+              content,
+          }
+        : null;
 
 /** An empty text block still takes up a line, as it does while editing. */
 const isEmpty = (inlines: readonly RteInlineNode[]): boolean =>
@@ -289,12 +283,10 @@ export const blockNode = (block: RteBlockNode, registry: ContentRegistry, option
         );
     }
     let style: StyleMap | undefined;
-    let dir: typeof TEXT_BLOCK_DIRECTION | undefined;
+    let dir: HtmlAttributes['dir'];
     if (definition.content === 'text') {
         style = blockAttributeStyle(registry, stored);
-        if (hasStrongDirection(textOf(block.children as RteInlineNode[] | undefined))) {
-            dir = TEXT_BLOCK_DIRECTION;
-        }
+        dir = directionOf(textOf(block.children as RteInlineNode[] | undefined));
     }
 
     const drawn = component(
@@ -303,7 +295,6 @@ export const blockNode = (block: RteBlockNode, registry: ContentRegistry, option
         content,
         options,
         style,
-        dir,
     );
     if (drawn !== null) {
         return drawn;

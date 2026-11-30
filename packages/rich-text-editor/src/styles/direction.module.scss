@@ -1,7 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-// Makes an item follow its own text: its marker or checkbox and its indent sit on the side the text starts.
-// Each selector reaches the item's own first text block that has a `dir` attribute (`:dir()` ignores CSS `direction`), never one in a nested list.
+// Makes the element follow the direction of its first text block that carries `dir` (`:dir()` ignores CSS `direction`), never one inside a nested container.
 @mixin follows-text($first-blocks) {
     @each $first-block in $first-blocks {
         &:has(#{$first-block}[dir]:dir(rtl)) {

@@ -34,7 +34,7 @@ export {
     type StoredMarkValue,
 } from './document';
 export { isEmpty } from './isEmpty';
-export { hasStrongDirection } from './textDirection';
+export { directionOf, TEXT_BLOCK_DIRECTION } from './textDirection';
 export {
     type HotkeyEvent,
     type HotkeyModifier,
@@ -43,14 +43,7 @@ export {
     type ParsedHotkey,
     parseHotkey,
 } from './hotkeys';
-export {
-    attributeEntries,
-    type HtmlAttributes,
-    type HtmlSpec,
-    safeStyleEntries,
-    type StyleMap,
-    TEXT_BLOCK_DIRECTION,
-} from './htmlSpec';
+export { attributeEntries, type HtmlAttributes, type HtmlSpec, safeStyleEntries, type StyleMap } from './htmlSpec';
 export { DOCUMENT_GAP_VARIABLES, OWN_MARGIN_VARIABLES } from './documentContract';
 export { LOOK_PROPERTIES, lookProperties, type TextLook } from './look';
 export { ESCAPED_ENTITY_START, MARKDOWN_ENTITY_START, MAX_ORDINAL_DIGITS } from './markdownEscape';

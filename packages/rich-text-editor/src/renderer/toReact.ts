@@ -77,13 +77,7 @@ const nodeToReact = (node: DrawnNode, key: number): ReactNode => {
         return specToReact(node.spec, content, key);
     }
     const style = node.style && Object.keys(node.style).length > 0 ? toReactStyle(node.style) : undefined;
-    const props: Record<string, unknown> = { ...node.props, style, key };
-    // Only a text block has one, so a container's component gets the props it always did.
-    if (node.dir !== undefined) {
-        props.dir = node.dir;
-    }
-
-    return createElement(node.component, props, ...content);
+    return createElement(node.component, { ...node.props, style, key }, ...content);
 };
 
 export const toReact = (nodes: readonly DrawnNode[]): ReactNode[] => nodes.map(nodeToReact);
