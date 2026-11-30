@@ -5,25 +5,26 @@ import { type RteDocument } from '../../index';
 // Shared by the fixture and the tests. Apart from the fixture component, because a component
 // test cannot import plain values from the file holding the components it mounts.
 
-/** The text of the one paragraph, stored with the logical end alignment. */
-export const END_TEXT = 'end';
+/** The text of the one paragraph in each document. */
+const PARAGRAPH_TEXT = 'end';
 
 /** How wide each editor is, so the aligned text sits far from the opposite edge. */
 export const EDITOR_WIDTH = '400px';
 
+/** One paragraph, stored with the logical end alignment. */
 export const END_ALIGNED_DOCUMENT: RteDocument = {
     version: 1,
-    blocks: [{ type: 'paragraph', align: 'end', children: [{ text: END_TEXT }] }],
+    blocks: [{ type: 'paragraph', align: 'end', children: [{ text: PARAGRAPH_TEXT }] }],
 };
 
 /** The same paragraph, stored with the start alignment. */
 export const START_ALIGNED_DOCUMENT: RteDocument = {
     version: 1,
-    blocks: [{ type: 'paragraph', align: 'start', children: [{ text: END_TEXT }] }],
+    blocks: [{ type: 'paragraph', align: 'start', children: [{ text: PARAGRAPH_TEXT }] }],
 };
 
 /** The same paragraph, stored with the physical right alignment. */
 export const RIGHT_ALIGNED_DOCUMENT: RteDocument = {
     version: 1,
-    blocks: [{ type: 'paragraph', align: 'right', children: [{ text: END_TEXT }] }],
+    blocks: [{ type: 'paragraph', align: 'right', children: [{ text: PARAGRAPH_TEXT }] }],
 };

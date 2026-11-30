@@ -2,9 +2,10 @@
 
 // @vitest-environment happy-dom
 
+import { ThemeProvider } from '@frontify/fondue-components';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type EditorControlApi, type RteSelectionSnapshot, type ToolbarItemProps } from '#/core';
 import { ENGLISH, enUS } from '#/locales/en-US';
@@ -26,10 +27,10 @@ const elementAligned = (textAlign: string): HTMLElement => {
     return element;
 };
 
-const ALIGNMENTS = ['left', 'right', 'start', 'end', 'center', 'justify'];
+const READ_ALIGNMENTS = ['left', 'right', 'start', 'end', 'center', 'justify'];
 
 describe('the align attribute', () => {
-    it.each(ALIGNMENTS)('styles a stored %s as the same text-align', (value) => {
+    it.each(READ_ALIGNMENTS)('styles a stored %s as the same text-align', (value) => {
         expect(align?.style(value)).toEqual({ 'text-align': value });
     });
 
@@ -41,7 +42,7 @@ describe('the align attribute', () => {
 });
 
 describe('reading the align attribute from a pasted element', () => {
-    it.each(ALIGNMENTS)('keeps text-align %s as given', (textAlign) => {
+    it.each(READ_ALIGNMENTS)('keeps text-align %s as given', (textAlign) => {
         expect(align?.parse?.(elementAligned(textAlign))).toBe(textAlign);
     });
 
@@ -57,16 +58,25 @@ describe('reading the align attribute from a pasted element', () => {
     });
 });
 
-type MountedToolbarOptions = {
+type MountToolbarOptions = {
     align?: AlignAttribute['align'];
+    dir?: 'ltr' | 'rtl';
 };
 
-const mountToolbar = ({ align: blockAlign }: MountedToolbarOptions = {}) => {
+const unmounts: (() => void)[] = [];
+afterEach(() => {
+    for (const unmount of unmounts.splice(0)) {
+        act(unmount);
+    }
+});
+
+const mountToolbar = ({ align: blockAlign, dir = 'ltr' }: MountToolbarOptions = {}) => {
     const entry = alignPlugin().toolbar?.[0];
     if (entry?.render === undefined) {
         throw new Error('the align plugin has no custom toolbar entry');
     }
     const updateAttributes = vi.fn<EditorControlApi['blocks']['updateAttributes']>();
+    // The toolbar entry reads only blocks.updateAttributes from the whole API.
     const api = { blocks: { updateAttributes } } as unknown as EditorControlApi;
     const block = { type: 'paragraph', align: blockAlign };
     const container = document.body.appendChild(document.createElement('div'));
@@ -75,69 +85,69 @@ const mountToolbar = ({ align: blockAlign }: MountedToolbarOptions = {}) => {
     const props: ToolbarItemProps = {
         api,
         label: resolveLabel(entry.label, labelContextOf(ENGLISH, translatorFor(enUS))),
+        // The toolbar entry reads only the block of the snapshot.
         selection: { block, blocks: [block] } as unknown as RteSelectionSnapshot,
         selectedNode: null,
         isActive: false,
         toggle: () => {},
         openEditor: () => {},
     };
-    act(() => root.render(<Entry {...props} />));
+    act(() =>
+        root.render(
+            <ThemeProvider dir={dir}>
+                <Entry {...props} />
+            </ThemeProvider>,
+        ),
+    );
+    unmounts.push(() => {
+        root.unmount();
+        container.remove();
+    });
 
     const radios = [...container.querySelectorAll<HTMLElement>('[role="radiogroup"] [role="radio"]')];
 
-    return {
-        radios,
-        updateAttributes,
-        unmount: () => {
-            act(() => root.unmount());
-            container.remove();
-        },
-    };
+    return { radios, updateAttributes };
 };
 
 const namesOf = (radios: HTMLElement[]): (string | null)[] => radios.map((radio) => radio.getAttribute('aria-label'));
 
 describe('the alignment toolbar entry', () => {
     it('lists left, centre, right and justify, with the first checked when the block has none', () => {
-        const { radios, unmount } = mountToolbar();
+        const { radios } = mountToolbar();
 
         expect(namesOf(radios)).toEqual(['Align left', 'Align center', 'Align right', 'Justify']);
         expect(radios[0]?.getAttribute('aria-checked')).toBe('true');
-
-        unmount();
     });
 
     it('stores left when the first radio is chosen', () => {
-        const { radios, updateAttributes, unmount } = mountToolbar({ align: 'center' });
+        const { radios, updateAttributes } = mountToolbar({ align: 'center' });
 
         act(() => radios[0]?.click());
 
         expect(updateAttributes).toHaveBeenCalledWith({ align: 'left' });
-
-        unmount();
     });
 
     it('clears the alignment when the checked radio is chosen again', () => {
-        const { radios, updateAttributes, unmount } = mountToolbar({ align: 'right' });
+        const { radios, updateAttributes } = mountToolbar({ align: 'right' });
 
         act(() => radios[2]?.click());
 
         expect(updateAttributes).toHaveBeenCalledWith({ align: null });
-
-        unmount();
     });
 
     it.each([
-        ['start', 0, 'left'],
-        ['end', 2, 'right'],
-    ] as const)('stores %s as the physical side its checked radio names, rather than clearing it', (stored, index, written) => {
-        const { radios, updateAttributes, unmount } = mountToolbar({ align: stored });
+        ['start', 'ltr', 0, 'left'],
+        ['end', 'ltr', 2, 'right'],
+        ['start', 'rtl', 2, 'right'],
+        ['end', 'rtl', 0, 'left'],
+    ] as const)('stores %s in a %s editor as the physical side its checked radio names, rather than clearing it', (stored, dir, index, written) => {
+        const { radios, updateAttributes } = mountToolbar({ align: stored, dir });
+
+        expect(radios[index]?.getAttribute('aria-checked')).toBe('true');
 
         act(() => radios[index]?.click());
 
         expect(updateAttributes).toHaveBeenCalledWith({ align: written });
-
-        unmount();
     });
 });
 

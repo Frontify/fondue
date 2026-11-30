@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { buildContentRegistry } from './contentRegistry';
+import { blockAttributeStyle, buildContentRegistry } from './contentRegistry';
 import { defineContent, defineMark, definePlugin } from './plugin';
 import { buildPluginRegistry } from './registry';
 
@@ -47,5 +47,34 @@ describe('buildContentRegistry', () => {
         expect(() => buildContentRegistry([{ kind: 'plugin', content: defineContent({ marks: { bold } }) }])).toThrow(
             'Plugin has no id: bold',
         );
+    });
+});
+
+describe('blockAttributeStyle', () => {
+    const attributesPlugin = definePlugin({
+        id: 'attributes',
+        content: defineContent({
+            blockAttributes: {
+                tone: { style: (value) => ({ color: value }) },
+                gap: { style: () => null },
+                inset: { style: (value) => ({ 'padding-left': value }) },
+            },
+        }),
+    });
+    const registry = buildContentRegistry([attributesPlugin]);
+
+    it('merges the style of every attribute that writes one', () => {
+        expect(blockAttributeStyle(registry, { tone: 'red', inset: '4px' })).toEqual({
+            color: 'red',
+            'padding-left': '4px',
+        });
+    });
+
+    it('skips an attribute whose style is null for the value', () => {
+        expect(blockAttributeStyle(registry, { tone: 'red', gap: 'wide' })).toEqual({ color: 'red' });
+    });
+
+    it('skips an attribute that is missing, empty or not a string', () => {
+        expect(blockAttributeStyle(registry, { tone: '', inset: 4 })).toEqual({});
     });
 });

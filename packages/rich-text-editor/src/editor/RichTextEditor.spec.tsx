@@ -1121,36 +1121,6 @@ describe('the toolbar from the keyboard', () => {
         expect(radios.map((radio) => radio.getAttribute('data-emphasis'))).toEqual(['default', 'weak', 'weak', 'weak']);
     });
 
-    it('keeps a stored alignment outside the six and gives it no style, while a stored left and end are styled', () => {
-        // Values outside the type, as an older document can hold them.
-        const value = {
-            version: 1,
-            blocks: [
-                { type: 'paragraph', children: [{ text: 'edit' }] },
-                { type: 'paragraph', align: 'inherit', children: [{ text: 'inherits' }] },
-                { type: 'paragraph', align: 'left', children: [{ text: 'left' }] },
-                { type: 'paragraph', align: 'end', children: [{ text: 'end' }] },
-            ],
-        } as unknown as RteDocument;
-        const { container, ready, stored } = mount((onChange) => (
-            <RichTextEditor value={value} onChange={onChange} plugins={plugins} />
-        ));
-        ready();
-
-        paste(container, '<p>pasted</p>');
-
-        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'inherit' }));
-        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'left' }));
-        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'end' }));
-        const paragraphs = [...container.querySelectorAll<HTMLElement>('[contenteditable] p')];
-        const inherits = paragraphs.find((element) => element.textContent === 'inherits');
-        const left = paragraphs.find((element) => element.textContent === 'left');
-        const end = paragraphs.find((element) => element.textContent === 'end');
-        expect(inherits?.style.textAlign).toBe('');
-        expect(left?.style.textAlign).toBe('left');
-        expect(end?.style.textAlign).toBe('end');
-    });
-
     describe('in a narrow top row', () => {
         // Every slot and More are 30 wide; the row is as wide as `rowWidth`.
         let rowWidth = 200;
@@ -1677,6 +1647,38 @@ const ReadonlyOnMount = ({ editable }: ReadonlyOnMountProps): ReactNode => {
         />
     );
 };
+
+describe('a stored alignment', () => {
+    it('keeps a stored alignment outside the six and gives it no style, while a stored left and end are styled', () => {
+        // Values outside the type, as an older document can hold them.
+        const value = {
+            version: 1,
+            blocks: [
+                { type: 'paragraph', children: [{ text: 'edit' }] },
+                { type: 'paragraph', align: 'inherit', children: [{ text: 'inherits' }] },
+                { type: 'paragraph', align: 'left', children: [{ text: 'left' }] },
+                { type: 'paragraph', align: 'end', children: [{ text: 'end' }] },
+            ],
+        } as unknown as RteDocument;
+        const { container, ready, stored } = mount((onChange) => (
+            <RichTextEditor value={value} onChange={onChange} plugins={[alignPlugin()]} />
+        ));
+        ready();
+
+        paste(container, '<p>pasted</p>');
+
+        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'inherit' }));
+        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'left' }));
+        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'end' }));
+        const paragraphs = [...container.querySelectorAll<HTMLElement>('[contenteditable] p')];
+        const inherits = paragraphs.find((element) => element.textContent === 'inherits');
+        const left = paragraphs.find((element) => element.textContent === 'left');
+        const end = paragraphs.find((element) => element.textContent === 'end');
+        expect(inherits?.style.textAlign).toBe('');
+        expect(left?.style.textAlign).toBe('left');
+        expect(end?.style.textAlign).toBe('end');
+    });
+});
 
 describe('autoFocus', () => {
     it('focuses the text with the caret at its end when it mounts', () => {

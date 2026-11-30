@@ -21,7 +21,7 @@ type PhysicalAlignment = 'left' | 'center' | 'right' | 'justify';
 
 type Alignment = PhysicalAlignment | 'start' | 'end';
 
-const STORED_ALIGNMENTS: readonly Alignment[] = ['left', 'right', 'start', 'end', 'center', 'justify'];
+const READ_ALIGNMENTS: readonly Alignment[] = ['left', 'center', 'right', 'justify', 'start', 'end'];
 
 /**
  * Alignment is an attribute on every text block rather than a block type of its
@@ -35,8 +35,8 @@ export type AlignAttribute = {
     align?: Alignment;
 };
 
-const isAlignment = (value: unknown): value is Alignment =>
-    STORED_ALIGNMENTS.some((alignment) => alignment === value);
+const isAlignment = (value: string): value is Alignment =>
+    READ_ALIGNMENTS.some((alignment) => alignment === value);
 
 // Only the six reach a style: a stored value is not trusted to be one,
 // and anything else could carry more CSS.
@@ -71,25 +71,20 @@ export const alignContent = defineContent({
 
 type ReadingDirection = ReturnType<typeof useFondueTheme>['dir'];
 
-const startSideOf = (direction: ReadingDirection): PhysicalAlignment => {
+type DirectionSides = { start: PhysicalAlignment; end: PhysicalAlignment };
+
+const sidesOf = (direction: ReadingDirection): DirectionSides => {
     switch (direction) {
         case 'ltr':
-            return 'left';
+            return { start: 'left', end: 'right' };
         case 'rtl':
-            return 'right';
+            return { start: 'right', end: 'left' };
     }
 };
 
-const endSideOf = (direction: ReadingDirection): PhysicalAlignment => {
-    switch (direction) {
-        case 'ltr':
-            return 'right';
-        case 'rtl':
-            return 'left';
-    }
-};
-
-// A stored `start` or `end` lights the side it resolves to in the editor's direction, and a block without one reads left.
+/**
+ * The toolbar choice a block's alignment shows: an unset one reads left, and `start` and `end` resolve to a side by `direction`.
+ */
 export const checkedAlignmentOf = (align: Alignment | undefined, direction: ReadingDirection): PhysicalAlignment => {
     switch (align) {
         case undefined:
@@ -100,9 +95,9 @@ export const checkedAlignmentOf = (align: Alignment | undefined, direction: Read
         case 'justify':
             return align;
         case 'start':
-            return startSideOf(direction);
+            return sidesOf(direction).start;
         case 'end':
-            return endSideOf(direction);
+            return sidesOf(direction).end;
     }
 };
 
