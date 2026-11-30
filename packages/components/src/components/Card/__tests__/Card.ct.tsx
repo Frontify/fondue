@@ -182,7 +182,7 @@ test('should keep the dim banner tone on hover', async ({ mount }) => {
 
     await wrapper.getByTestId(CARD_TEST_ID).hover();
 
-    await expect.poll(() => banner.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(expectedDim);
+    await expect(banner).toHaveCSS('background-color', expectedDim);
 });
 
 test('should keep an un-toned banner background dim on hover', async ({ mount }) => {
@@ -203,7 +203,7 @@ test('should keep an un-toned banner background dim on hover', async ({ mount })
     await wrapper.getByTestId(CARD_TEST_ID).hover();
 
     // The banner sits inside the card padding, so it must stay distinct from the hover tint.
-    await expect.poll(() => banner.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(expectedDim);
+    await expect(banner).toHaveCSS('background-color', expectedDim);
 });
 
 const readHoverLayer = (card: Locator) =>
