@@ -31,6 +31,9 @@ const ACCEPTED_VALUES = [
     'calc((1em + 2px) * 2)',
     'clamp(1rem, 2vw, 2rem)',
     'hsl(200 50% 40%)',
+    '"\'>\'"',
+    '.5em',
+    'RGB(0, 0, 0)',
 ];
 
 const REJECTED_CASES: readonly (readonly [string, string])[] = [
@@ -55,6 +58,12 @@ const REJECTED_CASES: readonly (readonly [string, string])[] = [
     ['empty function', 'var()'],
     ['number directly before a bracket', 'calc(1px(2))'],
     ['url in a string', '"url(x)"'],
+    ['comment inside a function', 'calc(1px /* x */)'],
+    ['line break in a string', '"a\nb"'],
+    ['hex colour of two digits', '#ff'],
+    ['hex colour of five digits', '#12345'],
+    ['hex colour run into a letter', '#fffg'],
+    ['three leading dashes', '---x'],
 ];
 
 const SWALLOWING_VALUES = ['red /*', 'calc(1px', '"Open Sans'];

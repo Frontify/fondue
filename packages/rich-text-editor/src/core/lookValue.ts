@@ -36,7 +36,7 @@ const HEX_DIGIT = /[\da-f]/i;
 const IDENTIFIER_START = /[A-Za-z_]/;
 const IDENTIFIER_PART = /[\w-]/;
 const CALC_OPERATOR = /[*+/-]/;
-const STRING_BREAKOUT_CHARACTER = /[\n\r\f>@!]/;
+const STRING_LINE_BREAK = /[\n\r\f]/;
 
 const scanWhile = (value: string, start: number, pattern: RegExp): number => {
     let end = start;
@@ -123,7 +123,7 @@ const readString = (value: string, start: number): number => {
             return index + 1;
         }
 
-        if (STRING_BREAKOUT_CHARACTER.test(character)) {
+        if (STRING_LINE_BREAK.test(character)) {
             return TOKEN_MISSING;
         }
     }
