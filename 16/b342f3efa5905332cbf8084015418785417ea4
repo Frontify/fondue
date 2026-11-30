@@ -1,0 +1,50 @@
+packages/rich-text-editor/src/codecs/markdown/write.ts
+  s_18f5420a85e7b4::t_828a8099d34300 31-37,39,310,319,576,616,622,628-631
+  s_18f5420a85e7b4::t_cc8b0b2cb2a309 95,200,205,219,260-262,292-309,311-318,320-354,602-608,621,623-627,632-634,638,645,647,655-660,662,920-926
+  s_18f5420a85e7b4::t_497023d7e7317c 38,620,661
+packages/rich-text-editor/src/codecs/markdown/readBack.ts
+  s_18f5420a85e7b4::t_828a8099d34300 11-12,14-19,27,37-38,64,66,69,91-92,100,108,131-165,167,172,176-199,202-219,222,227,230-231,233,236
+  s_18f5420a85e7b4::t_15ac93bca7795b 5
+  s_18f5420a85e7b4::t_02b272ef97f6ad 3,7,9,13,20-26,33-34,36,40-46,48,51,62-63,65,67-68,70-78,80-81,83-87,89,99,104-105,107,128,221,224
+  s_18f5420a85e7b4::t_55342f6199db95 54-61,82
+  s_18f5420a85e7b4::t_92285ad33e4e57 166,168-171,173-175,200-201,232
+  s_18f5420a85e7b4::t_39a90be8f951ed 39,220
+packages/rich-text-editor/src/codecs/markdown/read.ts
+  s_561887284ccccf::t_62c2ba9e315b7c 220
+packages/rich-text-editor/src/codecs/markdown/roundTrip.spec.ts
+  s_d2fc6bab6d0fea::t_5315a583e3d925 712-720
+packages/rich-text-editor/src/codecs/markdown/serializeToMarkdown.spec.ts
+  s_18f5420a85e7b4::t_2e05fc3e30030a 8,145,154-194,395-420,432,435,439,442,453,503,516-543
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "16b342f3efa5905332cbf8084015418785417ea4",
+  "prompts": {},
+  "sessions": {
+    "s_18f5420a85e7b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "453c753f-ffd8-4a04-bc51-55714b34749e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    },
+    "s_561887284ccccf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cbb24aa5-89b2-4232-91d6-0706507c18c7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    },
+    "s_d2fc6bab6d0fea": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49eacef2-852d-488f-9a68-c17eefa11a39",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

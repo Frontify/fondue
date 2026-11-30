@@ -1,0 +1,33 @@
+packages/rich-text-editor/src/stories/RichTextEditor.stories.tsx
+  s_e9eac12e957104::t_1cac37cea306c0 1322
+packages/rich-text-editor/src/plugins/Link/link.module.scss
+  s_e9eac12e957104::t_1cac37cea306c0 82-83,93-98,129-136,141-152
+.changeset/link-look-logical-padding.md
+  s_e9eac12e957104::t_1cac37cea306c0 1-5
+packages/rich-text-editor/src/__tests__/browser/hostStyling.ct.tsx
+  s_e9eac12e957104::t_1cac37cea306c0 403-404,642-643,1269-1398
+  s_e9eac12e957104::t_198f293c97188a 1399
+packages/rich-text-editor/src/stories/PluginExamples.stories.tsx
+  s_e9eac12e957104::t_1cac37cea306c0 514-515,528-529
+packages/rich-text-editor/src/__tests__/lookStylesheets.spec.ts
+  s_e9eac12e957104::t_1cac37cea306c0 13,122-125,138-167,170,181-182,184-185,195,202-207,227-254
+  s_e9eac12e957104::t_25149469f12237 255
+packages/rich-text-editor/src/plugins/Link/helpers/appearance.ts
+  s_e9eac12e957104::t_1cac37cea306c0 75-78,88-89,96-119,124,130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8d57d9c618ca0d42c95a606dc0d6efea3cd0d0e1",
+  "prompts": {},
+  "sessions": {
+    "s_e9eac12e957104": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7c969045-9767-437e-b5c1-41deb8a7f400",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+packages/rich-text-editor/src/codecs/markdown/write.ts
+  s_d0366ae3da7a8a::t_b27ebc9d7a5bd1 1119,1143,1162,1165
+  s_d0366ae3da7a8a::t_3060a9cc32f643 10,1027-1038,1050,1061,1071,1103-1117,1122-1126,1153
+  s_d0366ae3da7a8a::t_e85bf7bcdaebfa 1076-1077,1082
+  s_d0366ae3da7a8a::t_738137290b4b1d 9,15,721,760-763,803-804,807-818,999-1026,1039-1049,1051-1060,1062-1070,1072-1075,1078-1081,1083-1102,1118,1120-1121,1127-1142,1144-1152,1154-1161,1163-1164,1166-1179,1196-1197
+packages/rich-text-editor/src/plugins/Table/Table.tsx
+  s_d0366ae3da7a8a::t_32e9b1e2ddad4e 155
+  s_d0366ae3da7a8a::t_2b3d232278d0d2 13,93-102,136,143,167
+.changeset/rte-markdown-tables.md
+  s_d0366ae3da7a8a::t_8e11fccab1a269 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f90d3564bd8bdc7297766db70b5293cfb60d9e95",
+  "prompts": {},
+  "sessions": {
+    "s_d0366ae3da7a8a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabdcb3c-d193-4795-9b73-a82304d55419",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

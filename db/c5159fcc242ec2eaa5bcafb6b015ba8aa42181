@@ -1,0 +1,23 @@
+packages/rich-text-editor/src/codecs/markdown/serializeToMarkdown.spec.ts
+  s_f7def213d4d07a::t_ef44cbcda4f4e9 865-867,887-899
+packages/rich-text-editor/src/codecs/markdown/readBack.ts
+  s_f7def213d4d07a::t_aa962993ed169a 161-165
+packages/rich-text-editor/src/codecs/markdown/write.ts
+  s_f7def213d4d07a::t_4012aab2ef802d 456-457,459-460,465-469,471-472,474-481
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dbc5159fcc242ec2eaa5bcafb6b015ba8aa42181",
+  "prompts": {},
+  "sessions": {
+    "s_f7def213d4d07a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21753-eee7-75d0-8fe7-903dc975d6b7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

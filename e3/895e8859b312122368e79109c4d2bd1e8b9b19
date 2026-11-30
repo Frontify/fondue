@@ -1,0 +1,25 @@
+packages/rich-text-editor/src/core/plugin.ts
+  s_e9eac12e957104::t_b7f3c74385c249 458-459
+packages/rich-text-editor/src/codecs/markdown/serializeToMarkdown.spec.ts
+  s_e9eac12e957104::t_f47bba9ac2c696 802
+  s_e9eac12e957104::t_efaa0067f6c751 785-798,800-801,803-804
+  s_e9eac12e957104::t_977d9f3343f703 799
+packages/rich-text-editor/src/codecs/markdown/markSuffixOverride.fixture.ts
+  s_e9eac12e957104::t_977d9f3343f703 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e3895e8859b312122368e79109c4d2bd1e8b9b19",
+  "prompts": {},
+  "sessions": {
+    "s_e9eac12e957104": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7c969045-9767-437e-b5c1-41deb8a7f400",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

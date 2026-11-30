@@ -1,0 +1,64 @@
+packages/rich-text-editor/src/__tests__/entryPoints.spec.ts
+  s_8f1d6ca0f11adf::t_34e42b601038a2 47
+  s_8f1d6ca0f11adf::t_f99fcfa1ab619d 63
+  s_8f1d6ca0f11adf::t_309c4815e8f4c7 12-13
+packages/rich-text-editor/src/codecs/index.ts
+  s_8f1d6ca0f11adf::t_774979a908e16f 14-15
+packages/rich-text-editor/src/__tests__/codecsBundle.spec.ts
+  s_8f1d6ca0f11adf::t_94fb5862b0240f 15-16
+  s_8f1d6ca0f11adf::t_ae3ac672467269 66-73
+.changeset/rte-codecs-entry.md
+  s_8f1d6ca0f11adf::t_580bcd8dfef827 1-6
+packages/rich-text-editor/src/codecs/html/toHtmlString.ts
+  s_8f1d6ca0f11adf::t_dc3d511354b0d2 1-64
+packages/rich-text-editor/src/__tests__/serializeToHtml.node.spec.tsx
+  s_8f1d6ca0f11adf::t_dc3d511354b0d2 8
+packages/rich-text-editor/README.md
+  s_8f1d6ca0f11adf::t_6a04da98d58afd 93-94
+packages/rich-text-editor/src/codecs/text/toPlainText.ts
+  s_8f1d6ca0f11adf::t_dc3d511354b0d2 1-92
+packages/rich-text-editor/src/codecs/html/serializeToHtml.ts
+  s_a27daabfc04fe6::t_53ad774a9c64a5 3-5,26-29,34-39,41-42
+packages/rich-text-editor/src/codecs/text/toPlainText.spec.ts
+  s_473d65f6f352bf::t_7a0bd50ab73d63 1-124
+packages/rich-text-editor/src/core/documentText.spec.ts
+  s_473d65f6f352bf::t_28e778b0cb753a 6,9
+packages/rich-text-editor/src/core/documentText.ts
+  s_a27daabfc04fe6::t_abead2f62d3a36 3-4
+packages/rich-text-editor/src/core/index.ts
+  s_a27daabfc04fe6::t_fe9b17b7b37977 35
+packages/rich-text-editor/src/index.ts
+  s_473d65f6f352bf::t_2f30ce050e25f2 36,69,92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "559714f39aa4cf7ac36f35314ce69c9906816022",
+  "prompts": {},
+  "sessions": {
+    "s_473d65f6f352bf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a6039e697c2421ec8",
+        "model": "unknown"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    },
+    "s_8f1d6ca0f11adf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e76ee02f-8b35-4d49-87ee-7df3700d520a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    },
+    "s_a27daabfc04fe6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f580989f-1847-48db-8644-f254ac80b72b",
+        "model": "unknown"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

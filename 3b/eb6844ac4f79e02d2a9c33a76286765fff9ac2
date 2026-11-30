@@ -1,0 +1,21 @@
+packages/rich-text-editor/src/codecs/markdown/forms.ts
+  s_226a6b368ff308::t_3c574f066ce2d3 129-133,145
+packages/rich-text-editor/src/codecs/markdown/readBack.ts
+  s_226a6b368ff308::t_bf957c8f12c997 63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3beb6844ac4f79e02d2a9c33a76286765fff9ac2",
+  "prompts": {},
+  "sessions": {
+    "s_226a6b368ff308": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "7c3cf3b8-c86e-4c41-9bbd-07ae13065fb0",
+        "model": "grok-4.7"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

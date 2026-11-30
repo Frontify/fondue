@@ -1,0 +1,43 @@
+packages/rich-text-editor/src/editor/RichTextEditor.spec.tsx
+  s_788d7f807e7624::t_4897acd8b7bff8 1483-1485
+  s_788d7f807e7624::t_5b9ebae80fd929 1456-1482,1486-1510
+packages/rich-text-editor/src/__tests__/browser/editor.ct.tsx
+  s_788d7f807e7624::t_d2f50fda00fb92 253-272
+packages/rich-text-editor/src/index.ts
+  s_788d7f807e7624::t_9bc8318349f1ab 9,49-50,141,147
+packages/rich-text-editor/src/editor/engines/prosemirror/controlApi.spec.tsx
+  s_788d7f807e7624::t_830aec4a5672cd 1064-1120,1125,1127,1134-1135
+  s_788d7f807e7624::t_4897acd8b7bff8 1121-1124,1126,1128-1133
+packages/rich-text-editor/src/editor/engines/prosemirror/controlApi.ts
+  s_788d7f807e7624::t_9bc8318349f1ab 21,542-551,680-688
+  s_788d7f807e7624::t_c87c0dd8873a33 540-541
+packages/rich-text-editor/src/core/commands.ts
+  s_788d7f807e7624::t_91a24e7e876489 70-72,238-243
+packages/rich-text-editor/oxlint.config.ts
+  s_788d7f807e7624::t_e8f5d24b4c2c0d 130-133
+packages/rich-text-editor/src/editor/RichTextEditor.tsx
+  s_788d7f807e7624::t_9bc8318349f1ab 24,105-111,153-154,292,350-351,354,359,361,363,470,558-563,565,568-571,574,576,579,581
+packages/rich-text-editor/src/core/index.ts
+  s_788d7f807e7624::t_91a24e7e876489 12
+.changeset/rte-focus-position.md
+  s_788d7f807e7624::t_e5e14098ba8ed5 1-5
+packages/rich-text-editor/src/stories/RichTextEditor.stories.tsx
+  s_788d7f807e7624::t_4897acd8b7bff8 690-694
+  s_788d7f807e7624::t_1461b5c5e8ff3c 688-689,695-696,715-716,719
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "95b298d16605f06aaad181348376617eabc61b9e",
+  "prompts": {},
+  "sessions": {
+    "s_788d7f807e7624": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0bc7188b-68db-41a0-8868-9a12f6de4759",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}
