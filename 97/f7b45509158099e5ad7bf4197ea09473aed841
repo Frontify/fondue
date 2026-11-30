@@ -1,0 +1,19 @@
+packages/rich-text-editor/src/codecs/text/toPlainText.ts
+  s_8f1d6ca0f11adf::t_696043773186e0 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "97f7b45509158099e5ad7bf4197ea09473aed841",
+  "prompts": {},
+  "sessions": {
+    "s_8f1d6ca0f11adf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e76ee02f-8b35-4d49-87ee-7df3700d520a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}
