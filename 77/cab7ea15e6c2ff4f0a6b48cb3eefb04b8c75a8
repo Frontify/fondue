@@ -1,0 +1,19 @@
+packages/rich-text-editor/src/codecs/markdown/markdownIt.ts
+  s_f7def213d4d07a::t_b24fec5ad46418 5,156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "77cab7ea15e6c2ff4f0a6b48cb3eefb04b8c75a8",
+  "prompts": {},
+  "sessions": {
+    "s_f7def213d4d07a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21753-eee7-75d0-8fe7-903dc975d6b7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

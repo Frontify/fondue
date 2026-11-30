@@ -1,0 +1,32 @@
+packages/rich-text-editor/src/codecs/markdown/parseMarkdown.spec.ts
+  s_e9eac12e957104::t_01dbd4e6ed8a6e 8
+  s_e9eac12e957104::t_49583fdd5c8fb5 260-368
+packages/rich-text-editor/src/codecs/markdown/serializeToMarkdown.spec.ts
+  s_e9eac12e957104::t_ad5c373c9c1e34 448-527
+  s_e9eac12e957104::t_01dbd4e6ed8a6e 10
+packages/rich-text-editor/src/codecs/markdown/roundTrip.spec.ts
+  s_e9eac12e957104::t_e34bd48cad5c82 5
+  s_e9eac12e957104::t_01dbd4e6ed8a6e 10
+  s_e9eac12e957104::t_95b60ed6cc7c6a 843,848-851
+  s_e9eac12e957104::t_6886c9253d76d6 805-820,826-842,844-847,852-854
+  s_e9eac12e957104::t_4d8dc0ef3c2c33 821-825
+  s_e9eac12e957104::t_94437e814bf625 16
+packages/rich-text-editor/src/codecs/markdown/markSuffixOverride.fixture.ts
+  s_e9eac12e957104::t_b11106bf866fe1 1-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "544d93193f2d12e9ba5626159e649c7c06c4fe4a",
+  "prompts": {},
+  "sessions": {
+    "s_e9eac12e957104": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7c969045-9767-437e-b5c1-41deb8a7f400",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

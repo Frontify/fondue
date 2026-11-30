@@ -1,0 +1,73 @@
+packages/rich-text-editor/src/codecs/markdown/roundTrip.spec.ts
+  s_18f5420a85e7b4::t_cce3dd9eaa51a9 438,860,865,1064
+  s_18f5420a85e7b4::t_4be166f10a6292 559,564,1007-1023,1029
+  s_18f5420a85e7b4::t_925e163365bb01 572,1095,1198-1202,1238-1247
+  s_18f5420a85e7b4::t_4af4fcb1b7697d 558,571,1006,1113-1197,1203-1209,1211-1222,1224-1227,1229-1237,1248-1292
+  s_18f5420a85e7b4::t_31c9bff3a6b3b1 1223,1228
+  s_18f5420a85e7b4::t_dcbe9219484290 447-448,555-557,560-563,565,568-570,573,1004-1005,1210
+packages/rich-text-editor/src/codecs/markdown/forms.ts
+  s_18f5420a85e7b4::t_60ca4e8307a1f3 45-50,62-63,210-224,267-270
+packages/rich-text-editor/src/codecs/markdown/parseMarkdown.spec.ts
+  s_18f5420a85e7b4::t_472a1e500a5ffe 433-477
+packages/rich-text-editor/src/codecs/markdown/inlineTokens.ts
+  s_18f5420a85e7b4::t_23beea7e9e665f 5,18
+  s_18f5420a85e7b4::t_e142ae937b4c05 52-63,65,96-116
+packages/rich-text-editor/src/codecs/markdown/serializeToMarkdown.spec.ts
+  s_18f5420a85e7b4::t_ac264bc9f6022e 52,176,185,188,680,683-715,813,815,828,831-873,894,983-1002,1004-1034
+  s_18f5420a85e7b4::t_4be166f10a6292 191-194,197
+  s_ac128378c16845::t_159159bf8025c8 5,28-51,53-58,765,768,771,773,783,788-790,794-802,804-812,814,1003,1035
+packages/rich-text-editor/src/codecs/markdown/escape.ts
+  s_18f5420a85e7b4::t_0e90808b08f13c 13-27,40-47,97,101-102,107-120,124-127,160-171,177-182
+  s_18f5420a85e7b4::t_23beea7e9e665f 10-12
+  s_18f5420a85e7b4::t_502dc1653525b5 28-35
+  s_18f5420a85e7b4::t_b3857425f49677 66,76-77,82-96,98-100,103-106,121-122,128-138
+  s_18f5420a85e7b4::t_875c7f269f27b0 5
+  s_18f5420a85e7b4::t_43634755c5d0bc 123
+packages/rich-text-editor/src/codecs/markdown/write.ts
+  s_18f5420a85e7b4::t_0e90808b08f13c 27,596-603,615,621-622
+  s_18f5420a85e7b4::t_60ca4e8307a1f3 32,704-720,725-728,730,733-734,756-759,762-763
+  s_18f5420a85e7b4::t_23beea7e9e665f 22-26,28-30,111-112,433-440,444-445,499-500,547,566,569-573,579,590
+  s_18f5420a85e7b4::t_e142ae937b4c05 39
+  s_18f5420a85e7b4::t_925e163365bb01 617-620
+  s_18f5420a85e7b4::t_1a267769159fa3 675-676,678
+packages/rich-text-editor/src/codecs/markdown/readBack.ts
+  s_18f5420a85e7b4::t_60ca4e8307a1f3 9,225-227,229,231-233,236,238,240-251,256,271,284,296-300,308,312,318,335-340,344
+  s_18f5420a85e7b4::t_7672857670502c 119-166,169,332-334
+  s_18f5420a85e7b4::t_ff9bf7ce1e1ec4 10,167-168,170
+packages/rich-text-editor/src/core/plugin.ts
+  s_a27daabfc04fe6::t_d4c461b9dfa1a2 474-478
+packages/rich-text-editor/src/plugins/Link/Link.tsx
+  s_a27daabfc04fe6::t_1606acdf0e0517 129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a04f530f456d753f79e9fa771eaab4236dd1ed61",
+  "prompts": {},
+  "sessions": {
+    "s_18f5420a85e7b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "453c753f-ffd8-4a04-bc51-55714b34749e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    },
+    "s_a27daabfc04fe6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f580989f-1847-48db-8644-f254ac80b72b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    },
+    "s_ac128378c16845": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d554c3bb-ec6c-4d8d-9ffa-d16a21c16b02",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

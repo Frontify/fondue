@@ -1,0 +1,50 @@
+packages/rich-text-editor/src/codecs/markdown/read.ts
+  s_f7def213d4d07a::t_3382124fd2b684 173-174,176-177,181-183,186-189,234-235,241,249,268,274,278-284,294,322,396-399,408-412,419,421,457-463,494,504,506,509
+  s_f7def213d4d07a::t_432390004be165 20,22-25,31,44-48,77,514,525,528-529
+packages/rich-text-editor/src/codecs/markdown/write.ts
+  s_f7def213d4d07a::t_3382124fd2b684 839
+  s_f7def213d4d07a::t_39e1d869e070af 840
+  s_f7def213d4d07a::t_2e87260ef095f9 42,404,842
+.changeset/rte-markdown-codec.md
+  s_f7def213d4d07a::t_d867f2ea398439 6-10
+packages/rich-text-editor/package.json
+  s_f7def213d4d07a::t_dcb3c897773476 100
+packages/rich-text-editor/src/codecs/index.ts
+  s_f7def213d4d07a::t_04eccc0e373292 11,14,28-32,38,41,50-79
+packages/rich-text-editor/src/codecs/markdown/emptyBlock.ts
+  s_f7def213d4d07a::t_1755128a1a035d 3
+packages/rich-text-editor/src/codecs/markdown/escape.ts
+  s_f7def213d4d07a::t_d7832b0e78465a 116-124,132,136-137
+packages/rich-text-editor/src/codecs/markdown/markdownIt.ts
+  s_f7def213d4d07a::t_e174801827644f 5,16,127-138,144-145,149-158
+packages/rich-text-editor/src/codecs/markdown/parseMarkdown.spec.ts
+  s_f7def213d4d07a::t_c8bd627a261eda 7,25,33-75,285,288
+packages/rich-text-editor/src/codecs/markdown/readBack.ts
+  s_f7def213d4d07a::t_907a97a79c8a17 9-10,114,308
+packages/rich-text-editor/src/codecs/markdown/roundTrip.spec.ts
+  s_f7def213d4d07a::t_5572e5b115409d 1009,1018-1025,1029-1030,1032,1252-1257,1260-1266,1270-1275,1290-1291,1293-1294,1296,1299-1304
+packages/rich-text-editor/src/codecs/markdown/serializeToMarkdown.spec.ts
+  s_f7def213d4d07a::t_5e820dfd5b768f 210,219,222,231,728,749
+packages/rich-text-editor/src/stories/RichTextEditor.stories.tsx
+  s_f7def213d4d07a::t_91cd0c00798dbc 7-13,801-802,805-806,810-813,815,818-819,829-834
+packages/rich-text-editor/vite.config.ts
+  s_f7def213d4d07a::t_e9bf1e6fa38acd 19-22,129-136
+pnpm-lock.yaml
+  s_f7def213d4d07a::t_54b8f94c292f8a 658-660
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e8c47b1a0eaaba4e3bf632d2a7624a2e3ed869d5",
+  "prompts": {},
+  "sessions": {
+    "s_f7def213d4d07a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21753-eee7-75d0-8fe7-903dc975d6b7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

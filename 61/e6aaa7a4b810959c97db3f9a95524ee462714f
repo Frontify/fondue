@@ -1,0 +1,26 @@
+packages/rich-text-editor/src/core/isEmpty.spec.ts
+  s_8f1d6ca0f11adf::t_73bafec2dac8ff 1-44
+packages/rich-text-editor/src/core/isEmpty.ts
+  s_8f1d6ca0f11adf::t_4d737d38bf8a99 14-19,22-27
+  s_8f1d6ca0f11adf::t_d42fb4b3deb5cf 20-21
+packages/rich-text-editor/src/__tests__/documentText.spec.ts
+  s_8f1d6ca0f11adf::t_7f160baaac8447 8
+packages/rich-text-editor/src/core/index.ts
+  s_8f1d6ca0f11adf::t_73bafec2dac8ff 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "61e6aaa7a4b810959c97db3f9a95524ee462714f",
+  "prompts": {},
+  "sessions": {
+    "s_8f1d6ca0f11adf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e76ee02f-8b35-4d49-87ee-7df3700d520a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}
