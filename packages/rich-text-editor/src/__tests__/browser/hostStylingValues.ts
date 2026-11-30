@@ -2,7 +2,7 @@
 
 import { type CSSProperties } from 'react';
 
-import { type RteDocument } from '../../index';
+import { type RteBlock, type RteDocument } from '../../index';
 import { type TextStyleName } from '../../plugins';
 
 // Shared by the fixtures and the tests. Apart from the fixture components, because a component
@@ -283,7 +283,7 @@ export const NUMBERED_ITEMS = ['Number 1', 'Number 2', 'Number 3', 'Number 4'] a
 /** An item's text in each direction: an item follows its own text, so a right-to-left one needs right-to-left text. */
 export const GAP_ITEM_TEXT = { ltr: 'Gap item', rtl: 'פריט רווח' } as const;
 
-const gapList = (text: string): RteDocument['blocks'][number] => ({
+const gapList = (text: string): RteBlock => ({
     type: 'bulletList',
     children: [{ type: 'listItem', children: [{ type: 'paragraph', children: [{ text }] }] }],
 });

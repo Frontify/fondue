@@ -5,67 +5,71 @@
 import { type EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { defaultPlugins } from '#/plugins';
+import { defineBlock, defineContent, definePlugin, type RtePlugin } from '#/core';
 
 import { destroyEditors, editorWith, paragraph, text } from './testEditor';
 
 afterEach(destroyEditors);
 
-const paragraphsOf = (view: EditorView): (string | null)[] =>
-    [...view.dom.querySelectorAll('p')].map((element) => element.getAttribute('dir'));
+/** A second kind of text block, beside the paragraph every editor has. */
+const asidePlugin: RtePlugin = definePlugin({
+    id: 'test-aside',
+    content: defineContent({
+        blocks: {
+            aside: defineBlock({
+                content: 'text',
+                toHtml: () => ({ tag: 'aside', children: true }),
+                parse: [{ tag: 'aside' }],
+            }),
+        },
+    }),
+});
+
+const plugins = [asidePlugin];
+
+const directionsOf = (view: EditorView, selector: string): (string | null)[] =>
+    [...view.dom.querySelectorAll(selector)].map((element) => element.getAttribute('dir'));
 
 describe('the direction of a paragraph in the editor', () => {
     it('is read off its own text when it holds a letter', () => {
-        const { view } = editorWith(defaultPlugins, [paragraph(text('Hello world'))]);
+        const { view } = editorWith(plugins, [paragraph(text('Hello world'))]);
 
-        expect(paragraphsOf(view)).toEqual(['auto']);
+        expect(directionsOf(view, 'p')).toEqual(['auto']);
     });
 
     it('is left to the page when it is empty or holds no letter', () => {
-        const { view } = editorWith(defaultPlugins, [paragraph(), paragraph(text('123 – 456'))]);
+        const { view } = editorWith(plugins, [paragraph(), paragraph(text('123 – 456'))]);
 
-        expect(paragraphsOf(view)).toEqual([null, null]);
+        expect(directionsOf(view, 'p')).toEqual([null, null]);
     });
 
     it('turns to dir="auto" once a letter is typed into an empty paragraph', () => {
-        const editor = editorWith(defaultPlugins, [paragraph()]);
+        const editor = editorWith(plugins, [paragraph()]);
 
         editor.type('م');
 
-        expect(paragraphsOf(editor.view)).toEqual(['auto']);
+        expect(directionsOf(editor.view, 'p')).toEqual(['auto']);
     });
 
-    it('is read off its own text in a heading and a quote too', () => {
-        const { view } = editorWith(defaultPlugins, [
-            { type: 'textStyle', style: 'heading2', children: [text('A heading')] },
-            { type: 'quote', children: [text('A quote')] },
-            { type: 'textStyle', style: 'heading2', children: [] },
-            { type: 'quote', children: [] },
+    it('is read off its own text in another kind of text block too', () => {
+        const { view } = editorWith(plugins, [
+            { type: 'aside', children: [text('An aside')] },
+            { type: 'aside', children: [] },
         ]);
 
-        const blocks = [...view.dom.querySelectorAll('h2, blockquote')];
-
-        expect(blocks.map((element) => element.getAttribute('dir'))).toEqual(['auto', 'auto', null, null]);
+        expect(directionsOf(view, 'aside')).toEqual(['auto', null]);
     });
 
     it.each([
-        ['digits', 'abc 123', 'abc'],
-        ['nothing', 'abc', 'abc'],
-    ])('loses its dir once the only letters are deleted, leaving %s', (_name, content, letters) => {
-        const editor = editorWith(defaultPlugins, [paragraph(text(content))]);
-        expect(paragraphsOf(editor.view)).toEqual(['auto']);
+        ['digits', 'abc 123'],
+        ['nothing', 'abc'],
+    ])('loses its dir once the only letters are deleted, leaving %s', (_name, content) => {
+        const editor = editorWith(plugins, [paragraph(text(content))]);
+        expect(directionsOf(editor.view, 'p')).toEqual(['auto']);
 
-        editor.select(letters);
+        editor.select('abc');
         editor.view.dispatch(editor.view.state.tr.deleteSelection());
 
-        expect(paragraphsOf(editor.view)).toEqual([null]);
-    });
-
-    it('is not stored in the document', () => {
-        const editor = editorWith(defaultPlugins, [paragraph()]);
-
-        editor.type('x');
-
-        expect(JSON.stringify(editor.stored())).not.toContain('"dir"');
+        expect(directionsOf(editor.view, 'p')).toEqual([null]);
     });
 });

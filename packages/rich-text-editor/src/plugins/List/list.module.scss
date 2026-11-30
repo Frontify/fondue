@@ -20,7 +20,7 @@ $slots: this, next, after-next;
 // The three looks repeat at any depth: a list's items pass its next looks on as the nested list's own.
 // Items use their own `passed-` names, because a custom property cannot read its inherited value while setting it.
 // Fondue's levels differ only in their marker; `$shared` holds the other fields.
-@mixin level-looks($list, $markers, $shared, $item-indent) {
+@mixin level-looks($list, $markers, $shared, $extra-room) {
     $fields: list.join(marker, map.keys($shared));
 
     @each $slot in $slots {
@@ -37,7 +37,7 @@ $slots: this, next, after-next;
 
     // Every item, including one the renderer wraps around a block no plugin defines.
     > li {
-        margin-inline-start: $item-indent;
+        margin-inline-start: calc(var(--_#{$list}-this-indent) + #{$extra-room});
     }
 
     > .item {
@@ -64,10 +64,12 @@ $slots: this, next, after-next;
 // item's border box, and an item that follows its own text indents on its own
 // start side.
 $bullet-indent: 1.5em;
-$bullet-room: var(--_bullet-list-this-indent);
 
 // No room past the marker's own, which keeps Fondue's look.
 $no-gap: 0;
+
+// A bullet's room is its indent alone; a numbered list adds room for its first number's extra digits.
+$no-extra-room: 0px;
 
 .bulletList {
     margin: 0;
@@ -82,7 +84,7 @@ $no-gap: 0;
             indent: $bullet-indent,
             gap: $no-gap,
         ),
-        $bullet-room
+        $no-extra-room
     ) {
         font-size: var(--_bullet-list-this-size);
     }
@@ -96,7 +98,7 @@ $no-gap: 0;
 // two-digit room are set from `EXTRA_DIGITS_PROPERTY` and `MARKER_DIGITS` in
 // List.ts.
 $numbered-indent: 2em;
-$numbered-room: calc(var(--_numbered-list-this-indent) + var(--rte-list-extra-digits) * 1ch);
+$numbered-extra-room: calc(var(--rte-list-extra-digits) * 1ch);
 
 .numberedList {
     --rte-list-extra-digits: 0;
@@ -112,7 +114,7 @@ $numbered-room: calc(var(--_numbered-list-this-indent) + var(--rte-list-extra-di
             indent: $numbered-indent,
             gap: $no-gap,
         ),
-        $numbered-room
+        $numbered-extra-room
     ) {
         font-size: $body-font-size;
     }

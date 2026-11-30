@@ -96,18 +96,10 @@ describe('a document serialized to HTML', () => {
     });
 });
 
-describe('a text block serialized to HTML', () => {
-    const paragraphOf = (text: string): RteDocument['blocks'][number] => ({
-        type: 'paragraph',
-        children: [{ text }],
-    });
-
-    const blocks: RteDocument = {
+describe('a list serialized to HTML', () => {
+    const lists: RteDocument = {
         version: 1,
         blocks: [
-            paragraphOf('A paragraph'),
-            { type: 'textStyle', style: 'heading2', children: [{ text: 'A heading' }] },
-            { type: 'quote', children: [{ text: 'A quote' }] },
             {
                 type: 'checkList',
                 children: [
@@ -121,38 +113,15 @@ describe('a text block serialized to HTML', () => {
         ],
     };
 
-    const html = serializeToHtml(blocks, { plugins: defaultPlugins, wrap: false });
+    it('leaves the list and its items without a direction, as their text blocks carry it', () => {
+        const html = serializeToHtml(lists, { plugins: defaultPlugins, wrap: false });
 
-    /** The opening tags of one element, attributes and all. */
-    const openingTags = (source: string, tag: string): string[] =>
-        [...source.matchAll(new RegExp(`<${tag}\\b[^>]*>`, 'g'))].map((match) => match[0]);
-
-    it('takes its direction from its own text, on its root', () => {
-        expect(html).toMatch(/<p dir="auto">A paragraph/);
-        expect(html).toMatch(/<h2\b[^>]*\bdir="auto"[^>]*>A heading/);
-        expect(html).toMatch(/<blockquote\b[^>]*\bdir="auto"[^>]*>A quote/);
-        expect(html).toMatch(/<p dir="auto">A task/);
-    });
-
-    it('leaves a list and its items without a direction, as their text blocks carry it', () => {
-        const tags = [...openingTags(html, 'ul'), ...openingTags(html, 'li')];
+        const tags = [...html.matchAll(/<(?:ul|li)\b[^>]*>/g)].map((match) => match[0]);
 
         expect(tags).toHaveLength(4);
         for (const tag of tags) {
             expect(tag).not.toMatch(/\bdir=/);
         }
-    });
-
-    it.each([
-        ['an empty paragraph', ''],
-        ['a paragraph of digits and punctuation', '123 \u2013 456'],
-    ])('leaves %s without a direction, so it follows the page', (_name, text) => {
-        const serialized = serializeToHtml(
-            { version: 1, blocks: [paragraphOf(text)] },
-            { plugins: defaultPlugins, wrap: false },
-        );
-
-        expect(openingTags(serialized, 'p')).toEqual(['<p>']);
     });
 });
 

@@ -31,6 +31,7 @@ const RIGHT_TO_LEFT_HOSTS = [
     { id: 'css-rtl', setBy: 'CSS direction alone' },
 ] as const;
 const EDGE_TOLERANCE = 2;
+const CHECKBOX_TOLERANCE = 1;
 
 /** How far the text's right edge sits from the paragraph's right edge. */
 const rightGap = (paragraph: Locator): Promise<number> =>
@@ -72,7 +73,7 @@ const checkboxOffsetFromLabel = (item: Locator): Promise<number> =>
 for (const surface of SURFACES) {
     test.describe(`a paragraph in the ${surface}`, () => {
         for (const host of RIGHT_TO_LEFT_HOSTS) {
-            test(`with no text of its own takes the direction of a right-to-left host set by ${host.setBy}`, async ({
+            test(`with no letter takes the direction of a right-to-left host set by ${host.setBy}`, async ({
                 mount,
             }) => {
                 const component = await mount(<TextDirectionFrame content="paragraphs" />);
@@ -87,7 +88,7 @@ for (const surface of SURFACES) {
             });
         }
 
-        test('of Arabic text reads right to left in a left-to-right host, ending at its right edge', async ({
+        test('of Arabic text reads right to left in a left-to-right host, starting at its right edge', async ({
             mount,
         }) => {
             const component = await mount(<TextDirectionFrame content="paragraphs" />);
@@ -143,8 +144,6 @@ test.describe('an empty list item in the editor', () => {
         await expect(item).toHaveCSS('direction', 'rtl');
     });
 });
-
-const CHECKBOX_TOLERANCE = 1;
 
 for (const surface of SURFACES) {
     test.describe(`a list item in the ${surface}`, () => {

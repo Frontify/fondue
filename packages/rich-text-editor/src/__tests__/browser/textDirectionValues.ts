@@ -1,16 +1,15 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type RteBlock, type RteDocument } from '../../index';
+import { type RteDocument } from '../../index';
 
-type ListItem = Extract<RteBlock, { type: 'bulletList' }>['children'][number];
-type ItemContent = ListItem['children'][number];
-type Paragraph = Extract<RteBlock, { type: 'paragraph' }>;
+// The RteDocument annotations check these literals, so the helpers need no types of their own.
+const paragraph = (text: string) => ({ type: 'paragraph' as const, children: [{ text }] });
 
-const paragraph = (text: string): Paragraph => ({ type: 'paragraph', children: [{ text }] });
+const listItem = (text: string) => ({ type: 'listItem' as const, children: [paragraph(text)] });
 
-const listItem = (text: string, ...nested: Exclude<ItemContent, Paragraph>[]): ListItem => ({
-    type: 'listItem',
-    children: [paragraph(text), ...nested],
+const itemWithNestedList = (text: string, nested: ReturnType<typeof listItem>) => ({
+    type: 'listItem' as const,
+    children: [paragraph(text), { type: 'bulletList' as const, children: [nested] }],
 });
 
 export const ARABIC = 'مرحبا بالعالم';
@@ -49,11 +48,11 @@ export const LIST_DIRECTION_DOCUMENT: RteDocument = {
         { type: 'bulletList', children: [listItem(ARABIC_FIRST), listItem(ENGLISH_MIDDLE), listItem(ARABIC_LAST)] },
         {
             type: 'bulletList',
-            children: [listItem(ARABIC_OUTER, { type: 'bulletList', children: [listItem(ENGLISH_NESTED)] })],
+            children: [itemWithNestedList(ARABIC_OUTER, listItem(ENGLISH_NESTED))],
         },
         {
             type: 'bulletList',
-            children: [listItem(ENGLISH_OUTER, { type: 'bulletList', children: [listItem(ARABIC_NESTED)] })],
+            children: [itemWithNestedList(ENGLISH_OUTER, listItem(ARABIC_NESTED))],
         },
         { type: 'numberedList', children: [listItem(ARABIC_NUMBERED)] },
         {
