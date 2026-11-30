@@ -33,7 +33,7 @@ export {
     type RteTextNode,
     type StoredMarkValue,
 } from './document';
-export { inlineNodeText } from './inlineText';
+export { inlineNodeText, storedInlineChildren } from './inlineText';
 export { isEmpty } from './isEmpty';
 export {
     type HotkeyEvent,

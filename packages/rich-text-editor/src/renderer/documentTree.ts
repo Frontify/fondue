@@ -20,6 +20,7 @@ import {
     type RteDocumentOf,
     type RteInlineNode,
     type RteTextNode,
+    storedInlineChildren,
     type StyleMap,
 } from '#/core';
 
@@ -131,9 +132,6 @@ const sameValue = (left: unknown, right: unknown): boolean => {
 const sameMark = (left: CarriedMark, right: CarriedMark): boolean =>
     left.type === right.type && sameValue(left.value, right.value);
 
-/** A stored node is not validated, so a child that is not an object has nothing to draw. */
-const isStoredNode = (child: unknown): child is RteInlineNode => typeof child === 'object' && child !== null;
-
 /**
  * An inline element. One no plugin defines draws its children in a plain span, like an unknown block;
  * one with `text` of its own never gets here, as `inlineNodes` draws it as a run.
@@ -146,12 +144,7 @@ const inlineElement = (
     const definition = registry.inlines.get(inline.type);
     if (!definition) {
         warnUnknownType('inline', inline.type);
-        const { children } = inline;
-        if (!Array.isArray(children)) {
-            return null;
-        }
-
-        const content = inlineNodes(children.filter(isStoredNode), registry, options);
+        const content = inlineNodes(storedInlineChildren(inline), registry, options);
         if (content.length === 0) {
             return null;
         }

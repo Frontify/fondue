@@ -36,8 +36,18 @@ const specText = (spec: HtmlSpec): string => {
     return spec.children.map(childText).join('');
 };
 
-/** A stored node is not validated, so a child that is not an object has nothing to read. */
-const isStoredNode = (child: unknown): child is RteInlineNode => typeof child === 'object' && child !== null;
+/**
+ * The children of a stored inline element. A stored node is not validated, so a
+ * child that is not an object is skipped.
+ */
+export const storedInlineChildren = (inline: RteInlineNode): RteInlineNode[] => {
+    const { children } = inline;
+    if (!Array.isArray(children)) {
+        return [];
+    }
+
+    return children.filter((child): child is RteInlineNode => typeof child === 'object' && child !== null);
+};
 
 /**
  * The text one stored inline holds: a run's text, a known element's markup text,
@@ -54,13 +64,7 @@ export const inlineNodeText = (inline: RteInlineNode, registry: ContentRegistry)
         return specText(definition.toHtml(value));
     }
 
-    const { children } = inline;
-    if (!Array.isArray(children)) {
-        return '';
-    }
-
-    return children
-        .filter(isStoredNode)
+    return storedInlineChildren(inline)
         .map((child) => inlineNodeText(child, registry))
         .join('');
 };
