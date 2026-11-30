@@ -11,10 +11,10 @@
         },
         {
             "type": "paragraph",
-            "align": "start",
+            "align": "left",
             "children": [
                 {
-                    "text": "aligned start"
+                    "text": "aligned left"
                 }
             ]
         },
@@ -29,10 +29,10 @@
         },
         {
             "type": "paragraph",
-            "align": "end",
+            "align": "right",
             "children": [
                 {
-                    "text": "aligned end"
+                    "text": "aligned right"
                 }
             ]
         },

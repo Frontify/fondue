@@ -1121,7 +1121,7 @@ describe('the toolbar from the keyboard', () => {
         expect(radios.map((radio) => radio.getAttribute('data-emphasis'))).toEqual(['default', 'weak', 'weak', 'weak']);
     });
 
-    it('keeps a stored alignment outside the four and gives it no style', () => {
+    it('keeps a stored alignment outside the six and gives it no style, while a stored left is styled', () => {
         // Values outside the type, as an older document can hold them.
         const value = {
             version: 1,
@@ -1141,13 +1141,10 @@ describe('the toolbar from the keyboard', () => {
         expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'inherit' }));
         expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'left' }));
         const paragraphs = [...container.querySelectorAll<HTMLElement>('[contenteditable] p')];
-        const styled = paragraphs.filter(
-            (element) => element.textContent === 'inherits' || element.textContent === 'left',
-        );
-        expect(styled).toHaveLength(2);
-        for (const element of styled) {
-            expect(element.style.textAlign).toBe('');
-        }
+        const inherits = paragraphs.find((element) => element.textContent === 'inherits');
+        const left = paragraphs.find((element) => element.textContent === 'left');
+        expect(inherits?.style.textAlign).toBe('');
+        expect(left?.style.textAlign).toBe('left');
     });
 
     describe('in a narrow top row', () => {
@@ -2896,8 +2893,20 @@ describe('pasting', () => {
         it('reads only the alignments it offers', () => {
             const doc = pasted('<p style="text-align: start">start</p><p style="text-align: center">centre</p>');
 
-            expect(doc?.blocks[0]).toHaveProperty('align', 'start');
+            expect(doc?.blocks[0]).not.toHaveProperty('align');
             expect(doc?.blocks[1]).toHaveProperty('align', 'center');
+        });
+
+        it('stores a pasted right alignment as right', () => {
+            const doc = pasted('<p style="text-align: right">right</p>');
+
+            expect(doc?.blocks[0]).toHaveProperty('align', 'right');
+        });
+
+        it('stores a pasted right alignment as end with logical alignment', () => {
+            const doc = pasted('<p style="text-align: right">right</p>', [alignPlugin({ logical: true })]);
+
+            expect(doc?.blocks[0]).toHaveProperty('align', 'end');
         });
     });
 });

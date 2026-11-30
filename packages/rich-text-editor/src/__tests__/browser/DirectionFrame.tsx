@@ -9,7 +9,7 @@ import { alignPlugin } from '../../plugins';
 
 import { EDITOR_WIDTH, END_ALIGNED_DOCUMENT } from './directionValues';
 
-const PLUGINS = [alignPlugin()];
+const PLUGINS = [alignPlugin({ logical: true })];
 
 /** The same document in a left to right and a right to left editor, side by side. */
 export const DirectionFrame = () => (

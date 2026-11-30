@@ -5,8 +5,9 @@ import { type Locator } from '@playwright/test';
 
 import { DirectionFrame } from './DirectionFrame';
 import { DirectionSwitchFrame } from './DirectionSwitchFrame';
+import { PhysicalAlignFrame } from './PhysicalAlignFrame';
 
-// An alignment is stored as the end of the line, so it follows the direction the editor reads in.
+// With logical alignment an alignment is stored as the end of the line, so it follows the direction the editor reads in.
 
 /** How far the text may sit from the edge it is aligned to, for rounding. */
 const EDGE_TOLERANCE_PX = 3;
@@ -30,7 +31,7 @@ const textEdgesOf = (paragraph: Locator): Promise<TextEdges> =>
         };
     });
 
-test.describe('an end aligned paragraph', () => {
+test.describe('an end aligned paragraph with logical alignment', () => {
     test('is at the right edge in a left to right editor', async ({ mount }) => {
         const component = await mount(<DirectionFrame />);
         const paragraph = component.getByTestId('ltr').locator('[contenteditable] p');
@@ -86,5 +87,27 @@ test.describe('the alignment control when the host switches direction', () => {
         await component.getByRole('button', { name: 'Switch to right to left' }).click();
 
         await expect(first).toHaveAccessibleName('Align right');
+    });
+});
+
+test.describe('a right aligned paragraph with the default align plugin', () => {
+    test('is at the right edge in a left to right editor', async ({ mount }) => {
+        const component = await mount(<PhysicalAlignFrame />);
+        const paragraph = component.getByTestId('ltr').locator('[contenteditable] p');
+
+        await expect(paragraph).toHaveCSS('text-align', 'right');
+
+        const edges = await textEdgesOf(paragraph);
+        expect(Math.abs(edges.paragraphRight - edges.textRight)).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
+    });
+
+    test('is at the right edge in a right to left editor', async ({ mount }) => {
+        const component = await mount(<PhysicalAlignFrame />);
+        const paragraph = component.getByTestId('rtl').locator('[contenteditable] p');
+
+        await expect(paragraph).toHaveCSS('text-align', 'right');
+
+        const edges = await textEdgesOf(paragraph);
+        expect(Math.abs(edges.paragraphRight - edges.textRight)).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
     });
 });

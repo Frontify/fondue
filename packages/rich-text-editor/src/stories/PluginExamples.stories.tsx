@@ -597,7 +597,7 @@ export const Align: Story = {
             version: 1,
             blocks: [
                 { type: 'paragraph', align: 'center', children: [{ text: 'This paragraph is centred.' }] },
-                { type: 'paragraph', align: 'end', children: [{ text: 'This one is aligned to the end.' }] },
+                { type: 'paragraph', align: 'right', children: [{ text: 'This one is right-aligned.' }] },
                 { type: 'paragraph', children: [{ text: 'This one carries no alignment at all.' }] },
             ],
         });
@@ -606,6 +606,31 @@ export const Align: Story = {
             <div className={LAYOUT}>
                 <div className={FRAME}>
                     <RichTextEditor value={doc} onChange={setDoc} plugins={[alignPlugin()]} />
+                </div>
+                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
+            </div>
+        );
+    },
+};
+
+/**
+ * Alignment stored as `start` and `end`, so it follows the reading direction: an `end`
+ * paragraph sits at the right in a left-to-right editor and at the left in a right-to-left one.
+ */
+export const LogicalAlign: Story = {
+    render: () => {
+        const [doc, setDoc] = useState<RteDocument>({
+            version: 1,
+            blocks: [
+                { type: 'paragraph', align: 'end', children: [{ text: 'This paragraph is aligned to the end.' }] },
+                { type: 'paragraph', children: [{ text: 'This one carries no alignment at all.' }] },
+            ],
+        });
+
+        return (
+            <div className={LAYOUT}>
+                <div className={FRAME}>
+                    <RichTextEditor value={doc} onChange={setDoc} plugins={[alignPlugin({ logical: true })]} />
                 </div>
                 <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
             </div>

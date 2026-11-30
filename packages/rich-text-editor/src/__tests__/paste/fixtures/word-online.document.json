@@ -3,7 +3,7 @@
     "blocks": [
         {
             "type": "paragraph",
-            "align": "start",
+            "align": "left",
             "children": [
                 {
                     "text": "Quarterly "

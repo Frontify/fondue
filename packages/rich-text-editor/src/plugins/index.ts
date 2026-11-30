@@ -12,7 +12,7 @@
 
 export { defaultPlugins } from './defaultPlugins';
 export { defaultContent } from './defaultContent';
-export { alignContent, alignPlugin } from './Align';
+export { alignContent, type AlignPluginOptions, alignPlugin } from './Align';
 export { blurOnBreakPlugin } from './BlurOnBreak';
 export { boldContent, boldPlugin } from './Bold';
 export { checkListContent, checkListPlugin } from './CheckList';

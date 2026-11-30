@@ -15,3 +15,9 @@ export const END_ALIGNED_DOCUMENT: RteDocument = {
     version: 1,
     blocks: [{ type: 'paragraph', align: 'end', children: [{ text: END_TEXT }] }],
 };
+
+/** The same paragraph, stored with the physical right alignment. */
+export const RIGHT_ALIGNED_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [{ type: 'paragraph', align: 'right', children: [{ text: END_TEXT }] }],
+};

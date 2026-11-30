@@ -20,6 +20,7 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const align = alignPlugin().content?.blockAttributes?.align;
+const logicalAlign = alignPlugin({ logical: true }).content?.blockAttributes?.align;
 
 const elementAligned = (textAlign: string): HTMLElement => {
     const element = document.createElement('p');
@@ -28,23 +29,35 @@ const elementAligned = (textAlign: string): HTMLElement => {
 };
 
 describe('the align attribute', () => {
-    it('styles the block with one of the four alignments', () => {
-        expect(align?.style('center')).toEqual({ 'text-align': 'center' });
-    });
-
-    it('styles the block with the logical start and end', () => {
-        expect(align?.style('start')).toEqual({ 'text-align': 'start' });
-        expect(align?.style('end')).toEqual({ 'text-align': 'end' });
-    });
+    it.each(['left', 'right', 'start', 'end', 'center', 'justify'])(
+        'styles a stored %s as the same text-align',
+        (value) => {
+            expect(align?.style(value)).toEqual({ 'text-align': value });
+            expect(logicalAlign?.style(value)).toEqual({ 'text-align': value });
+        },
+    );
 
     it('writes no style for any other value', () => {
-        for (const value of ['center; background: url(x)', 'left', 'right', 'inherit', '', 1]) {
+        for (const value of ['center; background: url(x)', 'inherit', '', 1]) {
             expect(align?.style(value as string)).toEqual({});
+            expect(logicalAlign?.style(value as string)).toEqual({});
         }
     });
 });
 
 describe('reading the align attribute from a pasted element', () => {
+    it.each([
+        ['left', 'left'],
+        ['right', 'right'],
+        ['center', 'center'],
+        ['justify', 'justify'],
+        ['start', null],
+        ['end', null],
+        ['-webkit-center', null],
+    ])('reads text-align %s as %s by default', (textAlign, expected) => {
+        expect(align?.parse?.(elementAligned(textAlign))).toBe(expected);
+    });
+
     it.each([
         ['left', 'start'],
         ['right', 'end'],
@@ -52,23 +65,25 @@ describe('reading the align attribute from a pasted element', () => {
         ['end', 'end'],
         ['center', 'center'],
         ['justify', 'justify'],
-    ])('reads text-align %s as %s', (textAlign, expected) => {
-        expect(align?.parse?.(elementAligned(textAlign))).toBe(expected);
-    });
-
-    it('reads no alignment from a value it does not offer', () => {
-        expect(align?.parse?.(elementAligned('-webkit-center'))).toBeNull();
+        ['-webkit-center', null],
+    ])('reads text-align %s as %s with logical alignment', (textAlign, expected) => {
+        expect(logicalAlign?.parse?.(elementAligned(textAlign))).toBe(expected);
     });
 
     it('reads no alignment from an element that sets none', () => {
         expect(align?.parse?.(document.createElement('p'))).toBeNull();
+        expect(logicalAlign?.parse?.(document.createElement('p'))).toBeNull();
     });
 });
 
-type MountedToolbarOptions = { direction: ComponentProps<typeof ThemeProvider>['dir']; align?: AlignAttribute['align'] };
+type MountedToolbarOptions = {
+    direction: ComponentProps<typeof ThemeProvider>['dir'];
+    align?: AlignAttribute['align'];
+    logical?: boolean;
+};
 
-const mountToolbar = ({ direction, align: blockAlign }: MountedToolbarOptions) => {
-    const entry = alignPlugin().toolbar?.[0];
+const mountToolbar = ({ direction, align: blockAlign, logical }: MountedToolbarOptions) => {
+    const entry = alignPlugin({ logical }).toolbar?.[0];
     if (entry?.render === undefined) {
         throw new Error('the align plugin has no custom toolbar entry');
     }
@@ -110,7 +125,7 @@ const mountToolbar = ({ direction, align: blockAlign }: MountedToolbarOptions) =
 const namesOf = (radios: HTMLElement[]): (string | null)[] => radios.map((radio) => radio.getAttribute('aria-label'));
 
 describe('the alignment toolbar entry', () => {
-    it('lists left, centre, right and justify in a left to right editor, with the first checked when the block has none', () => {
+    it('lists left, centre, right and justify, with the first checked when the block has none', () => {
         const { radios, unmount } = mountToolbar({ direction: 'ltr' });
 
         expect(namesOf(radios)).toEqual(['Align left', 'Align center', 'Align right', 'Justify']);
@@ -119,8 +134,47 @@ describe('the alignment toolbar entry', () => {
         unmount();
     });
 
-    it('lists the start first, labelled right, in a right to left editor, with it checked when the block has none', () => {
+    it('does not mirror in a right to left editor', () => {
         const { radios, unmount } = mountToolbar({ direction: 'rtl' });
+
+        expect(namesOf(radios)).toEqual(['Align left', 'Align center', 'Align right', 'Justify']);
+
+        unmount();
+    });
+
+    it('stores left when the first radio is chosen', () => {
+        const { radios, updateAttributes, unmount } = mountToolbar({ direction: 'ltr', align: 'center' });
+
+        act(() => radios[0]?.click());
+
+        expect(updateAttributes).toHaveBeenCalledWith({ align: 'left' });
+
+        unmount();
+    });
+
+    it('clears the alignment when the checked radio is chosen again', () => {
+        const { radios, updateAttributes, unmount } = mountToolbar({ direction: 'ltr', align: 'right' });
+
+        act(() => radios[2]?.click());
+
+        expect(updateAttributes).toHaveBeenCalledWith({ align: null });
+
+        unmount();
+    });
+});
+
+describe('the alignment toolbar entry with logical alignment', () => {
+    it('lists left, centre, right and justify in a left to right editor, with the first checked when the block has none', () => {
+        const { radios, unmount } = mountToolbar({ direction: 'ltr', logical: true });
+
+        expect(namesOf(radios)).toEqual(['Align left', 'Align center', 'Align right', 'Justify']);
+        expect(radios[0]?.getAttribute('aria-checked')).toBe('true');
+
+        unmount();
+    });
+
+    it('lists the start first, labelled right, in a right to left editor, with it checked when the block has none', () => {
+        const { radios, unmount } = mountToolbar({ direction: 'rtl', logical: true });
 
         expect(namesOf(radios)).toEqual(['Align right', 'Align center', 'Align left', 'Justify']);
         expect(radios[0]?.getAttribute('aria-checked')).toBe('true');
@@ -129,7 +183,11 @@ describe('the alignment toolbar entry', () => {
     });
 
     it('stores start when the first radio is chosen', () => {
-        const { radios, updateAttributes, unmount } = mountToolbar({ direction: 'ltr', align: 'center' });
+        const { radios, updateAttributes, unmount } = mountToolbar({
+            direction: 'ltr',
+            align: 'center',
+            logical: true,
+        });
 
         act(() => radios[0]?.click());
 

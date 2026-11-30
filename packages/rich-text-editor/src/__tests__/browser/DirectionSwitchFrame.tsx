@@ -10,7 +10,7 @@ import { alignPlugin } from '../../plugins';
 
 import { END_ALIGNED_DOCUMENT } from './directionValues';
 
-const PLUGINS = [alignPlugin()];
+const PLUGINS = [alignPlugin({ logical: true })];
 
 /** One editor whose host switches its reading direction after mount, from a button outside the editor. */
 export const DirectionSwitchFrame = () => {
