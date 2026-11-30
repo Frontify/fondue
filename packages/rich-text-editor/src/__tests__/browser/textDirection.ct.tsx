@@ -9,6 +9,7 @@ import {
     ARABIC_BULLET,
     ARABIC_FIRST,
     ARABIC_LAST,
+    ARABIC_LETTER,
     ARABIC_NUMBERED,
     ARABIC_OUTER,
     ARABIC_TASK,
@@ -88,8 +89,8 @@ for (const surface of SURFACES) {
 
             const neutral = paragraphs.filter({ hasText: NEUTRAL });
 
-            await expect(paragraphs.first()).toHaveAttribute('dir', 'auto');
-            await expect(neutral).toHaveAttribute('dir', 'auto');
+            await expect(paragraphs.first()).not.toHaveAttribute('dir');
+            await expect(neutral).not.toHaveAttribute('dir');
             await expect(paragraphs.first()).toHaveCSS('direction', 'rtl');
             await expect(neutral).toHaveCSS('direction', 'rtl');
         });
@@ -104,6 +105,14 @@ for (const surface of SURFACES) {
             expect(Math.abs(await rightGap(arabic))).toBeLessThanOrEqual(EDGE_TOLERANCE);
         });
 
+        test('of English text reads left to right in a right-to-left host', async ({ mount }) => {
+            const component = await mount(<TextDirectionFrame content="paragraphs" />);
+            const english = component.getByTestId(`${surface}-rtl`).locator('p').filter({ hasText: ENGLISH });
+
+            await expect(english).toHaveAttribute('dir', 'auto');
+            await expect(english).toHaveCSS('direction', 'ltr');
+        });
+
         test('of English text stays left to right in a left-to-right host', async ({ mount }) => {
             const component = await mount(<TextDirectionFrame content="paragraphs" />);
             const english = component.getByTestId(`${surface}-ltr`).locator('p').filter({ hasText: ENGLISH });
@@ -112,6 +121,42 @@ for (const surface of SURFACES) {
         });
     });
 }
+
+const CARET_TOLERANCE = 4;
+
+/** How far the caret's right edge sits from the paragraph's right edge. */
+const caretGapFromRight = (paragraph: Locator): Promise<number> =>
+    paragraph.evaluate((element) => {
+        const selection = window.getSelection();
+        if (!selection || selection.rangeCount === 0) {
+            throw new Error('The editor has no caret');
+        }
+        const range = selection.getRangeAt(0);
+        const caret = range.getClientRects()[0] ?? range.getBoundingClientRect();
+
+        return element.getBoundingClientRect().right - caret.right;
+    });
+
+test.describe('an empty paragraph in the editor', () => {
+    test('keeps the direction of a right-to-left host from the caret to the first letter typed', async ({
+        mount,
+        page,
+    }) => {
+        const component = await mount(<TextDirectionFrame content="paragraphs" />);
+        const paragraph = component.getByTestId('editor-rtl').locator('p').first();
+
+        await paragraph.click();
+
+        await expect(paragraph).not.toHaveAttribute('dir');
+        await expect(paragraph).toHaveCSS('direction', 'rtl');
+        expect(Math.abs(await caretGapFromRight(paragraph))).toBeLessThanOrEqual(CARET_TOLERANCE);
+
+        await page.keyboard.type(ARABIC_LETTER);
+
+        await expect(paragraph).toHaveAttribute('dir', 'auto');
+        await expect(paragraph).toHaveCSS('direction', 'rtl');
+    });
+});
 
 const CHECKBOX_TOLERANCE = 1;
 
@@ -149,7 +194,7 @@ for (const surface of SURFACES) {
             const component = await mount(<TextDirectionFrame content="lists" />);
             const item = itemOf(component.getByTestId(`${surface}-rtl`), NEUTRAL_BULLET);
 
-            await expect(item.locator('p')).toHaveAttribute('dir', 'auto');
+            await expect(item.locator('p')).not.toHaveAttribute('dir');
             await expect(item).toHaveCSS('direction', 'rtl');
             await expect(item.locator('p')).toHaveCSS('direction', 'rtl');
         });
@@ -177,8 +222,10 @@ for (const surface of SURFACES) {
             const component = await mount(<TextDirectionFrame content="lists" />);
             const item = itemOf(component.getByTestId(`${surface}-ltr`), ARABIC_NUMBERED);
 
+            const margins = await marginsOf(item);
+
             await expect(item).toHaveCSS('direction', 'rtl');
-            expect((await marginsOf(item)).right).toBeGreaterThan(0);
+            expect(margins.right).toBeGreaterThan(0);
         });
 
         test('of Arabic text in a check list puts its checkbox right of its label', async ({ mount }) => {

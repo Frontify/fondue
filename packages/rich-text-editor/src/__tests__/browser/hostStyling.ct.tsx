@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { type Locator, type Page } from '@playwright/test';
 
+import { type RteDocument } from '../../index';
 import {
     type BulletLevelLook,
     type BulletListLook,
@@ -20,6 +21,7 @@ import { HostResetPair } from './HostResetPair';
 import { HostStylingPair } from './HostStylingPair';
 import { HostStylingSections } from './HostStylingSections';
 import {
+    BODY_QUOTE_LINK_DOCUMENT,
     BULLET_ITEMS,
     BUTTON_LINK_TEXT,
     BUTTON_LINKS_DOCUMENT,
@@ -35,6 +37,10 @@ import {
     NUMBERED_ITEMS,
     PLAIN_LINK_TEXT,
     QUOTES_DOCUMENT,
+    RTL_BUTTON_LINK_DOCUMENT,
+    RTL_BUTTON_LINK_TEXT,
+    RTL_LINK_DOCUMENT,
+    RTL_LINK_TEXT,
     SECTION_A_H1_COLOR,
     SECTION_B_H1_COLOR,
     UNKNOWN_STYLE_DOCUMENT,
@@ -1315,31 +1321,49 @@ const inlinePaddingsIn = (direction: TextDirection): Required<SidePaddings> => {
     return { left: PADDING_START, right: PADDING_END };
 };
 
+/** A link's document and name; a paragraph follows its own text, so a right-to-left case needs right-to-left text. */
+type LinkCase = { value: RteDocument; name: string };
+
+const TEXT_LINK_CASES: Record<TextDirection, LinkCase> = {
+    ltr: { value: BODY_QUOTE_LINK_DOCUMENT, name: LOOKED_TEXTS.link },
+    rtl: { value: RTL_LINK_DOCUMENT, name: RTL_LINK_TEXT },
+};
+
+const BUTTON_LINK_CASES: Record<TextDirection, LinkCase> = {
+    ltr: { value: BUTTON_LINKS_DOCUMENT, name: BUTTON_LINK_TEXT },
+    rtl: { value: RTL_BUTTON_LINK_DOCUMENT, name: RTL_BUTTON_LINK_TEXT },
+};
+
 test.describe('host styling of link padding in both text directions', () => {
     for (const direction of DIRECTIONS) {
         test(`puts the start and end padding of a text link box on the sides they follow, in ${direction}`, async ({
             mount,
         }) => {
+            const { value, name } = TEXT_LINK_CASES[direction];
             const component = await mount(
-                <HostLooksPair link={{ paddingInlineStart: PADDING_START, paddingInlineEnd: PADDING_END }} />,
+                <HostLooksPair
+                    value={value}
+                    link={{ paddingInlineStart: PADDING_START, paddingInlineEnd: PADDING_END }}
+                />,
             );
             await setDirection(component, direction);
 
-            await expectPaddings(component, LOOKED_TEXTS.link, inlinePaddingsIn(direction));
+            await expectPaddings(component, name, inlinePaddingsIn(direction));
         });
 
         test(`puts the start and end padding of a button link on the sides they follow, in ${direction}`, async ({
             mount,
         }) => {
+            const { value, name } = BUTTON_LINK_CASES[direction];
             const component = await mount(
                 <HostLooksPair
-                    value={BUTTON_LINKS_DOCUMENT}
+                    value={value}
                     buttons={{ primary: { paddingInlineStart: PADDING_START, paddingInlineEnd: PADDING_END } }}
                 />,
             );
             await setDirection(component, direction);
 
-            await expectPaddings(component, BUTTON_LINK_TEXT, inlinePaddingsIn(direction));
+            await expectPaddings(component, name, inlinePaddingsIn(direction));
         });
 
         test(`keeps the left and right padding of a button link on their sides, in ${direction}`, async ({ mount }) => {
@@ -1386,14 +1410,15 @@ test.describe('host styling of link padding in both text directions', () => {
     test('lets the start padding win on the right and keeps the left padding on the left of a button link in right-to-left text', async ({
         mount,
     }) => {
+        const { value, name } = BUTTON_LINK_CASES.rtl;
         const component = await mount(
             <HostLooksPair
-                value={BUTTON_LINKS_DOCUMENT}
+                value={value}
                 buttons={{ primary: { paddingLeft: PADDING_LEFT, paddingInlineStart: PADDING_START } }}
             />,
         );
         await setDirection(component, 'rtl');
 
-        await expectPaddings(component, BUTTON_LINK_TEXT, { left: PADDING_LEFT, right: PADDING_START });
+        await expectPaddings(component, name, { left: PADDING_LEFT, right: PADDING_START });
     });
 });

@@ -97,10 +97,15 @@ describe('a document serialized to HTML', () => {
 });
 
 describe('a text block serialized to HTML', () => {
+    const paragraphOf = (text: string): RteDocument['blocks'][number] => ({
+        type: 'paragraph',
+        children: [{ text }],
+    });
+
     const blocks: RteDocument = {
         version: 1,
         blocks: [
-            { type: 'paragraph', children: [{ text: 'A paragraph' }] },
+            paragraphOf('A paragraph'),
             { type: 'textStyle', style: 'heading2', children: [{ text: 'A heading' }] },
             { type: 'quote', children: [{ text: 'A quote' }] },
             {
@@ -116,27 +121,38 @@ describe('a text block serialized to HTML', () => {
         ],
     };
 
-    const serialized = (): HTMLElement => {
-        const container = window.document.createElement('div');
-        container.innerHTML = serializeToHtml(blocks, { plugins: defaultPlugins, wrap: false });
-        return container;
-    };
+    const html = serializeToHtml(blocks, { plugins: defaultPlugins, wrap: false });
+
+    /** The opening tags of one element, attributes and all. */
+    const openingTags = (source: string, tag: string): string[] =>
+        [...source.matchAll(new RegExp(`<${tag}\\b[^>]*>`, 'g'))].map((match) => match[0]);
 
     it('takes its direction from its own text, on its root', () => {
-        const container = serialized();
-
-        expect(container.querySelector(':scope > p')?.getAttribute('dir')).toBe('auto');
-        expect(container.querySelector('h2')?.getAttribute('dir')).toBe('auto');
-        expect(container.querySelector('blockquote')?.getAttribute('dir')).toBe('auto');
-        expect(container.querySelector('[data-check-list] li p')?.getAttribute('dir')).toBe('auto');
+        expect(html).toMatch(/<p dir="auto">A paragraph/);
+        expect(html).toMatch(/<h2\b[^>]*\bdir="auto"[^>]*>A heading/);
+        expect(html).toMatch(/<blockquote\b[^>]*\bdir="auto"[^>]*>A quote/);
+        expect(html).toMatch(/<p dir="auto">A task/);
     });
 
     it('leaves a list and its items without a direction, as their text blocks carry it', () => {
-        const container = serialized();
+        const tags = [...openingTags(html, 'ul'), ...openingTags(html, 'li')];
 
-        for (const element of container.querySelectorAll('ul, li')) {
-            expect(element.hasAttribute('dir')).toBe(false);
+        expect(tags).toHaveLength(4);
+        for (const tag of tags) {
+            expect(tag).not.toMatch(/\bdir=/);
         }
+    });
+
+    it.each([
+        ['an empty paragraph', ''],
+        ['a paragraph of digits and punctuation', '123 \u2013 456'],
+    ])('leaves %s without a direction, so it follows the page', (_name, text) => {
+        const serialized = serializeToHtml(
+            { version: 1, blocks: [paragraphOf(text)] },
+            { plugins: defaultPlugins, wrap: false },
+        );
+
+        expect(openingTags(serialized, 'p')).toEqual(['<p>']);
     });
 });
 

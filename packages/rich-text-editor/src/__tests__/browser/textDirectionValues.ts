@@ -2,14 +2,19 @@
 
 import { type RteBlock, type RteDocument } from '../../index';
 
-const paragraph = (text: string): RteBlock => ({ type: 'paragraph', children: [{ text }] });
+type ListItem = Extract<RteBlock, { type: 'bulletList' }>['children'][number];
+type ItemContent = ListItem['children'][number];
+type Paragraph = Extract<RteBlock, { type: 'paragraph' }>;
 
-const listItem = (text: string, ...nested: RteBlock[]): RteBlock => ({
+const paragraph = (text: string): Paragraph => ({ type: 'paragraph', children: [{ text }] });
+
+const listItem = (text: string, ...nested: Exclude<ItemContent, Paragraph>[]): ListItem => ({
     type: 'listItem',
     children: [paragraph(text), ...nested],
 });
 
 export const ARABIC = 'مرحبا بالعالم';
+export const ARABIC_LETTER = 'م';
 export const ENGLISH = 'Hello world';
 export const NEUTRAL = '123 – 456';
 

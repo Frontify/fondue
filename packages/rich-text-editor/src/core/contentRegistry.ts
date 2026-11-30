@@ -2,7 +2,7 @@
 
 // Apart from the editing registry, so rendering, export and plain text never load hotkeys, toolbar or commands.
 
-import { type HtmlSpec, type StyleMap, TEXT_BLOCK_DIRECTION, withRootStyle } from './htmlSpec';
+import { type HtmlSpec, type StyleMap, withRootStyle } from './htmlSpec';
 import {
     type BlockAttributeDefinition,
     type BlockDefinition,
@@ -318,7 +318,5 @@ export const blockHtml = (
     if (definition.content !== 'text') {
         return spec;
     }
-
-    const styled = withRootStyle(spec, blockAttributeStyle(registry, stored));
-    return { ...styled, attrs: { ...styled.attrs, dir: TEXT_BLOCK_DIRECTION } };
+    return withRootStyle(spec, blockAttributeStyle(registry, stored));
 };

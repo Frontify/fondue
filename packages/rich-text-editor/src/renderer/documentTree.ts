@@ -14,6 +14,7 @@ import {
     blockHtml,
     blockValueOf,
     type ContentRegistry,
+    hasStrongDirection,
     type HtmlSpec,
     type MarkDefinition,
     type RteBlockNode,
@@ -91,6 +92,16 @@ const component = <TProps>(
 /** An empty text block still takes up a line, as it does while editing. */
 const isEmpty = (inlines: readonly RteInlineNode[]): boolean =>
     inlines.length === 0 || (inlines.length === 1 && inlines[0]?.text === '');
+
+/** The words of a text block's runs; an inline element has none, and gives no direction to the block. */
+const textOf = (inlines: readonly RteInlineNode[] | undefined): string => {
+    let text = '';
+    for (const inline of inlines ?? []) {
+        text += inline.text ?? '';
+    }
+
+    return text;
+};
 
 /** A mark a text run carries: its type, its value as `toHtml` takes it, and its definition. */
 type CarriedMark = { type: string; value: Record<string, unknown>; definition: MarkDefinition };
@@ -281,19 +292,29 @@ export const blockNode = (block: RteBlockNode, registry: ContentRegistry, option
     let dir: typeof TEXT_BLOCK_DIRECTION | undefined;
     if (definition.content === 'text') {
         style = blockAttributeStyle(registry, stored);
-        dir = TEXT_BLOCK_DIRECTION;
+        if (hasStrongDirection(textOf(block.children as RteInlineNode[] | undefined))) {
+            dir = TEXT_BLOCK_DIRECTION;
+        }
     }
 
-    return (
-        component(
-            definition.render?.component,
-            { value: blockValueOf(definition, stored) },
-            content,
-            options,
-            style,
-            dir,
-        ) ?? html(blockHtml(registry, definition, stored), content)
+    const drawn = component(
+        definition.render?.component,
+        { value: blockValueOf(definition, stored) },
+        content,
+        options,
+        style,
+        dir,
     );
+    if (drawn !== null) {
+        return drawn;
+    }
+
+    const spec = blockHtml(registry, definition, stored);
+    if (dir === undefined) {
+        return html(spec, content);
+    }
+
+    return html({ ...spec, attrs: { ...spec.attrs, dir } }, content);
 };
 
 export const documentTree = (doc: RteDocumentOf, registry: ContentRegistry, options: Options): DrawnNode[] =>

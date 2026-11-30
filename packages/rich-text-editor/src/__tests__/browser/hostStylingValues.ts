@@ -112,6 +112,27 @@ export const BUTTON_LINKS_DOCUMENT: RteDocument = {
     ],
 };
 
+// A paragraph follows its own text, so the right-to-left cases of a link need link text that reads right to left.
+export const RTL_LINK_TEXT = 'קישור';
+export const RTL_BUTTON_LINK_TEXT = 'קנו עכשיו';
+
+/** A text link in right-to-left text. */
+export const RTL_LINK_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [{ type: 'paragraph', children: [{ text: RTL_LINK_TEXT, link: { href: 'https://example.com' } }] }],
+};
+
+/** A link that looks like a button, in right-to-left text. */
+export const RTL_BUTTON_LINK_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        {
+            type: 'paragraph',
+            children: [{ text: RTL_BUTTON_LINK_TEXT, link: { href: 'https://example.com', appearance: 'primary' } }],
+        },
+    ],
+};
+
 export const MIDDLE_QUOTE_TEXT = 'Middle quote';
 export const LAST_QUOTE_TEXT = 'Last quote';
 
@@ -260,7 +281,7 @@ export const BULLET_ITEMS = ['Bullet 1', 'Bullet 2', 'Bullet 3', 'Bullet 4', 'Bu
 export const NUMBERED_ITEMS = ['Number 1', 'Number 2', 'Number 3', 'Number 4'] as const;
 
 /** An item's text in each direction: an item follows its own text, so a right-to-left one needs right-to-left text. */
-export const GAP_ITEM_TEXT = { ltr: 'Gap item', rtl: 'عنصر الفجوة' } as const;
+export const GAP_ITEM_TEXT = { ltr: 'Gap item', rtl: 'פריט רווח' } as const;
 
 const gapList = (text: string): RteDocument['blocks'][number] => ({
     type: 'bulletList',

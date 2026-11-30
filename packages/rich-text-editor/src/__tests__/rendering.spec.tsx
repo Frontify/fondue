@@ -169,6 +169,30 @@ describe('a text block in the readonly view and in export', () => {
     });
 });
 
+describe('a text block with no letter in the readonly view and in export', () => {
+    const doc: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'paragraph', children: [{ text: '' }] },
+            { type: 'paragraph', children: [{ text: '123 \u2013 456' }] },
+            { type: 'paragraph', children: [{ text: '\u05E9\u05DC\u05D5\u05DD 1' }] },
+        ],
+    };
+
+    it('follows the page, while one with a letter reads its own text', () => {
+        for (const container of [
+            rendered(<RichTextRenderer value={doc} plugins={defaultPlugins} />),
+            exported(serializeToHtml(doc, { plugins: defaultPlugins })),
+        ]) {
+            const paragraphs = [...container.querySelectorAll('p')];
+
+            expect(paragraphs.map((element) => element.getAttribute('dir'))).toEqual([null, null, 'auto']);
+        }
+    });
+});
+
+type NoteBlock = { type: 'note'; children: RtePlugin.InlineNode[] };
+
 describe('a text block drawn by its own component', () => {
     const notePlugin: RtePlugin = definePlugin({
         id: 'note',
@@ -185,7 +209,10 @@ describe('a text block drawn by its own component', () => {
             },
         }),
     });
-    const doc: RteDocument = { version: 1, blocks: [{ type: 'note', children: [{ text: 'A note' }] }] };
+    const doc: RteDocumentWith<{ block: NoteBlock }> = {
+        version: 1,
+        blocks: [{ type: 'note', children: [{ text: 'A note' }] }],
+    };
 
     it('is handed the direction to put on its outermost element', () => {
         const container = rendered(<RichTextRenderer value={doc} plugins={[notePlugin]} />);
