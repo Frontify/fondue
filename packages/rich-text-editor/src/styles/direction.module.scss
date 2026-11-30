@@ -1,0 +1,15 @@
+/* (c) Copyright Frontify Ltd., all rights reserved. */
+
+// Makes an item follow its own text: its marker or checkbox and its indent sit on the side the text starts.
+// Each selector reaches the item's own first text block (`dir="auto"`), never one in a nested list.
+@mixin follows-text($first-blocks) {
+    @each $first-block in $first-blocks {
+        &:has(#{$first-block}:dir(rtl)) {
+            direction: rtl;
+        }
+
+        &:has(#{$first-block}:dir(ltr)) {
+            direction: ltr;
+        }
+    }
+}

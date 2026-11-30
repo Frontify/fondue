@@ -1,0 +1,192 @@
+/* (c) Copyright Frontify Ltd., all rights reserved. */
+
+import { expect, test } from '@playwright/experimental-ct-react';
+import { type Locator } from '@playwright/test';
+
+import { TextDirectionFrame } from './TextDirectionFrame';
+import {
+    ARABIC,
+    ARABIC_BULLET,
+    ARABIC_FIRST,
+    ARABIC_LAST,
+    ARABIC_NUMBERED,
+    ARABIC_OUTER,
+    ARABIC_TASK,
+    ENGLISH,
+    ENGLISH_BULLET,
+    ENGLISH_MIDDLE,
+    ENGLISH_NESTED,
+    NEUTRAL,
+    NEUTRAL_BULLET,
+} from './textDirectionValues';
+
+// Each paragraph takes its direction from its own text; one with none (empty, digits) takes its host's.
+
+const SURFACES = ['renderer', 'editor'];
+const EDGE_TOLERANCE = 2;
+
+/** How far the text's right edge sits from the paragraph's right edge. */
+const rightGap = (paragraph: Locator): Promise<number> =>
+    paragraph.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return element.getBoundingClientRect().right - range.getBoundingClientRect().right;
+    });
+
+/** The item whose own text is `text`, in the DOM of either surface. */
+const itemOf = (host: Locator, text: string): Locator =>
+    host.getByText(text, { exact: true }).locator('xpath=ancestor::li[1]');
+
+type Edges = { left: number; right: number };
+
+/** The item's inline margins, in px. */
+const marginsOf = (item: Locator): Promise<Edges> =>
+    item.evaluate((element) => {
+        const { marginLeft, marginRight } = getComputedStyle(element);
+        return { left: parseFloat(marginLeft), right: parseFloat(marginRight) };
+    });
+
+/** The item's left and right edges and its list's, in px. */
+type ItemAndListEdges = { item: Edges; list: Edges };
+
+const edgesOf = (item: Locator): Promise<ItemAndListEdges> =>
+    item.evaluate((element) => {
+        const list = element.parentElement;
+        if (!list) {
+            throw new Error('A list item outside a list');
+        }
+        const itemRect = element.getBoundingClientRect();
+        const listRect = list.getBoundingClientRect();
+
+        return {
+            item: { left: itemRect.left, right: itemRect.right },
+            list: { left: listRect.left, right: listRect.right },
+        };
+    });
+
+/** The checkbox's left edge minus the label's right edge: at or past zero when the box sits right of its label. */
+const checkboxOffsetFromLabel = (item: Locator): Promise<number> =>
+    item.evaluate((element) => {
+        const checkbox = element.querySelector('input[type="checkbox"]');
+        const labelId = checkbox?.getAttribute('aria-labelledby');
+        if (!checkbox || !labelId) {
+            throw new Error('A check item without a checkbox named by its label');
+        }
+        const label = document.getElementById(labelId);
+        if (!label) {
+            throw new Error('A checkbox whose label is missing');
+        }
+
+        return checkbox.getBoundingClientRect().left - label.getBoundingClientRect().right;
+    });
+
+for (const surface of SURFACES) {
+    test.describe(`a paragraph in the ${surface}`, () => {
+        test('with no text of its own takes the direction of a right-to-left host', async ({ mount }) => {
+            const component = await mount(<TextDirectionFrame content="paragraphs" />);
+            const paragraphs = component.getByTestId(`${surface}-rtl`).locator('p');
+
+            const neutral = paragraphs.filter({ hasText: NEUTRAL });
+
+            await expect(paragraphs.first()).toHaveAttribute('dir', 'auto');
+            await expect(neutral).toHaveAttribute('dir', 'auto');
+            await expect(paragraphs.first()).toHaveCSS('direction', 'rtl');
+            await expect(neutral).toHaveCSS('direction', 'rtl');
+        });
+
+        test('of Arabic text reads right to left in a left-to-right host, ending at its right edge', async ({
+            mount,
+        }) => {
+            const component = await mount(<TextDirectionFrame content="paragraphs" />);
+            const arabic = component.getByTestId(`${surface}-ltr`).locator('p').filter({ hasText: ARABIC });
+
+            await expect(arabic).toHaveCSS('direction', 'rtl');
+            expect(Math.abs(await rightGap(arabic))).toBeLessThanOrEqual(EDGE_TOLERANCE);
+        });
+
+        test('of English text stays left to right in a left-to-right host', async ({ mount }) => {
+            const component = await mount(<TextDirectionFrame content="paragraphs" />);
+            const english = component.getByTestId(`${surface}-ltr`).locator('p').filter({ hasText: ENGLISH });
+
+            await expect(english).toHaveCSS('direction', 'ltr');
+        });
+    });
+}
+
+const CHECKBOX_TOLERANCE = 1;
+
+for (const surface of SURFACES) {
+    test.describe(`a list item in the ${surface}`, () => {
+        test('of English text in a right-to-left host reads left to right, with room for its marker on the left', async ({
+            mount,
+        }) => {
+            const component = await mount(<TextDirectionFrame content="lists" />);
+            const item = itemOf(component.getByTestId(`${surface}-rtl`), ENGLISH_BULLET);
+
+            await expect(item).toHaveCSS('direction', 'ltr');
+            const margins = await marginsOf(item);
+            const edges = await edgesOf(item);
+            expect(margins.left).toBeGreaterThan(0);
+            expect(margins.right).toBe(0);
+            expect(edges.item.left).toBeGreaterThanOrEqual(edges.list.left);
+        });
+
+        test('of Arabic text in a left-to-right host reads right to left, with room for its marker on the right', async ({
+            mount,
+        }) => {
+            const component = await mount(<TextDirectionFrame content="lists" />);
+            const item = itemOf(component.getByTestId(`${surface}-ltr`), ARABIC_BULLET);
+
+            await expect(item).toHaveCSS('direction', 'rtl');
+            const margins = await marginsOf(item);
+            const edges = await edgesOf(item);
+            expect(margins.right).toBeGreaterThan(0);
+            expect(margins.left).toBe(0);
+            expect(edges.item.right).toBeLessThanOrEqual(edges.list.right);
+        });
+
+        test('of digits only in a right-to-left host keeps its marker on the right, with its text', async ({ mount }) => {
+            const component = await mount(<TextDirectionFrame content="lists" />);
+            const item = itemOf(component.getByTestId(`${surface}-rtl`), NEUTRAL_BULLET);
+
+            await expect(item.locator('p')).toHaveAttribute('dir', 'auto');
+            await expect(item).toHaveCSS('direction', 'rtl');
+            await expect(item.locator('p')).toHaveCSS('direction', 'rtl');
+        });
+
+        test('each take the direction of their own text in one list', async ({ mount }) => {
+            const component = await mount(<TextDirectionFrame content="lists" />);
+            const host = component.getByTestId(`${surface}-ltr`);
+
+            await expect(itemOf(host, ARABIC_FIRST)).toHaveCSS('direction', 'rtl');
+            await expect(itemOf(host, ENGLISH_MIDDLE)).toHaveCSS('direction', 'ltr');
+            await expect(itemOf(host, ARABIC_LAST)).toHaveCSS('direction', 'rtl');
+        });
+
+        test('of a nested list follows its own text, not the item it sits in', async ({ mount }) => {
+            const component = await mount(<TextDirectionFrame content="lists" />);
+            const host = component.getByTestId(`${surface}-ltr`);
+
+            await expect(itemOf(host, ARABIC_OUTER)).toHaveCSS('direction', 'rtl');
+            await expect(itemOf(host, ENGLISH_NESTED)).toHaveCSS('direction', 'ltr');
+        });
+
+        test('of Arabic text in a numbered list reads right to left, with room for its number on the right', async ({
+            mount,
+        }) => {
+            const component = await mount(<TextDirectionFrame content="lists" />);
+            const item = itemOf(component.getByTestId(`${surface}-ltr`), ARABIC_NUMBERED);
+
+            await expect(item).toHaveCSS('direction', 'rtl');
+            expect((await marginsOf(item)).right).toBeGreaterThan(0);
+        });
+
+        test('of Arabic text in a check list puts its checkbox right of its label', async ({ mount }) => {
+            const component = await mount(<TextDirectionFrame content="lists" />);
+            const item = itemOf(component.getByTestId(`${surface}-ltr`), ARABIC_TASK);
+
+            await expect(item).toHaveCSS('direction', 'rtl');
+            expect(await checkboxOffsetFromLabel(item)).toBeGreaterThanOrEqual(-CHECKBOX_TOLERANCE);
+        });
+    });
+}

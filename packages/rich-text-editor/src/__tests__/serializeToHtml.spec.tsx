@@ -96,6 +96,50 @@ describe('a document serialized to HTML', () => {
     });
 });
 
+describe('a text block serialized to HTML', () => {
+    const blocks: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'paragraph', children: [{ text: 'A paragraph' }] },
+            { type: 'textStyle', style: 'heading2', children: [{ text: 'A heading' }] },
+            { type: 'quote', children: [{ text: 'A quote' }] },
+            {
+                type: 'checkList',
+                children: [
+                    { type: 'checkItem', checked: false, children: [{ type: 'paragraph', children: [{ text: 'A task' }] }] },
+                ],
+            },
+            {
+                type: 'bulletList',
+                children: [{ type: 'listItem', children: [{ type: 'paragraph', children: [{ text: 'An item.' }] }] }],
+            },
+        ],
+    };
+
+    const serialized = (): HTMLElement => {
+        const container = window.document.createElement('div');
+        container.innerHTML = serializeToHtml(blocks, { plugins: defaultPlugins, wrap: false });
+        return container;
+    };
+
+    it('takes its direction from its own text, on its root', () => {
+        const container = serialized();
+
+        expect(container.querySelector(':scope > p')?.getAttribute('dir')).toBe('auto');
+        expect(container.querySelector('h2')?.getAttribute('dir')).toBe('auto');
+        expect(container.querySelector('blockquote')?.getAttribute('dir')).toBe('auto');
+        expect(container.querySelector('[data-check-list] li p')?.getAttribute('dir')).toBe('auto');
+    });
+
+    it('leaves a list and its items without a direction, as their text blocks carry it', () => {
+        const container = serialized();
+
+        for (const element of container.querySelectorAll('ul, li')) {
+            expect(element.hasAttribute('dir')).toBe(false);
+        }
+    });
+});
+
 describe('a numbered list serialized to HTML', () => {
     const numbered = (start: number): RteDocument => ({
         version: 1,

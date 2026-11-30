@@ -656,7 +656,7 @@ const markerLookOf = (surface: Locator, text: string): Promise<ComputedMarkerLoo
                 marker: listStyle.listStyleType,
                 color: marker.color,
                 size: marker.fontSize,
-                indent: listStyle.paddingInlineStart,
+                indent: getComputedStyle(item).marginInlineStart,
                 gap: getComputedStyle(item).paddingInlineStart,
             };
         });
@@ -811,7 +811,7 @@ const drawnSpansOf = (page: Page, png: Buffer): Promise<DrawnSpans> =>
 
 /** The distance in CSS px between the drawn marker and the drawn text of the item with `text`, as the pixels show it. */
 const drawnGapOf = async (section: Locator, text: string, direction: TextDirection): Promise<number> => {
-    // The marker hangs outside its item, in the padding of the list holding it.
+    // The marker hangs in the margin the item keeps before its text.
     const list = section.getByText(text, { exact: true }).locator('xpath=../..');
     const { marker, text: drawnText } = await drawnSpansOf(section.page(), await list.screenshot());
 
@@ -829,7 +829,7 @@ const drawnGapsIn = async (component: Locator, direction: TextDirection): Promis
     for (const surface of SURFACES) {
         const section = component.getByTestId(surface);
         await section.evaluate((element, value) => element.setAttribute('dir', value), direction);
-        gaps[surface] = await drawnGapOf(section, GAP_ITEM_TEXT, direction);
+        gaps[surface] = await drawnGapOf(section, GAP_ITEM_TEXT[direction], direction);
     }
     return gaps;
 };
@@ -975,7 +975,7 @@ test.describe('host styling of list markers', () => {
             for (const surface of SURFACES) {
                 const item = component
                     .getByTestId(surface)
-                    .getByText(GAP_ITEM_TEXT, { exact: true })
+                    .getByText(GAP_ITEM_TEXT[direction], { exact: true })
                     .locator('xpath=..');
                 await expect(item).toHaveCSS('padding-inline-start', `${HOST_GAP_PX}px`);
             }

@@ -3,6 +3,7 @@
 @use 'sass:list';
 @use 'sass:map';
 
+@use '../../styles/direction.module.scss';
 @use '../../styles/stack.module.scss';
 
 // The host's look of a level, `--rte-<list><level>-<field>` as `listLookProperties` in List.ts writes it, or Fondue's.
@@ -19,7 +20,7 @@ $slots: this, next, after-next;
 // The three looks repeat at any depth: a list's items pass its next looks on as the nested list's own.
 // Items use their own `passed-` names, because a custom property cannot read its inherited value while setting it.
 // Fondue's levels differ only in their marker; `$shared` holds the other fields.
-@mixin level-looks($list, $markers, $shared) {
+@mixin level-looks($list, $markers, $shared, $item-indent) {
     $fields: list.join(marker, map.keys($shared));
 
     @each $slot in $slots {
@@ -33,6 +34,11 @@ $slots: this, next, after-next;
     }
 
     list-style-type: var(--_#{$list}-this-marker);
+
+    // Every item, including one the renderer wraps around a block no plugin defines.
+    > li {
+        margin-inline-start: $item-indent;
+    }
 
     > .item {
         padding-inline-start: var(--_#{$list}-this-gap);
@@ -51,17 +57,21 @@ $slots: this, next, after-next;
     }
 }
 
-// Markers hang in the list's own padding, so it has to be wide enough for the
-// widest one: a marker wider than the padding pokes out of the document and is
-// cut off by a host that clips its overflow.
+// Markers hang in the room each item keeps before its text, so it has to be
+// wide enough for the widest one: a marker wider than that room pokes out of
+// the document and is cut off by a host that clips its overflow. It is the
+// item's margin, not the list's padding: an outside marker sits outside the
+// item's border box, and an item that follows its own text indents on its own
+// start side.
 $bullet-indent: 1.5em;
+$bullet-room: var(--_bullet-list-this-indent);
 
 // No room past the marker's own, which keeps Fondue's look.
 $no-gap: 0;
 
 .bulletList {
     margin: 0;
-    padding-inline-start: var(--_bullet-list-this-indent);
+    padding-inline-start: 0;
 
     @include level-looks(
         'bullet-list',
@@ -71,7 +81,8 @@ $no-gap: 0;
             size: $body-font-size,
             indent: $bullet-indent,
             gap: $no-gap,
-        )
+        ),
+        $bullet-room
     ) {
         font-size: var(--_bullet-list-this-size);
     }
@@ -85,12 +96,13 @@ $no-gap: 0;
 // two-digit room are set from `EXTRA_DIGITS_PROPERTY` and `MARKER_DIGITS` in
 // List.ts.
 $numbered-indent: 2em;
+$numbered-room: calc(var(--_numbered-list-this-indent) + var(--rte-list-extra-digits) * 1ch);
 
 .numberedList {
     --rte-list-extra-digits: 0;
 
     margin: 0;
-    padding-inline-start: calc(var(--_numbered-list-this-indent) + var(--rte-list-extra-digits) * 1ch);
+    padding-inline-start: 0;
 
     @include level-looks(
         'numbered-list',
@@ -99,12 +111,14 @@ $numbered-indent: 2em;
             color: $body-color,
             indent: $numbered-indent,
             gap: $no-gap,
-        )
+        ),
+        $numbered-room
     ) {
         font-size: $body-font-size;
     }
 }
 
 .item {
+    @include direction.follows-text('> :first-child');
     @include stack.stack(0);
 }

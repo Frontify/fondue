@@ -21,6 +21,7 @@ import {
     type RteInlineNode,
     type RteTextNode,
     type StyleMap,
+    TEXT_BLOCK_DIRECTION,
 } from '#/core';
 
 import styles from './document.module.scss';
@@ -35,6 +36,7 @@ export type DrawnNode =
           component: ComponentType<Record<string, unknown>>;
           props: Record<string, unknown>;
           style?: StyleMap;
+          dir?: typeof TEXT_BLOCK_DIRECTION;
           content: DrawnNode[];
       };
 
@@ -70,16 +72,21 @@ const component = <TProps>(
     content: DrawnNode[],
     options: Options,
     style?: StyleMap,
-): DrawnNode | null =>
-    options.useComponents && drawn
-        ? {
-              kind: 'component',
-              component: drawn as unknown as ComponentType<Record<string, unknown>>,
-              props,
-              style,
-              content,
-          }
-        : null;
+    dir?: typeof TEXT_BLOCK_DIRECTION,
+): DrawnNode | null => {
+    if (!options.useComponents || !drawn) {
+        return null;
+    }
+
+    return {
+        kind: 'component',
+        component: drawn as unknown as ComponentType<Record<string, unknown>>,
+        props,
+        style,
+        dir,
+        content,
+    };
+};
 
 /** An empty text block still takes up a line, as it does while editing. */
 const isEmpty = (inlines: readonly RteInlineNode[]): boolean =>
@@ -270,10 +277,22 @@ export const blockNode = (block: RteBlockNode, registry: ContentRegistry, option
             (child) => childNode(child, block, registry, options) ?? [],
         );
     }
-    const style = definition.content === 'text' ? blockAttributeStyle(registry, stored) : undefined;
+    let style: StyleMap | undefined;
+    let dir: typeof TEXT_BLOCK_DIRECTION | undefined;
+    if (definition.content === 'text') {
+        style = blockAttributeStyle(registry, stored);
+        dir = TEXT_BLOCK_DIRECTION;
+    }
+
     return (
-        component(definition.render?.component, { value: blockValueOf(definition, stored) }, content, options, style) ??
-        html(blockHtml(registry, definition, stored), content)
+        component(
+            definition.render?.component,
+            { value: blockValueOf(definition, stored) },
+            content,
+            options,
+            style,
+            dir,
+        ) ?? html(blockHtml(registry, definition, stored), content)
     );
 };
 

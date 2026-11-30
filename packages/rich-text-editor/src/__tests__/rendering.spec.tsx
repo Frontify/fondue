@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    defineBlock,
     defineContent,
     defineMark,
     definePlugin,
@@ -141,6 +142,58 @@ describe('marks shared by neighbouring runs', () => {
     });
 });
 
+describe('a text block in the readonly view and in export', () => {
+    const doc: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'paragraph', children: [{ text: 'A paragraph' }] },
+            {
+                type: 'checkList',
+                children: [
+                    { type: 'checkItem', checked: true, children: [{ type: 'paragraph', children: [{ text: 'A task' }] }] },
+                ],
+            },
+        ],
+    };
+
+    it('takes its direction from its own text, in the readonly view and in export alike', () => {
+        for (const container of [
+            rendered(<RichTextRenderer value={doc} plugins={defaultPlugins} />),
+            exported(serializeToHtml(doc, { plugins: defaultPlugins })),
+        ]) {
+            expect(container.querySelector('p')?.getAttribute('dir')).toBe('auto');
+            expect(container.querySelector('[data-check-list] li p')?.getAttribute('dir')).toBe('auto');
+            expect(container.querySelector('[data-check-list]')?.hasAttribute('dir')).toBe(false);
+            expect(container.querySelector('[data-check-list] li')?.hasAttribute('dir')).toBe(false);
+        }
+    });
+});
+
+describe('a text block drawn by its own component', () => {
+    const notePlugin: RtePlugin = definePlugin({
+        id: 'note',
+        content: defineContent({
+            blocks: {
+                note: defineBlock({
+                    content: 'text',
+                    toHtml: () => ({ tag: 'aside', children: true }),
+                    parse: [{ tag: 'aside' }],
+                    render: {
+                        component: ({ children, dir }) => <aside dir={dir}>{children}</aside>,
+                    },
+                }),
+            },
+        }),
+    });
+    const doc: RteDocument = { version: 1, blocks: [{ type: 'note', children: [{ text: 'A note' }] }] };
+
+    it('is handed the direction to put on its outermost element', () => {
+        const container = rendered(<RichTextRenderer value={doc} plugins={[notePlugin]} />);
+
+        expect(container.querySelector('aside')?.getAttribute('dir')).toBe('auto');
+    });
+});
+
 describe('a line break at the end of a block', () => {
     const doc = paragraph([{ text: 'line' }, { type: 'break' }]);
 
@@ -180,7 +233,7 @@ describe('the element a document sits in', () => {
     });
 
     it('is left out of export with wrap: false', () => {
-        expect(serializeToHtml(doc, { plugins, wrap: false })).toBe('<p>Hello</p>');
+        expect(serializeToHtml(doc, { plugins, wrap: false })).toBe('<p dir="auto">Hello</p>');
     });
 });
 

@@ -19,6 +19,8 @@ export type HtmlAttributes = {
     type?: string;
     role?: string;
     id?: string;
+    /** Text direction: `'auto'` reads it off the element's own text. */
+    dir?: HTMLElement['dir'];
     /** As HTML spells it; the readonly view passes it to React as `tabIndex`. */
     tabindex?: string;
     /** An ordered list's first number. */
@@ -46,6 +48,9 @@ export type HtmlSpec = {
     attrs?: HtmlAttributes;
     children?: true | string | readonly (HtmlSpec | string)[];
 };
+
+/** Each text block takes its direction from its own text, as the legacy editor did; presentation, never stored. */
+export const TEXT_BLOCK_DIRECTION = 'auto' as const;
 
 /** A property name as CSS writes one, custom properties (`--rte-columns`) included. */
 const CSS_PROPERTY = /^-{0,2}[a-zA-Z][a-zA-Z0-9-]*$/;

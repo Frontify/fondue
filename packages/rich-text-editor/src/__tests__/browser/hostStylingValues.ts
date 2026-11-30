@@ -247,15 +247,16 @@ export const NESTED_LISTS_DOCUMENT: RteDocument = {
 export const BULLET_ITEMS = ['Bullet 1', 'Bullet 2', 'Bullet 3', 'Bullet 4', 'Bullet 5'] as const;
 export const NUMBERED_ITEMS = ['Number 1', 'Number 2', 'Number 3', 'Number 4'] as const;
 
-export const GAP_ITEM_TEXT = 'Gap item';
+/** An item's text in each direction: an item follows its own text, so a right-to-left one needs right-to-left text. */
+export const GAP_ITEM_TEXT = { ltr: 'Gap item', rtl: 'عنصر الفجوة' } as const;
 
-/** A bulleted list of one item, for measuring the room between its marker and its text. */
+const gapList = (text: string): RteDocument['blocks'][number] => ({
+    type: 'bulletList',
+    children: [{ type: 'listItem', children: [{ type: 'paragraph', children: [{ text }] }] }],
+});
+
+/** A bulleted list of one item per direction, for measuring the room between its marker and its text. */
 export const GAP_DOCUMENT: RteDocument = {
     version: 1,
-    blocks: [
-        {
-            type: 'bulletList',
-            children: [{ type: 'listItem', children: [{ type: 'paragraph', children: [{ text: GAP_ITEM_TEXT }] }] }],
-        },
-    ],
+    blocks: [gapList(GAP_ITEM_TEXT.ltr), gapList(GAP_ITEM_TEXT.rtl)],
 };

@@ -60,7 +60,7 @@ describe('serializing without a browser', () => {
 
         const html = serializeToHtml(doc, { plugins: features, wrap: false });
 
-        expect(html).toMatch(/^<h2>Hello<\/h2><p>Sent from <strong>a server<\/strong>\.<\/p><p><br\s*\/?><\/p>$/);
+        expect(html).toMatch(/^<h2 dir="auto">Hello<\/h2><p dir="auto">Sent from <strong>a server<\/strong>\.<\/p><p dir="auto"><br\s*\/?><\/p>$/);
     });
 
     it('carries the custom properties a plugin sets on the root so a server render matches the browser', () => {

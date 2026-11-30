@@ -1,5 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+@use '../../styles/direction.module.scss';
 @use '../../styles/stack.module.scss';
 
 .checkList {
@@ -8,10 +9,16 @@
     list-style: none;
 }
 
+// The readonly item holds its label directly; the editor wraps the checkbox and label in an element of its own,
+// and the text in two more (the content's place in the label, and the content itself).
+$first-text-blocks: '> .label > p:first-child', '> * > .label > * > * > p:first-child';
+
 .item {
     display: flex;
     align-items: baseline;
     gap: var(--spacing-x-small);
+
+    @include direction.follows-text($first-text-blocks);
 }
 
 /**
