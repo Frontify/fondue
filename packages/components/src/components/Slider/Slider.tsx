@@ -70,11 +70,6 @@ const SliderComponent = (
     const { t } = useTranslation();
     const sliderThumbRef = useRef<HTMLSpanElement | null>(null);
     const thumbValues = value || defaultValue;
-    const ariaProps = {
-        'aria-label': ariaLabel,
-        'aria-labelledby': ariaLabelledBy,
-        'aria-describedby': ariaDescribedBy,
-    };
     // Only the thumbs have role="slider", so the name belongs there.
     // A range takes the shared name as a group, and each thumb gets its own name.
     const isRange = thumbValues.length > 1;
@@ -95,7 +90,10 @@ const SliderComponent = (
             onValueCommit={onCommit}
             data-test-id={dataTestId}
             disabled={disabled}
-            {...(isRange ? { role: 'group', ...ariaProps } : {})}
+            role={isRange ? 'group' : undefined}
+            aria-label={isRange ? ariaLabel : undefined}
+            aria-labelledby={isRange ? ariaLabelledBy : undefined}
+            aria-describedby={isRange ? ariaDescribedBy : undefined}
             {...props}
         >
             <RadixSlider.Track
@@ -111,7 +109,9 @@ const SliderComponent = (
             {thumbValues.map((_, index) => (
                 <RadixSlider.Thumb
                     key={index}
-                    {...(isRange ? { 'aria-label': getRangeThumbName(index) } : ariaProps)}
+                    aria-label={isRange ? getRangeThumbName(index) : ariaLabel}
+                    aria-labelledby={isRange ? undefined : ariaLabelledBy}
+                    aria-describedby={isRange ? undefined : ariaDescribedBy}
                     // Radix only removes a disabled thumb from the tab order, so screen readers need the state
                     aria-disabled={disabled || undefined}
                     ref={sliderThumbRef}
