@@ -41,7 +41,7 @@ const exportNames = (program: ts.Program, entry: string): string[] => {
 };
 
 describe('package entries', () => {
-    it('export each name from exactly one entry', () => {
+    it('keep root and plugin exports separate', () => {
         const program = ts.createProgram([ROOT_ENTRY, PLUGINS_ENTRY], readCompilerOptions());
         const rootNames = exportNames(program, ROOT_ENTRY);
         const pluginNames = new Set(exportNames(program, PLUGINS_ENTRY));
