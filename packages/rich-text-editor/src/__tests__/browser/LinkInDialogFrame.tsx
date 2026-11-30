@@ -8,6 +8,8 @@ import { useState } from 'react';
 import { RichTextEditor, type RteDocument } from '../../index';
 import { linkPlugin } from '../../plugins';
 
+import { LINK_HREF } from './linkInDialogValues';
+
 const PLUGINS = [linkPlugin()];
 const DIALOG_TITLE = 'Link in a dialog';
 const HOST_CONTROL_LABEL = 'Host control';
@@ -19,7 +21,7 @@ const DOCUMENT: RteDocument = {
     blocks: [
         {
             type: 'paragraph',
-            children: [{ text: 'link', link: { href: 'https://example.com' } }, { text: ' then plain text' }],
+            children: [{ text: 'link', link: { href: LINK_HREF } }, { text: ' then plain text' }],
         },
     ],
 };
