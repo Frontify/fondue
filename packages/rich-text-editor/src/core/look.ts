@@ -1,9 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { isAllowedLookValue } from './lookValue';
+import { staysInDeclaration } from './htmlSpec';
 
 /**
- * How a text style looks. Each value is a plain CSS value, a guideline variable
+ * How a text style looks. Each value is any CSS value, a guideline variable
  * (`var(--f-theme-settings-heading1-font-size)`) included. A field left out keeps Fondue's look.
  * A look throws if `isAllowedLookValue` rejects a value. Use the check before passing values from external sources.
  */
@@ -53,6 +53,17 @@ const kebabCase = (key: string): string => key.replaceAll(UPPER_CASE_LETTER, (le
  */
 export const lookVariableName = (key: string, property: string): string =>
     `${LOOK_VARIABLE_PREFIX}${kebabCase(key)}-${property}`;
+
+/**
+ * Returns whether a look accepts the value. If the check returns `false`, omit the field to keep Fondue's default.
+ *
+ * @example
+ * let color: string | undefined;
+ * if (isAllowedLookValue(setting)) {
+ *     color = setting;
+ * }
+ */
+export const isAllowedLookValue = (value: string): boolean => value.trim() !== '' && staysInDeclaration(value);
 
 /**
  * The custom properties a style's look sets, which the stylesheet reads with Fondue's look as the fallback.

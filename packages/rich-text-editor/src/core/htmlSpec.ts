@@ -51,14 +51,53 @@ export type HtmlSpec = {
 const CSS_PROPERTY = /^-{0,2}[a-zA-Z][a-zA-Z0-9-]*$/;
 
 /**
- * What could end a declaration, open a rule, load a resource or leave the
+ * What could end a declaration, open a rule or comment, load a resource or leave the
  * attribute. Values come from stored documents (a font colour), so this is a
  * backstop behind each plugin's own checks, not the only one.
  */
-const UNSAFE_CSS_VALUE = /[;{}\\<]|url\(|expression\(/i;
+const UNSAFE_CSS_VALUE = /[;{}\\<]|\/\*|url\(|expression\(/i;
 
-/** Whether a value cannot end its declaration, open a rule, load a resource or leave the style attribute. */
-export const staysInDeclaration = (value: string): boolean => !UNSAFE_CSS_VALUE.test(value);
+const QUOTES: ReadonlySet<string> = new Set(['"', "'"]);
+const CLOSER_BY_OPENER: ReadonlyMap<string, string> = new Map([
+    ['(', ')'],
+    ['[', ']'],
+]);
+const CLOSERS: ReadonlySet<string> = new Set(CLOSER_BY_OPENER.values());
+
+/** Whether the value closes every quote and bracket it opens, so it cannot run on into the declarations after it. */
+const closesWhatItOpens = (value: string): boolean => {
+    const expectedClosers: string[] = [];
+    let openQuote: string | undefined;
+
+    for (const character of value) {
+        if (openQuote !== undefined) {
+            if (character === openQuote) {
+                openQuote = undefined;
+            }
+            continue;
+        }
+
+        if (QUOTES.has(character)) {
+            openQuote = character;
+            continue;
+        }
+
+        const closer = CLOSER_BY_OPENER.get(character);
+        if (closer !== undefined) {
+            expectedClosers.push(closer);
+            continue;
+        }
+
+        if (CLOSERS.has(character) && expectedClosers.pop() !== character) {
+            return false;
+        }
+    }
+
+    return openQuote === undefined && expectedClosers.length === 0;
+};
+
+/** Whether a value cannot end its declaration, run into the next one, load a resource or leave the style attribute. */
+export const staysInDeclaration = (value: string): boolean => !UNSAFE_CSS_VALUE.test(value) && closesWhatItOpens(value);
 
 /**
  * The declarations safe to write: a property that is a property name, a value

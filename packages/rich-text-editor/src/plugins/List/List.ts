@@ -173,7 +173,7 @@ const numberedList = defineBlock<NumberedListValue>({
 });
 
 /**
- * How a bulleted list looks at one nesting level. Each value is a plain CSS value, a guideline variable
+ * How a bulleted list looks at one nesting level. Each value is any CSS value, a guideline variable
  * (`var(--f-theme-settings-list-bullet1-color)`) included. A field left out keeps Fondue's look.
  * A look throws if `isAllowedLookValue` rejects a value. Use the check before passing values from external sources.
  */
