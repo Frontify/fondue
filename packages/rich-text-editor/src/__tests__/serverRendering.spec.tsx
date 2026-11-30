@@ -27,6 +27,8 @@ describe('rendering on a server', () => {
 
     it('draws the same markup through RichTextRenderer and serializeToHtml', () => {
         expect(serializeToHtml(doc, { plugins: defaultPlugins, wrap: false })).toBe(`<p dir="auto">${TEXT}</p>`);
-        expect(renderToString(<RichTextRenderer value={doc} plugins={defaultPlugins} />)).toContain(TEXT);
+        expect(renderToString(<RichTextRenderer value={doc} plugins={defaultPlugins} />)).toContain(
+            `<p dir="auto">${TEXT}</p>`,
+        );
     });
 });

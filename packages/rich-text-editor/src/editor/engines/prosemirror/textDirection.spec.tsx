@@ -35,6 +35,19 @@ describe('the direction of a paragraph in the editor', () => {
         expect(paragraphsOf(editor.view)).toEqual(['auto']);
     });
 
+    it('is read off its own text in a heading and a quote too', () => {
+        const { view } = editorWith(defaultPlugins, [
+            { type: 'textStyle', style: 'heading2', children: [text('A heading')] },
+            { type: 'quote', children: [text('A quote')] },
+            { type: 'textStyle', style: 'heading2', children: [] },
+            { type: 'quote', children: [] },
+        ]);
+
+        const blocks = [...view.dom.querySelectorAll('h2, blockquote')];
+
+        expect(blocks.map((element) => element.getAttribute('dir'))).toEqual(['auto', 'auto', null, null]);
+    });
+
     it.each([
         ['digits', 'abc 123', 'abc'],
         ['nothing', 'abc', 'abc'],

@@ -141,6 +141,29 @@ describe('marks shared by neighbouring runs', () => {
     });
 });
 
+describe('a heading and a quote in the readonly view and in export', () => {
+    const doc: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'textStyle', style: 'heading2', children: [{ text: 'A heading' }] },
+            { type: 'quote', children: [{ text: 'A quote' }] },
+            { type: 'textStyle', style: 'heading2', children: [{ text: '' }] },
+            { type: 'quote', children: [{ text: '' }] },
+        ],
+    };
+
+    it('carries dir="auto" when it holds a letter and no dir when it is empty', () => {
+        for (const container of [
+            rendered(<RichTextRenderer value={doc} plugins={defaultPlugins} />),
+            exported(serializeToHtml(doc, { plugins: defaultPlugins })),
+        ]) {
+            const blocks = [...container.querySelectorAll('h2, blockquote')];
+
+            expect(blocks.map((element) => element.getAttribute('dir'))).toEqual(['auto', 'auto', null, null]);
+        }
+    });
+});
+
 describe('a text block in the readonly view and in export', () => {
     const doc: RteDocument = {
         version: 1,
@@ -178,7 +201,7 @@ describe('a text block with no letter in the readonly view and in export', () =>
         ],
     };
 
-    it('follows the page, while one with a letter reads its own text', () => {
+    it('carries no dir, while one with a letter carries dir="auto"', () => {
         for (const container of [
             rendered(<RichTextRenderer value={doc} plugins={defaultPlugins} />),
             exported(serializeToHtml(doc, { plugins: defaultPlugins })),

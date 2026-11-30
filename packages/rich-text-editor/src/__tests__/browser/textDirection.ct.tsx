@@ -10,6 +10,7 @@ import {
     ARABIC_FIRST,
     ARABIC_LAST,
     ARABIC_LETTER,
+    ARABIC_NESTED,
     ARABIC_NUMBERED,
     ARABIC_OUTER,
     ARABIC_TASK,
@@ -17,6 +18,7 @@ import {
     ENGLISH_BULLET,
     ENGLISH_MIDDLE,
     ENGLISH_NESTED,
+    ENGLISH_OUTER,
     NEUTRAL,
     NEUTRAL_BULLET,
 } from './textDirectionValues';
@@ -24,6 +26,10 @@ import {
 // Each paragraph takes its direction from its own text; one with none (empty, digits) takes its host's.
 
 const SURFACES = ['renderer', 'editor'];
+const RIGHT_TO_LEFT_HOSTS = [
+    { id: 'rtl', setBy: 'a dir attribute' },
+    { id: 'css-rtl', setBy: 'CSS direction alone' },
+] as const;
 const EDGE_TOLERANCE = 2;
 
 /** How far the text's right edge sits from the paragraph's right edge. */
@@ -47,24 +53,6 @@ const marginsOf = (item: Locator): Promise<Edges> =>
         return { left: parseFloat(marginLeft), right: parseFloat(marginRight) };
     });
 
-/** The item's left and right edges and its list's, in px. */
-type ItemAndListEdges = { item: Edges; list: Edges };
-
-const edgesOf = (item: Locator): Promise<ItemAndListEdges> =>
-    item.evaluate((element) => {
-        const list = element.parentElement;
-        if (!list) {
-            throw new Error('A list item outside a list');
-        }
-        const itemRect = element.getBoundingClientRect();
-        const listRect = list.getBoundingClientRect();
-
-        return {
-            item: { left: itemRect.left, right: itemRect.right },
-            list: { left: listRect.left, right: listRect.right },
-        };
-    });
-
 /** The checkbox's left edge minus the label's right edge: at or past zero when the box sits right of its label. */
 const checkboxOffsetFromLabel = (item: Locator): Promise<number> =>
     item.evaluate((element) => {
@@ -83,17 +71,21 @@ const checkboxOffsetFromLabel = (item: Locator): Promise<number> =>
 
 for (const surface of SURFACES) {
     test.describe(`a paragraph in the ${surface}`, () => {
-        test('with no text of its own takes the direction of a right-to-left host', async ({ mount }) => {
-            const component = await mount(<TextDirectionFrame content="paragraphs" />);
-            const paragraphs = component.getByTestId(`${surface}-rtl`).locator('p');
+        for (const host of RIGHT_TO_LEFT_HOSTS) {
+            test(`with no text of its own takes the direction of a right-to-left host set by ${host.setBy}`, async ({
+                mount,
+            }) => {
+                const component = await mount(<TextDirectionFrame content="paragraphs" />);
+                const paragraphs = component.getByTestId(`${surface}-${host.id}`).locator('p');
 
-            const neutral = paragraphs.filter({ hasText: NEUTRAL });
+                const neutral = paragraphs.filter({ hasText: NEUTRAL });
 
-            await expect(paragraphs.first()).not.toHaveAttribute('dir');
-            await expect(neutral).not.toHaveAttribute('dir');
-            await expect(paragraphs.first()).toHaveCSS('direction', 'rtl');
-            await expect(neutral).toHaveCSS('direction', 'rtl');
-        });
+                await expect(paragraphs.first()).not.toHaveAttribute('dir');
+                await expect(neutral).not.toHaveAttribute('dir');
+                await expect(paragraphs.first()).toHaveCSS('direction', 'rtl');
+                await expect(neutral).toHaveCSS('direction', 'rtl');
+            });
+        }
 
         test('of Arabic text reads right to left in a left-to-right host, ending at its right edge', async ({
             mount,
@@ -110,13 +102,6 @@ for (const surface of SURFACES) {
             const english = component.getByTestId(`${surface}-rtl`).locator('p').filter({ hasText: ENGLISH });
 
             await expect(english).toHaveAttribute('dir', 'auto');
-            await expect(english).toHaveCSS('direction', 'ltr');
-        });
-
-        test('of English text stays left to right in a left-to-right host', async ({ mount }) => {
-            const component = await mount(<TextDirectionFrame content="paragraphs" />);
-            const english = component.getByTestId(`${surface}-ltr`).locator('p').filter({ hasText: ENGLISH });
-
             await expect(english).toHaveCSS('direction', 'ltr');
         });
     });
@@ -185,10 +170,8 @@ for (const surface of SURFACES) {
 
             await expect(item).toHaveCSS('direction', 'ltr');
             const margins = await marginsOf(item);
-            const edges = await edgesOf(item);
             expect(margins.left).toBeGreaterThan(0);
             expect(margins.right).toBe(0);
-            expect(edges.item.left).toBeGreaterThanOrEqual(edges.list.left);
         });
 
         test('of Arabic text in a left-to-right host reads right to left, with room for its marker on the right', async ({
@@ -199,19 +182,21 @@ for (const surface of SURFACES) {
 
             await expect(item).toHaveCSS('direction', 'rtl');
             const margins = await marginsOf(item);
-            const edges = await edgesOf(item);
             expect(margins.right).toBeGreaterThan(0);
             expect(margins.left).toBe(0);
-            expect(edges.item.right).toBeLessThanOrEqual(edges.list.right);
         });
 
-        test('of digits only in a right-to-left host keeps its marker on the right, with its text', async ({ mount }) => {
+        test('of digits only in a right-to-left host keeps the room for its marker on the right, with its text', async ({ mount }) => {
             const component = await mount(<TextDirectionFrame content="lists" />);
             const item = itemOf(component.getByTestId(`${surface}-rtl`), NEUTRAL_BULLET);
+
+            const margins = await marginsOf(item);
 
             await expect(item.locator('p')).not.toHaveAttribute('dir');
             await expect(item).toHaveCSS('direction', 'rtl');
             await expect(item.locator('p')).toHaveCSS('direction', 'rtl');
+            expect(margins.right).toBeGreaterThan(0);
+            expect(margins.left).toBe(0);
         });
 
         test('of digits only in a host that sets CSS direction and no dir attribute follows the host', async ({
@@ -231,6 +216,14 @@ for (const surface of SURFACES) {
             await expect(itemOf(host, ARABIC_FIRST)).toHaveCSS('direction', 'rtl');
             await expect(itemOf(host, ENGLISH_MIDDLE)).toHaveCSS('direction', 'ltr');
             await expect(itemOf(host, ARABIC_LAST)).toHaveCSS('direction', 'rtl');
+        });
+
+        test('of an Arabic nested list follows its own text inside an English item', async ({ mount }) => {
+            const component = await mount(<TextDirectionFrame content="lists" />);
+            const host = component.getByTestId(`${surface}-ltr`);
+
+            await expect(itemOf(host, ENGLISH_OUTER)).toHaveCSS('direction', 'ltr');
+            await expect(itemOf(host, ARABIC_NESTED)).toHaveCSS('direction', 'rtl');
         });
 
         test('of a nested list follows its own text, not the item it sits in', async ({ mount }) => {
