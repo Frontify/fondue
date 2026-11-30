@@ -10,7 +10,7 @@ const NEW_TAB_TARGET = '_blank';
 
 const NEW_TAB_SUFFIX = `{target="${NEW_TAB_TARGET}"}`;
 
-/** A link that opens in a new tab, written with a Pandoc-style `{target="_blank"}` right after it. */
+/** A link that opens in a new tab, written with a `{target="_blank"}` attribute block right after it. */
 export const linkTargetOverrideOptions: MarkdownOptions = {
     plugins: defaultContent,
     overrides: {
