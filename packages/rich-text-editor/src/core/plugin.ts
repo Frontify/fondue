@@ -646,8 +646,8 @@ export type EditProps<TValue, TCurrent = TValue> = {
 export type BlockAttributeDefinition = {
     /** Value when the attribute is absent. */
     default?: string;
-    /** The CSS it puts on the block's outermost element. */
-    style: (value: string) => StyleMap;
+    /** The CSS it puts on the block's outermost element, or null when the value is not one it writes. */
+    style: (value: string) => StyleMap | null;
     /** Read it back from a pasted element, or null when the element does not set it. */
     parse?: (element: HTMLElement) => string | null;
 };

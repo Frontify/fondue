@@ -17,7 +17,11 @@ import { translatedLabel, useTranslate } from '#/ui/translation';
 
 import styles from './align.module.scss';
 
-const ALIGN_VALUES = ['left', 'right', 'start', 'end', 'center', 'justify'] as const;
+type PhysicalAlignment = 'left' | 'center' | 'right' | 'justify';
+
+type Alignment = PhysicalAlignment | 'start' | 'end';
+
+const STORED_ALIGNMENTS: readonly Alignment[] = ['left', 'right', 'start', 'end', 'center', 'justify'];
 
 /**
  * Alignment is an attribute on every text block rather than a block type of its
@@ -28,24 +32,24 @@ export type AlignAttribute = {
     /**
      * The text alignment of the block
      */
-    align?: (typeof ALIGN_VALUES)[number];
+    align?: Alignment;
 };
 
-const isAlignment = (value: unknown): value is NonNullable<AlignAttribute['align']> =>
-    ALIGN_VALUES.some((alignment) => alignment === value);
+const isAlignment = (value: unknown): value is Alignment =>
+    STORED_ALIGNMENTS.some((alignment) => alignment === value);
 
 // Only the six reach a style: a stored value is not trusted to be one,
 // and anything else could carry more CSS.
-const alignStyle = (value: unknown): StyleMap => {
+const alignStyle = (value: string): StyleMap | null => {
     if (!isAlignment(value)) {
-        return {};
+        return null;
     }
 
     return { 'text-align': value };
 };
 
 // Values pasted from elsewhere are kept as given, so `start` from a browser copy survives.
-const parseAlignment = (textAlign: string): NonNullable<AlignAttribute['align']> | null => {
+const parseAlignment = (textAlign: string): Alignment | null => {
     if (!isAlignment(textAlign)) {
         return null;
     }
@@ -67,9 +71,7 @@ export const alignContent = defineContent({
 
 type ReadingDirection = ReturnType<typeof useFondueTheme>['dir'];
 
-type CheckedAlignment = Exclude<NonNullable<AlignAttribute['align']>, 'start' | 'end'>;
-
-const startSideOf = (direction: ReadingDirection): CheckedAlignment => {
+const startSideOf = (direction: ReadingDirection): PhysicalAlignment => {
     switch (direction) {
         case 'ltr':
             return 'left';
@@ -78,7 +80,7 @@ const startSideOf = (direction: ReadingDirection): CheckedAlignment => {
     }
 };
 
-const endSideOf = (direction: ReadingDirection): CheckedAlignment => {
+const endSideOf = (direction: ReadingDirection): PhysicalAlignment => {
     switch (direction) {
         case 'ltr':
             return 'right';
@@ -88,7 +90,7 @@ const endSideOf = (direction: ReadingDirection): CheckedAlignment => {
 };
 
 // A stored `start` or `end` lights the side it resolves to in the editor's direction, and a block without one reads left.
-export const checkedAlignmentOf = (align: AlignAttribute['align'], direction: ReadingDirection): CheckedAlignment => {
+export const checkedAlignmentOf = (align: Alignment | undefined, direction: ReadingDirection): PhysicalAlignment => {
     switch (align) {
         case undefined:
             return 'left';
@@ -104,7 +106,7 @@ export const checkedAlignmentOf = (align: AlignAttribute['align'], direction: Re
     }
 };
 
-type AlignmentChoice = { value: NonNullable<AlignAttribute['align']>; icon: FondueIcon; title: PlainStringKey };
+type AlignmentChoice = { value: PhysicalAlignment; icon: FondueIcon; title: PlainStringKey };
 
 const ALIGNMENTS: readonly AlignmentChoice[] = [
     { value: 'left', icon: IconTextAlignmentLeft, title: 'RichTextEditor_alignLeft' },
@@ -112,6 +114,15 @@ const ALIGNMENTS: readonly AlignmentChoice[] = [
     { value: 'right', icon: IconTextAlignmentRight, title: 'RichTextEditor_alignRight' },
     { value: 'justify', icon: IconTextAlignmentJustify, title: 'RichTextEditor_alignJustify' },
 ];
+
+// Choosing the alignment already set clears it, so the block inherits the editor's direction again.
+const nextAlignment = (stored: Alignment | undefined, clicked: PhysicalAlignment): PhysicalAlignment | null => {
+    if (stored === clicked) {
+        return null;
+    }
+
+    return clicked;
+};
 
 const AlignToolbar = ({ api, selection, label }: ToolbarItemProps) => {
     const translate = useTranslate();
@@ -132,15 +143,7 @@ const AlignToolbar = ({ api, selection, label }: ToolbarItemProps) => {
                     role="radio"
                     aria-checked={current === value}
                     title={translate(title)}
-                    // Choosing the alignment already set clears it, so the
-                    // block inherits the editor's direction again.
-                    onClick={() => {
-                        let next: typeof value | null = value;
-                        if (align === value) {
-                            next = null;
-                        }
-                        api.blocks.updateAttributes({ align: next });
-                    }}
+                    onClick={() => api.blocks.updateAttributes({ align: nextAlignment(align, value) })}
                 >
                     <Icon size={TOOLBAR_ICON_SIZE} />
                 </ToolbarButton>

@@ -35,7 +35,7 @@ describe('the align attribute', () => {
 
     it('writes no style for any other value', () => {
         for (const value of ['center; background: url(x)', 'inherit', '', 1]) {
-            expect(align?.style(value as string)).toEqual({});
+            expect(align?.style(value as string)).toBeNull();
         }
     });
 });
