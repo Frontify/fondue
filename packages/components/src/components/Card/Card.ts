@@ -22,7 +22,6 @@ import {
     type CardBannerImageProps,
     type CardBannerProps,
     type CardBannerSize,
-    type CardBannerTone,
 } from './CardBanner';
 import {
     CardBadges,
@@ -67,7 +66,6 @@ export type {
     CardBannerImageProps,
     CardBannerProps,
     CardBannerSize,
-    CardBannerTone,
     CardDescriptionProps,
     CardRootProps,
     CardThumbnailIconProps,
