@@ -83,12 +83,18 @@ const closesWhatItOpens = (value: string): boolean => {
         }
 
         const closer = CLOSER_BY_OPENER.get(character);
+
         if (closer !== undefined) {
             expectedClosers.push(closer);
             continue;
         }
 
-        if (CLOSERS.has(character) && expectedClosers.pop() !== character) {
+        if (!CLOSERS.has(character)) {
+            continue;
+        }
+
+        const expected = expectedClosers.pop();
+        if (expected !== character) {
             return false;
         }
     }
