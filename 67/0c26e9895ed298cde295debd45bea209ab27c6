@@ -1,0 +1,54 @@
+packages/rich-text-editor/src/codecs/markdown/escape.ts
+  s_f7def213d4d07a::t_cce75f6ecc3f93 116-124,132,136-137
+.changeset/rte-markdown-codec.md
+  s_f7def213d4d07a::t_c5ce7079591d0d 6-10
+packages/rich-text-editor/src/stories/RichTextEditor.stories.tsx
+  s_f7def213d4d07a::t_c5ce7079591d0d 7-13,801-802,805-806,810-813,815,818-819
+  s_f7def213d4d07a::t_8de097f3813277 829-834
+packages/rich-text-editor/src/codecs/markdown/markdownIt.ts
+  s_f7def213d4d07a::t_cce75f6ecc3f93 5
+  s_f7def213d4d07a::t_e28c05c0c43603 16,127-138,144-145,149-158
+packages/rich-text-editor/vite.config.ts
+  s_f7def213d4d07a::t_6d1a19b672fed8 19-22,129-136
+packages/rich-text-editor/src/codecs/markdown/serializeToMarkdown.spec.ts
+  s_f7def213d4d07a::t_6d1a19b672fed8 209,218,221,230,727,748
+packages/rich-text-editor/src/codecs/markdown/emptyBlock.ts
+  s_f7def213d4d07a::t_7ad83a7890a3c8 3
+packages/rich-text-editor/src/codecs/markdown/readBack.ts
+  s_f7def213d4d07a::t_a1dc2fa82c3512 9-10,114,308
+packages/rich-text-editor/src/codecs/markdown/parseMarkdown.spec.ts
+  s_f7def213d4d07a::t_c5ce7079591d0d 7,24,32-72
+  s_f7def213d4d07a::t_6d1a19b672fed8 284,287
+  s_f7def213d4d07a::t_141f733942facf 73-74
+packages/rich-text-editor/src/codecs/markdown/read.ts
+  s_f7def213d4d07a::t_e28c05c0c43603 47,229,336,349,399,443,462,466
+  s_f7def213d4d07a::t_7ad83a7890a3c8 20,22-25,31,44-46,48,77,131-132,134-135,139-143,187-188,194,200,214,220,224-227,230,233,261,335,337-338,347-348,350-351,358,360,396-398,400-402,433,446,451,465
+  s_f7def213d4d07a::t_9366efbf1b5d5b 228
+packages/rich-text-editor/src/codecs/markdown/roundTrip.spec.ts
+  s_f7def213d4d07a::t_0f600b17e05618 1004,1013-1020,1024-1025,1027,1164-1169,1172-1178,1182-1187,1202-1203,1205-1206,1208
+  s_f7def213d4d07a::t_f069fb53bde826 1211-1216
+packages/rich-text-editor/src/codecs/index.ts
+  s_f7def213d4d07a::t_a1dc2fa82c3512 11,14,28-32,38,41,50-79
+packages/rich-text-editor/src/codecs/markdown/write.ts
+  s_f7def213d4d07a::t_a1dc2fa82c3512 40,402,785,787
+packages/rich-text-editor/package.json
+  s_f7def213d4d07a::t_cce75f6ecc3f93 100
+pnpm-lock.yaml
+  s_f7def213d4d07a::t_bc42287aafa307 658-660
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "670c26e9895ed298cde295debd45bea209ab27c6",
+  "prompts": {},
+  "sessions": {
+    "s_f7def213d4d07a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21753-eee7-75d0-8fe7-903dc975d6b7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}

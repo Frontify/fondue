@@ -1,0 +1,69 @@
+packages/rich-text-editor/src/codecs/markdown/read.ts
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 46-54,58,483-495,499-505,523-528
+.changeset/table-row-focusable.md
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 1-5
+packages/components/src/components/Table/__tests__/Table.ct.tsx
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 424-459
+packages/rich-text-editor/src/codecs/markdown/parseMarkdown.spec.ts
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 77-109
+packages/components/src/components/Table/__tests__/Table.spec.tsx
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 1-80
+packages/rich-text-editor/src/codecs/markdown/markdownIt.ts
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 5,19-24,155-157,159,161,164
+packages/rich-text-editor/src/codecs/markdown/write.ts
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 43,47,367-369,391,394,399-429,433,443-445,448,462-466,469,472,631-644,666
+packages/rich-text-editor/src/stories/RichTextEditor.stories.tsx
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 1347
+fondue/rich-text-editor-codecs.vite.config.ts
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 19-21
+packages/rich-text-editor/src/__tests__/browser/hostStylingValues.ts
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 91-99,138-139
+  s_d0366ae3da7a8a::t_27b52780db60b6 140
+packages/rich-text-editor/src/__tests__/browser/hostStyling.ct.tsx
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 29,41-42,399-504,627-687,707-708,724-725,739-740,745-793,862-912
+packages/rich-text-editor/src/__tests__/lookStylesheets.spec.ts
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 10-15,27,133-134,139-166,174-182,188
+packages/rich-text-editor/src/codecs/markdown/serializeToMarkdown.spec.ts
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 72-74,97-103,1262-1315
+  s_d0366ae3da7a8a::t_569a5a96ea3243 1316
+packages/components/src/components/Table/Table.tsx
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 410-416,422-430,464
+packages/rich-text-editor/src/plugins/Link/index.ts
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 11
+packages/rich-text-editor/src/plugins/Link/link.module.scss
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 3,9-11,68-95,127,152-159,161
+  s_d0366ae3da7a8a::t_94f7d6db477894 160
+packages/rich-text-editor/src/plugins/Link/Link.spec.ts
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 18,310-328
+  s_d0366ae3da7a8a::t_ea80c0b4133d28 329-330
+packages/rich-text-editor/src/plugins/Link/Link.tsx
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 29,31-32,292,294
+packages/rich-text-editor/src/codecs/markdown/readBack.ts
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 103,117-139,145,149
+packages/rich-text-editor/src/plugins/Link/helpers/appearance.ts
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 3,10-14,18-32,71-72,83,92-103,106-132,168-205
+packages/rich-text-editor/src/__tests__/browser/HostResetPair.tsx
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 5,11,14,17
+.changeset/link-look-margins-and-box.md
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 1-5
+packages/rich-text-editor/src/stories/PluginExamples.stories.tsx
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 516-517
+packages/rich-text-editor/src/__tests__/browser/HostLooksPair.tsx
+  s_d0366ae3da7a8a::t_6dcc24ceba5d3d 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "28b010ccda8e26f7d2579d11f398b3515180c0e2",
+  "prompts": {},
+  "sessions": {
+    "s_d0366ae3da7a8a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabdcb3c-d193-4795-9b73-a82304d55419",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}
