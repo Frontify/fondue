@@ -1121,7 +1121,7 @@ describe('the toolbar from the keyboard', () => {
         expect(radios.map((radio) => radio.getAttribute('data-emphasis'))).toEqual(['default', 'weak', 'weak', 'weak']);
     });
 
-    it('keeps a stored alignment outside the six and gives it no style, while a stored left is styled', () => {
+    it('keeps a stored alignment outside the six and gives it no style, while a stored left and end are styled', () => {
         // Values outside the type, as an older document can hold them.
         const value = {
             version: 1,
@@ -1129,6 +1129,7 @@ describe('the toolbar from the keyboard', () => {
                 { type: 'paragraph', children: [{ text: 'edit' }] },
                 { type: 'paragraph', align: 'inherit', children: [{ text: 'inherits' }] },
                 { type: 'paragraph', align: 'left', children: [{ text: 'left' }] },
+                { type: 'paragraph', align: 'end', children: [{ text: 'end' }] },
             ],
         } as unknown as RteDocument;
         const { container, ready, stored } = mount((onChange) => (
@@ -1140,11 +1141,14 @@ describe('the toolbar from the keyboard', () => {
 
         expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'inherit' }));
         expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'left' }));
+        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'end' }));
         const paragraphs = [...container.querySelectorAll<HTMLElement>('[contenteditable] p')];
         const inherits = paragraphs.find((element) => element.textContent === 'inherits');
         const left = paragraphs.find((element) => element.textContent === 'left');
+        const end = paragraphs.find((element) => element.textContent === 'end');
         expect(inherits?.style.textAlign).toBe('');
         expect(left?.style.textAlign).toBe('left');
+        expect(end?.style.textAlign).toBe('end');
     });
 
     describe('in a narrow top row', () => {
@@ -3046,23 +3050,17 @@ describe('pasting', () => {
             expect(childrenOf(doc)).toEqual([{ text: 'red', fontColor: { color: '#ff0000' } }, { text: 'black' }]);
         });
 
-        it('reads only the alignments it offers', () => {
+        it('keeps a pasted start alignment as start', () => {
             const doc = pasted('<p style="text-align: start">start</p><p style="text-align: center">centre</p>');
 
-            expect(doc?.blocks[0]).not.toHaveProperty('align');
+            expect(doc?.blocks[0]).toHaveProperty('align', 'start');
             expect(doc?.blocks[1]).toHaveProperty('align', 'center');
         });
 
-        it('stores a pasted right alignment as right', () => {
+        it('keeps a pasted right alignment as right', () => {
             const doc = pasted('<p style="text-align: right">right</p>');
 
             expect(doc?.blocks[0]).toHaveProperty('align', 'right');
-        });
-
-        it('stores a pasted right alignment as end with logical alignment', () => {
-            const doc = pasted('<p style="text-align: right">right</p>', [alignPlugin({ logical: true })]);
-
-            expect(doc?.blocks[0]).toHaveProperty('align', 'end');
         });
     });
 });

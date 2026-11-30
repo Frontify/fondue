@@ -4,24 +4,38 @@
 
 import { ThemeProvider } from '@frontify/fondue-components';
 
-import { RichTextEditor } from '../../index';
+import { RichTextEditor, RichTextRenderer, type RteDocument } from '../../index';
 import { alignPlugin } from '../../plugins';
 
-import { EDITOR_WIDTH, END_ALIGNED_DOCUMENT } from './directionValues';
+import { EDITOR_WIDTH } from './directionValues';
 
-const PLUGINS = [alignPlugin({ logical: true })];
+const PLUGINS = [alignPlugin()];
 
-/** The same document in a left to right and a right to left editor, side by side. */
-export const DirectionFrame = () => (
-    <div style={{ display: 'flex', gap: '24px' }}>
-        <div data-test-id="ltr" style={{ width: EDITOR_WIDTH }}>
+type DirectionFrameProps = {
+    value: RteDocument;
+};
+
+/** The renderer and the editor draw the same document, each in a left to right and a right to left theme, side by side. */
+export const DirectionFrame = ({ value }: DirectionFrameProps) => (
+    <div style={{ display: 'grid', gridTemplateColumns: `${EDITOR_WIDTH} ${EDITOR_WIDTH}`, gap: '24px' }}>
+        <div data-test-id="renderer-ltr">
             <ThemeProvider dir="ltr">
-                <RichTextEditor value={END_ALIGNED_DOCUMENT} plugins={PLUGINS} toolbarPlacement="top" />
+                <RichTextRenderer value={value} plugins={PLUGINS} />
             </ThemeProvider>
         </div>
-        <div data-test-id="rtl" style={{ width: EDITOR_WIDTH }}>
+        <div data-test-id="renderer-rtl">
             <ThemeProvider dir="rtl">
-                <RichTextEditor value={END_ALIGNED_DOCUMENT} plugins={PLUGINS} toolbarPlacement="top" />
+                <RichTextRenderer value={value} plugins={PLUGINS} />
+            </ThemeProvider>
+        </div>
+        <div data-test-id="editor-ltr">
+            <ThemeProvider dir="ltr">
+                <RichTextEditor value={value} plugins={PLUGINS} toolbarPlacement="top" />
+            </ThemeProvider>
+        </div>
+        <div data-test-id="editor-rtl">
+            <ThemeProvider dir="rtl">
+                <RichTextEditor value={value} plugins={PLUGINS} toolbarPlacement="top" />
             </ThemeProvider>
         </div>
     </div>

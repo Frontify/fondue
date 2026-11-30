@@ -615,31 +615,6 @@ export const Align: Story = {
     },
 };
 
-/**
- * Alignment stored as `start` and `end`, so it follows the reading direction: an `end`
- * paragraph sits at the right in a left-to-right editor and at the left in a right-to-left one.
- */
-export const LogicalAlign: Story = {
-    render: () => {
-        const [doc, setDoc] = useState<RteDocument>({
-            version: 1,
-            blocks: [
-                { type: 'paragraph', align: 'end', children: [{ text: 'This paragraph is aligned to the end.' }] },
-                { type: 'paragraph', children: [{ text: 'This one carries no alignment at all.' }] },
-            ],
-        });
-
-        return (
-            <div className={LAYOUT}>
-                <div className={FRAME}>
-                    <RichTextEditor value={doc} onChange={setDoc} plugins={[alignPlugin({ logical: true })]} />
-                </div>
-                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
-            </div>
-        );
-    },
-};
-
 // Lists
 
 /** Enter splits an item, Tab nests it, Shift-Tab lifts it. */
