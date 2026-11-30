@@ -1,5 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { DismissableLayer } from '@radix-ui/react-dismissable-layer';
+import { FocusScope } from '@radix-ui/react-focus-scope';
 import { type UseVirtualFloatingOptions, flip, offset } from '@udecode/plate-floating';
 import {
     type LinkFloatingToolbarState,
@@ -8,11 +10,13 @@ import {
     useFloatingLinkInsert,
     useFloatingLinkInsertState,
 } from '@udecode/plate-link';
-import { type CSSProperties } from 'react';
+import { type CSSProperties, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 
 import { EditModal } from './EditLinkModal';
 import { InsertLinkModal } from './InsertLinkModal/InsertLinkModal';
+
+const preventDefault = (event: Event) => event.preventDefault();
 
 const floatingOptions: UseVirtualFloatingOptions = {
     placement: 'bottom-start',
@@ -25,6 +29,19 @@ const floatingOptions: UseVirtualFloatingOptions = {
         }),
     ],
 };
+
+type RadixLayerProps = {
+    children: ReactElement;
+};
+
+/**
+ * Registers the portaled form with the layers of a surrounding modal dialog, so the dialog neither blocks its pointer events nor pulls focus out of it.
+ */
+const RadixLayer = ({ children }: RadixLayerProps) => (
+    <FocusScope asChild onMountAutoFocus={preventDefault} onUnmountAutoFocus={preventDefault}>
+        <DismissableLayer asChild>{children}</DismissableLayer>
+    </FocusScope>
+);
 
 export type LinkFloatingToolbarProps = {
     state?: LinkFloatingToolbarState;
@@ -58,17 +75,26 @@ export const CustomFloatingLink = () => {
             {insertState.isOpen &&
                 !editState.isOpen &&
                 createPortal(
-                    <div data-is-underlay ref={insertRef} {...insertProps} style={insertProps.style as CSSProperties}>
-                        {input}
-                    </div>,
+                    <RadixLayer>
+                        <div
+                            data-is-underlay
+                            ref={insertRef}
+                            {...insertProps}
+                            style={insertProps.style as CSSProperties}
+                        >
+                            {input}
+                        </div>
+                    </RadixLayer>,
                     document.body,
                 )}
 
             {editState.isOpen &&
                 createPortal(
-                    <div data-is-underlay ref={editRef} {...editProps} style={editProps.style as CSSProperties}>
-                        {editContent}
-                    </div>,
+                    <RadixLayer>
+                        <div data-is-underlay ref={editRef} {...editProps} style={editProps.style as CSSProperties}>
+                            {editContent}
+                        </div>
+                    </RadixLayer>,
                     document.body,
                 )}
         </>
