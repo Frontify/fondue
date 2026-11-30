@@ -1,0 +1,83 @@
+packages/rich-text-editor/src/plugins/Bold/Bold.ts
+  s_18f5420a85e7b4::t_88d1098258dc71 36
+packages/rich-text-editor/src/plugins/Italic/Italic.ts
+  s_18f5420a85e7b4::t_88d1098258dc71 34
+packages/rich-text-editor/src/plugins/Code/Code.ts
+  s_18f5420a85e7b4::t_832044e6284a1e 5,20-41
+  s_18f5420a85e7b4::t_9a173117a0dcef 54-58
+packages/rich-text-editor/src/plugins/shared/helpers/href.ts
+  s_18f5420a85e7b4::t_832044e6284a1e 55-70
+packages/rich-text-editor/src/markdown/write.ts
+  s_18f5420a85e7b4::t_9a173117a0dcef 501-505
+  s_18f5420a85e7b4::t_a47119761853bb 53-54,56-63,147-152,156-160,162-163,173-178,187,321,324,389-391,395-397,400,435-440,446-464,469,475-476,481,490,492,532,565
+  s_18f5420a85e7b4::t_080bbb6a4560fa 1-13,15,17-52,55,64-93,95-120,135-146,155,164-172,179-184,186,188-198,200-320,322-323,325-359,362-363,366-388,392-394,398-399,401-434,441-445,465-468,470-474,477-480,482-489,491,493-500,506-531,533-564,566-573
+  s_18f5420a85e7b4::t_585852168b341e 14,16,94,121-134,153-154,161,185,199,360-361,364-365
+packages/rich-text-editor/src/plugins/Quote/Quote.ts
+  s_18f5420a85e7b4::t_88d1098258dc71 27
+packages/rich-text-editor/src/markdown/parseMarkdown.spec.ts
+  s_18f5420a85e7b4::t_7479b0034aa74f 140-167
+packages/rich-text-editor/src/plugins/Strikethrough/Strikethrough.ts
+  s_18f5420a85e7b4::t_88d1098258dc71 29
+packages/rich-text-editor/src/markdown/roundTrip.spec.ts
+  s_18f5420a85e7b4::t_7479b0034aa74f 213-232
+  s_18f5420a85e7b4::t_ae3766f0e21e9a 212
+packages/rich-text-editor/src/plugins/Link/Link.tsx
+  s_18f5420a85e7b4::t_832044e6284a1e 18,189-208
+packages/rich-text-editor/src/plugins/Mention/Mention.tsx
+  s_18f5420a85e7b4::t_832044e6284a1e 62-67
+packages/rich-text-editor/src/markdown/escape.ts
+  s_18f5420a85e7b4::t_05b2da36921a50 1-33
+packages/rich-text-editor/src/core/plugin.ts
+  s_18f5420a85e7b4::t_4576f7771f43f3 459-463
+packages/rich-text-editor/src/plugins/SoftBreak/SoftBreak.tsx
+  s_18f5420a85e7b4::t_88d1098258dc71 18
+packages/rich-text-editor/src/plugins/List/List.ts
+  s_18f5420a85e7b4::t_8b1ac66cb3780f 52,62,101-106,138-159
+packages/rich-text-editor/src/markdown/index.ts
+  s_18f5420a85e7b4::t_8b8a2e208a6bf7 6,9-13,17,39-45,56-57,59-61
+packages/rich-text-editor/src/plugins/TextStyle/TextStyle.tsx
+  s_18f5420a85e7b4::t_d1c81c24d5f7c9 33
+  s_18f5420a85e7b4::t_8b1ac66cb3780f 95
+packages/rich-text-editor/src/markdown/read.ts
+  s_18f5420a85e7b4::t_903b8a5ec9c797 454-455,459
+  s_18f5420a85e7b4::t_9e0d1ab8e40338 41,340-349,352-354,363,369,442
+  s_18f5420a85e7b4::t_359b10d3a53770 272,275,277,281,333,370-371,380-383,386
+  s_18f5420a85e7b4::t_19b10744d44822 106-114,121,173,400-407,417,421
+  s_18f5420a85e7b4::t_e6d00699ee2ded 1-40,42-105,115-120,122-172,174-262,266-271,273-274,276,278-280,282-332,334-339,350-351,355-362,364-368,372-379,384-385,387-399,408-416,418-420,422-441,443-453,456-458,460
+  s_18f5420a85e7b4::t_9a173117a0dcef 263-265
+packages/rich-text-editor/src/plugins/TextStyle/helpers/presets.ts
+  s_18f5420a85e7b4::t_8b1ac66cb3780f 76-90,94-98,101-116,121-123,125-126
+  s_18f5420a85e7b4::t_4576f7771f43f3 124
+  s_18f5420a85e7b4::t_9a173117a0dcef 3
+  s_18f5420a85e7b4::t_d1c81c24d5f7c9 117-120
+  s_18f5420a85e7b4::t_98fd23e1f53113 127
+packages/rich-text-editor/src/core/vocabulary.ts
+  s_18f5420a85e7b4::t_88d1098258dc71 17
+packages/rich-text-editor/src/markdown/markdownIt.ts
+  s_18f5420a85e7b4::t_d255cef92d041d 1-4,6-35,39-56
+  s_18f5420a85e7b4::t_9a173117a0dcef 5,36-38
+packages/rich-text-editor/src/markdown/forms.ts
+  s_18f5420a85e7b4::t_359b10d3a53770 51-52,119
+  s_18f5420a85e7b4::t_ccf5d7ca865691 1-50,53-118,120-123,125-134,136-142
+  s_18f5420a85e7b4::t_f50ac22176f502 124,135
+packages/rich-text-editor/src/markdown/serializeToMarkdown.spec.ts
+  s_18f5420a85e7b4::t_7479b0034aa74f 94-114
+.changeset/rte-markdown-codec.md
+  s_18f5420a85e7b4::t_0b45066873e293 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3af6fe78ffd108a77ab453841f9094cd45ea009e",
+  "prompts": {},
+  "sessions": {
+    "s_18f5420a85e7b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "453c753f-ffd8-4a04-bc51-55714b34749e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "José Costa <j.costa.3394@gmail.com>"
+    }
+  }
+}
