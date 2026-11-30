@@ -1,0 +1,28 @@
+packages/components/src/components/RadioList/RadioList.stories.tsx
+  s_ca13c5f637db27::t_780e9f7f84dc0d 49,244,246,268,270,291,293,318,320,345,347,369,371,375,378,380,384,387,389,393,396,398,427,429,449,451
+packages/components/src/components/RadioList/RadioList.tsx
+  s_ca13c5f637db27::t_780e9f7f84dc0d 25,29
+packages/components/src/components/RadioList/__tests__/RadioList.spec.tsx
+  s_ca13c5f637db27::t_780e9f7f84dc0d 247-248,262,268,270,278-279,285,287
+  s_ca13c5f637db27::t_76fdebf2eca2ab 246
+packages/components/src/components/RadioList/styles/radiolist.module.scss
+  s_ca13c5f637db27::t_780e9f7f84dc0d 106
+.changeset/radio-list-chip-variant.md
+  s_ca13c5f637db27::t_b0f053a6d1e077 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "development:1.7.6",
+  "base_commit_sha": "3eece59c33f461cb892f13bc422dffe7d64f6798",
+  "prompts": {},
+  "sessions": {
+    "s_ca13c5f637db27": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6f174f4b-25a3-4bbb-b516-c57f4e1996dd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Noah Waldner <noah.waldner@frontify.com>"
+    }
+  }
+}
