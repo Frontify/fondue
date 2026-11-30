@@ -12,7 +12,9 @@ describe('hasStrongDirection', () => {
         ['123', false],
         ['', false],
         ['– , .', false],
-    ])('says %j holds a letter: %s', (text, expected) => {
+        ['\u200F123', true],
+        ['\u200E', true],
+    ])('says %j holds a strong character: %s', (text, expected) => {
         expect(hasStrongDirection(text)).toBe(expected);
     });
 });

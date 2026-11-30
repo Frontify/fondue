@@ -56,3 +56,9 @@ export const LIST_DIRECTION_DOCUMENT: RteDocument = {
         },
     ],
 };
+
+/** A bullet list with one empty item, for typing the first letter into. */
+export const EMPTY_ITEM_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [{ type: 'bulletList', children: [listItem('')] }],
+};

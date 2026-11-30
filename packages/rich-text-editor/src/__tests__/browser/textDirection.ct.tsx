@@ -158,6 +158,21 @@ test.describe('an empty paragraph in the editor', () => {
     });
 });
 
+test.describe('an empty list item in the editor', () => {
+    test('turns right to left in a left-to-right host once an Arabic letter is typed', async ({ mount, page }) => {
+        const component = await mount(<TextDirectionFrame content="emptyItem" />);
+        const item = component.getByTestId('editor-ltr').locator('li').first();
+
+        await item.click();
+
+        await expect(item).toHaveCSS('direction', 'ltr');
+
+        await page.keyboard.type(ARABIC_LETTER);
+
+        await expect(item).toHaveCSS('direction', 'rtl');
+    });
+});
+
 const CHECKBOX_TOLERANCE = 1;
 
 for (const surface of SURFACES) {
@@ -197,6 +212,16 @@ for (const surface of SURFACES) {
             await expect(item.locator('p')).not.toHaveAttribute('dir');
             await expect(item).toHaveCSS('direction', 'rtl');
             await expect(item.locator('p')).toHaveCSS('direction', 'rtl');
+        });
+
+        test('of digits only in a host that sets CSS direction and no dir attribute follows the host', async ({
+            mount,
+        }) => {
+            const component = await mount(<TextDirectionFrame content="lists" />);
+            const item = itemOf(component.getByTestId(`${surface}-css-rtl`), NEUTRAL_BULLET);
+
+            await expect(item.locator('p')).not.toHaveAttribute('dir');
+            await expect(item).toHaveCSS('direction', 'rtl');
         });
 
         test('each take the direction of their own text in one list', async ({ mount }) => {

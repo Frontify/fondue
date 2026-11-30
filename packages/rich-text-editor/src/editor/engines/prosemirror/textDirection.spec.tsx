@@ -35,6 +35,19 @@ describe('the direction of a paragraph in the editor', () => {
         expect(paragraphsOf(editor.view)).toEqual(['auto']);
     });
 
+    it.each([
+        ['digits', 'abc 123', 'abc'],
+        ['nothing', 'abc', 'abc'],
+    ])('loses its dir once the only letters are deleted, leaving %s', (_name, content, letters) => {
+        const editor = editorWith(defaultPlugins, [paragraph(text(content))]);
+        expect(paragraphsOf(editor.view)).toEqual(['auto']);
+
+        editor.select(letters);
+        editor.view.dispatch(editor.view.state.tr.deleteSelection());
+
+        expect(paragraphsOf(editor.view)).toEqual([null]);
+    });
+
     it('is not stored in the document', () => {
         const editor = editorWith(defaultPlugins, [paragraph()]);
 
