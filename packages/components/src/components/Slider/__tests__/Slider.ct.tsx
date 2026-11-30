@@ -100,6 +100,21 @@ test('should name a range slider as a group and name each thumb', async ({ mount
     await expect(wrapper.getByRole('slider', { name: 'Maximum' })).toBeVisible();
 });
 
+test('should describe every thumb of a range slider', async ({ mount }) => {
+    const wrapper = await mount(
+        <Slider
+            data-test-id={SLIDER_TEST_ID}
+            aria-label={ARIA_LABEL}
+            aria-describedby="range-description"
+            defaultValue={[20, 80]}
+        />,
+    );
+    expect(await wrapper.getByTestId(SLIDER_TEST_ID).getAttribute('aria-describedby')).toBeNull();
+    for (const thumb of await wrapper.getByRole('slider').all()) {
+        await expect(thumb).toHaveAttribute('aria-describedby', 'range-description');
+    }
+});
+
 test('should translate the thumb names of a range slider', async ({ mount }) => {
     const wrapper = await mount(
         <ThemeProvider locale={itIT}>

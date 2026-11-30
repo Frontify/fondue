@@ -72,6 +72,7 @@ const SliderComponent = (
     const thumbValues = value || defaultValue;
     // Only the thumbs have role="slider", so the name belongs there.
     // A range takes the shared name as a group, and each thumb gets its own name.
+    // The description goes on every thumb, so it is read when a thumb gets focus.
     const isRange = thumbValues.length > 1;
     const getRangeThumbName = (index: number) => {
         if (thumbValues.length === 2) {
@@ -93,7 +94,6 @@ const SliderComponent = (
             role={isRange ? 'group' : undefined}
             aria-label={isRange ? ariaLabel : undefined}
             aria-labelledby={isRange ? ariaLabelledBy : undefined}
-            aria-describedby={isRange ? ariaDescribedBy : undefined}
             {...props}
         >
             <RadixSlider.Track
@@ -111,7 +111,7 @@ const SliderComponent = (
                     key={index}
                     aria-label={isRange ? getRangeThumbName(index) : ariaLabel}
                     aria-labelledby={isRange ? undefined : ariaLabelledBy}
-                    aria-describedby={isRange ? undefined : ariaDescribedBy}
+                    aria-describedby={ariaDescribedBy}
                     // Radix only removes a disabled thumb from the tab order, so screen readers need the state
                     aria-disabled={disabled || undefined}
                     ref={sliderThumbRef}
