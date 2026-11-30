@@ -16,7 +16,7 @@ const ALLOWED_FUNCTIONS: ReadonlySet<string> = new Set([
 
 const HEX_COLOUR_DIGIT_COUNTS: readonly number[] = [3, 4, 6, 8];
 
-const NO_TOKEN = -1;
+const TOKEN_MISSING = -1;
 const COMMENT_START = '/*';
 const HEX_COLOUR_START = '#';
 const DECIMAL_POINT = '.';
@@ -36,10 +36,11 @@ const HEX_DIGIT = /[\da-f]/i;
 const IDENTIFIER_START = /[A-Za-z_]/;
 const IDENTIFIER_PART = /[\w-]/;
 const CALC_OPERATOR = /[*+/-]/;
-const STRING_BANNED_CHARACTER = /[\\\n\r\f;{}<>@!]/;
+const STRING_BREAKOUT_CHARACTER = /[\n\r\f>@!]/;
 
 const scanWhile = (value: string, start: number, pattern: RegExp): number => {
     let end = start;
+
     while (end < value.length && pattern.test(value.charAt(end))) {
         end += 1;
     }
@@ -50,13 +51,14 @@ const scanWhile = (value: string, start: number, pattern: RegExp): number => {
 const readIdentifier = (value: string, start: number): number => {
     let index = start;
     let dashes = 0;
+
     while (dashes < MAX_IDENTIFIER_DASHES && value.charAt(index) === IDENTIFIER_DASH) {
         index += 1;
         dashes += 1;
     }
 
     if (!IDENTIFIER_START.test(value.charAt(index))) {
-        return NO_TOKEN;
+        return TOKEN_MISSING;
     }
 
     return scanWhile(value, index + 1, IDENTIFIER_PART);
@@ -77,7 +79,7 @@ const readNumber = (value: string, start: number): number => {
     }
 
     if (end === digitsStart) {
-        return NO_TOKEN;
+        return TOKEN_MISSING;
     }
 
     if (value.charAt(end) === PERCENT) {
@@ -86,7 +88,7 @@ const readNumber = (value: string, start: number): number => {
 
     const unitEnd = scanWhile(value, end, LETTER);
     if (value.charAt(unitEnd) === FUNCTION_START) {
-        return NO_TOKEN;
+        return TOKEN_MISSING;
     }
 
     return unitEnd;
@@ -94,16 +96,16 @@ const readNumber = (value: string, start: number): number => {
 
 const readHexColour = (value: string, start: number): number => {
     if (value.charAt(start) !== HEX_COLOUR_START) {
-        return NO_TOKEN;
+        return TOKEN_MISSING;
     }
 
     const end = scanWhile(value, start + 1, HEX_DIGIT);
     if (!HEX_COLOUR_DIGIT_COUNTS.includes(end - start - 1)) {
-        return NO_TOKEN;
+        return TOKEN_MISSING;
     }
 
     if (IDENTIFIER_PART.test(value.charAt(end))) {
-        return NO_TOKEN;
+        return TOKEN_MISSING;
     }
 
     return end;
@@ -112,7 +114,7 @@ const readHexColour = (value: string, start: number): number => {
 const readString = (value: string, start: number): number => {
     const quote = value.charAt(start);
     if (!QUOTE.test(quote)) {
-        return NO_TOKEN;
+        return TOKEN_MISSING;
     }
 
     for (let index = start + 1; index < value.length; index += 1) {
@@ -121,12 +123,12 @@ const readString = (value: string, start: number): number => {
             return index + 1;
         }
 
-        if (STRING_BANNED_CHARACTER.test(character)) {
-            return NO_TOKEN;
+        if (STRING_BREAKOUT_CHARACTER.test(character)) {
+            return TOKEN_MISSING;
         }
     }
 
-    return NO_TOKEN;
+    return TOKEN_MISSING;
 };
 
 const VALUE_READERS = [readString, readHexColour, readNumber];
@@ -164,6 +166,7 @@ export const isAllowedLookValue = (value: string): boolean => {
             if (depth === 0 || groupIsEmpty) {
                 return false;
             }
+
             depth -= 1;
             index += 1;
             continue;
@@ -173,6 +176,7 @@ export const isAllowedLookValue = (value: string): boolean => {
             if (depth === 0) {
                 return false;
             }
+
             depth += 1;
             groupIsEmpty = true;
             index += 1;
@@ -183,14 +187,16 @@ export const isAllowedLookValue = (value: string): boolean => {
             return false;
         }
 
-        let end = NO_TOKEN;
+        let end = TOKEN_MISSING;
+
         for (const read of VALUE_READERS) {
             end = read(value, index);
-            if (end !== NO_TOKEN) {
+            if (end !== TOKEN_MISSING) {
                 break;
             }
         }
-        if (end !== NO_TOKEN) {
+
+        if (end !== TOKEN_MISSING) {
             tokens += 1;
             groupIsEmpty = false;
             index = end;
@@ -198,7 +204,7 @@ export const isAllowedLookValue = (value: string): boolean => {
         }
 
         const identifierEnd = readIdentifier(value, index);
-        if (identifierEnd !== NO_TOKEN) {
+        if (identifierEnd !== TOKEN_MISSING) {
             tokens += 1;
             if (value.charAt(identifierEnd) !== FUNCTION_START) {
                 groupIsEmpty = false;

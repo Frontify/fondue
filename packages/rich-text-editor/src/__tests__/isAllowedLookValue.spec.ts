@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { lookProperties } from '../core';
+import { lookProperties, safeStyleEntries } from '../core';
 import { isAllowedLookValue } from '../index';
 
 const ACCEPTED_VALUES = [
@@ -61,10 +61,15 @@ const SWALLOWING_VALUES = ['red /*', 'calc(1px', '"Open Sans'];
 
 const PROBE_KEY = 'probe';
 const PROBE_FIELDS = { color: 'color' };
+const PROBE_VARIABLE = '--rte-probe-color';
 
 describe('isAllowedLookValue', () => {
     it.each(ACCEPTED_VALUES)('returns true for %s', (value) => {
         expect(isAllowedLookValue(value)).toBe(true);
+    });
+
+    it.each(ACCEPTED_VALUES)('is written by the style writer: %s', (value) => {
+        expect(safeStyleEntries({ [PROBE_VARIABLE]: value })).toEqual([[PROBE_VARIABLE, value]]);
     });
 
     it.each(REJECTED_CASES)('returns false for %s: %s', (_name, value) => {
@@ -72,7 +77,7 @@ describe('isAllowedLookValue', () => {
     });
 
     it.each([...ACCEPTED_VALUES, ...REJECTED_CASES.map(([, value]) => value)])(
-        'agrees with what a look accepts for %s',
+        'a look throws exactly when the check rejects %s',
         (value) => {
             if (isAllowedLookValue(value)) {
                 expect(() => lookProperties(PROBE_KEY, { color: value }, PROBE_FIELDS)).not.toThrow();
