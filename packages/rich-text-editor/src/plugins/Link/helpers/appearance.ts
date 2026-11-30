@@ -118,7 +118,7 @@ export const BUTTON_PHYSICAL_PADDING_FIELDS = {
 } as const satisfies Record<keyof ButtonPhysicalPaddingLook, string>;
 
 /**
- * How a button link looks. Each value is any CSS value, a host variable
+ * How a button link looks. Each value is a plain CSS value, a host variable
  * (`var(--brand-button-color)`) included. A field left out keeps Fondue's look.
  * A look throws if `isAllowedLookValue` rejects a value. Use the check before passing values from external sources.
  */

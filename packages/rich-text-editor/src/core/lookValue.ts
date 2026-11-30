@@ -1,0 +1,212 @@
+/* (c) Copyright Frontify Ltd., all rights reserved. */
+
+const ALLOWED_FUNCTIONS: ReadonlySet<string> = new Set([
+    'var',
+    'calc',
+    'min',
+    'max',
+    'clamp',
+    'rgb',
+    'rgba',
+    'hsl',
+    'hsla',
+]);
+
+const HEX_COLOUR_DIGIT_COUNTS: readonly number[] = [3, 4, 6, 8];
+
+const NO_TOKEN = -1;
+const COMMENT_START = '/*';
+const HEX_COLOUR_START = '#';
+const DECIMAL_POINT = '.';
+const PERCENT = '%';
+const FUNCTION_START = '(';
+const GROUP_END = ')';
+const SEPARATOR = ',';
+const IDENTIFIER_DASH = '-';
+const MAX_IDENTIFIER_DASHES = 2;
+
+const WHITESPACE = /\s/;
+const QUOTE = /["']/;
+const SIGN = /[+-]/;
+const DIGIT = /\d/;
+const LETTER = /[A-Za-z]/;
+const HEX_DIGIT = /[\da-f]/i;
+const IDENTIFIER_START = /[A-Za-z_]/;
+const IDENTIFIER_PART = /[\w-]/;
+const CALC_OPERATOR = /[*+/-]/;
+const STRING_BANNED_CHARACTER = /[\\\n\r\f;{}<>@!]/;
+
+const scanWhile = (value: string, start: number, pattern: RegExp): number => {
+    let end = start;
+    while (end < value.length && pattern.test(value.charAt(end))) {
+        end += 1;
+    }
+
+    return end;
+};
+
+const readIdentifier = (value: string, start: number): number => {
+    let index = start;
+    let dashes = 0;
+    while (dashes < MAX_IDENTIFIER_DASHES && value.charAt(index) === IDENTIFIER_DASH) {
+        index += 1;
+        dashes += 1;
+    }
+
+    if (!IDENTIFIER_START.test(value.charAt(index))) {
+        return NO_TOKEN;
+    }
+
+    return scanWhile(value, index + 1, IDENTIFIER_PART);
+};
+
+const readNumber = (value: string, start: number): number => {
+    let digitsStart = start;
+    if (SIGN.test(value.charAt(digitsStart))) {
+        digitsStart += 1;
+    }
+
+    let end = scanWhile(value, digitsStart, DIGIT);
+    if (value.charAt(end) === DECIMAL_POINT) {
+        const fractionEnd = scanWhile(value, end + 1, DIGIT);
+        if (fractionEnd > end + 1) {
+            end = fractionEnd;
+        }
+    }
+
+    if (end === digitsStart) {
+        return NO_TOKEN;
+    }
+
+    if (value.charAt(end) === PERCENT) {
+        return end + 1;
+    }
+
+    return scanWhile(value, end, LETTER);
+};
+
+const readHexColour = (value: string, start: number): number => {
+    if (value.charAt(start) !== HEX_COLOUR_START) {
+        return NO_TOKEN;
+    }
+
+    const end = scanWhile(value, start + 1, HEX_DIGIT);
+    if (!HEX_COLOUR_DIGIT_COUNTS.includes(end - start - 1)) {
+        return NO_TOKEN;
+    }
+
+    if (IDENTIFIER_PART.test(value.charAt(end))) {
+        return NO_TOKEN;
+    }
+
+    return end;
+};
+
+const readString = (value: string, start: number): number => {
+    const quote = value.charAt(start);
+    if (!QUOTE.test(quote)) {
+        return NO_TOKEN;
+    }
+
+    for (let index = start + 1; index < value.length; index += 1) {
+        const character = value.charAt(index);
+        if (character === quote) {
+            return index + 1;
+        }
+
+        if (STRING_BANNED_CHARACTER.test(character)) {
+            return NO_TOKEN;
+        }
+    }
+
+    return NO_TOKEN;
+};
+
+const VALUE_READERS = [readString, readHexColour, readNumber];
+
+/**
+ * Returns whether a look accepts the value: identifiers, numbers with units, hex colours, quoted strings,
+ * commas and calls to `var`, `calc`, `min`, `max`, `clamp`, `rgb`, `rgba`, `hsl` and `hsla`.
+ * If the check returns `false`, omit the field to keep Fondue's default.
+ *
+ * @example
+ * let color: string | undefined;
+ * if (isAllowedLookValue(setting)) {
+ *     color = setting;
+ * }
+ */
+export const isAllowedLookValue = (value: string): boolean => {
+    let index = 0;
+    let depth = 0;
+
+    while (index < value.length) {
+        const character = value.charAt(index);
+        if (WHITESPACE.test(character)) {
+            index += 1;
+            continue;
+        }
+
+        if (character === SEPARATOR) {
+            index += 1;
+            continue;
+        }
+
+        if (character === GROUP_END) {
+            if (depth === 0) {
+                return false;
+            }
+            depth -= 1;
+            index += 1;
+            continue;
+        }
+
+        if (character === FUNCTION_START) {
+            if (depth === 0) {
+                return false;
+            }
+            depth += 1;
+            index += 1;
+            continue;
+        }
+
+        if (value.startsWith(COMMENT_START, index)) {
+            return false;
+        }
+
+        let end = NO_TOKEN;
+        for (const read of VALUE_READERS) {
+            end = read(value, index);
+            if (end !== NO_TOKEN) {
+                break;
+            }
+        }
+        if (end !== NO_TOKEN) {
+            index = end;
+            continue;
+        }
+
+        const identifierEnd = readIdentifier(value, index);
+        if (identifierEnd !== NO_TOKEN) {
+            if (value.charAt(identifierEnd) !== FUNCTION_START) {
+                index = identifierEnd;
+                continue;
+            }
+
+            if (!ALLOWED_FUNCTIONS.has(value.slice(index, identifierEnd).toLowerCase())) {
+                return false;
+            }
+            depth += 1;
+            index = identifierEnd + 1;
+            continue;
+        }
+
+        if (depth > 0 && CALC_OPERATOR.test(character)) {
+            index += 1;
+            continue;
+        }
+
+        return false;
+    }
+
+    return depth === 0 && value.trim() !== '';
+};

@@ -44,7 +44,8 @@ export {
 } from './hotkeys';
 export { attributeEntries, type HtmlAttributes, type HtmlSpec, safeStyleEntries, type StyleMap } from './htmlSpec';
 export { DOCUMENT_GAP_VARIABLES, OWN_MARGIN_VARIABLES } from './documentContract';
-export { isAllowedLookValue, LOOK_PROPERTIES, lookProperties, type TextLook } from './look';
+export { LOOK_PROPERTIES, lookProperties, type TextLook } from './look';
+export { isAllowedLookValue } from './lookValue';
 export { ESCAPED_ENTITY_START, MARKDOWN_ENTITY_START, MAX_ORDINAL_DIGITS } from './markdownEscape';
 export {
     type BlockAttributeDefinition,

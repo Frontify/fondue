@@ -10,26 +10,50 @@ import { isAllowedLookValue } from '../index';
 
 const ACCEPTED_VALUES = [
     '16px',
-    '#1a1a1a',
+    '0.08em',
+    '1.5',
+    '600',
+    '#5b3df5',
+    '#fff',
+    'red',
+    'lower-alpha',
+    'none',
+    'inherit',
+    '-0.5px',
     'var(--f-theme-settings-heading1-font-size)',
+    'var(--f-h1, 12px)',
+    'Georgia, serif',
     '"Helvetica Neue", sans-serif',
+    '"\'–\'"',
+    'rgb(120, 40, 20)',
     'rgb(0 0 0 / 50%)',
     'calc(1em + 2px)',
+    'calc((1em + 2px) * 2)',
+    'clamp(1rem, 2vw, 2rem)',
+    'hsl(200 50% 40%)',
 ];
 
-const REJECTED_VALUES = [
-    '',
-    '   ',
-    'red; background: blue',
-    'red}',
-    '{',
-    '\\65 xpression',
-    '</style>',
-    'url(https://example.com/a.png)',
-    'URL(x)',
-    'expression(alert(1))',
-    'Expression(x)',
+const REJECTED_CASES: readonly (readonly [string, string])[] = [
+    ['empty', ''],
+    ['empty', '   '],
+    ['semicolon', 'red; background: blue'],
+    ['braces', 'red}'],
+    ['braces', '{'],
+    ['backslash', '\\65 xpression'],
+    ['angle bracket', '</style>'],
+    ['url', 'url(https://example.com/a.png)'],
+    ['url', 'URL(x)'],
+    ['unlisted function', 'expression(alert(1))'],
+    ['unlisted function', 'image-set(x)'],
+    ['unclosed comment', 'red /*'],
+    ['unclosed bracket', 'calc(1px'],
+    ['stray closing bracket', '1px)'],
+    ['unclosed quote', '"Open Sans'],
+    ['important', 'red !important'],
+    ['bare operator outside a function', '1px / 2'],
 ];
+
+const SWALLOWING_VALUES = ['red /*', 'calc(1px', '"Open Sans'];
 
 const PROBE_KEY = 'probe';
 const PROBE_FIELDS = { color: 'color' };
@@ -39,14 +63,23 @@ describe('isAllowedLookValue', () => {
         expect(isAllowedLookValue(value)).toBe(true);
     });
 
-    it.each(REJECTED_VALUES)('returns false for %s', (value) => {
+    it.each(REJECTED_CASES)('returns false for %s: %s', (_name, value) => {
         expect(isAllowedLookValue(value)).toBe(false);
     });
 
-    it.each([...ACCEPTED_VALUES, ...REJECTED_VALUES])('agrees with what a look accepts for %s', (value) => {
-        if (isAllowedLookValue(value)) {
-            expect(() => lookProperties(PROBE_KEY, { color: value }, PROBE_FIELDS)).not.toThrow();
-        } else {
+    it.each([...ACCEPTED_VALUES, ...REJECTED_CASES.map(([, value]) => value)])(
+        'agrees with what a look accepts for %s',
+        (value) => {
+            if (isAllowedLookValue(value)) {
+                expect(() => lookProperties(PROBE_KEY, { color: value }, PROBE_FIELDS)).not.toThrow();
+            } else {
+                expect(() => lookProperties(PROBE_KEY, { color: value }, PROBE_FIELDS)).toThrow();
+            }
+        },
+    );
+
+    it('throws for a value that would swallow the declarations after it', () => {
+        for (const value of SWALLOWING_VALUES) {
             expect(() => lookProperties(PROBE_KEY, { color: value }, PROBE_FIELDS)).toThrow();
         }
     });
