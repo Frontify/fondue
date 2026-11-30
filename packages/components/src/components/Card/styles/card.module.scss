@@ -352,12 +352,6 @@
         margin: var(--spacing-small);
     }
 
-    .banner > & {
-        position: absolute;
-        inset-block-start: var(--spacing-small);
-        inset-inline-end: var(--spacing-small);
-    }
-
     .root:not(:has(> .banner)) & {
         grid-area: badges;
         align-self: center;

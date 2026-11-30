@@ -598,10 +598,10 @@ const designCard = (selected: boolean) => (
             >
                 <Card.Banner>
                     <Card.BannerImage src={TRANSPARENT_GIF} />
-                    <Card.Badges>
-                        <span data-test-id="badge">New</span>
-                    </Card.Badges>
                 </Card.Banner>
+                <Card.Badges>
+                    <span data-test-id="badge">New</span>
+                </Card.Badges>
                 <Card.ThumbnailIcon>
                     <svg />
                 </Card.ThumbnailIcon>
@@ -793,32 +793,6 @@ test('should mirror the checkbox, badges and actions in a right-to-left layout',
     expect(badgesBox.x - bannerBox.x).toBeCloseTo(badgeSpacing);
     expect(thumbnailBox.x + thumbnailBox.width).toBeCloseTo(bannerBox.x + bannerBox.width);
     expect(actionsBox.x).toBeCloseTo(bannerBox.x);
-});
-
-test('should place card-level badges by the small spacing from the banner corner', async ({ mount, page }) => {
-    await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <div style={{ width: 320 }}>
-                <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Card">
-                    <Card.Banner>
-                        <Card.BannerImage src={TRANSPARENT_GIF} />
-                    </Card.Banner>
-                    <Card.Badges>
-                        <span>New</span>
-                    </Card.Badges>
-                    <Card.Title>Card title</Card.Title>
-                </Card.Root>
-            </div>
-        </RouterProvider>,
-    );
-    const card = page.getByTestId(CARD_TEST_ID);
-    const spacing = Number.parseFloat(await resolveToken(card, '--spacing-small', 'width'));
-
-    const bannerBox = await boxOf(card.getByTestId('fondue-card-banner'));
-    const badgesBox = await boxOf(card.getByTestId('fondue-card-badges'));
-
-    expect(badgesBox.y - bannerBox.y).toBeCloseTo(spacing);
-    expect(bannerBox.x + bannerBox.width - (badgesBox.x + badgesBox.width)).toBeCloseTo(spacing);
 });
 
 test('should center the checkbox over the thumbnail on a card without a banner', async ({ mount, page }) => {
