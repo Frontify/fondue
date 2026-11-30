@@ -583,9 +583,9 @@ export const FolderColors: Story = {
         docs: {
             description: {
                 story:
-                    'Pass `customColor` to `Card.BannerIcon` and `Card.ThumbnailIcon` to paint the icons in a custom ' +
-                    'color, such as a folder color. Without it, the icons use the default color. The cards show the ' +
-                    'folder colors users can pick in the library.',
+                    'For a user-defined color, such as a folder color, pass `color` to the icon inside ' +
+                    '`Card.BannerIcon` and `Card.ThumbnailIcon`. Without it, the icons use the default color. The ' +
+                    'cards show the folder colors users can pick in the library.',
             },
         },
     },
@@ -594,12 +594,12 @@ export const FolderColors: Story = {
             {FOLDER_COLORS.map(({ name, color }) => (
                 <Card.Root key={name} href="#" aria-label={name}>
                     <Card.Banner>
-                        <Card.BannerIcon customColor={color}>
-                            <IconFolderFilled />
+                        <Card.BannerIcon>
+                            <IconFolderFilled color={color} />
                         </Card.BannerIcon>
                     </Card.Banner>
-                    <Card.ThumbnailIcon customColor={color}>
-                        <IconFolderFilled />
+                    <Card.ThumbnailIcon>
+                        <IconFolderFilled color={color} />
                     </Card.ThumbnailIcon>
                     <Card.Title>{name}</Card.Title>
                     <Card.Description>1,837 assets · No status</Card.Description>

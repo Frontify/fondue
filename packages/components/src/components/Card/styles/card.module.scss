@@ -225,7 +225,7 @@
     justify-content: center;
     width: 100%;
     height: 100%;
-    color: var(--card-icon-color, var(--color-low-contrast-default));
+    color: var(--color-low-contrast-default);
     @include transitions.transition-colors;
 
     > svg {
@@ -237,37 +237,37 @@
     .banner[data-tone='inverted'] &,
     .root[data-interactive='true']:hover .banner[data-tone='inverted'] &,
     .root[data-interactive='true']:has([data-state='open']) .banner[data-tone='inverted'] & {
-        color: var(--card-icon-color, var(--color-primary-on-primary));
+        color: var(--color-primary-on-primary);
     }
 
     &[data-variant='primary'] {
-        color: var(--card-icon-color, var(--color-primary-default));
+        color: var(--color-primary-default);
     }
 
     &[data-variant='warning'] {
-        color: var(--card-icon-color, var(--color-warning-default));
+        color: var(--color-warning-default);
 
         .root[data-interactive='true']:hover &,
         .root[data-interactive='true']:has([data-state='open']) & {
-            color: var(--card-icon-color, var(--color-warning-hover));
+            color: var(--color-warning-hover);
         }
     }
 
     &[data-variant='error'] {
-        color: var(--card-icon-color, var(--color-error-default));
+        color: var(--color-error-default);
 
         .root[data-interactive='true']:hover &,
         .root[data-interactive='true']:has([data-state='open']) & {
-            color: var(--card-icon-color, var(--color-error-hover));
+            color: var(--color-error-hover);
         }
     }
 
     &[data-variant='success'] {
-        color: var(--card-icon-color, var(--color-success-default));
+        color: var(--color-success-default);
 
         .root[data-interactive='true']:hover &,
         .root[data-interactive='true']:has([data-state='open']) & {
-            color: var(--card-icon-color, var(--color-success-hover));
+            color: var(--color-success-hover);
         }
     }
 }
@@ -379,7 +379,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--card-icon-color, var(--color-low-contrast-default));
+    color: var(--color-low-contrast-default);
     @include transitions.transition-colors;
 
     > svg {

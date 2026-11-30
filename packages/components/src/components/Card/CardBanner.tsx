@@ -1,12 +1,11 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { IconCheckMark } from '@frontify/fondue-icons';
-import { type CSSProperties, type ForwardedRef, type ReactNode, useEffect, useRef } from 'react';
+import { type ForwardedRef, type ReactNode, useEffect, useRef } from 'react';
 
 import { useSyncRefs } from '#/hooks/useSyncRefs';
 
 import { useCardContext } from './CardContext';
-import { getCardIconColorStyle } from './cardIconColor';
 import styles from './styles/card.module.scss';
 
 export type CardBannerSize = 'small' | 'large';
@@ -123,24 +122,14 @@ export type CardBannerIconProps = {
      */
     variant?: CardBannerIconVariant;
     /**
-     * Custom icon color, such as a folder color. Takes precedence over `variant` and the banner `tone`.
-     *
-     * Accepts any CSS color value or token (e.g., `'#E3A7FD'`, `'var(--color-primary-default)'`)
-     */
-    customColor?: CSSProperties['color'];
-    /**
-     * The icon. The card sizes it to 48px, so don't pass `size`.
+     * The icon. The card sizes it to 48px, so don't pass `size`. For a user-defined color, such as a folder
+     * color, pass `color` to the icon.
      */
     children?: ReactNode;
 };
 
 export const CardBannerIcon = (
-    {
-        'data-test-id': dataTestId = 'fondue-card-banner-icon',
-        variant = 'default',
-        customColor,
-        children,
-    }: CardBannerIconProps,
+    { 'data-test-id': dataTestId = 'fondue-card-banner-icon', variant = 'default', children }: CardBannerIconProps,
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
     return (
@@ -149,7 +138,6 @@ export const CardBannerIcon = (
             className={styles.bannerIcon}
             data-test-id={dataTestId}
             data-variant={variant}
-            style={getCardIconColorStyle(customColor)}
             aria-hidden="true"
         >
             {children}

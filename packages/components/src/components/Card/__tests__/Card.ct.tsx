@@ -1,5 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { IconFolderFilled } from '@frontify/fondue-icons';
 import { expect, test } from '@playwright/experimental-ct-react';
 import { type Locator } from '@playwright/test';
 
@@ -728,12 +729,12 @@ const folderCard = (color?: string, tone?: 'inverted') => (
         <div style={{ width: 320 }}>
             <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Folder">
                 <Card.Banner tone={tone}>
-                    <Card.BannerIcon data-test-id="banner-icon" customColor={color}>
-                        <svg width="32" height="32" />
+                    <Card.BannerIcon data-test-id="banner-icon">
+                        <IconFolderFilled color={color} />
                     </Card.BannerIcon>
                 </Card.Banner>
-                <Card.ThumbnailIcon data-test-id="thumbnail-icon" customColor={color}>
-                    <svg width="20" height="20" />
+                <Card.ThumbnailIcon data-test-id="thumbnail-icon">
+                    <IconFolderFilled color={color} />
                 </Card.ThumbnailIcon>
                 <Card.Title>Folder</Card.Title>
             </Card.Root>
@@ -753,27 +754,27 @@ test('should size the banner icon to 48px and the thumbnail icon to 20px', async
     await expect(thumbnailIcon).toHaveCSS('height', '20px');
 });
 
-test('should keep a custom icon color on hover', async ({ mount, page }) => {
+test('should keep the color passed to the icon on hover', async ({ mount, page }) => {
     await mount(folderCard('rgb(227, 167, 253)'));
     await page.getByTestId(CARD_TEST_ID).hover();
 
-    await expect(page.getByTestId('banner-icon')).toHaveCSS('color', 'rgb(227, 167, 253)');
-    await expect(page.getByTestId('thumbnail-icon')).toHaveCSS('color', 'rgb(227, 167, 253)');
+    await expect(page.getByTestId('banner-icon').locator('svg')).toHaveCSS('color', 'rgb(227, 167, 253)');
+    await expect(page.getByTestId('thumbnail-icon').locator('svg')).toHaveCSS('color', 'rgb(227, 167, 253)');
 });
 
-test('should keep the default icon colors without a custom color', async ({ mount, page }) => {
+test('should keep the default icon colors when the icon has no color', async ({ mount, page }) => {
     await mount(folderCard());
     const bannerIcon = page.getByTestId('banner-icon');
     const expected = await resolveToken(bannerIcon, '--color-low-contrast-default');
 
-    await expect(bannerIcon).toHaveCSS('color', expected);
-    await expect(page.getByTestId('thumbnail-icon')).toHaveCSS('color', expected);
+    await expect(bannerIcon.locator('svg')).toHaveCSS('color', expected);
+    await expect(page.getByTestId('thumbnail-icon').locator('svg')).toHaveCSS('color', expected);
 });
 
-test('should paint a custom icon color over the inverted banner tone', async ({ mount, page }) => {
+test('should keep the color passed to the icon on the inverted banner tone', async ({ mount, page }) => {
     await mount(folderCard('rgb(227, 167, 253)', 'inverted'));
 
-    await expect(page.getByTestId('banner-icon')).toHaveCSS('color', 'rgb(227, 167, 253)');
+    await expect(page.getByTestId('banner-icon').locator('svg')).toHaveCSS('color', 'rgb(227, 167, 253)');
 });
 
 test('should mirror the checkbox, badges and actions in a right-to-left layout', async ({ mount, page }) => {
