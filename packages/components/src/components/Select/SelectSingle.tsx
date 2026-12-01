@@ -2,7 +2,7 @@
 
 import { forwardRef, type ForwardedRef } from 'react';
 
-import { SelectBase, type SelectSharedProps } from './components/SelectBase';
+import { SelectBase, type SelectSharedProps, type SelectSize } from './components/SelectBase';
 import { useSingleSelect } from './hooks/useSingleSelect';
 
 export type SelectSingleProps = SelectSharedProps & {
@@ -19,10 +19,15 @@ export type SelectSingleProps = SelectSharedProps & {
      * The default value of the select component. Used for uncontrolled usages
      */
     defaultValue?: string;
+    /**
+     * Height and spacing of the trigger. Use small next to small buttons, for example in toolbars.
+     * @default 'medium'
+     */
+    size?: SelectSize;
 };
 
 const SelectSingleInput = (
-    { value, onSelect, defaultValue, ...rest }: SelectSingleProps,
+    { value, onSelect, defaultValue, size = 'medium', ...rest }: SelectSingleProps,
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
     const { selectedItemValues, selectItem, clear } = useSingleSelect(onSelect, value, defaultValue);
@@ -34,6 +39,7 @@ const SelectSingleInput = (
             selectedItemValues={selectedItemValues}
             onItemSelect={selectItem}
             onClear={clear}
+            size={size}
             {...rest}
         />
     );
