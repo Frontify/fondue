@@ -31,6 +31,7 @@ export const Treemap = ({
         mobile: 20,
         desktop: 15,
     },
+    'aria-label': ariaLabel,
 }: TreemapProps) => {
     const { containerRef, TooltipInPortal } = useTooltipInPortal({
         scroll: true,
@@ -59,7 +60,13 @@ export const Treemap = ({
                 />
             )}
             <div ref={wrapperRef} className={styles.chartWrapper}>
-                <svg width={width} height={height} ref={containerRef}>
+                <svg
+                    width={width}
+                    height={height}
+                    ref={containerRef}
+                    role={ariaLabel ? 'group' : undefined}
+                    aria-label={ariaLabel}
+                >
                     <VisxTreemap<HierarchyNode<TreemapDataPoint | TreemapDataPointGroup>>
                         top={0}
                         // @ts-expect-error Wrong typing in the original code

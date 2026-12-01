@@ -4,13 +4,13 @@ import { Group } from '@visx/group';
 import { Pie } from '@visx/shape';
 import { useRef, useState } from 'react';
 
-import { DEFAULT_PADDING } from '@components/PieChart/consts';
-import { useResponsiveChart } from '@components/PieChart/hooks/useResponsiveChart';
 import { Legend } from '@components/common/components';
 import { colorAccessorByIndex } from '@components/common/helpers';
+import { DEFAULT_PADDING } from '@components/PieChart/consts';
+import { useResponsiveChart } from '@components/PieChart/hooks/useResponsiveChart';
 
-import styles from './PieChart.module.scss';
 import { Arc } from './components';
+import styles from './PieChart.module.scss';
 import { type Padding, type PieChartDatum, type PieChartProps } from './types';
 
 export const PieChart = ({
@@ -21,6 +21,7 @@ export const PieChart = ({
     showLabelValue = false,
     showLabelPercentage = false,
     shouldSortData = false,
+    'aria-label': ariaLabel,
 }: PieChartProps) => {
     const [labelsPadding, setLabelsPadding] = useState<Padding>(DEFAULT_PADDING);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -33,7 +34,7 @@ export const PieChart = ({
 
     return (
         <div ref={containerRef} className={styles.root}>
-            <svg width={width} height={height}>
+            <svg width={width} height={height} role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel}>
                 <Group top={center[1]} left={center[0]}>
                     <Pie
                         data={sortedPieData}
