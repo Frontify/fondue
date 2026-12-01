@@ -7,10 +7,10 @@ import { NodeSelection } from 'prosemirror-state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { type RteBlockNode } from '#/core';
-import { codeBlockPlugin, defaultPlugins } from '#/plugins';
+import { defaultPlugins } from '#/plugins';
 
 import { clipboardSerializer, COPIED_FROM_EDITOR } from './clipboard';
-import { destroyEditors, editorWith, paragraph, text } from './testEditor';
+import { destroyEditors, editorWith, paragraph, preformattedPlugin, text } from './testEditor';
 
 /**
  * What survives the clipboard: content copied out has to read the same in
@@ -90,14 +90,14 @@ describe('copying', () => {
     });
 
     it('pastes an empty block of code back empty, with no line break in it', () => {
-        const plugins = [...defaultPlugins, codeBlockPlugin()];
-        const source = editorWith(plugins, [{ type: 'codeBlock', children: [] } as RteBlockNode]);
+        const plugins = [...defaultPlugins, preformattedPlugin];
+        const source = editorWith(plugins, [{ type: 'preformatted', children: [] } as RteBlockNode]);
         const target = editorWith(plugins, [paragraph()]);
         target.view.focus();
 
         target.pasteHTML(copied(source));
 
-        expect(target.stored()).toEqual([{ type: 'codeBlock', children: [] }]);
+        expect(target.stored()).toEqual([{ type: 'preformatted', children: [] }]);
     });
 });
 

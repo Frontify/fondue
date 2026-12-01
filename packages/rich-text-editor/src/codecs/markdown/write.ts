@@ -5,10 +5,12 @@
 
 import {
     blockValueOf,
+    codeTextOf,
     type ContentRegistry,
     type GridRole,
     gridSpanOf,
     type MarkdownDelimiters,
+    type MarkdownFence,
     type MarkdownInlineOutput,
     type MarkdownLinePrefix,
     type MarkdownMarkForm,
@@ -1080,16 +1082,15 @@ const writeTextBlock = (block: RteBlockNode, path: Path, state: WriteState): str
     return prefixed(text.split(LINE_SEPARATOR), prefix);
 };
 
-/** The text of a block of code, which is all its children's text and nothing else. */
-const codeTextOf = (block: RteBlockNode): string => {
-    let text = '';
-    for (const child of childrenOf(block)) {
-        if (isNode<RteTextNode>(child) && typeof child.text === 'string') {
-            text += child.text;
-        }
+/** The block's fence, or null when the block has no code form or its form has no fence for this text. */
+const formFenceOf = (block: RteBlockNode, text: string, state: WriteState): MarkdownFence | null => {
+    const definition = state.registry.blocks.get(block.type);
+    const form = state.forms.codeBlocks.get(block.type);
+    if (definition === undefined || form === undefined) {
+        return null;
     }
 
-    return text;
+    return form.write(blockValueOf(definition, block as NodeValue), text);
 };
 
 /**
@@ -1099,24 +1100,20 @@ const codeTextOf = (block: RteBlockNode): string => {
  * @returns Lines before the caller adds a list or quote prefix.
  */
 const writeCodeBlock = (block: RteBlockNode, path: Path, state: WriteState): string[] => {
-    const definition = state.registry.blocks.get(block.type);
-    const form = state.forms.codeBlocks.get(block.type);
-    if (definition !== undefined && form !== undefined) {
-        const text = codeTextOf(block);
-        const fence = form.write(blockValueOf(definition, block as NodeValue), text);
-        if (fence !== null) {
-            let lines: string[] = [];
-            if (text !== '') {
-                lines = text.split(LINE_SEPARATOR);
-            }
+    const text = codeTextOf(block.children);
+    const fence = formFenceOf(block, text, state);
+    if (fence === null) {
+        reportLoss(state.losses, { path, type: typeNameOf(block) });
 
-            return [fence.open, ...lines, fence.close];
-        }
+        return writeInlines(block, path, 'multiline', state).split(LINE_SEPARATOR);
     }
 
-    reportLoss(state.losses, { path, type: typeNameOf(block) });
+    let lines: string[] = [];
+    if (text !== '') {
+        lines = text.split(LINE_SEPARATOR);
+    }
 
-    return writeInlines(block, path, 'multiline', state).split(LINE_SEPARATOR);
+    return [fence.open, ...lines, fence.close];
 };
 
 /** The first number of an ordered list's marker, which decides whether the list can interrupt a paragraph. */

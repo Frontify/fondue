@@ -20,6 +20,7 @@ import {
     blockValueOf,
     type EditorControlApi,
     type EditProps,
+    holdsText,
     type PluginRegistry,
 } from '#/core';
 import { type ViewPortals } from '#/editor/port';
@@ -384,7 +385,11 @@ class ReactBlockView extends ReactNodeView<Record<string, unknown>> {
         this.dom.append(container);
         if (definition.content !== undefined) {
             // Text in a span, blocks in a div; neither adds a box.
-            this.contentDOM = wrapper(definition.content === 'text' || definition.content === 'code' ? 'span' : 'div');
+            let contentTag: 'span' | 'div' = 'div';
+            if (holdsText(definition.content)) {
+                contentTag = 'span';
+            }
+            this.contentDOM = wrapper(contentTag);
             this.dom.append(this.contentDOM);
         }
         this.start(container);

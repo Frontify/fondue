@@ -19,6 +19,7 @@ import {
 
 import { EXTRA_ATTR, rootExtrasOf, toEngineDocument, toRteDocument } from './documentConversion';
 import { buildSchema } from './schema';
+import { preformattedPlugin } from './testEditor';
 
 /**
  * Enough of a plugin set to exercise every shape the boundary has to carry: a
@@ -403,19 +404,7 @@ describe('a mark switched off in the document', () => {
 });
 
 describe('a block of code stored with more than text', () => {
-    const preformatted = definePlugin({
-        id: 'preformatted',
-        content: defineContent({
-            blocks: {
-                preformatted: defineBlock({
-                    content: 'code',
-                    toHtml: () => ({ tag: 'pre', children: true }),
-                    parse: [{ tag: 'pre' }],
-                }),
-            },
-        }),
-    });
-    const codeSchema = buildSchema(buildPluginRegistry([...plugins, preformatted]));
+    const codeSchema = buildSchema(buildPluginRegistry([...plugins, preformattedPlugin]));
 
     it('keeps only the text of its children, with no marks and no inline elements', () => {
         const stored = {

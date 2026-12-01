@@ -147,7 +147,15 @@ const blockNodeSpec = (
     return spec;
 };
 
-const inlineNodeSpec = (definition: InlineDefinition, hasEditView: boolean, hasCodeBlock: boolean): PmNodeSpec => ({
+type InlineNodeSpecParams = {
+    hasEditView: boolean;
+    hasCodeBlock: boolean;
+};
+
+const inlineNodeSpec = (
+    definition: InlineDefinition,
+    { hasEditView, hasCodeBlock }: InlineNodeSpecParams,
+): PmNodeSpec => ({
     group: 'inline',
     inline: true,
     atom: true,
@@ -249,7 +257,7 @@ export const buildSchema = (registry: PluginRegistry): Schema => {
             }
             lineBreakType = type;
         }
-        nodes[type] = inlineNodeSpec(inline, registry.edits.has(type), hasCodeBlock);
+        nodes[type] = inlineNodeSpec(inline, { hasEditView: registry.edits.has(type), hasCodeBlock });
     }
     nodes[UNKNOWN_BLOCK] = unknownBlockSpec;
     nodes[UNKNOWN_INLINE] = unknownInlineSpec;

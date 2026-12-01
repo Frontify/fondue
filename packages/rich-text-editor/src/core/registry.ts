@@ -9,6 +9,7 @@ import { buildContentRegistry, type ContentRegistry, register } from './contentR
 import { parseHotkey } from './hotkeys';
 import {
     type BlockDefinition,
+    holdsText,
     type HotkeyHandler,
     onlyTypeOf,
     type PasteHandler,
@@ -126,7 +127,7 @@ const ownBlockTypeOf = (block: BlockDefinition, type: string): OwnType => {
     if (block.content === undefined) {
         return { kind: 'voidBlock', type };
     }
-    if (block.content === 'text' || block.content === 'code') {
+    if (holdsText(block.content)) {
         return { kind: 'textBlock', type };
     }
     if ('items' in block.content) {

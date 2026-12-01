@@ -13,6 +13,7 @@ import {
     blockAttributeStyle,
     blockHtml,
     blockValueOf,
+    codeTextOf,
     type ContentRegistry,
     type HtmlSpec,
     type MarkDefinition,
@@ -217,20 +218,13 @@ const textBlockContent = (block: RteBlockNode, registry: ContentRegistry, option
 };
 
 /** A block of code's content: its text as written, with no marks and no break held open. */
-const codeBlockContent = (block: RteBlockNode): DrawnNode[] => {
-    if (!Array.isArray(block.children)) {
+const codeRuns = (block: RteBlockNode): DrawnNode[] => {
+    const text = codeTextOf(block.children);
+    if (text === '') {
         return [];
     }
 
-    const lines: DrawnNode[] = [];
-    for (const child of block.children as unknown[]) {
-        const { text } = child as Partial<RteTextNode>;
-        if (typeof text === 'string') {
-            lines.push(text);
-        }
-    }
-
-    return lines;
+    return [text];
 };
 
 /** A child stored as a block (it has a type the plugins know, or children of its own) rather than an inline. */
@@ -283,7 +277,7 @@ export const blockNode = (block: RteBlockNode, registry: ContentRegistry, option
     if (definition.content === 'text') {
         content = textBlockContent(block, registry, options);
     } else if (definition.content === 'code') {
-        content = codeBlockContent(block);
+        content = codeRuns(block);
     } else if (definition.content !== undefined) {
         content = ((block.children as RteBlockNode[] | undefined) ?? []).flatMap(
             (child) => childNode(child, block, registry, options) ?? [],

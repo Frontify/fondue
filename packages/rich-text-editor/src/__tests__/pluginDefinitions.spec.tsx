@@ -21,6 +21,7 @@ import {
     blurOnBreakPlugin,
     type BlurOnBreakPluginOptions,
     bulletListPlugin,
+    codeBlockPlugin,
     columnBreakPlugin,
     defaultPlugins,
     mentionPlugin,
@@ -288,6 +289,12 @@ describe('columnBreakPlugin', () => {
 
         expect(html).toContain('role="separator"');
         expect(html).toContain('aria-label="Column break"');
+    });
+});
+
+describe('codeBlockPlugin', () => {
+    it('turns a fence of three backticks and a space into a code block while typing', () => {
+        expect(codeBlockPlugin().inputRules).toEqual([{ kind: 'block', match: '``` ', block: 'codeBlock' }]);
     });
 });
 

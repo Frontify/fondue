@@ -11,7 +11,6 @@ import {
     ANY_LIST,
     defineBlock,
     defineContent,
-    defineInline,
     defineMark,
     definePlugin,
     type EditorControlApi,
@@ -19,10 +18,19 @@ import {
     type RteBlockNode,
     type RtePlugin,
 } from '#/core';
-import { codeBlockPlugin, defaultPlugins } from '#/plugins';
+import { defaultPlugins } from '#/plugins';
 
 import { trimTrailingPunctuation } from './autolink';
-import { destroyEditors, editorWith, paragraph, shipped, text, TOKEN_TRIM } from './testEditor';
+import {
+    destroyEditors,
+    editorWith,
+    paragraph,
+    preformattedPlugin,
+    shipped,
+    tagPlugin,
+    text,
+    TOKEN_TRIM,
+} from './testEditor';
 
 /**
  * What typing and key presses do, through the pipeline `keystrokePipeline`
@@ -31,7 +39,7 @@ import { destroyEditors, editorWith, paragraph, shipped, text, TOKEN_TRIM } from
 
 const empty = (): RteBlockNode[] => [paragraph()];
 
-const withCodeBlock: readonly RtePlugin[] = [...defaultPlugins, codeBlockPlugin()];
+const withCodeBlock: readonly RtePlugin[] = [...defaultPlugins, preformattedPlugin];
 
 const typed = (value: string, plugins: readonly RtePlugin[] = defaultPlugins): RteBlockNode[] | null => {
     const editor = editorWith(plugins, empty());
@@ -135,12 +143,12 @@ describe('typing a block shortcut at the start of a line', () => {
     });
 
     it('turns a fence of three backticks and a space into an empty code block', () => {
-        expect(typed('``` ', withCodeBlock)).toEqual([{ type: 'codeBlock', children: [] }]);
+        expect(typed('``` ', withCodeBlock)).toEqual([{ type: 'preformatted', children: [] }]);
     });
 
     it('does not read the backticks of that fence as inline code', () => {
         expect(typed('``` const a = 1;', withCodeBlock)).toEqual([
-            { type: 'codeBlock', children: [{ text: 'const a = 1;' }] },
+            { type: 'preformatted', children: [{ text: 'const a = 1;' }] },
         ]);
     });
 });
@@ -148,35 +156,35 @@ describe('typing a block shortcut at the start of a line', () => {
 describe('typing in a code block', () => {
     it('keeps backticks and emphasis as typed', () => {
         expect(typed('``` `a` **b** *c*', withCodeBlock)).toEqual([
-            { type: 'codeBlock', children: [{ text: '`a` **b** *c*' }] },
+            { type: 'preformatted', children: [{ text: '`a` **b** *c*' }] },
         ]);
     });
 
     it('starts a new line on Enter', () => {
-        const editor = editorWith(withCodeBlock, [{ type: 'codeBlock', children: [{ text: 'ab' }] }]);
+        const editor = editorWith(withCodeBlock, [{ type: 'preformatted', children: [{ text: 'ab' }] }]);
         editor.caretAfter('a');
 
         expect(press(editor.view, 'Enter')).toBe(true);
 
-        expect(editor.stored()).toEqual([{ type: 'codeBlock', children: [{ text: 'a\nb' }] }]);
+        expect(editor.stored()).toEqual([{ type: 'preformatted', children: [{ text: 'a\nb' }] }]);
     });
 
     it('starts a new line on Shift-Enter', () => {
-        const editor = editorWith(withCodeBlock, [{ type: 'codeBlock', children: [{ text: 'ab' }] }]);
+        const editor = editorWith(withCodeBlock, [{ type: 'preformatted', children: [{ text: 'ab' }] }]);
         editor.caretAfter('a');
 
         expect(press(editor.view, 'Enter', { shiftKey: true })).toBe(true);
 
-        expect(editor.stored()).toEqual([{ type: 'codeBlock', children: [{ text: 'a\nb' }] }]);
+        expect(editor.stored()).toEqual([{ type: 'preformatted', children: [{ text: 'a\nb' }] }]);
     });
 
     it('leaves the block for a new paragraph after it on Mod-Enter', () => {
-        const editor = editorWith(withCodeBlock, [{ type: 'codeBlock', children: [{ text: 'ab' }] }]);
+        const editor = editorWith(withCodeBlock, [{ type: 'preformatted', children: [{ text: 'ab' }] }]);
         editor.caretAfter('ab');
 
         expect(press(editor.view, 'Enter', mod)).toBe(true);
 
-        expect(editor.stored()).toEqual([{ type: 'codeBlock', children: [{ text: 'ab' }] }, paragraph()]);
+        expect(editor.stored()).toEqual([{ type: 'preformatted', children: [{ text: 'ab' }] }, paragraph()]);
     });
 });
 
@@ -473,20 +481,6 @@ const verbatimPlugin = definePlugin({
         },
     }),
     hotkeys: { 'Mod-q': { label: 'Verbatim', run: (api) => api.marks.toggle('verbatim') } },
-});
-
-/** A block of code of the spec's own: the engine reads the `code` content, not which plugin declares it. */
-const preformattedPlugin: RtePlugin = definePlugin({
-    id: 'preformatted',
-    content: defineContent({
-        blocks: {
-            preformatted: defineBlock({
-                content: 'code',
-                toHtml: () => ({ tag: 'pre', children: true }),
-                parse: [{ tag: 'pre' }],
-            }),
-        },
-    }),
 });
 
 describe('a feature hotkey', () => {
@@ -838,18 +832,6 @@ describe('a character hotkey during IME composition', () => {
 });
 
 describe('a mark shortcut around content that is more than plain text', () => {
-    const tagPlugin: RtePlugin = definePlugin({
-        id: 'tag',
-        content: defineContent({
-            inlines: {
-                tag: defineInline<{ name: string }>({
-                    toHtml: ({ name }) => ({ tag: 'span', children: name }),
-                    parse: [],
-                }),
-            },
-        }),
-    });
-
     it('keeps an inline element inside it', () => {
         const editor = editorWith(
             [...defaultPlugins, tagPlugin],
@@ -889,28 +871,16 @@ describe('a block shortcut on a block with attributes every text block carries',
 });
 
 describe('a block shortcut for a code block before an inline element', () => {
-    const tagPlugin: RtePlugin = definePlugin({
-        id: 'tag',
-        content: defineContent({
-            inlines: {
-                tag: defineInline<{ name: string }>({
-                    toHtml: ({ name }) => ({ tag: 'span', children: name }),
-                    parse: [],
-                }),
-            },
-        }),
-    });
-
     it('writes the inline element as the plain text it gives', () => {
         const editor = editorWith(
-            [...defaultPlugins, codeBlockPlugin(), tagPlugin],
+            [...defaultPlugins, preformattedPlugin, tagPlugin],
             [paragraph(text('``'), { type: 'tag', name: 'Ada' }, text(' rest'))],
         );
         editor.caretAfter('``');
 
         editor.type('` ');
 
-        expect(editor.stored()).toEqual([{ type: 'codeBlock', children: [{ text: 'Ada rest' }] }]);
+        expect(editor.stored()).toEqual([{ type: 'preformatted', children: [{ text: 'Ada rest' }] }]);
     });
 });
 

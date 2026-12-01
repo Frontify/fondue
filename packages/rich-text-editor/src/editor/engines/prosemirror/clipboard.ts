@@ -13,6 +13,7 @@ import { type EditorView } from 'prosemirror-view';
 import { type EditorControlApi, type Paste, type PasteHandler, type PasteSource } from '#/core';
 
 import { EXTRA_ATTR, mapExtras } from './documentConversion';
+import { isCodeType } from './nodeKinds';
 import { tidyGoogleDocs } from './pasteGoogleDocs';
 import { tidyOffice } from './pasteOffice';
 import { keepUnreadStructureApart } from './unreadStructure';
@@ -78,7 +79,7 @@ export const clipboardSerializer = (schema: Schema): DOMSerializer => {
     for (const [name, nodeType] of Object.entries(schema.nodes)) {
         const toDom = nodes[name];
         // A block of code keeps its spaces and lines as written, so an extra `<br>` would paste back as a line.
-        if (!nodeType.isTextblock || nodeType.spec.code === true || !toDom) {
+        if (!nodeType.isTextblock || isCodeType(nodeType) || !toDom) {
             continue;
         }
         nodes[name] = (node: PmNode) => {

@@ -508,6 +508,7 @@ const readInline = (frame: Frame, token: MarkdownTokenNode, context: ReadContext
 /** The block of code's text, which has the line break the token ends with dropped, or no text at all when it is empty. */
 const codeChildrenOf = (token: MarkdownTokenNode): RteTextNode[] => {
     const text = token.content.replace(TRAILING_NEWLINE, '');
+
     if (text === '') {
         return [];
     }

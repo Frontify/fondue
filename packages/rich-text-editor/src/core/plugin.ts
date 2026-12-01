@@ -399,6 +399,10 @@ export type ContentModel =
     | { blocks: readonly string[] }
     | { parts: readonly string[] };
 
+/** Whether a block's content is text, which is what a selection and a caret live in (inline text or code). */
+export const holdsText = (content: ContentModel | undefined): content is 'text' | 'code' =>
+    content === 'text' || content === 'code';
+
 /**
  * A mark that is only a tag: `tag` stands in for `toHtml` and, unless given, `parse`
  */

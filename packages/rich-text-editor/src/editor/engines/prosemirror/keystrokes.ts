@@ -33,6 +33,7 @@ import { undoStep, withInlinesAsText } from './controlApi';
 import { EXTRA_ATTR } from './documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from './grid';
 import { deleteEmptyBlockBesideList, listKeys } from './lists';
+import { isCodeType } from './nodeKinds';
 import {
     isInExcludedMark,
     type RuleContext,
@@ -176,7 +177,7 @@ const isAtWordStart = (state: EditorState, from: number): boolean => {
     return WORD_BOUNDARY_BEFORE.test(before);
 };
 
-const isInCode = (state: EditorState, from: number): boolean => state.doc.resolve(from).parent.type.spec.code === true;
+const isInCode = (state: EditorState, from: number): boolean => isCodeType(state.doc.resolve(from).parent.type);
 
 /**
  * Character hotkeys fire on the character being TYPED, not on the keys pressed
@@ -372,8 +373,12 @@ const blockRule = (rule: RuleOfKind<'block'>, { schema, registry }: RuleContext)
         if (!$start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), nodeType)) {
             return null;
         }
+        let transaction = state.tr;
         // A code block cannot hold an inline element, and the engine's set-type would drop it.
-        const transaction = nodeType.spec.code === true ? withInlinesAsText(state, registry, nodeType) : state.tr;
+        if (isCodeType(nodeType)) {
+            transaction = withInlinesAsText(state, registry, nodeType);
+        }
+
         return transaction
             .delete(transaction.mapping.map(start), transaction.mapping.map(end))
             .setBlockType(start, start, nodeType, keepCarriedAttrs(registry, nodeType, rule.attributes));

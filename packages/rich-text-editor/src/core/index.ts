@@ -17,6 +17,7 @@ export {
     type RteSelectionSnapshot,
     UNDO_HOTKEY,
 } from './commands';
+export { codeTextOf } from './codeText';
 export {
     blockAttributeStyle,
     blockHtml,
@@ -59,6 +60,7 @@ export {
     type EditProps,
     type GridRole,
     gridSpanOf,
+    holdsText,
     type HotkeyHandler,
     type InlineDefinition,
     type MarkdownBlockForm,

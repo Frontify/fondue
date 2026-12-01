@@ -15,28 +15,16 @@ import {
     type RteBlockNode,
     type RtePlugin,
 } from '#/core';
-import { codeBlockPlugin, defaultPlugins, tablePlugin } from '#/plugins';
+import { defaultPlugins, tablePlugin } from '#/plugins';
 
 import { toEngineDocument } from './documentConversion';
-import { destroyEditors, editorWith, paragraph, text, tokenPlugin } from './testEditor';
+import { destroyEditors, editorWith, paragraph, preformattedPlugin, tagPlugin, text, tokenPlugin } from './testEditor';
 import { fixturePlugins } from './testFixtures';
 
 /**
  * The control API is what every feature drives the editor through, so each
  * method is checked by what it does to the document the host is handed.
  */
-
-const tagPlugin: RtePlugin = definePlugin({
-    id: 'tag',
-    content: defineContent({
-        inlines: {
-            tag: defineInline<{ name: string }>({
-                toHtml: ({ name }) => ({ tag: 'span', children: name }),
-                parse: [],
-            }),
-        },
-    }),
-});
 
 /** A void block of the spec's own: the shipped ones need options or are not in `defaultPlugins`. */
 const dividerPlugin: RtePlugin = definePlugin({
@@ -67,7 +55,7 @@ const emphasisPlugin: RtePlugin = definePlugin({
     }),
 });
 
-const plugins: RtePlugin[] = [...defaultPlugins, codeBlockPlugin(), dividerPlugin, tagPlugin, tokenPlugin()];
+const plugins: RtePlugin[] = [...defaultPlugins, preformattedPlugin, dividerPlugin, tagPlugin, tokenPlugin()];
 
 /** The engine's own fixtures, never a shipped plugin. */
 const fixtures: RtePlugin[] = [...fixturePlugins, dividerPlugin, tagPlugin, pinPlugin];
@@ -681,9 +669,9 @@ describe('blocks.setType to a block of code', () => {
         const editor = editorWith(plugins, [paragraph(text('const a = 1;'))]);
         editor.caretAfter('const');
 
-        editor.api.blocks.setType('codeBlock', { language: 'ts' });
+        editor.api.blocks.setType('preformatted');
 
-        expect(editor.stored()).toEqual([{ type: 'codeBlock', language: 'ts', children: [{ text: 'const a = 1;' }] }]);
+        expect(editor.stored()).toEqual([{ type: 'preformatted', children: [{ text: 'const a = 1;' }] }]);
     });
 
     it('takes the marks off the text, which a code block cannot hold', () => {
@@ -692,18 +680,18 @@ describe('blocks.setType to a block of code', () => {
         ]);
         editor.caretAfter('a');
 
-        editor.api.blocks.setType('codeBlock');
+        editor.api.blocks.setType('preformatted');
 
-        expect(editor.stored()).toEqual([{ type: 'codeBlock', children: [{ text: 'abc' }] }]);
+        expect(editor.stored()).toEqual([{ type: 'preformatted', children: [{ text: 'abc' }] }]);
     });
 
     it('writes a line break as a new line, and a new line back as a line break', () => {
         const editor = editorWith(plugins, [paragraph(text('a'), { type: 'break' }, text('b'))]);
         editor.caretAfter('a');
 
-        editor.api.blocks.setType('codeBlock');
+        editor.api.blocks.setType('preformatted');
 
-        expect(editor.stored()).toEqual([{ type: 'codeBlock', children: [{ text: 'a\nb' }] }]);
+        expect(editor.stored()).toEqual([{ type: 'preformatted', children: [{ text: 'a\nb' }] }]);
 
         editor.api.blocks.setType('paragraph');
 
@@ -714,15 +702,15 @@ describe('blocks.setType to a block of code', () => {
         const editor = editorWith(plugins, [paragraph(text('hi '), { type: 'tag', name: 'Ada' })]);
         editor.caretAfter('hi');
 
-        editor.api.blocks.setType('codeBlock');
+        editor.api.blocks.setType('preformatted');
 
-        expect(editor.stored()).toEqual([{ type: 'codeBlock', children: [{ text: 'hi Ada' }] }]);
+        expect(editor.stored()).toEqual([{ type: 'preformatted', children: [{ text: 'hi Ada' }] }]);
     });
 
     it('keeps an inline element in a block the code block cannot replace', () => {
         const cellParagraph = paragraph(text('cell '), { type: 'tag', name: 'Ada' });
         const editor = editorWith(
-            [...defaultPlugins, codeBlockPlugin(), tablePlugin(), tagPlugin],
+            [...defaultPlugins, preformattedPlugin, tablePlugin(), tagPlugin],
             [
                 paragraph(text('top')),
                 {
@@ -738,10 +726,10 @@ describe('blocks.setType to a block of code', () => {
         );
         editor.selectBetween('top', 'cell');
 
-        editor.api.blocks.setType('codeBlock');
+        editor.api.blocks.setType('preformatted');
 
         expect(editor.stored()).toEqual([
-            { type: 'codeBlock', children: [{ text: 'top' }] },
+            { type: 'preformatted', children: [{ text: 'top' }] },
             {
                 type: 'table',
                 children: [
@@ -758,9 +746,9 @@ describe('blocks.setType to a block of code', () => {
         const editor = editorWith(plugins, [{ type: 'paragraph', align: 'center', children: [{ text: 'a' }] }]);
         editor.caretAfter('a');
 
-        editor.api.blocks.setType('codeBlock');
+        editor.api.blocks.setType('preformatted');
 
-        expect(editor.stored()).toEqual([{ type: 'codeBlock', children: [{ text: 'a' }] }]);
+        expect(editor.stored()).toEqual([{ type: 'preformatted', children: [{ text: 'a' }] }]);
     });
 });
 

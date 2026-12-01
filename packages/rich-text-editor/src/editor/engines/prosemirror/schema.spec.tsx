@@ -17,7 +17,7 @@ import {
 
 import { toEngineDocument, toRteDocument } from './documentConversion';
 import { buildSchema as buildSchemaFromRegistry } from './schema';
-import { shipped } from './testEditor';
+import { preformattedPlugin, shipped } from './testEditor';
 
 const buildSchema = (plugins: RtePlugin[]) => buildSchemaFromRegistry(buildPluginRegistry(plugins));
 
@@ -263,45 +263,31 @@ describe('buildSchema', () => {
     });
 
     describe('a block of code', () => {
-        // Generic names: a block that keeps its text as written.
-        const verbatim = definePlugin({
-            id: 'verbatim',
-            content: defineContent({
-                blocks: {
-                    verbatim: defineBlock({
-                        content: 'code',
-                        toHtml: () => ({ tag: 'pre', children: true }),
-                        parse: [{ tag: 'pre' }],
-                    }),
-                },
-            }),
-        });
-
         it('holds plain text that keeps its whitespace, and stays a block of its own', () => {
-            const schema = buildSchema([verbatim]);
+            const schema = buildSchema([preformattedPlugin]);
 
-            expect(schema.nodes.verbatim?.spec.content).toBe('text*');
-            expect(schema.nodes.verbatim?.spec.marks).toBe('');
-            expect(schema.nodes.verbatim?.spec.code).toBe(true);
-            expect(schema.nodes.verbatim?.spec.whitespace).toBe('pre');
-            expect(schema.nodes.verbatim?.spec.defining).toBe(true);
-            expect(schema.nodes.verbatim?.spec.group).toBe('block');
+            expect(schema.nodes.preformatted?.spec.content).toBe('text*');
+            expect(schema.nodes.preformatted?.spec.marks).toBe('');
+            expect(schema.nodes.preformatted?.spec.code).toBe(true);
+            expect(schema.nodes.preformatted?.spec.whitespace).toBe('pre');
+            expect(schema.nodes.preformatted?.spec.defining).toBe(true);
+            expect(schema.nodes.preformatted?.spec.group).toBe('block');
         });
 
         it('carries no block attribute of the plugins around it, such as alignment', () => {
-            const schema = buildSchema([...shipped('align'), verbatim]);
+            const schema = buildSchema([...shipped('align'), preformattedPlugin]);
 
             expect(Object.keys(schema.nodes.paragraph?.spec.attrs ?? {})).toContain('align');
-            expect(Object.keys(schema.nodes.verbatim?.spec.attrs ?? {})).not.toContain('align');
+            expect(Object.keys(schema.nodes.preformatted?.spec.attrs ?? {})).not.toContain('align');
         });
 
         it('round-trips its text through the engine, line breaks and empty block included', () => {
-            const schema = buildSchema([verbatim]);
+            const schema = buildSchema([preformattedPlugin]);
             const stored = {
                 version: 1,
                 blocks: [
-                    { type: 'verbatim', children: [{ text: 'one\n  two\n' }] },
-                    { type: 'verbatim', children: [] },
+                    { type: 'preformatted', children: [{ text: 'one\n  two\n' }] },
+                    { type: 'preformatted', children: [] },
                 ],
             } as RteDocumentOf;
 
@@ -318,21 +304,8 @@ describe('buildSchema', () => {
                 }),
             });
 
-        const codeBlock = definePlugin({
-            id: 'verbatim',
-            content: defineContent({
-                blocks: {
-                    verbatim: defineBlock({
-                        content: 'code',
-                        toHtml: () => ({ tag: 'pre', children: true }),
-                        parse: [{ tag: 'pre' }],
-                    }),
-                },
-            }),
-        });
-
         it('is the one the engine swaps for a new line when a block turns into a block of code', () => {
-            const schema = buildSchema([inlineWith('newline', true), inlineWith('chip'), codeBlock]);
+            const schema = buildSchema([inlineWith('newline', true), inlineWith('chip'), preformattedPlugin]);
 
             expect(schema.nodes.newline?.spec.linebreakReplacement).toBe(true);
             expect(schema.nodes.chip?.spec.linebreakReplacement).toBe(false);

@@ -36,11 +36,21 @@ const MIN_FENCE_LENGTH = 3;
 const LANGUAGE_PATTERN = /^[\w#+.-]{1,64}$/;
 
 /**
+ * What the class of the `code` element starts with before the language when this plugin writes it
+ */
+const WRITTEN_LANGUAGE_PREFIX = 'language-';
+
+/**
  * What the class of a `code` or `pre` element starts with before the language. CommonMark, GitHub, highlight.js and Prism write the first.
  */
-const LANGUAGE_CLASS_PREFIXES = ['language-', 'lang-'] as const;
+const LANGUAGE_CLASS_PREFIXES = [WRITTEN_LANGUAGE_PREFIX, 'lang-'] as const;
 
 const WHITESPACE = /\s+/;
+
+/**
+ * The first word of a fence's info string, or undefined when it has none
+ */
+const firstWordOf = (info: string): string | undefined => info.trim().split(WHITESPACE)[0];
 
 /**
  * The token when it names a language, otherwise undefined
@@ -109,7 +119,7 @@ export const codeBlockContent = defineContent({
             toHtml: ({ language }) => {
                 let codeClass: string | undefined;
                 if (language !== null) {
-                    codeClass = `${LANGUAGE_CLASS_PREFIXES[0]}${language}`;
+                    codeClass = `${WRITTEN_LANGUAGE_PREFIX}${language}`;
                 }
 
                 return {
@@ -127,7 +137,7 @@ export const codeBlockContent = defineContent({
             ],
             markdown: {
                 read: [
-                    { token: 'fence', value: ({ info }) => languageValueOf(info.trim().split(WHITESPACE)[0]) },
+                    { token: 'fence', value: ({ info }) => languageValueOf(firstWordOf(info)) },
                     { token: 'code_block' },
                 ],
                 write: ({ language }, code) => fenceOf(code, language),

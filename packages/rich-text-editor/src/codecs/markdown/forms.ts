@@ -326,6 +326,7 @@ const textReadersOf = (forms: ReadonlyMap<string, MarkdownInlineForm>): TextRead
 const splitByContent = (registry: ContentRegistry) => {
     const lines = new Map<string, FormedDefinition<MarkdownBlockForm>>();
     const code = new Map<string, FormedDefinition<MarkdownCodeForm>>();
+
     for (const [name, definition] of registry.blocks) {
         if (definition.content === 'code') {
             code.set(name, definition);

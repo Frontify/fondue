@@ -34,9 +34,10 @@ import {
 
 import { keepCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
-import { blockToEngine, markValueOf, shallowBlock, VALUE_ATTR, valueAttrsFor } from './documentConversion';
+import { blockToEngine, inlineFromEngine, markValueOf, shallowBlock, valueAttrsFor } from './documentConversion';
 import { createGridApi, gridOfSelection, textOfSelectedSlots } from './grid';
 import { createListApi, liftOutOfLists } from './lists';
+import { isCodeType } from './nodeKinds';
 import { warnUnknownType } from './warnings';
 
 /**
@@ -404,6 +405,8 @@ const createMarkApi = (
 
 // --- Blocks ---
 
+type TextReplacement = { from: number; to: number; text: string };
+
 /**
  * Replaces inline elements with plain text in selected blocks that can change type.
  *
@@ -415,7 +418,7 @@ const createMarkApi = (
  */
 export const withInlinesAsText = (state: EditorState, registry: PluginRegistry, nodeType: PmNodeType): Transaction => {
     const transaction = state.tr;
-    const replaced: { from: number; to: number; text: string }[] = [];
+    const replaced: TextReplacement[] = [];
     for (const { $from, $to } of state.selection.ranges) {
         state.doc.nodesBetween($from.pos, $to.pos, (block, blockPos, parent, index) => {
             if (!block.isTextblock) {
@@ -430,18 +433,22 @@ export const withInlinesAsText = (state: EditorState, registry: PluginRegistry, 
                 const child = block.child(childIndex);
                 const from = blockPos + 1 + offset;
                 offset += child.nodeSize;
-                const value = child.attrs[VALUE_ATTR] as Record<string, unknown> | null | undefined;
-                // A draft has no value to read yet, and the engine drops it as it does any other it cannot keep.
-                if (child.isText || child.type.spec.linebreakReplacement === true || value === null) {
+                if (child.isText || child.type.spec.linebreakReplacement === true) {
                     continue;
                 }
-                const text = inlinePlainText({ type: child.type.name, ...value }, registry);
+                const inline = inlineFromEngine(child);
+                // A draft has no value to read yet, and the engine drops it as it does any other it cannot keep.
+                if (inline === null) {
+                    continue;
+                }
+                const text = inlinePlainText(inline, registry);
                 replaced.push({ from, to: from + child.nodeSize, text });
             }
 
             return false;
         });
     }
+
     // Last first, so an earlier position is not moved by a later change.
     for (const { from, to, text } of replaced.reverse()) {
         if (text === '') {
@@ -450,6 +457,7 @@ export const withInlinesAsText = (state: EditorState, registry: PluginRegistry, 
             transaction.replaceWith(from, to, state.schema.text(text));
         }
     }
+
     return transaction;
 };
 
@@ -507,7 +515,7 @@ const createBlockApi = (
             }
             // The engine's command only says whether the type can be set here;
             // the change itself keeps each block's carried attributes.
-            if (nodeType.spec.code === true) {
+            if (isCodeType(nodeType)) {
                 const written = withInlinesAsText(current, registry, nodeType);
                 for (const step of written.steps) {
                     combined.step(step);
