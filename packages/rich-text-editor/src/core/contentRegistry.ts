@@ -301,8 +301,13 @@ export const blockAttributeStyle = (registry: ContentRegistry, stored: Record<st
     const style: StyleMap = {};
     for (const [name, attribute] of registry.blockAttributes) {
         const value = stored[name];
-        if (typeof value === 'string' && value !== '') {
-            Object.assign(style, attribute.style(value));
+        if (typeof value !== 'string' || value === '') {
+            continue;
+        }
+
+        const attributeStyle = attribute.style(value);
+        if (attributeStyle !== null) {
+            Object.assign(style, attributeStyle);
         }
     }
     return style;

@@ -20,12 +20,13 @@ import {
 } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
+import { inlinePlainText } from '#/codecs/text/toPlainText';
 import {
     type ClearMarksOptions,
     type ClearMarksScope,
     type EditorControlApi,
+    type FocusPosition,
     INLINE_PLACEHOLDER,
-    inlinePlainText,
     type PluginRegistry,
     type RteMarkState,
     type RteSelectionSnapshot,
@@ -599,6 +600,18 @@ const insertWhole = (view: EditorView, node: PmNode, dispatch: Dispatch): void =
     view.focus();
 };
 
+/** The first or last place for text, or the document's edge when it has only void blocks. */
+const selectionAt = (doc: PmNode, position: FocusPosition): Selection => {
+    switch (position) {
+        case 'start': {
+            return Selection.findFrom(doc.resolve(0), 1, true) ?? Selection.atStart(doc);
+        }
+        case 'end': {
+            return Selection.findFrom(doc.resolve(doc.content.size), -1, true) ?? Selection.atEnd(doc);
+        }
+    }
+};
+
 /** The flat members act on the editor as a whole rather than on one kind of thing in it. */
 export const createControlApi = (
     getView: () => EditorView,
@@ -727,8 +740,15 @@ export const createControlApi = (
                 }
             },
         },
-        focus() {
-            getView().focus();
+        focus(position) {
+            const view = getView();
+            if (position === undefined) {
+                view.focus();
+                return;
+            }
+
+            view.focus();
+            dispatch(view.state.tr.setSelection(selectionAt(view.state.doc, position)).scrollIntoView());
         },
         editors: {
             open(type) {

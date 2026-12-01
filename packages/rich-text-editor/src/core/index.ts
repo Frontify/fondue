@@ -9,6 +9,7 @@ export {
     EDITOR_SHORTCUTS,
     type EditorControlApi,
     type EditorShortcut,
+    type FocusPosition,
     type InsertTextOptions,
     type InsertTextUndo,
     REDO_HOTKEY,
@@ -32,7 +33,7 @@ export {
     type RteTextNode,
     type StoredMarkValue,
 } from './document';
-export { inlinePlainText, isEmpty, toPlainText, type ToPlainTextOptions } from './documentText';
+export { isEmpty } from './isEmpty';
 export {
     type HotkeyEvent,
     type HotkeyModifier,
@@ -70,7 +71,9 @@ export {
     type MarkdownListItem,
     type MarkdownMarkContent,
     type MarkdownMarkForm,
+    type MarkdownMarkReadRule,
     type MarkdownReadRule,
+    type MarkdownSuffixPattern,
     type MarkdownTextPattern,
     type MarkdownToken,
     type MarkClearRule,

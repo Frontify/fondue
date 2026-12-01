@@ -17,6 +17,7 @@ import {
     serializeToHtml,
 } from '../index';
 import {
+    alignPlugin,
     codeBlockContent,
     codeBlockPlugin,
     columnBreakPlugin,
@@ -382,5 +383,27 @@ describe('a link in a reading view and in export', () => {
         expect(window.document.activeElement).toBe(container.querySelector('a'));
         act(() => root.unmount());
         container.remove();
+    });
+});
+
+describe('a stored start or end alignment', () => {
+    const doc: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'paragraph', align: 'start', children: [{ text: 'first' }] },
+            { type: 'paragraph', align: 'end', children: [{ text: 'last' }] },
+        ],
+    };
+
+    it('is written as the same text-align in the readonly view and in export', () => {
+        for (const container of [
+            rendered(<RichTextRenderer value={doc} plugins={[alignPlugin()]} />),
+            exported(serializeToHtml(doc, { plugins: [alignPlugin()] })),
+        ]) {
+            const paragraphs = container.querySelectorAll('p');
+
+            expect(paragraphs[0]?.getAttribute('style')).toBe('text-align: start;');
+            expect(paragraphs[1]?.getAttribute('style')).toBe('text-align: end;');
+        }
     });
 });
