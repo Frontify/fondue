@@ -65,7 +65,13 @@ export {
     type NumberedListLook,
     type NumberedListPluginOptions,
 } from './List';
-export { type MentionContentOptions, type MentionItem, type MentionPluginOptions, type MentionValue } from './Mention';
+export {
+    type MentionContentOptions,
+    type MentionItem,
+    type MentionPluginOptions,
+    type MentionUnknownLabels,
+    type MentionValue,
+} from './Mention';
 export { type TextLook } from '#/core';
 export {
     type TextStyleContentOptions,

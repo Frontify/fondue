@@ -4,7 +4,7 @@ import { defineContent, defineInline, definePlugin, type RtePlugin } from '#/cor
 
 import { MentionEditor } from './components/MentionEditor';
 import { MentionLink } from './components/MentionLink';
-import { mentionAttributes, mentionDisplay, resolvedUnknownLabels } from './helpers/display';
+import { mentionAttributes, mentionDisplay, resolveUnknownLabels } from './helpers/display';
 import styles from './mention.module.scss';
 import {
     type MentionHref,
@@ -68,7 +68,7 @@ const assertUnknownLabels = (unknownLabels: MentionUnknownLabels | undefined, fa
 export const mentionContent = ({ href, trigger = '@', unknownLabels }: MentionContentOptions = {}) => {
     assertMentionTrigger(trigger, 'mentionContent');
     assertUnknownLabels(unknownLabels, 'mentionContent');
-    const labels = resolvedUnknownLabels(unknownLabels);
+    const labels = resolveUnknownLabels(unknownLabels);
 
     return defineContent({
         inlines: {
@@ -96,7 +96,10 @@ export const mentionContent = ({ href, trigger = '@', unknownLabels }: MentionCo
                 // Markdown text never creates a mention either; a host that has its own syntax overrides this form.
                 markdown: {
                     read: [],
-                    write: (mention) => ({ kind: 'text', text: mentionDisplay(mention, { trigger }).label }),
+                    write: (mention) => ({
+                        kind: 'text',
+                        text: mentionDisplay(mention, { href, trigger, unknownLabels: labels }).label,
+                    }),
                 },
 
                 render: {
@@ -146,7 +149,7 @@ export const mentionPlugin = (options: MentionPluginOptions): RtePlugin => {
     } else {
         items = searchIn(options.items);
     }
-    const labels = resolvedUnknownLabels(unknownLabels);
+    const labels = resolveUnknownLabels(unknownLabels);
 
     return definePlugin({
         content: mentionContent({ href, trigger, unknownLabels }),

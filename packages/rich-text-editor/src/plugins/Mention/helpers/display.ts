@@ -47,6 +47,9 @@ export const mentionAttributes = (mention: MentionValue) => ({
 
 const storedText = (field: unknown): string => withoutControlCharacters(storedString(field));
 
+/** A label for every kind, the host's or the English one. */
+export type ResolvedUnknownLabels = Readonly<Record<MentionKind, string>>;
+
 /**
  * Names a mention the document stores without a username. They belong to the content,
  * whose language the editor does not know, so the host can give its own and these are the default.
@@ -55,14 +58,11 @@ const ENGLISH_UNKNOWN_LABELS = {
     user: 'Unknown person',
     group: 'Unknown group',
     all: 'Unknown mention',
-} as const satisfies Record<MentionKind, string>;
-
-/** A label for every kind, the host's or the English one. */
-export type ResolvedUnknownLabels = Readonly<Required<MentionUnknownLabels>>;
+} as const satisfies ResolvedUnknownLabels;
 
 /** Each kind the host left out keeps its English label. */
-export const resolvedUnknownLabels = (labels: MentionUnknownLabels = {}): ResolvedUnknownLabels => {
-    const resolved: Required<MentionUnknownLabels> = { ...ENGLISH_UNKNOWN_LABELS };
+export const resolveUnknownLabels = (labels: MentionUnknownLabels = {}): ResolvedUnknownLabels => {
+    const resolved: Record<MentionKind, string> = { ...ENGLISH_UNKNOWN_LABELS };
     for (const kind of MENTION_KINDS) {
         const given = labels[kind];
         if (given !== undefined) {

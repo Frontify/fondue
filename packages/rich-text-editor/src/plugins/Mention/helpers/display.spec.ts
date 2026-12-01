@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type MentionValue } from '../types';
 
-import { mentionAttributes, mentionDisplay, resolvedUnknownLabels } from './display';
+import { mentionAttributes, mentionDisplay, resolveUnknownLabels } from './display';
 
 const RIGHT_TO_LEFT_OVERRIDE = String.fromCodePoint(0x202e);
 const JANE: MentionValue = { id: 'jane', username: 'jane', name: 'Jane Doe' };
@@ -88,6 +88,6 @@ describe('mentionDisplay', () => {
     });
 
     it('strips control characters from a label the host gave', () => {
-        expect(resolvedUnknownLabels({ user: `Unbekannt${RIGHT_TO_LEFT_OVERRIDE}` }).user).toBe('Unbekannt');
+        expect(resolveUnknownLabels({ user: `Unbekannt${RIGHT_TO_LEFT_OVERRIDE}` }).user).toBe('Unbekannt');
     });
 });

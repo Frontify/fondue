@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { type EditorControlApi } from '#/core';
 
-import { mentionDisplay, resolvedUnknownLabels } from '../helpers/display';
+import { mentionDisplay, resolveUnknownLabels } from '../helpers/display';
 import { mentionContent } from '../Mention';
 import { type MentionValue } from '../types';
 
@@ -47,7 +47,7 @@ describe('a mention with nowhere to link to', () => {
         const container = mount(
             <MentionLink
                 value={JANE}
-                display={mentionDisplay(JANE, { trigger: '@', unknownLabels: resolvedUnknownLabels() })}
+                display={mentionDisplay(JANE, { trigger: '@', unknownLabels: resolveUnknownLabels() })}
                 placesCaret={false}
             />,
         );
@@ -95,7 +95,7 @@ describe('a click on a linked mention', () => {
                 items={() => []}
                 trigger="@"
                 href={href}
-                unknownLabels={resolvedUnknownLabels()}
+                unknownLabels={resolveUnknownLabels()}
             />,
         );
 
@@ -118,7 +118,7 @@ describe('a mention stored with a field of the wrong type', () => {
     it('is drawn without throwing, named by its kind and with no kind attribute', () => {
         // Stored documents are not validated, so a field can be missing or the wrong type.
         const wrongType = { id: 'x', username: 7, name: 'X', kind: 7 } as unknown as MentionValue;
-        const display = mentionDisplay(wrongType, { trigger: '@', unknownLabels: resolvedUnknownLabels() });
+        const display = mentionDisplay(wrongType, { trigger: '@', unknownLabels: resolveUnknownLabels() });
         const container = mount(<MentionLink value={wrongType} display={display} placesCaret={false} />);
 
         expect(container.querySelector('[data-mention-id]')?.textContent).toBe('Unknown person');
