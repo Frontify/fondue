@@ -232,10 +232,14 @@ export const buildSchema = (registry: PluginRegistry): Schema => {
     const nodes: Record<string, PmNodeSpec> = { doc: { content: 'block+' }, text: { group: 'inline' } };
 
     // invariant (1): the registry puts the paragraph first.
+    let hasCodeBlock = false;
     for (const [type, block] of registry.blocks) {
         nodes[type] = blockNodeSpec(type, block, { registry, isHeld: heldTypes.has(type), known, lists });
+        if (block.content === 'code') {
+            hasCodeBlock = true;
+        }
     }
-    const hasCodeBlock = [...registry.blocks.values()].some((block) => block.content === 'code');
+
     let lineBreakType: string | undefined;
     for (const [type, inline] of registry.inlines) {
         if (inline.lineBreak === true) {
