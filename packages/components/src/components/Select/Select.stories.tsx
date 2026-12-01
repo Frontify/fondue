@@ -84,6 +84,13 @@ export const SimpleSelect: Story = {
 };
 
 export const Sizes: Story = {
+    decorators: [
+        (Story) => (
+            <div style={{ width: 560 }}>
+                <Story />
+            </div>
+        ),
+    ],
     render: () => {
         return (
             <Flex direction="column" gap={4}>
