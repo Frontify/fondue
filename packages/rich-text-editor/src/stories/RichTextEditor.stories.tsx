@@ -4,10 +4,24 @@ import { ThemeProvider } from '@frontify/fondue-components';
 import { type Meta, type StoryObj } from '@storybook/react-vite';
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
+import {
+    type MarkdownLoss,
+    type MarkdownOptions,
+    type MarkdownReadLoss,
+    parseMarkdownWithLosses,
+    serializeToMarkdown,
+} from '../codecs';
 // Stories import only the package public API. The plugins have their own story
 // file (`PluginExamples.stories.tsx`); this one is about the editor itself — the props
 // that are its own rather than a plugin's.
-import { definePlugin, RichTextEditor, RichTextRenderer, type RteDocument, type RtePlugin } from '../index';
+import {
+    definePlugin,
+    RichTextEditor,
+    type RichTextEditorProps,
+    RichTextRenderer,
+    type RteDocument,
+    type RtePlugin,
+} from '../index';
 import {
     boldPlugin,
     bulletListContent,
@@ -27,6 +41,7 @@ import {
     numberedListPlugin,
     quoteContent,
     quotePlugin,
+    tablePlugin,
     type TextLinkLook,
     textStyleContent,
     textStylePlugin,
@@ -414,7 +429,12 @@ export const Renderer: Story = {
         return (
             <div className={LAYOUT}>
                 <div className={SURFACE}>
-                    <RichTextRenderer value={doc} plugins={defaultPlugins} />
+                    <RichTextRenderer
+                        id="rendered-document"
+                        value={doc}
+                        plugins={defaultPlugins}
+                        data-test-id="rendered-document"
+                    />
                 </div>
                 <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
             </div>
@@ -767,6 +787,98 @@ export const ControlledValue: Story = {
     },
 };
 
+/** An annotation as a host stored it: a heading, inline formatting, a line break, an empty paragraph, a hand-typed list, a quote and a bare URL. */
+const STORED_ANNOTATION = `## Feedback
+
+The **new logo** is *close*, see the [brand guide](https://example.com/guide).
+The second line stays in the same paragraph.
+
+&nbsp;
+
+- First point
+- Second point
+
+> Keep the margins as they are.
+
+https://example.com`;
+
+const MARKDOWN_OPTIONS: MarkdownOptions = { plugins: defaultPlugins, breaks: true };
+
+/** The Markdown and the losses wrap, so a long line shows whole. */
+const MARKDOWN_PANEL = `${JSON_PANEL} tw-whitespace-pre-wrap tw-break-words`;
+
+const NO_LOSSES = 'No losses';
+
+const formatLoss = ({ type, path }: MarkdownLoss): string => `${type} at ${path.join('.')}`;
+
+const formatReadLoss = ({ type, line }: MarkdownReadLoss): string => `${type} on source line ${line}`;
+
+type MarkdownRoundTripProps = {
+    markdown: string;
+    options: MarkdownOptions;
+    plugins: readonly RtePlugin[];
+};
+
+const MarkdownRoundTrip = ({ markdown: stored, options, plugins }: MarkdownRoundTripProps) => {
+    const [{ document, losses: readLosses }] = useState(() => parseMarkdownWithLosses(stored, options));
+    const [doc, setDoc] = useState(document);
+    const { markdown, losses } = useMemo(() => serializeToMarkdown(doc, options), [doc, options]);
+    const lossMessages = [...readLosses.map(formatReadLoss), ...losses.map(formatLoss)];
+
+    let lossesText = NO_LOSSES;
+    if (lossMessages.length > 0) {
+        lossesText = lossMessages.join('\n');
+    }
+
+    return (
+        <div className={LAYOUT}>
+            <p className={HINT}>
+                Stored Markdown is read into the editor. Edit it: the Markdown on the right is what a host would save.
+            </p>
+            <div className={FRAME}>
+                <RichTextEditor value={doc} onChange={setDoc} plugins={plugins} readonly={readLosses.length > 0} />
+            </div>
+            <div className="tw-flex tw-flex-col tw-gap-4">
+                <pre className={MARKDOWN_PANEL}>{markdown}</pre>
+                <pre className={MARKDOWN_PANEL}>{lossesText}</pre>
+            </div>
+        </div>
+    );
+};
+
+/**
+ * Markdown in, an editable document, Markdown out. The stored Markdown is read into the editor with
+ * `parseMarkdownWithLosses`. The editor stays read-only if the source contains features it cannot keep.
+ * `serializeToMarkdown` lists any losses when the document is written.
+ */
+export const Markdown: Story = {
+    render: () => (
+        <MarkdownRoundTrip markdown={STORED_ANNOTATION} options={MARKDOWN_OPTIONS} plugins={defaultPlugins} />
+    ),
+};
+
+/** A heading and a table as a host stored them: bold in a cell, and inline code holding an escaped pipe. */
+const STORED_TABLE = `## Type scale
+
+| Size | Weight | Use |
+| --- | --- | --- |
+| 12 | **bold** | Caption |
+| 16 | regular | \`a\\|b\` |`;
+
+const TABLE_PLUGINS = [...defaultPlugins, tablePlugin()];
+
+const MARKDOWN_TABLE_OPTIONS: MarkdownOptions = { plugins: TABLE_PLUGINS, breaks: true };
+
+/**
+ * A GFM table read into the editor. Edit a cell and the Markdown on the right follows. Merge two cells from the
+ * table menu and the table is written as paragraphs, with a loss listed.
+ */
+export const MarkdownTable: Story = {
+    render: () => (
+        <MarkdownRoundTrip markdown={STORED_TABLE} options={MARKDOWN_TABLE_OPTIONS} plugins={TABLE_PLUGINS} />
+    ),
+};
+
 /**
  * Nothing is mounted automatically: with no plugins the editor is a
  * plain-paragraph field, and no toolbar renders.
@@ -834,6 +946,59 @@ export const CommentBox: Story = {
                             }),
                         ]}
                     />
+                </div>
+                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
+            </div>
+        );
+    },
+};
+
+type EditCommentStoryArgs = Pick<RichTextEditorProps, 'autoFocus'>;
+
+/** Edit opens the editor with the caret at the end of the text, or the start from Controls, so the person keeps typing. */
+export const EditComment: StoryObj<EditCommentStoryArgs> = {
+    args: { autoFocus: 'end' },
+    argTypes: { autoFocus: { control: 'select', options: ['start', 'end'] } },
+    // The meta's editor props are not this story's args, so Controls lists only the caret position.
+    parameters: { controls: { include: ['autoFocus'] } },
+    render: ({ autoFocus }) => {
+        const [doc, setDoc] = useState<RteDocument>({
+            version: 1,
+            blocks: [{ type: 'paragraph', children: [{ text: 'Press Edit and keep typing from here.' }] }],
+        });
+        const [editing, setEditing] = useState(false);
+        const plugins = [
+            boldPlugin(),
+            italicPlugin(),
+            linkPlugin(),
+            mentionPlugin({
+                items: MENTIONABLE,
+                href: profileHref,
+            }),
+        ];
+
+        let comment = <RichTextRenderer value={doc} plugins={plugins} />;
+        let toggle = (
+            <button type="button" className={buttonClasses(false)} onClick={() => setEditing(true)}>
+                Edit
+            </button>
+        );
+        if (editing) {
+            comment = <RichTextEditor value={doc} onChange={setDoc} autoFocus={autoFocus} plugins={plugins} />;
+            toggle = (
+                <button type="button" className={buttonClasses(false)} onClick={() => setEditing(false)}>
+                    Done
+                </button>
+            );
+        }
+
+        return (
+            <div className={LAYOUT}>
+                <div className="tw-flex tw-flex-col tw-items-start tw-gap-2">
+                    <div className="tw-w-full">
+                        <div className={FRAME}>{comment}</div>
+                    </div>
+                    {toggle}
                 </div>
                 <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
             </div>
@@ -1244,6 +1409,7 @@ const LOOKS_LEGEND_LINES = [
     'Keys for the rest: body (plain paragraphs and list items), quote.',
     `Fields: ${LOOKS_FIELDS.join(', ')}.`,
     'linkPlugin({ look: { text } }) takes the same fields but textDecoration, marginTop and marginBottom.',
+    'It also takes a box: paddingTop, paddingBottom, paddingInlineStart, paddingInlineEnd, backgroundColor, borderColor, borderWidth, borderStyle, borderRadius.',
     "A key or field left out keeps Fondue's look.",
     'A value that could end its CSS declaration early throws.',
 ];

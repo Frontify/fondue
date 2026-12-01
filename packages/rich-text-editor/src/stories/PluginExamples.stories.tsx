@@ -511,9 +511,11 @@ const BUTTON_LOOKS: Record<LinkAppearance, ButtonLook> = {
         borderColor: '#5b3df5',
         borderRadius: '999px',
         paddingTop: '8px',
-        paddingRight: '20px',
         paddingBottom: '8px',
-        paddingLeft: '20px',
+        paddingInlineStart: '20px',
+        paddingInlineEnd: '20px',
+        marginTop: '10px',
+        marginBottom: '10px',
         hover: { backgroundColor: '#3f27c4', borderColor: '#3f27c4' },
     },
     secondary: {
@@ -523,9 +525,9 @@ const BUTTON_LOOKS: Record<LinkAppearance, ButtonLook> = {
         borderColor: '#ece9ff',
         borderRadius: '999px',
         paddingTop: '8px',
-        paddingRight: '20px',
         paddingBottom: '8px',
-        paddingLeft: '20px',
+        paddingInlineStart: '20px',
+        paddingInlineEnd: '20px',
         hover: { backgroundColor: '#d9d3ff', borderColor: '#d9d3ff' },
     },
     tertiary: {
@@ -1061,6 +1063,38 @@ export const ColumnBreak: Story = {
                         value={doc}
                         onChange={setDoc}
                         plugins={[columnBreakPlugin({ columns: 2, gap: '24px' })]}
+                    />
+                </div>
+                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
+            </div>
+        );
+    },
+};
+
+/**
+ * The same columns with `collapse: true`: one column until the editor is at least 440px wide.
+ */
+export const CollapsingColumnBreak: Story = {
+    render: () => {
+        const [doc, setDoc] = useState<RteDocument>({
+            version: 1,
+            blocks: [
+                { type: 'paragraph', children: [{ text: 'First column.' }] },
+                { type: 'columnBreak' },
+                { type: 'paragraph', children: [{ text: 'Second column, after the break.' }] },
+            ],
+        });
+
+        return (
+            <div className={LAYOUT}>
+                <p className={HINT}>
+                    Narrow the window below about 440px of editor width: the second column moves under the first.
+                </p>
+                <div className={FRAME}>
+                    <RichTextEditor
+                        value={doc}
+                        onChange={setDoc}
+                        plugins={[columnBreakPlugin({ columns: 2, gap: '24px', collapse: true })]}
                     />
                 </div>
                 <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>

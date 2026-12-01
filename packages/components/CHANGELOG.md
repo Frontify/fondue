@@ -1,5 +1,31 @@
 # @frontify/fondue-components
 
+## 37.0.0-rc.4
+
+### Minor Changes
+
+- [#3142](https://github.com/Frontify/fondue/pull/3142) [`cbfc73b`](https://github.com/Frontify/fondue/commit/cbfc73b12bc77365068edfcc48d091e96edee426) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Card): update the card to the new design. The card now has 8px inner padding and 12px corners, so the banner, thumbnail and actions line up on the same edge. The banner is 16:9, always keeps its rounded corners and stays dim on hover. The thumbnail is 36px and the title uses the small text size. A selected card has the active surface and a 2px border inside it. The banner description, checkbox and badges follow the new spacing. Banner icons are now 48px and thumbnail icons 20px. For a user-defined color, such as a folder color, pass `color` to the icon inside `Card.BannerIcon` or `Card.ThumbnailIcon`.
+
+- [#3143](https://github.com/Frontify/fondue/pull/3143) [`160c66e`](https://github.com/Frontify/fondue/commit/160c66e77df456627a0f2a9fac13c5847b1ad427) Thanks [@noahwaldner](https://github.com/noahwaldner)! - fix: give screen readers a name for the `Slider` thumb, `Dropdown.Group` and the `Tabs` overflow button.
+
+  - `Slider`: `aria-label`, `aria-labelledby` and `aria-describedby` move from the root to the thumb. A range puts the label on a `role="group"` root, names its thumbs in the current locale and gives every thumb the description. Disabled thumbs get `aria-disabled`. Tests that read `aria-label` from the slider root now find it on the thumb, `getByRole('slider')`.
+  - `Label`: when `htmlFor` points at a `Slider`, a click focuses its first thumb.
+  - `Dropdown.Group`: the group is named after its `heading` through `aria-labelledby`. The heading no longer renders a `span[aria-label]` and is `aria-hidden`.
+  - `Tabs`: the overflow button is named "More tabs".
+  - Locales: new keys `Slider_minimum`, `Slider_maximum`, `Slider_valueOfCount` and `Tabs_moreTabs`. A custom locale built against `TranslationStrings` must add them.
+
+- [#3147](https://github.com/Frontify/fondue/pull/3147) [`63ff159`](https://github.com/Frontify/fondue/commit/63ff15972b4fd4cb671811bbfc12837066606917) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat(RadioList): rename the `pill` variant to `chip`. Replace `RadioList.Root variant="pill"` with `variant="chip"`.
+
+- [#3133](https://github.com/Frontify/fondue/pull/3133) [`854df6f`](https://github.com/Frontify/fondue/commit/854df6f8ee2febc5ac1d68aeca956146be287a48) Thanks [@SamuelAlev](https://github.com/SamuelAlev)! - feat(Table): add a `focusable` prop to `Table.Row` so rows that hold their own focusable control are no longer an extra Tab stop
+
+- [#3114](https://github.com/Frontify/fondue/pull/3114) [`a5a5a2c`](https://github.com/Frontify/fondue/commit/a5a5a2cacb8c2ffd2a1756485b58d38d05bce09d) Thanks [@SamuelAlev](https://github.com/SamuelAlev)! - feat(Tag): translate the add and dismiss button names and add `addLabel` and `dismissLabel` to name them after the action, for example "Remove link to cotton"
+
+### Patch Changes
+
+- [#3113](https://github.com/Frontify/fondue/pull/3113) [`d9a247d`](https://github.com/Frontify/fondue/commit/d9a247dded33222334b9da1122f0f3e019bb7053) Thanks [@jcosta33](https://github.com/jcosta33)! - Update dependencies to the latest patch and minor versions the current ranges already allow. Scroll area moves to 1.4.0, which includes the thumb-tracking fix, and the local patch is removed.
+
+- [#3146](https://github.com/Frontify/fondue/pull/3146) [`df8823a`](https://github.com/Frontify/fondue/commit/df8823afc8a089da447858554c102489e11e0bed) Thanks [@mnoleto](https://github.com/mnoleto)! - fix(Card): position the checkbox and badges from the banner, restore the white background and drop the minimum width. The card no longer has a minimum width, so set the column width in the layout that holds the cards. The card sets its icon sizes, 48px in the banner and 20px in the thumbnail, so don't pass `size` to those icons. The checkbox now renders inside `Card.Banner`, and the banner description starts below it, so the description no longer needs a fixed space for the checkbox. `Card.Banner`'s `tone` prop is replaced by `dropTarget`: use `dropTarget` instead of `tone="inverted"`, and remove `tone="dim"`, since the banner is always dim.
+
 ## 37.0.0-rc.3
 
 ### Patch Changes

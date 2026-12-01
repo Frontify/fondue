@@ -1,11 +1,18 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { createContext, useContext } from 'react';
+import { createContext, type MouseEventHandler, useContext } from 'react';
+
+type CardSelection = {
+    selected: boolean;
+    onSelect: MouseEventHandler<HTMLElement>;
+};
 
 type CardContextValue = {
     titleId: string;
     bannerDescriptionId: string;
     hasOverlay: boolean;
+    selection?: CardSelection;
+    registerBanner: () => () => void;
     registerBannerDescription: () => () => void;
 };
 
@@ -13,3 +20,12 @@ export const CardContext = createContext<CardContextValue | null>(null);
 CardContext.displayName = 'CardContext';
 
 export const useCardContext = () => useContext(CardContext);
+
+type CardBannerContextValue = {
+    descriptionSlot: HTMLElement | null;
+};
+
+export const CardBannerContext = createContext<CardBannerContextValue | null>(null);
+CardBannerContext.displayName = 'CardBannerContext';
+
+export const useCardBannerContext = () => useContext(CardBannerContext);
