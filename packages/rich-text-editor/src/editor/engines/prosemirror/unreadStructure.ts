@@ -27,12 +27,18 @@ const readTags = (schema: Schema): string[] => {
  * Updates the existing pre element so ProseMirror can read its contents as one block.
  */
 const flattenLineBlocks = (pre: Element): void => {
-    for (const block of [...pre.querySelectorAll(LINE_BLOCKS)].reverse()) {
-        const content: (Node | string)[] = [...block.childNodes];
-        if (block.nextSibling !== null) {
-            content.push(NEW_LINE);
+    const blocks = pre.querySelectorAll(LINE_BLOCKS);
+    // Document order lists a block before the ones inside it, so walking back flattens the innermost first.
+    for (let index = blocks.length - 1; index >= 0; index--) {
+        const block = blocks.item(index);
+        const isLastLine = block.nextSibling === null;
+        while (block.firstChild !== null) {
+            block.before(block.firstChild);
         }
-        block.replaceWith(...content);
+        if (!isLastLine) {
+            block.before(NEW_LINE);
+        }
+        block.remove();
     }
 };
 
