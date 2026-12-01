@@ -34,7 +34,6 @@ const snapshot = (overrides: Partial<RteSelectionSnapshot> = {}): RteSelectionSn
     isCollapsed: true,
     text: '',
     block: { type: PARAGRAPH },
-    blockDirection: null,
     blocks: [{ type: PARAGRAPH }],
     marks: {},
     history: { canUndo: false, canRedo: false },
@@ -60,7 +59,7 @@ const fakeEditor = (initial: Partial<RteSelectionSnapshot> = {}) => {
     };
 
     const api: EditorControlApi = {
-        selection: { get: () => selection },
+        selection: { get: () => selection, blockDirection: () => null },
         text: { beforeCaret: () => '', afterCaret: () => '', deleteBefore: () => {} },
         marks: {
             toggle: (type, value) => {

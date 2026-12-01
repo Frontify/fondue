@@ -125,7 +125,7 @@ const AlignToolbar = ({ api, selection, label }: ToolbarItemProps) => {
     // The block the selection is in carries the attribute this plugin
     // added, which the structural node type does not know about.
     const align = (selection.block as AlignAttribute | null)?.align;
-    const current = checkedAlignmentOf(align, selection.blockDirection ?? dir);
+    const current = checkedAlignmentOf(align, api.selection.blockDirection() ?? dir);
     return (
         // One choice of four, so a radio group: the checked one is the
         // block's alignment.

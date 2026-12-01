@@ -46,8 +46,6 @@ export type RteSelectionSnapshot = {
     text: string;
     /** The block the selection is in, attributes flat, no children — in a list item, the paragraph inside it. */
     block: { type: string; [attribute: string]: unknown } | null;
-    /** The direction `block` reads in, as the browser lays it out; `null` when there is no block or no layout to read it from. */
-    blockDirection: ReadingDirection | null;
     /** Every block around the selection, innermost first (`block`, then its list items and lists) — what a wrapper's active state reads. */
     blocks: { type: string; [attribute: string]: unknown }[];
     /**
@@ -95,6 +93,8 @@ export type ClearMarksOptions = {
 export type EditorControlApi = {
     selection: {
         get(): RteSelectionSnapshot;
+        /** The direction the selection's block reads in, as the browser lays it out now; `null` when there is no block or no layout to read. */
+        blockDirection(): ReadingDirection | null;
     };
 
     marks: {

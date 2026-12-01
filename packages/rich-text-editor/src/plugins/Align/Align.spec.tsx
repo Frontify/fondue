@@ -77,7 +77,7 @@ const mountToolbar = ({ align: blockAlign, dir = 'ltr' }: MountToolbarOptions = 
     }
     const updateAttributes = vi.fn<EditorControlApi['blocks']['updateAttributes']>();
     // The toolbar entry reads only blocks.updateAttributes from the whole API.
-    const api = { blocks: { updateAttributes } } as unknown as EditorControlApi;
+    const api = { blocks: { updateAttributes }, selection: { blockDirection: () => null } } as unknown as EditorControlApi;
     const block = { type: 'paragraph', align: blockAlign };
     const container = document.body.appendChild(document.createElement('div'));
     const root = createRoot(container);
