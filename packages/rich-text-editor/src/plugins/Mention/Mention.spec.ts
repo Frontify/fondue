@@ -124,4 +124,12 @@ describe('the labels for a stored mention with no username', () => {
             all: shown(GERMAN_LABELS.all),
         });
     });
+
+    it('are the ones the host gave, in markdown too', () => {
+        const write = mentionContent({ unknownLabels: GERMAN_LABELS }).inlines?.mention?.markdown?.write;
+
+        expect(write?.(emptyOf('user'))).toEqual({ kind: 'text', text: GERMAN_LABELS.user });
+        expect(write?.(emptyOf('group'))).toEqual({ kind: 'text', text: GERMAN_LABELS.group });
+        expect(write?.(emptyOf('all'))).toEqual({ kind: 'text', text: GERMAN_LABELS.all });
+    });
 });

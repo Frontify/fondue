@@ -22,6 +22,7 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const JANE = { id: 'jane', username: 'jane', name: 'Jane Doe' };
+const UNKNOWN_GROUP_IN_GERMAN = 'Unbekannte Gruppe';
 
 const teardown: (() => void)[] = [];
 afterEach(() => {
@@ -123,5 +124,30 @@ describe('a mention stored with a field of the wrong type', () => {
 
         expect(container.querySelector('[data-mention-id]')?.textContent).toBe('Unknown person');
         expect(container.querySelector('[data-mention-kind]')).toBeNull();
+    });
+});
+
+describe('a mention with no username in the editor', () => {
+    it('shows the label the host gave for its kind', () => {
+        const unnamed: MentionValue = { id: 'x', username: '', name: '', kind: 'group' };
+        const container = mount(
+            <MentionEditor
+                value={unnamed}
+                setValue={() => {}}
+                isFocused={false}
+                isSelected={false}
+                isOpen={false}
+                setOpen={() => {}}
+                remove={() => {}}
+                // The test never reaches the editor's commands.
+                api={{} as EditorControlApi}
+                items={() => []}
+                trigger="@"
+                href={undefined}
+                unknownLabels={resolveUnknownLabels({ group: UNKNOWN_GROUP_IN_GERMAN })}
+            />,
+        );
+
+        expect(container.querySelector('[data-mention-id]')?.textContent).toBe(UNKNOWN_GROUP_IN_GERMAN);
     });
 });

@@ -41,18 +41,6 @@ describe('mentionDisplay', () => {
         });
     });
 
-    it('names an empty stored username by its kind instead of a bare trigger', () => {
-        const empty: MentionValue = { id: 'x', username: '', name: '' };
-
-        expect(mentionDisplay(empty, { trigger: '@', unknownLabels: ENGLISH_LABELS }).label).toBe('Unknown person');
-        expect(mentionDisplay({ ...empty, kind: 'group' }, { trigger: '@', unknownLabels: ENGLISH_LABELS }).label).toBe(
-            'Unknown group',
-        );
-        expect(mentionDisplay({ ...empty, kind: 'all' }, { trigger: '@', unknownLabels: ENGLISH_LABELS }).label).toBe(
-            'Unknown mention',
-        );
-    });
-
     it('shows the label given for the kind of a mention with an empty username', () => {
         const empty: MentionValue = { id: 'x', username: '', name: '' };
         const labelOf = (mention: MentionValue): string =>
