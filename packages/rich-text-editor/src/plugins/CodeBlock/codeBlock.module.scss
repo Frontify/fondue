@@ -4,13 +4,16 @@
 
 .codeBlock {
     @include look.look('code-block', $only: (margin-top, margin-bottom));
-    padding: var(--spacing-small);
+    padding: var(--spacing-small) var(--spacing-medium);
     overflow-x: auto;
-    border-radius: var(--border-radius-small);
+    border: var(--border-width-default) solid var(--color-line-subtle);
+    border-radius: var(--border-radius-medium);
     background: var(--color-container-secondary-default);
     // Relative, so a code block stays proportional to the text around it.
-    font-size: 0.9em;
+    font-size: 0.875em;
     font-family: var(--typography-font-family-monospace);
+    line-height: 1.6;
+    tab-size: 4;
     white-space: pre;
 
     // A host rule that sets the font on every element would otherwise reach the `code` inside.
