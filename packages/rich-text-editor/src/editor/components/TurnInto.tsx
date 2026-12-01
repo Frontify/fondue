@@ -69,6 +69,7 @@ export const TurnInto = ({
             <Dropdown.Trigger>
                 <Button
                     type="button"
+                    size="small"
                     emphasis="weak"
                     aria-label={translate('RichTextEditor_turnIntoCurrent', { type: label })}
                     title={translate('RichTextEditor_turnInto')}

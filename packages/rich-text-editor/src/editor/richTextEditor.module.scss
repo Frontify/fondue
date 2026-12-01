@@ -7,8 +7,8 @@
 // editor is its content; a host that wants a field draws the box around it.
 // One exception: the sticky top toolbar paints the surface colour, so text scrolled under it stays hidden.
 
-// 4px shorter than the regular Button, as the design draws it.
-$separator-size: 2rem;
+// 4px shorter than the toolbar's small Button, as the design draws it.
+$separator-size: 1.25rem;
 
 // How far a focus outline inside the content reaches past its element: the table's 2px offset plus its border width.
 $focus-outline-reach: calc(2px + var(--border-width-default));
