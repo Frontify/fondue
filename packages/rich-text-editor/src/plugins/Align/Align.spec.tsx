@@ -154,7 +154,7 @@ describe('the alignment toolbar entry', () => {
 describe('the checked alignment', () => {
     it.each([
         [undefined, 'ltr', 'left'],
-        [undefined, 'rtl', 'left'],
+        [undefined, 'rtl', 'right'],
         ['left', 'ltr', 'left'],
         ['left', 'rtl', 'left'],
         ['right', 'ltr', 'right'],

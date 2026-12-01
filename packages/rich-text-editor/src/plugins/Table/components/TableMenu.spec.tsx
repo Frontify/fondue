@@ -29,6 +29,7 @@ const selectionIn = (types: string[]): RteSelectionSnapshot => ({
     isCollapsed: true,
     text: '',
     block: { type: types[0] ?? 'paragraph' },
+    blockDirection: null,
     blocks: types.map((type) => ({ type })),
     marks: {},
     history: { canUndo: false, canRedo: false },

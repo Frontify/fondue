@@ -34,7 +34,7 @@ export {
     type StoredMarkValue,
 } from './document';
 export { isEmpty } from './isEmpty';
-export { directionOf } from './textDirection';
+export { directionOf, type ReadingDirection, readingDirectionOf } from './textDirection';
 export {
     type HotkeyEvent,
     type HotkeyModifier,

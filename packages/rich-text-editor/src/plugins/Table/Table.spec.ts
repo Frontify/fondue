@@ -19,6 +19,7 @@ const snapshotIn = (blockTypes: string[]): RteSelectionSnapshot => {
         isCollapsed: true,
         text: '',
         block: selectionBlocks[0] ?? null,
+        blockDirection: null,
         blocks: selectionBlocks,
         marks: {},
         history: { canUndo: false, canRedo: false },

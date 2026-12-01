@@ -21,6 +21,7 @@ import {
     type FocusPosition,
     INLINE_PLACEHOLDER,
     type PluginRegistry,
+    readingDirectionOf,
     type RteMarkState,
     type RteSelectionSnapshot,
 } from '#/core';
@@ -108,10 +109,11 @@ const marksAt = (state: EditorState): RteSelectionSnapshot['marks'] => {
 };
 
 /** The chain of blocks around the selection, and which of them is *the* one. */
-const blocksAt = (state: EditorState): Pick<RteSelectionSnapshot, 'block' | 'blocks'> => {
+const blocksAt = (state: EditorState): Pick<RteSelectionSnapshot, 'block' | 'blockDirection' | 'blocks'> => {
     const { $from } = state.selection;
     const blocks: RteSelectionSnapshot['blocks'] = [];
     let block: RteSelectionSnapshot['block'] = null;
+    let blockNode: PmNode | null = null;
 
     // Down to 1: depth 0 is the document, which is not a block.
     for (let depth = $from.depth; depth >= 1; depth--) {
@@ -123,6 +125,7 @@ const blocksAt = (state: EditorState): Pick<RteSelectionSnapshot, 'block' | 'blo
         // `block` is the paragraph inside an item rather than the item itself.
         if (block === null && node.type.spec.group === 'block') {
             block = shallow;
+            blockNode = node;
         }
     }
 
@@ -131,10 +134,16 @@ const blocksAt = (state: EditorState): Pick<RteSelectionSnapshot, 'block' | 'blo
     const selected = $from.nodeAfter;
     if (block === null && selected?.type.spec.group === 'block') {
         block = shallowBlock(selected);
+        blockNode = selected;
         blocks.unshift(block);
     }
 
-    return { block, blocks };
+    let blockDirection: RteSelectionSnapshot['blockDirection'] = null;
+    if (blockNode?.isTextblock) {
+        blockDirection = readingDirectionOf(blockNode.textContent);
+    }
+
+    return { block, blockDirection, blocks };
 };
 
 const kindOf = (state: EditorState, grid: RteSelectionSnapshot['grid']): RteSelectionSnapshot['kind'] => {

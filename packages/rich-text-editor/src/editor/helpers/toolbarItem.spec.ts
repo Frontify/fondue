@@ -34,6 +34,7 @@ const snapshot = (overrides: Partial<RteSelectionSnapshot> = {}): RteSelectionSn
     isCollapsed: true,
     text: '',
     block: { type: PARAGRAPH },
+    blockDirection: null,
     blocks: [{ type: PARAGRAPH }],
     marks: {},
     history: { canUndo: false, canRedo: false },

@@ -3,6 +3,8 @@
 // The commands plugins run and the selection they read — the only way plugin
 // code reaches the editor.
 
+import { type ReadingDirection } from './textDirection';
+
 /**
  * How a mark is carried by the selection. `'all'`: every counted text carries
  * it, or a caret would type with it, and `value` is its attributes. `'some'`:
@@ -44,6 +46,8 @@ export type RteSelectionSnapshot = {
     text: string;
     /** The block the selection is in, attributes flat, no children — in a list item, the paragraph inside it. */
     block: { type: string; [attribute: string]: unknown } | null;
+    /** The reading direction `block`'s own text gives it; `null` when it holds no letter and follows its surroundings. */
+    blockDirection: ReadingDirection | null;
     /** Every block around the selection, innermost first (`block`, then its list items and lists) — what a wrapper's active state reads. */
     blocks: { type: string; [attribute: string]: unknown }[];
     /**

@@ -83,12 +83,12 @@ const sidesOf = (direction: ReadingDirection): DirectionSides => {
 };
 
 /**
- * The toolbar choice a block's alignment shows: an unset one reads left, and `start` and `end` resolve to a side by `direction`.
+ * The toolbar choice a block's alignment shows: an unset one, `start` and `end` resolve to a side by `direction`, the block's reading direction.
  */
 export const checkedAlignmentOf = (align: Alignment | undefined, direction: ReadingDirection): PhysicalAlignment => {
     switch (align) {
         case undefined:
-            return 'left';
+            return sidesOf(direction).start;
         case 'left':
         case 'center':
         case 'right':
@@ -125,7 +125,7 @@ const AlignToolbar = ({ api, selection, label }: ToolbarItemProps) => {
     // The block the selection is in carries the attribute this plugin
     // added, which the structural node type does not know about.
     const align = (selection.block as AlignAttribute | null)?.align;
-    const current = checkedAlignmentOf(align, dir);
+    const current = checkedAlignmentOf(align, selection.blockDirection ?? dir);
     return (
         // One choice of four, so a radio group: the checked one is the
         // block's alignment.
