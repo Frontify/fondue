@@ -34,7 +34,7 @@ export const PieChart = ({
 
     return (
         <div ref={containerRef} className={styles.root}>
-            <svg width={width} height={height} role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel}>
+            <svg width={width} height={height} aria-label={ariaLabel}>
                 <Group top={center[1]} left={center[0]}>
                     <Pie
                         data={sortedPieData}

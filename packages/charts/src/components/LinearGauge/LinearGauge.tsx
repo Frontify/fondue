@@ -138,7 +138,7 @@ export const LinearGauge = ({
     const fillsTheBar = sections.reduce((total, { percentage }) => total + percentage, 0) >= 100;
 
     return (
-        <div ref={containerRef} role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel}>
+        <figure ref={containerRef} className={styles.root} aria-label={ariaLabel}>
             <div ref={stackRef} className={styles.stack}>
                 {legendPosition === 'top' ? legend : null}
                 <div
@@ -176,6 +176,6 @@ export const LinearGauge = ({
                     entries={tooltipEntries}
                 />
             )}
-        </div>
+        </figure>
     );
 };
