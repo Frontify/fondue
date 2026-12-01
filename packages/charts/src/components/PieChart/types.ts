@@ -15,6 +15,7 @@ export type PieChartProps = {
     showLabelValue?: boolean;
     showLabelPercentage?: boolean;
     shouldSortData?: boolean;
+    'aria-label'?: string;
 };
 
 export type Padding = {
