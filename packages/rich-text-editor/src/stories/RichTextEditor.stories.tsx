@@ -526,7 +526,7 @@ export const NewerVersion: Story = {
  */
 export const UnholdableBlock: Story = {
     render: () => {
-        const plugins = [...defaultPlugins, tablePlugin(), columnBreakPlugin()];
+        const plugins = [...defaultPlugins, tablePlugin(), columnBreakPlugin({ columns: 1 })];
         // The types reject a column break in a cell, which is the stored case this story shows.
         const [doc, setDoc] = useState<RteDocument>({
             version: 1,
