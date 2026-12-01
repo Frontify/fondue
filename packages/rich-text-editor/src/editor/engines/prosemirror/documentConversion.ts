@@ -1,7 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import {
-    type ContentMatch,
     Fragment,
     type Mark as PmMark,
     type Node as PmNode,
@@ -249,35 +248,6 @@ const inlinesToEngine = (children: RteInlineNode[], schema: Schema): PmNode[] =>
     return nodes;
 };
 
-/** Every node type a content match can reach, so one it cannot is one the parent can never hold. */
-const collectReachableTypes = (match: ContentMatch, reached: Set<string>, visited: Set<ContentMatch>): void => {
-    if (visited.has(match)) {
-        return;
-    }
-    visited.add(match);
-    for (let index = 0; index < match.edgeCount; index++) {
-        const { type, next } = match.edge(index);
-        reached.add(type.name);
-        collectReachableTypes(next, reached, visited);
-    }
-};
-
-/** Keyed on the node type, so entries go away with its schema. */
-const reachableTypes = new WeakMap<PmNodeType, ReadonlySet<string>>();
-
-const reachableTypesOf = (nodeType: PmNodeType): ReadonlySet<string> => {
-    const remembered = reachableTypes.get(nodeType);
-    if (remembered !== undefined) {
-        return remembered;
-    }
-
-    const reached = new Set<string>();
-    collectReachableTypes(nodeType.contentMatch, reached, new Set());
-    reachableTypes.set(nodeType, reached);
-
-    return reached;
-};
-
 /** The node type a stored block loads as; undefined means unknown content. */
 const knownBlockType = (schema: Schema, type: string): PmNodeType | undefined => {
     const nodeType = schema.nodes[type];
@@ -288,16 +258,25 @@ const knownBlockType = (schema: Schema, type: string): PmNodeType | undefined =>
     return nodeType;
 };
 
-/** A block the parent can never hold, where the parent has room for an unknown one to stand in for it. */
-const cannotHold = (parent: PmNodeType, nodeType: PmNodeType): boolean => {
-    const reached = reachableTypesOf(parent);
-    return reached.has(UNKNOWN_BLOCK) && !reached.has(nodeType.name);
+/**
+ * A block the parent can never hold, where it has room for an unknown one to stand in. Every
+ * content expression repeats a set of alternatives, so the opening match accepts every type the parent can hold.
+ */
+const cannotHold = (parent: PmNodeType, nodeType: PmNodeType, schema: Schema): boolean => {
+    const unknownBlock = schema.nodes[UNKNOWN_BLOCK];
+    if (unknownBlock === undefined) {
+        return false;
+    }
+
+    const opening = parent.contentMatch;
+
+    return opening.matchType(unknownBlock) !== null && opening.matchType(nodeType) === null;
 };
 
 const blocksToEngine = (parent: PmNodeType, blocks: RteBlockNode[], schema: Schema): PmNode[] =>
     blocks.map((block) => {
         const nodeType = knownBlockType(schema, block.type);
-        if (nodeType !== undefined && cannotHold(parent, nodeType)) {
+        if (nodeType !== undefined && cannotHold(parent, nodeType, schema)) {
             warnUnholdableBlock(parent.name, block.type);
             return schema.node(UNKNOWN_BLOCK, { [RAW_ATTR]: block });
         }
@@ -359,16 +338,13 @@ export const toEngineDocument = (doc: RteDocumentOf, schema: Schema): PmNode => 
     // A block the host repeats comes in as one engine node: each place gets its own
     // extras, so an edit never takes one for a copy of the other.
     const seen = new Set<Record<string, unknown>>();
-    return mapExtras(
-        createFilled(docType, null, blocksToEngine(docType, doc.blocks, schema)),
-        (extras) => {
-            if (seen.has(extras)) {
-                return { ...extras };
-            }
-            seen.add(extras);
-            return extras;
-        },
-    );
+    return mapExtras(createFilled(docType, null, blocksToEngine(docType, doc.blocks, schema)), (extras) => {
+        if (seen.has(extras)) {
+            return { ...extras };
+        }
+        seen.add(extras);
+        return extras;
+    });
 };
 
 // --- Engine -> RTE format ---
@@ -434,7 +410,10 @@ const inlineFromEngine = (child: PmNode): RteInlineNode | null => {
         }
         converted = text as RteInlineNode;
     } else {
-        converted = { type: child.type.name, ...(child.attrs[VALUE_ATTR] as Record<string, unknown>) };
+        converted = {
+            type: child.type.name,
+            ...(child.attrs[VALUE_ATTR] as Record<string, unknown>),
+        };
     }
 
     convertedInlines.set(child, converted);
@@ -451,7 +430,11 @@ const blockFromEngine = (node: PmNode): RteBlockNode => {
         return node.attrs[RAW_ATTR] as RteBlockNode;
     }
 
-    const block: Record<string, unknown> = { type: node.type.name, ...extrasFrom(node), ...definedAttrs(node.attrs) };
+    const block: Record<string, unknown> = {
+        type: node.type.name,
+        ...extrasFrom(node),
+        ...definedAttrs(node.attrs),
+    };
     if (node.isTextblock) {
         block.children = mapChildren(node, inlineFromEngine).filter((child) => child !== null);
     } else if (!node.isAtom) {
