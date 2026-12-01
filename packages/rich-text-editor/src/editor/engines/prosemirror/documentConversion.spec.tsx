@@ -12,6 +12,7 @@ import {
     defineMark,
     definePlugin,
     emptyDocument,
+    type HtmlSpec,
     PARAGRAPH,
     type RteDocumentOf,
     type RtePlugin,
@@ -264,7 +265,7 @@ describe('the document boundary', () => {
 });
 
 describe('a known block its parent can never hold', () => {
-    const paragraphContainer = (type: string, tag: string) =>
+    const paragraphContainer = (type: string, tag: HtmlSpec['tag']) =>
         definePlugin({
             id: type,
             content: defineContent({
