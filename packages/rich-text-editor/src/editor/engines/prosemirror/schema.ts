@@ -224,9 +224,9 @@ const unknownMarksSpec: PmMarkSpec = {
     toDOM: () => ['span', 0],
 };
 
-export const buildSchema = (registry: PluginRegistry): Schema => {
-    const { itemTypeByList } = registry;
-    const heldTypes = new Set(itemTypeByList.values());
+/** The types invariant (4) keeps out of the `block` group: list items and parts. */
+const heldTypesOf = (registry: PluginRegistry): Set<string> => {
+    const heldTypes = new Set(registry.itemTypeByList.values());
     for (const block of registry.blocks.values()) {
         if (typeof block.content === 'object' && 'parts' in block.content) {
             for (const part of block.content.parts) {
@@ -234,7 +234,13 @@ export const buildSchema = (registry: PluginRegistry): Schema => {
             }
         }
     }
-    const lists = new Set(itemTypeByList.keys());
+
+    return heldTypes;
+};
+
+export const buildSchema = (registry: PluginRegistry): Schema => {
+    const heldTypes = heldTypesOf(registry);
+    const lists = new Set(registry.itemTypeByList.keys());
     const known = new Set(registry.blocks.keys());
 
     const nodes: Record<string, PmNodeSpec> = { doc: { content: 'block+' }, text: { group: 'inline' } };
