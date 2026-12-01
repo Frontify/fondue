@@ -3,6 +3,7 @@
 import * as RadixSlider from '@radix-ui/react-slider';
 import { type ForwardedRef, forwardRef, useRef } from 'react';
 
+import { useTranslation } from '#/hooks/useTranslation';
 import { type CommonAriaAttrs } from '#/utilities/types';
 
 import styles from './styles/slider.module.scss';
@@ -58,11 +59,28 @@ const SliderComponent = (
         onChange,
         onCommit,
         'data-test-id': dataTestId = 'fondue-slider',
+        'aria-label': ariaLabel,
+        'aria-labelledby': ariaLabelledBy,
+        'aria-describedby': ariaDescribedBy,
+        disabled,
         ...props
     }: SliderProps,
     ref: ForwardedRef<HTMLButtonElement>,
 ) => {
+    const { t } = useTranslation();
     const sliderThumbRef = useRef<HTMLSpanElement | null>(null);
+    const thumbValues = value || defaultValue;
+    // Only the thumbs have role="slider", so the name belongs there.
+    // A range takes the shared name as a group, and each thumb gets its own name.
+    // The description goes on every thumb, so it is read when a thumb gets focus.
+    const isRange = thumbValues.length > 1;
+    const getRangeThumbName = (index: number) => {
+        if (thumbValues.length === 2) {
+            return index === 0 ? t('Slider_minimum') : t('Slider_maximum');
+        }
+        return t('Slider_valueOfCount', { index: String(index + 1), count: String(thumbValues.length) });
+    };
+
     return (
         <RadixSlider.Root
             ref={ref}
@@ -72,6 +90,10 @@ const SliderComponent = (
             onValueChange={onChange}
             onValueCommit={onCommit}
             data-test-id={dataTestId}
+            disabled={disabled}
+            role={isRange ? 'group' : undefined}
+            aria-label={isRange ? ariaLabel : undefined}
+            aria-labelledby={isRange ? ariaLabelledBy : undefined}
             {...props}
         >
             <RadixSlider.Track
@@ -84,8 +106,14 @@ const SliderComponent = (
             >
                 <RadixSlider.Range className={styles.range} />
             </RadixSlider.Track>
-            {(value || defaultValue).map((_, index) => (
+            {thumbValues.map((_, index) => (
                 <RadixSlider.Thumb
+                    key={index}
+                    aria-label={isRange ? getRangeThumbName(index) : ariaLabel}
+                    aria-labelledby={isRange ? undefined : ariaLabelledBy}
+                    aria-describedby={ariaDescribedBy}
+                    // Radix only removes a disabled thumb from the tab order, so screen readers need the state
+                    aria-disabled={disabled || undefined}
                     ref={sliderThumbRef}
                     className={styles.thumb}
                     onPointerDown={(event) => {
@@ -94,7 +122,6 @@ const SliderComponent = (
                     onBlur={(event) => {
                         event.currentTarget.dataset.showFocusRing = 'true';
                     }}
-                    key={index}
                 />
             ))}
         </RadixSlider.Root>
