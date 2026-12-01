@@ -521,19 +521,19 @@ export const NewerVersion: Story = {
 };
 
 /**
- * A stored block its parent cannot hold, here a heading in a table cell, shows as a box that cannot be
+ * A stored block its parent cannot hold, here a column break in a table cell, shows as a box that cannot be
  * edited and is written back unchanged. The rest of the document stays editable.
  */
 export const UnholdableBlock: Story = {
     render: () => {
-        const plugins = [...defaultPlugins, tablePlugin()];
-        // The types reject a heading in a cell, which is the stored case this story shows.
+        const plugins = [...defaultPlugins, tablePlugin(), columnBreakPlugin()];
+        // The types reject a column break in a cell, which is the stored case this story shows.
         const [doc, setDoc] = useState<RteDocument>({
             version: 1,
             blocks: [
                 {
                     type: 'paragraph',
-                    children: [{ text: 'The cell below holds a heading, which a table cell cannot hold.' }],
+                    children: [{ text: 'The cell below holds a column break, which a table cell cannot hold.' }],
                 },
                 {
                     type: 'table',
@@ -557,13 +557,7 @@ export const UnholdableBlock: Story = {
                                 { type: 'tableCell', children: [{ type: 'paragraph', children: [{ text: 'Ada' }] }] },
                                 {
                                     type: 'tableCell',
-                                    children: [
-                                        {
-                                            type: 'textStyle',
-                                            style: 'heading3',
-                                            children: [{ text: 'Heading in a cell' }],
-                                        },
-                                    ],
+                                    children: [{ type: 'columnBreak' }],
                                 },
                             ],
                         },
