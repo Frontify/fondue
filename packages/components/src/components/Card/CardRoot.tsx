@@ -1,6 +1,5 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { IconCheckMark } from '@frontify/fondue-icons';
 import {
     Children,
     type ForwardedRef,
@@ -15,11 +14,11 @@ import {
 } from 'react';
 
 import { type CommonGlobalProps } from '#/helpers/aria';
-import { useTranslation } from '#/hooks/useTranslation';
 
 import { useFondueRouter } from '../RouterProvider/RouterProvider';
 
 import { ForwardedRefCardAction } from './CardAction';
+import { CardCheckbox } from './CardCheckbox';
 import { CardContext } from './CardContext';
 import styles from './styles/card.module.scss';
 
@@ -141,17 +140,21 @@ export const CardRoot = (
     }: CardRootProps,
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
-    const { t } = useTranslation();
     const { navigate, useHref: resolveHref } = useFondueRouter();
     const resolvedHref = href ? resolveHref(href) : '';
 
     const isSelectable = !!onSelect;
     const isClickable = !!href;
-    const showCheckbox = !!(href && onSelect);
     const generatedTitleId = useId();
     const titleId = `${generatedTitleId}-title`;
     const bannerDescriptionId = `${generatedTitleId}-banner-description`;
     const [hasBannerDescription, setHasBannerDescription] = useState(false);
+    const [hasBanner, setHasBanner] = useState(false);
+
+    const registerBanner = useCallback(() => {
+        setHasBanner(true);
+        return () => setHasBanner(false);
+    }, []);
 
     const registerBannerDescription = useCallback(() => {
         setHasBannerDescription(true);
@@ -188,9 +191,13 @@ export const CardRoot = (
     const describedby =
         [ariaDescribedby, hasBannerDescription ? bannerDescriptionId : undefined].filter(Boolean).join(' ') ||
         undefined;
+    const selection = useMemo(
+        () => (href && onSelect ? { selected, onSelect } : undefined),
+        [href, selected, onSelect],
+    );
     const contextValue = useMemo(
-        () => ({ titleId, bannerDescriptionId, hasOverlay, registerBannerDescription }),
-        [titleId, bannerDescriptionId, hasOverlay, registerBannerDescription],
+        () => ({ titleId, bannerDescriptionId, hasOverlay, selection, registerBanner, registerBannerDescription }),
+        [titleId, bannerDescriptionId, hasOverlay, selection, registerBanner, registerBannerDescription],
     );
 
     const { actions, otherChildren } = useMemo(() => {
@@ -247,17 +254,7 @@ export const CardRoot = (
                         onClick={onSelect}
                     />
                 )}
-                {showCheckbox && (
-                    <button
-                        className={styles.checkbox}
-                        type="button"
-                        aria-label={selected ? t('Card_deselect') : t('Card_select')}
-                        aria-pressed={selected}
-                        onClick={onSelect}
-                    >
-                        <IconCheckMark size={16} />
-                    </button>
-                )}
+                {hasBanner ? null : <CardCheckbox />}
                 {otherChildren}
                 {actions.length > 0 && (
                     <div className={styles.actions} data-test-id="fondue-card-actions">

@@ -585,6 +585,27 @@ test.describe('small viewports', () => {
         await expect(dropdownContent.getByText(THIRD_TAB_TRIGGER_TEXT)).toBeVisible();
     });
 
+    test('should name the overflow button', async ({ mount }) => {
+        const wrapper = await mount(
+            <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
+                <Tabs.Tab value="first">
+                    <Tabs.Trigger>First Tab with long test after</Tabs.Trigger>
+                    <Tabs.Content>First Content</Tabs.Content>
+                </Tabs.Tab>
+                <Tabs.Tab value="second">
+                    <Tabs.Trigger>Second Tab with long test after</Tabs.Trigger>
+                    <Tabs.Content>Second Content</Tabs.Content>
+                </Tabs.Tab>
+                <Tabs.Tab value="third">
+                    <Tabs.Trigger>Third Tab with long test after</Tabs.Trigger>
+                    <Tabs.Content>Third Content</Tabs.Content>
+                </Tabs.Tab>
+            </Tabs.Root>,
+        );
+
+        await expect(wrapper.getByRole('button', { name: 'More tabs' })).toBeVisible();
+    });
+
     test('should update overflowing tabs when scrolled', async ({ mount, page }) => {
         const FIRST_TAB_TRIGGER_TEXT = 'First Tab with long test after';
         const SECOND_TAB_TRIGGER_TEXT = 'Second Tab with long test after';
