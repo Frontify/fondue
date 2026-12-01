@@ -177,9 +177,10 @@ export const mapExtras = (
  * A document whose blocks are all known but do not fit together — a list
  * holding a paragraph where its items belong. Thrown rather than repaired, for
  * the same reason an unknown type is: the next `onChange` would otherwise write
- * back a different document than the host handed over. Below the document root,
- * a parent with room for an unknown block never gets here: a known block it
- * cannot hold loads as an unknown block, kept unchanged.
+ * back a different document than the host handed over. Only a parent with no
+ * room for an unknown block (a list over its items, a grid over its parts) still
+ * throws; every other parent, the root included, loads a known block it cannot
+ * hold as an unknown block, kept unchanged.
  */
 const invalidDocument = (nodeType: PmNodeType, content: readonly PmNode[]): Error =>
     new Error(
@@ -189,11 +190,11 @@ const invalidDocument = (nodeType: PmNodeType, content: readonly PmNode[]): Erro
     );
 
 /**
- * `create`, refusing content the type does not allow there. Still throws for the
- * root and for parents with no room for an unknown block, such as lists over
- * items (see `blocksToEngine`). Content that is
- * merely missing (no blocks at all, a list without items) is filled in with
- * empty blocks, as an empty document is.
+ * `create`, refusing content the type does not allow there. Only a parent with
+ * no room for an unknown block (a list over its items, a grid over its parts)
+ * still throws; see `blocksToEngine`. Content that is merely missing (no blocks
+ * at all, a list without items) is filled in with empty blocks, as an empty
+ * document is.
  */
 const createFilled = (nodeType: PmNodeType, attrs: Record<string, unknown> | null, content: PmNode[]): PmNode => {
     const node = nodeType.createAndFill(attrs, content);
@@ -277,27 +278,30 @@ const reachableTypesOf = (nodeType: PmNodeType): ReadonlySet<string> => {
     return reached;
 };
 
-/** A block the parent can never hold, where the parent has room for an unknown one to stand in for it. */
-const standsAsUnknown = (parent: PmNodeType, block: RteBlockNode): boolean => {
-    const reached = reachableTypesOf(parent);
-    return reached.has(UNKNOWN_BLOCK) && !reached.has(block.type);
+/** The node type a stored block loads as; undefined means unknown content. */
+const knownBlockType = (schema: Schema, type: string): PmNodeType | undefined => {
+    const nodeType = schema.nodes[type];
+    if (!nodeType || nodeType.isInline || nodeType === schema.topNodeType || type === UNKNOWN_BLOCK) {
+        return undefined;
+    }
+
+    return nodeType;
 };
 
-const warnStandsAsUnknown = (parent: PmNodeType, block: RteBlockNode, schema: Schema): void => {
-    const nodeType = schema.nodes[block.type];
-    if (nodeType === undefined || nodeType.isInline || nodeType === schema.topNodeType) {
-        warnUnknownContent('block', block.type);
-        return;
-    }
-    warnUnholdableBlock(parent.name, block.type);
+/** A block the parent can never hold, where the parent has room for an unknown one to stand in for it. */
+const cannotHold = (parent: PmNodeType, nodeType: PmNodeType): boolean => {
+    const reached = reachableTypesOf(parent);
+    return reached.has(UNKNOWN_BLOCK) && !reached.has(nodeType.name);
 };
 
 const blocksToEngine = (parent: PmNodeType, blocks: RteBlockNode[], schema: Schema): PmNode[] =>
     blocks.map((block) => {
-        if (standsAsUnknown(parent, block)) {
-            warnStandsAsUnknown(parent, block, schema);
+        const nodeType = knownBlockType(schema, block.type);
+        if (nodeType !== undefined && cannotHold(parent, nodeType)) {
+            warnUnholdableBlock(parent.name, block.type);
             return schema.node(UNKNOWN_BLOCK, { [RAW_ATTR]: block });
         }
+
         return blockToEngine(block, schema);
     });
 
@@ -320,8 +324,8 @@ export const blockToEngine = (block: RteBlockNode, schema: Schema): PmNode => {
     if (known !== undefined && known.type.schema === schema) {
         return known;
     }
-    const nodeType = schema.nodes[block.type];
-    if (!nodeType || nodeType.isInline || nodeType === schema.topNodeType || block.type === UNKNOWN_BLOCK) {
+    const nodeType = knownBlockType(schema, block.type);
+    if (nodeType === undefined) {
         warnUnknownContent('block', block.type);
         return schema.node(UNKNOWN_BLOCK, { [RAW_ATTR]: block });
     }
@@ -356,11 +360,7 @@ export const toEngineDocument = (doc: RteDocumentOf, schema: Schema): PmNode => 
     // extras, so an edit never takes one for a copy of the other.
     const seen = new Set<Record<string, unknown>>();
     return mapExtras(
-        createFilled(
-            docType,
-            null,
-            doc.blocks.map((block) => blockToEngine(block, schema)),
-        ),
+        createFilled(docType, null, blocksToEngine(docType, doc.blocks, schema)),
         (extras) => {
             if (seen.has(extras)) {
                 return { ...extras };

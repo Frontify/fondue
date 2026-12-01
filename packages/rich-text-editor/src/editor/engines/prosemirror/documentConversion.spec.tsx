@@ -344,15 +344,29 @@ describe('a known block its parent can never hold', () => {
         );
     });
 
-    it('still throws for a block at the document root that only a container can hold', () => {
+    it('loads a list item at the document root as an unknown block', () => {
         const itemAtRoot = {
             version: 1,
             blocks: [{ type: 'listItem', children: [paragraphOf('x')] }],
         } as RteDocumentOf;
 
-        expect(() => toEngineDocument(itemAtRoot, containerSchema)).toThrow(
-            'Invalid document: a "doc" cannot hold "listItem".',
-        );
+        const engineDoc = toEngineDocument(itemAtRoot, containerSchema);
+
+        expect(engineDoc.childCount).toBe(1);
+        expect(engineDoc.firstChild?.type.name).toBe(UNKNOWN_BLOCK);
+        expect(toRteDocument(engineDoc)).toEqual(itemAtRoot);
+    });
+
+    it('warns an unknown type inside the container as unknown content', () => {
+        const glowInContainer = {
+            version: 1,
+            blocks: [{ type: 'container', children: [{ type: 'glow' }] }],
+        } as RteDocumentOf;
+
+        toEngineDocument(glowInContainer, containerSchema);
+
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown block type "glow"'));
+        expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('cannot hold it'));
     });
 });
 
