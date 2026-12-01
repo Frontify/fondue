@@ -447,12 +447,14 @@ const createBlockApi = (
         const combined = state.tr;
         let current = state;
         const lifts = liftOutOfLists(current, registry, schema);
+
         for (const lift of lifts) {
             for (const step of lift.steps) {
                 combined.step(step);
             }
             current = current.apply(lift);
         }
+
         // The engine's command only says whether the type can be set here;
         // the change itself keeps each block's carried attributes.
         const applied = pmSetBlockType(nodeType, value ?? {})(current);
@@ -465,10 +467,12 @@ const createBlockApi = (
                 combined.step(step);
             }
         }
+
         // Lifting alone is not enough: if the type cannot be set, nothing changes.
         if (applied && combined.docChanged) {
             return combined;
         }
+
         return null;
     };
 
@@ -481,9 +485,11 @@ const createBlockApi = (
             }
             const view = getView();
             const transaction = setTypeTransaction(view.state, nodeType, value);
+
             if (transaction !== null) {
                 dispatch(transaction.scrollIntoView());
             }
+
             view.focus();
         },
         canSetType(type, value) {
@@ -492,6 +498,7 @@ const createBlockApi = (
             if (!nodeType) {
                 return false;
             }
+
             return setTypeTransaction(getView().state, nodeType, value) !== null;
         },
         updateAttributes: applyToTextBlocks,

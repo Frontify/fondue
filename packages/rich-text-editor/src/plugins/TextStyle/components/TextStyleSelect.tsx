@@ -23,11 +23,13 @@ const setTypeArgumentsOf = (option: string): SetTypeArguments => {
     if (option === PARAGRAPH) {
         return { type: PARAGRAPH };
     }
+
     return { type: 'textStyle', value: { style: option } };
 };
 
 const canChoose = (api: EditorControlApi, option: TextStyleOption): boolean => {
     const { type, value } = setTypeArgumentsOf(option);
+
     return api.blocks.canSetType(type, value);
 };
 
@@ -42,27 +44,27 @@ export const TextStyleSelect = ({ selection, api, options, label }: TextStyleSel
         if (selected === null) {
             return;
         }
+
         const { type, value } = setTypeArgumentsOf(selected);
         api.blocks.setType(type, value);
         // The menu returns focus to its trigger as it closes, which would undo the focus setType restored.
         requestAnimationFrame(() => api.focus());
     };
 
+    const choosableOptions = options.filter((option) => option === current || canChoose(api, option));
+
     return (
         // A Select fills its container, which in the toolbar's flex row is the whole width.
         <div className={styles.control}>
             <Select aria-label={label} value={current} onSelect={handleSelect}>
-                {/* Options the block's parent cannot hold are left out, as the menus do. */}
-                {options
-                    .filter((option) => option === current || canChoose(api, option))
-                    .map((option) => (
-                        // Rows preview their style; the trigger keeps the plain label so the toolbar height stays fixed.
-                        <Select.Item key={option} value={option} label={translate(labelOf(option))}>
-                            <span className={styles.preview}>
-                                <span className={findPreset(option)?.className}>{translate(labelOf(option))}</span>
-                            </span>
-                        </Select.Item>
-                    ))}
+                {choosableOptions.map((option) => (
+                    // Rows preview their style; the trigger keeps the plain label so the toolbar height stays fixed.
+                    <Select.Item key={option} value={option} label={translate(labelOf(option))}>
+                        <span className={styles.preview}>
+                            <span className={findPreset(option)?.className}>{translate(labelOf(option))}</span>
+                        </span>
+                    </Select.Item>
+                ))}
             </Select>
         </div>
     );
