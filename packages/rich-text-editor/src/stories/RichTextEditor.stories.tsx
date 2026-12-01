@@ -521,64 +521,6 @@ export const NewerVersion: Story = {
 };
 
 /**
- * A stored block its parent cannot hold, here a column break in a table cell, shows as a box that cannot be
- * edited and is written back unchanged. The rest of the document stays editable.
- */
-export const UnholdableBlock: Story = {
-    render: () => {
-        const plugins = [...defaultPlugins, tablePlugin(), columnBreakPlugin({ columns: 1 })];
-        // The types reject a column break in a cell, which is the stored case this story shows.
-        const [doc, setDoc] = useState<RteDocument>({
-            version: 1,
-            blocks: [
-                {
-                    type: 'paragraph',
-                    children: [{ text: 'The cell below holds a column break, which a table cell cannot hold.' }],
-                },
-                {
-                    type: 'table',
-                    children: [
-                        {
-                            type: 'tableRow',
-                            children: [
-                                {
-                                    type: 'tableHeader',
-                                    children: [{ type: 'paragraph', children: [{ text: 'Name' }] }],
-                                },
-                                {
-                                    type: 'tableHeader',
-                                    children: [{ type: 'paragraph', children: [{ text: 'Note' }] }],
-                                },
-                            ],
-                        },
-                        {
-                            type: 'tableRow',
-                            children: [
-                                { type: 'tableCell', children: [{ type: 'paragraph', children: [{ text: 'Ada' }] }] },
-                                {
-                                    type: 'tableCell',
-                                    children: [{ type: 'columnBreak' }],
-                                },
-                            ],
-                        },
-                    ],
-                },
-                { type: 'paragraph', children: [] },
-            ],
-        } as unknown as RteDocument);
-
-        return (
-            <div className={LAYOUT}>
-                <div className={FRAME}>
-                    <RichTextEditor value={doc} onChange={setDoc} plugins={plugins} />
-                </div>
-                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
-            </div>
-        );
-    },
-};
-
-/**
  * `showEditor={false}` drops the editor's own UI — the toolbar and the `/` menu —
  * so only the content is rendered. The editor draws no box either way: the
  * frame here is the story's, as an app would draw it. Toggle the two
