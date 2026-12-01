@@ -457,6 +457,7 @@ export const TextDirection: Story = {
                 { type: 'paragraph', children: [{ text: 'An English paragraph reads left to right.' }] },
                 { type: 'paragraph', children: [{ text: 'فقرة عربية تُقرأ من اليمين إلى اليسار.' }] },
                 { type: 'paragraph', children: [{ text: 'פסקה בעברית נקראת מימין לשמאל.' }] },
+                { type: 'quote', children: [{ text: 'ציטוט בעברית.' }] },
                 {
                     type: 'bulletList',
                     children: [
