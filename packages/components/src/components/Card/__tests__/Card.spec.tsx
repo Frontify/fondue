@@ -439,7 +439,7 @@ describe('Card Component', () => {
         expect(root.className.split(' ').length).toBeGreaterThan(2);
     });
 
-    it('should not set a data-tone on the banner by default', () => {
+    it('should not mark the banner as a drop target by default', () => {
         render(
             <Card.Root>
                 <Card.Banner data-test-id="banner">
@@ -449,20 +449,20 @@ describe('Card Component', () => {
                 </Card.Banner>
             </Card.Root>,
         );
-        expect(screen.getByTestId('banner').dataset.tone).toBeUndefined();
+        expect(screen.getByTestId('banner').dataset.dropTarget).toBe('false');
     });
 
-    it('should expose the banner tone as a data attribute when set', () => {
+    it('should mark the banner as a drop target when set', () => {
         render(
             <Card.Root>
-                <Card.Banner data-test-id="banner" tone="inverted">
+                <Card.Banner data-test-id="banner" dropTarget>
                     <Card.BannerIcon>
                         <svg />
                     </Card.BannerIcon>
                 </Card.Banner>
             </Card.Root>,
         );
-        expect(screen.getByTestId('banner').dataset.tone).toBe('inverted');
+        expect(screen.getByTestId('banner').dataset.dropTarget).toBe('true');
     });
 
     it('should allow tabbing through interactive elements', async () => {

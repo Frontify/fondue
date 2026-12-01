@@ -45,6 +45,10 @@ CardThumbnailImage.displayName = 'Card.ThumbnailImage';
 
 export type CardThumbnailIconProps = {
     'data-test-id'?: string;
+    /**
+     * The icon. The card sizes it to 20px, so don't pass `size`. For a user-defined color, such as a folder
+     * color, pass `color` to the icon.
+     */
     children?: ReactNode;
 };
 

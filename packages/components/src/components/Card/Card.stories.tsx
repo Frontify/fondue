@@ -6,6 +6,7 @@ import {
     IconDotsVertical,
     IconExclamationMarkTriangle,
     IconFolder,
+    IconFolderFilled,
     IconHome,
     IconIcon,
     IconImageStack,
@@ -107,21 +108,21 @@ const BannerImagePaddingDemo = ({ padding, fit }: BannerImagePaddingControls) =>
 
             <Card.Action>
                 <Card.ActionButton aria-label="More actions">
-                    <IconDotsVertical size={20} />
+                    <IconDotsVertical size={16} />
                 </Card.ActionButton>
             </Card.Action>
         </Card.Root>
     );
 };
 
-const BannerToneInvertedDemo = () => {
+const BannerDropTargetDemo = () => {
     const [selected, setSelected] = useState(false);
 
     return (
         <Card.Root href="#" selected={selected} onSelect={() => setSelected((s) => !s)}>
-            <Card.Banner tone="inverted">
+            <Card.Banner dropTarget>
                 <Card.BannerIcon>
-                    <IconArrowAlignDown size={32} />
+                    <IconArrowAlignDown />
                 </Card.BannerIcon>
             </Card.Banner>
 
@@ -130,7 +131,7 @@ const BannerToneInvertedDemo = () => {
 
             <Card.Action>
                 <Card.ActionButton aria-label="More actions">
-                    <IconDotsVertical size={20} />
+                    <IconDotsVertical size={16} />
                 </Card.ActionButton>
             </Card.Action>
         </Card.Root>
@@ -163,7 +164,7 @@ const BannerDescriptionDemo = ({ description, title, banner, selectable = true }
                     <Card.BannerImage src="https://picsum.photos/seed/card-description/400/200" alt="" fit="cover" />
                 ) : (
                     <Card.BannerIcon>
-                        <IconFolder size={32} />
+                        <IconFolder />
                     </Card.BannerIcon>
                 )}
                 <Card.BannerDescription>{description}</Card.BannerDescription>
@@ -174,14 +175,14 @@ const BannerDescriptionDemo = ({ description, title, banner, selectable = true }
 
             <Card.Action>
                 <Card.ActionButton aria-label="Settings">
-                    <IconCog size={20} />
+                    <IconCog size={16} />
                 </Card.ActionButton>
             </Card.Action>
             <Card.Action>
                 <Dropdown.Root>
                     <Dropdown.Trigger>
                         <Card.ActionButton aria-label="More actions">
-                            <IconDotsVertical size={20} />
+                            <IconDotsVertical size={16} />
                         </Card.ActionButton>
                     </Dropdown.Trigger>
                     <Dropdown.Content>
@@ -215,14 +216,14 @@ const ActionsVisibilityDemo = ({ actionsVisibility, title }: ActionsVisibilityDe
 
             <Card.Action>
                 <Card.ActionButton aria-label="Settings">
-                    <IconCog size={20} />
+                    <IconCog size={16} />
                 </Card.ActionButton>
             </Card.Action>
             <Card.Action>
                 <Dropdown.Root>
                     <Dropdown.Trigger>
                         <Card.ActionButton aria-label="More actions">
-                            <IconDotsVertical size={20} />
+                            <IconDotsVertical size={16} />
                         </Card.ActionButton>
                     </Dropdown.Trigger>
                     <Dropdown.Content>
@@ -237,53 +238,6 @@ const ActionsVisibilityDemo = ({ actionsVisibility, title }: ActionsVisibilityDe
 
 const ACTIONS_LONG_TITLE = 'Summer campaign hero image final approved version.jpg';
 
-const BannerToneDimComparison = () => {
-    const [selectedDefault, setSelectedDefault] = useState(false);
-    const [selectedDim, setSelectedDim] = useState(false);
-
-    return (
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <div style={{ width: 280 }}>
-                <Card.Root href="#" selected={selectedDefault} onSelect={() => setSelectedDefault((s) => !s)}>
-                    <Card.Banner>
-                        <Card.BannerIcon>
-                            <IconImageStack size={32} />
-                        </Card.BannerIcon>
-                    </Card.Banner>
-
-                    <Card.Title>Default (no tone)</Card.Title>
-                    <Card.Description>Hover → banner brightens</Card.Description>
-
-                    <Card.Action>
-                        <Card.ActionButton aria-label="More actions">
-                            <IconDotsVertical size={20} />
-                        </Card.ActionButton>
-                    </Card.Action>
-                </Card.Root>
-            </div>
-
-            <div style={{ width: 280 }}>
-                <Card.Root href="#" selected={selectedDim} onSelect={() => setSelectedDim((s) => !s)}>
-                    <Card.Banner tone="dim">
-                        <Card.BannerIcon>
-                            <IconImageStack size={32} />
-                        </Card.BannerIcon>
-                    </Card.Banner>
-
-                    <Card.Title>tone=&quot;dim&quot;</Card.Title>
-                    <Card.Description>Hover → banner stays dim</Card.Description>
-
-                    <Card.Action>
-                        <Card.ActionButton aria-label="More actions">
-                            <IconDotsVertical size={20} />
-                        </Card.ActionButton>
-                    </Card.Action>
-                </Card.Root>
-            </div>
-        </div>
-    );
-};
-
 export const Default: Story = {
     decorators: singleCardDecorators,
     render: () => {
@@ -296,7 +250,7 @@ export const Default: Story = {
                 </Card.Banner>
 
                 <Card.ThumbnailIcon>
-                    <IconFolder size={20} />
+                    <IconFolder />
                 </Card.ThumbnailIcon>
 
                 <Card.Title>[Folder name that is long enough to be truncated]</Card.Title>
@@ -304,14 +258,14 @@ export const Default: Story = {
 
                 <Card.Action>
                     <Card.ActionButton aria-label="Settings">
-                        <IconCog size={20} />
+                        <IconCog size={16} />
                     </Card.ActionButton>
                 </Card.Action>
                 <Card.Action>
                     <Dropdown.Root>
                         <Dropdown.Trigger>
                             <Card.ActionButton aria-label="More actions">
-                                <IconDotsVertical size={20} />
+                                <IconDotsVertical size={16} />
                             </Card.ActionButton>
                         </Dropdown.Trigger>
                         <Dropdown.Content>
@@ -367,12 +321,12 @@ export const WithBadges: Story = {
 
                 <Card.Action>
                     <Card.ActionButton aria-label="Settings">
-                        <IconCog size={20} />
+                        <IconCog size={16} />
                     </Card.ActionButton>
                 </Card.Action>
                 <Card.Action>
                     <Card.ActionButton aria-label="More actions">
-                        <IconDotsVertical size={20} />
+                        <IconDotsVertical size={16} />
                     </Card.ActionButton>
                 </Card.Action>
             </Card.Root>
@@ -425,12 +379,12 @@ export const SmallBannerWithImages: Story = {
 
                 <Card.Action>
                     <Card.ActionButton aria-label="Settings">
-                        <IconCog size={20} />
+                        <IconCog size={16} />
                     </Card.ActionButton>
                 </Card.Action>
                 <Card.Action>
                     <Card.ActionButton aria-label="More actions">
-                        <IconDotsVertical size={20} />
+                        <IconDotsVertical size={16} />
                     </Card.ActionButton>
                 </Card.Action>
             </Card.Root>
@@ -447,7 +401,7 @@ export const SmallBannerWithIcon: Story = {
             <Card.Root href="#" selected={selected} onSelect={() => setSelected((s) => !s)}>
                 <Card.Banner size="small">
                     <Card.BannerIcon>
-                        <IconImageStack size={32} />
+                        <IconImageStack />
                     </Card.BannerIcon>
                 </Card.Banner>
 
@@ -456,12 +410,12 @@ export const SmallBannerWithIcon: Story = {
 
                 <Card.Action>
                     <Card.ActionButton aria-label="Settings">
-                        <IconCog size={20} />
+                        <IconCog size={16} />
                     </Card.ActionButton>
                 </Card.Action>
                 <Card.Action>
                     <Card.ActionButton aria-label="More actions">
-                        <IconDotsVertical size={20} />
+                        <IconDotsVertical size={16} />
                     </Card.ActionButton>
                 </Card.Action>
             </Card.Root>
@@ -469,24 +423,9 @@ export const SmallBannerWithIcon: Story = {
     },
 };
 
-export const BannerToneInverted: Story = {
+export const BannerDropTarget: Story = {
     decorators: singleCardDecorators,
-    render: () => <BannerToneInvertedDemo />,
-};
-
-export const BannerToneDim: Story = {
-    name: 'BannerTone dim (hover to compare)',
-    parameters: {
-        docs: {
-            description: {
-                story:
-                    'The effect of `tone="dim"` only shows on hover. A tone-less banner that contains a ' +
-                    '`Card.BannerIcon` brightens to `surface-hover` when the interactive card is hovered; ' +
-                    '`tone="dim"` pins `surface-dim` and opts out of that shift. Hover each card to compare.',
-            },
-        },
-    },
-    render: () => <BannerToneDimComparison />,
+    render: () => <BannerDropTargetDemo />,
 };
 
 export const BannerDescription: StoryObj<BannerDescriptionDemoProps> = {
@@ -605,7 +544,7 @@ export const BannerIconWithThumbnail: Story = {
             <Card.Root href="#" selected={selected} onSelect={() => setSelected((s) => !s)}>
                 <Card.Banner>
                     <Card.BannerIcon>
-                        <IconHome size={32} />
+                        <IconHome />
                     </Card.BannerIcon>
                 </Card.Banner>
                 <Card.Badges>
@@ -613,7 +552,7 @@ export const BannerIconWithThumbnail: Story = {
                 </Card.Badges>
 
                 <Card.ThumbnailIcon>
-                    <IconFolder size={20} />
+                    <IconFolder />
                 </Card.ThumbnailIcon>
 
                 <Card.Title>[Folder name]</Card.Title>
@@ -621,12 +560,58 @@ export const BannerIconWithThumbnail: Story = {
 
                 <Card.Action>
                     <Card.ActionButton aria-label="More actions">
-                        <IconDotsVertical size={20} />
+                        <IconDotsVertical size={16} />
                     </Card.ActionButton>
                 </Card.Action>
             </Card.Root>
         );
     },
+};
+
+const FOLDER_COLORS = [
+    { name: 'No color', color: undefined },
+    { name: 'Red folder', color: '#FD7D7F' },
+    { name: 'Orange folder', color: '#FDBD43' },
+    { name: 'Yellow folder', color: '#F4E447' },
+    { name: 'Green folder', color: '#B5DF3A' },
+    { name: 'Blue folder', color: '#83C9FD' },
+    { name: 'Purple folder', color: '#E3A7FD' },
+];
+
+export const FolderColors: Story = {
+    parameters: {
+        docs: {
+            description: {
+                story:
+                    'For a user-defined color, such as a folder color, pass `color` to the icon inside ' +
+                    '`Card.BannerIcon` and `Card.ThumbnailIcon`. Without it, the icons use the default color. The ' +
+                    'cards show the folder colors users can pick in the library.',
+            },
+        },
+    },
+    render: () => (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
+            {FOLDER_COLORS.map(({ name, color }) => (
+                <Card.Root key={name} href="#" aria-label={name}>
+                    <Card.Banner>
+                        <Card.BannerIcon>
+                            <IconFolderFilled color={color} />
+                        </Card.BannerIcon>
+                    </Card.Banner>
+                    <Card.ThumbnailIcon>
+                        <IconFolderFilled color={color} />
+                    </Card.ThumbnailIcon>
+                    <Card.Title>{name}</Card.Title>
+                    <Card.Description>1,837 assets · No status</Card.Description>
+                    <Card.Action>
+                        <Card.ActionButton aria-label="More actions">
+                            <IconDotsVertical size={16} />
+                        </Card.ActionButton>
+                    </Card.Action>
+                </Card.Root>
+            ))}
+        </div>
+    ),
 };
 
 export const WithThumbnailImage: Story = {
@@ -646,12 +631,12 @@ export const WithThumbnailImage: Story = {
 
                 <Card.Action>
                     <Card.ActionButton aria-label="Favorite">
-                        <IconStar size={20} />
+                        <IconStar size={16} />
                     </Card.ActionButton>
                 </Card.Action>
                 <Card.Action>
                     <Card.ActionButton aria-label="More actions">
-                        <IconDotsVertical size={20} />
+                        <IconDotsVertical size={16} />
                     </Card.ActionButton>
                 </Card.Action>
             </Card.Root>
@@ -677,12 +662,12 @@ export const MultipleBannerImages: Story = {
 
                 <Card.Action>
                     <Card.ActionButton aria-label="Favorite">
-                        <IconStar size={20} />
+                        <IconStar size={16} />
                     </Card.ActionButton>
                 </Card.Action>
                 <Card.Action>
                     <Card.ActionButton aria-label="More actions">
-                        <IconDotsVertical size={20} />
+                        <IconDotsVertical size={16} />
                     </Card.ActionButton>
                 </Card.Action>
             </Card.Root>
@@ -695,7 +680,7 @@ export const WithoutBanner: Story = {
     render: () => (
         <Card.Root href="#">
             <Card.ThumbnailIcon>
-                <IconLightning size={20} />
+                <IconLightning />
             </Card.ThumbnailIcon>
             <Card.Badges>
                 <Badge emphasis="strong">Installed</Badge>
@@ -706,7 +691,7 @@ export const WithoutBanner: Story = {
 
             <Card.Action>
                 <Card.ActionButton aria-label="More actions">
-                    <IconDotsVertical size={20} />
+                    <IconDotsVertical size={16} />
                 </Card.ActionButton>
             </Card.Action>
         </Card.Root>
@@ -772,7 +757,7 @@ export const ResponsiveGrid: Story = {
                                     <Card.BannerImage src={card.banner} alt={card.name} />
                                 ) : (
                                     <Card.BannerIcon>
-                                        <IconIcon size={32} />
+                                        <IconIcon />
                                     </Card.BannerIcon>
                                 )}
                             </Card.Banner>
@@ -784,17 +769,17 @@ export const ResponsiveGrid: Story = {
 
                             <Card.Action>
                                 <Card.ActionButton aria-label="Favorite">
-                                    <IconStar size={20} />
+                                    <IconStar size={16} />
                                 </Card.ActionButton>
                             </Card.Action>
                             <Card.Action>
                                 <Card.ActionButton aria-label="Settings">
-                                    <IconCog size={20} />
+                                    <IconCog size={16} />
                                 </Card.ActionButton>
                             </Card.Action>
                             <Card.Action>
                                 <Card.ActionButton aria-label="More actions">
-                                    <IconDotsVertical size={20} />
+                                    <IconDotsVertical size={16} />
                                 </Card.ActionButton>
                             </Card.Action>
                         </Card.Root>
@@ -814,7 +799,7 @@ export const LinkOnly: Story = {
             </Card.Banner>
 
             <Card.ThumbnailIcon>
-                <IconFolder size={20} />
+                <IconFolder />
             </Card.ThumbnailIcon>
 
             <Card.Title>[Project name]</Card.Title>
@@ -822,7 +807,7 @@ export const LinkOnly: Story = {
 
             <Card.Action>
                 <Card.ActionButton aria-label="More actions">
-                    <IconDotsVertical size={20} />
+                    <IconDotsVertical size={16} />
                 </Card.ActionButton>
             </Card.Action>
         </Card.Root>
@@ -838,7 +823,7 @@ export const NonInteractive: Story = {
             </Card.Banner>
 
             <Card.ThumbnailIcon>
-                <IconFolder size={20} />
+                <IconFolder />
             </Card.ThumbnailIcon>
 
             <Card.Title>[Display-only card]</Card.Title>
@@ -846,7 +831,7 @@ export const NonInteractive: Story = {
 
             <Card.Action>
                 <Card.ActionButton aria-label="More actions">
-                    <IconDotsVertical size={20} />
+                    <IconDotsVertical size={16} />
                 </Card.ActionButton>
             </Card.Action>
         </Card.Root>
@@ -874,14 +859,14 @@ export const FullExample: Story = {
 
                 <Card.Action>
                     <Card.ActionButton aria-label="Settings">
-                        <IconCog size={20} />
+                        <IconCog size={16} />
                     </Card.ActionButton>
                 </Card.Action>
                 <Card.Action>
                     <Dropdown.Root>
                         <Dropdown.Trigger>
                             <Card.ActionButton aria-label="More actions">
-                                <IconDotsVertical size={20} />
+                                <IconDotsVertical size={16} />
                             </Card.ActionButton>
                         </Dropdown.Trigger>
                         <Dropdown.Content>

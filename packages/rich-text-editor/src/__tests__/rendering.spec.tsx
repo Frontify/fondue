@@ -17,6 +17,7 @@ import {
     serializeToHtml,
 } from '../index';
 import {
+    alignPlugin,
     checkListPlugin,
     columnBreakPlugin,
     defaultContent,
@@ -184,6 +185,25 @@ describe('the element a document sits in', () => {
         expect(exportRoot?.className).toBe(view?.className);
         // The document's own class, the text style content's and the column layout's.
         expect(view?.classList.length).toBe(3);
+    });
+
+    it('carries the id and the test id the host gives it', () => {
+        const root = rendered(
+            <RichTextRenderer id="doc-1" value={doc} plugins={plugins} data-test-id="reading-view" />,
+        ).firstElementChild;
+
+        expect(root?.getAttribute('id')).toBe('doc-1');
+        expect(root?.getAttribute('data-test-id')).toBe('reading-view');
+    });
+
+    it('has no id or test id when the host gives none', () => {
+        const root = rendered(<RichTextRenderer value={doc} plugins={plugins} />).firstElementChild;
+        const withUndefined = rendered(
+            <RichTextRenderer id={undefined} value={doc} plugins={plugins} data-test-id={undefined} />,
+        ).firstElementChild;
+
+        expect([...(root?.getAttributeNames() ?? [])].sort()).toEqual(['class', 'style']);
+        expect(root?.outerHTML).toBe(withUndefined?.outerHTML);
     });
 
     it('is left out of export with wrap: false', () => {
@@ -389,5 +409,27 @@ describe('stored content the check list and column break limits keep out of new 
         const container = rendered(<RichTextRenderer value={doc} plugins={[columnBreakPlugin()]} />);
 
         expect(container.querySelectorAll('[data-column-break]')).toHaveLength(2);
+    });
+});
+
+describe('a stored start or end alignment', () => {
+    const doc: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'paragraph', align: 'start', children: [{ text: 'first' }] },
+            { type: 'paragraph', align: 'end', children: [{ text: 'last' }] },
+        ],
+    };
+
+    it('is written as the same text-align in the readonly view and in export', () => {
+        for (const container of [
+            rendered(<RichTextRenderer value={doc} plugins={[alignPlugin()]} />),
+            exported(serializeToHtml(doc, { plugins: [alignPlugin()] })),
+        ]) {
+            const paragraphs = container.querySelectorAll('p');
+
+            expect(paragraphs[0]?.getAttribute('style')).toBe('text-align: start;');
+            expect(paragraphs[1]?.getAttribute('style')).toBe('text-align: end;');
+        }
     });
 });

@@ -46,7 +46,7 @@ const meta: Meta<typeof RadioListRoot> = {
         },
         variant: {
             type: 'string',
-            options: [undefined, 'default', 'pill'],
+            options: [undefined, 'default', 'chip'],
             control: { type: 'select' },
         },
     },
@@ -241,9 +241,9 @@ const SIZES = [
     'Flyer DL',
 ];
 
-export const Pill: Story = {
+export const Chip: Story = {
     args: {
-        variant: 'pill',
+        variant: 'chip',
         value: '2',
     },
     render: (args) => {
@@ -265,9 +265,9 @@ export const Pill: Story = {
     },
 };
 
-export const PillUncontrolled: Story = {
+export const ChipUncontrolled: Story = {
     args: {
-        variant: 'pill',
+        variant: 'chip',
     },
     render: ({ value: _value, ...args }) => {
         const id = useId();
@@ -288,9 +288,9 @@ export const PillUncontrolled: Story = {
     },
 };
 
-export const PillWithIcons: Story = {
+export const ChipWithIcons: Story = {
     args: {
-        variant: 'pill',
+        variant: 'chip',
         value: 'print',
     },
     render: (args) => {
@@ -315,9 +315,9 @@ export const PillWithIcons: Story = {
     },
 };
 
-export const PillWithBadges: Story = {
+export const ChipWithBadges: Story = {
     args: {
-        variant: 'pill',
+        variant: 'chip',
         value: 'a4',
     },
     render: (args) => {
@@ -342,9 +342,9 @@ export const PillWithBadges: Story = {
     },
 };
 
-export const PillWithDisabledItem: Story = {
+export const ChipWithDisabledItem: Story = {
     args: {
-        variant: 'pill',
+        variant: 'chip',
         value: '1',
     },
     render: (args) => {
@@ -366,36 +366,36 @@ export const PillWithDisabledItem: Story = {
     },
 };
 
-export const PillDisabled: Story = {
+export const ChipDisabled: Story = {
     args: {
-        variant: 'pill',
+        variant: 'chip',
         value: '2',
         disabled: true,
     },
-    render: Pill.render,
+    render: Chip.render,
 };
 
-export const PillWithEmphasisHighlight: Story = {
+export const ChipWithEmphasisHighlight: Story = {
     args: {
-        variant: 'pill',
+        variant: 'chip',
         value: '2',
         emphasis: 'highlight',
     },
-    render: Pill.render,
+    render: Chip.render,
 };
 
-export const PillVertical: Story = {
+export const ChipVertical: Story = {
     args: {
-        variant: 'pill',
+        variant: 'chip',
         value: '2',
         orientation: 'vertical',
     },
-    render: Pill.render,
+    render: Chip.render,
 };
 
-export const PillWithTooltip: Story = {
+export const ChipWithTooltip: Story = {
     args: {
-        variant: 'pill',
+        variant: 'chip',
         value: '1',
     },
     render: (args) => {
@@ -424,9 +424,9 @@ export const PillWithTooltip: Story = {
     },
 };
 
-export const PillWrapping: Story = {
+export const ChipWrapping: Story = {
     args: {
-        variant: 'pill',
+        variant: 'chip',
         value: SIZES[3],
     },
     render: (args) => {
@@ -446,9 +446,9 @@ export const PillWrapping: Story = {
     },
 };
 
-export const PillWithGroupLabel: Story = {
+export const ChipWithGroupLabel: Story = {
     args: {
-        variant: 'pill',
+        variant: 'chip',
     },
     render: (args) => {
         const id = useId();
