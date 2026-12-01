@@ -18,6 +18,7 @@ import { type CodeMark } from './plugins/Code';
 import { type CodeBlockBlock } from './plugins/CodeBlock';
 import { type ColumnBreakBlock } from './plugins/ColumnBreak';
 import { type FontColorMark } from './plugins/FontColor';
+import { type HorizontalRuleBlock } from './plugins/HorizontalRule';
 import { type ItalicMark } from './plugins/Italic';
 import { type LinkMark } from './plugins/Link';
 import { type BulletListBlock, type ListItemBlock, type NumberedListBlock } from './plugins/List';
@@ -113,6 +114,7 @@ export type RteBlock<TExtraInline extends RteInlineNode = never> =
     | WithOfficialChildren<ParagraphBlock | QuoteBlock | TextStyleBlock, TExtraInline>
     | CodeBlockBlock
     | ColumnBreakBlock
+    | HorizontalRuleBlock
     | OfficialList<TExtraInline>
     | OfficialTable<TExtraInline>;
 
