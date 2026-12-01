@@ -742,7 +742,7 @@ export type RteBlockCommand = {
     /** Whether the selection is already this — the Turn-into button shows the active label. */
     isActive?: (selection: RteSelectionSnapshot) => boolean;
     /** Whether the command can run on the selection; omitted, it always can. The menus leave out one that cannot. */
-    isAvailable?: (selection: RteSelectionSnapshot) => boolean;
+    isAvailable?: (selection: RteSelectionSnapshot, api: EditorControlApi) => boolean;
     run: (api: EditorControlApi) => void;
 };
 
