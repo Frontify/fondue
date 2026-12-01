@@ -35,6 +35,11 @@
         height: sizeToken.get(6);
         font-size: var(--typography-font-size-small);
         line-height: var(--typography-line-height-tight);
+
+        // The small clear button is as tall as the whole trigger, so it shrinks to fit inside the border
+        .clear button {
+            height: 100%;
+        }
     }
 
     &:has(.input) {
