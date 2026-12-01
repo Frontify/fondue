@@ -40,7 +40,7 @@ export const TextStyleSelect = ({ selection, api, options, label }: TextStyleSel
     return (
         // A Select fills its container, which in the toolbar's flex row is the whole width.
         <div className={styles.control}>
-            <Select aria-label={label} value={current} onSelect={handleSelect}>
+            <Select value={current} onSelect={handleSelect} size="small" aria-label={label}>
                 {options.map((option) => (
                     // Rows preview their style; the trigger keeps the plain label so the toolbar height stays fixed.
                     <Select.Item key={option} value={option} label={translate(labelOf(option))}>
