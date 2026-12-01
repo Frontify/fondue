@@ -33,7 +33,7 @@ export const AreaStackChart = ({
     markLine,
     valueFormatter,
     tooltipValueFormatter,
-    ariaLabel,
+    'aria-label': ariaLabel,
     childSumLabel,
     domain = COUNT_DOMAIN,
     dateGranularity,

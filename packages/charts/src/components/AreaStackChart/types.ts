@@ -27,7 +27,7 @@ export type AreaStackChartProps = {
     markLine?: MarkLineProps;
     valueFormatter?: ValueFormatter;
     tooltipValueFormatter?: ValueFormatter;
-    ariaLabel?: string;
+    'aria-label'?: string;
     domain?: 'storage' | 'count';
     dateGranularity?: DateGranularity;
 };

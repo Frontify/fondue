@@ -37,7 +37,7 @@ describe('AreaStackChart', () => {
 
     it('Should label the chart with the aria label', () => {
         const { container } = render(
-            <AreaStackChart series={series} width={400} height={200} ariaLabel="Storage usage over time" />,
+            <AreaStackChart series={series} width={400} height={200} aria-label="Storage usage over time" />,
         );
 
         expect(container.querySelector('svg')?.getAttribute('aria-label')).toBe('Storage usage over time');

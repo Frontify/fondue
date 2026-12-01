@@ -59,7 +59,7 @@ describe('LineChart', () => {
 
     it('Should label the chart with the aria label', () => {
         const { container } = render(
-            <LineChart series={dataWithMissingValues} width={400} height={200} ariaLabel="Active users over time" />,
+            <LineChart series={dataWithMissingValues} width={400} height={200} aria-label="Active users over time" />,
         );
 
         expect(container.querySelector('svg')?.getAttribute('aria-label')).toBe('Active users over time');

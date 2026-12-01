@@ -35,6 +35,6 @@ export type LineChartProps = {
     markLine?: MarkLineProps;
     valueFormatter?: ValueFormatter;
     tooltipValueFormatter?: ValueFormatter;
-    ariaLabel?: string;
+    'aria-label'?: string;
     dateGranularity?: DateGranularity;
 };

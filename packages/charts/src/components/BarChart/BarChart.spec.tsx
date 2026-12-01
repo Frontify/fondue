@@ -37,7 +37,7 @@ describe('BarChart', () => {
 
     it('Should label the chart with the aria label', () => {
         const { container } = render(
-            <BarChart series={series} width={400} height={200} ariaLabel="Active users by country" />,
+            <BarChart series={series} width={400} height={200} aria-label="Active users by country" />,
         );
 
         expect(container.querySelector('svg')?.getAttribute('aria-label')).toBe('Active users by country');

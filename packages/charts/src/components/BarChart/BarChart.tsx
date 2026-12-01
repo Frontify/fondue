@@ -32,7 +32,7 @@ export const BarChart = <DataPointDetails extends Record<string, any> | void = v
     legendPosition = 'top',
     valueFormatter = DEFAULT_VALUE_FORMATTER,
     tooltipValueFormatter,
-    ariaLabel,
+    'aria-label': ariaLabel,
     labelFormatter = DEFAULT_LABEL_FORMATTER,
     maxLabelLength = DEFAULT_MAX_LABEL_LENGTH,
     onBarClick,

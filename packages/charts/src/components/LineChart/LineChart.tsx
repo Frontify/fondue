@@ -28,7 +28,7 @@ export const LineChart = ({
     markLine,
     valueFormatter,
     tooltipValueFormatter,
-    ariaLabel,
+    'aria-label': ariaLabel,
     dateGranularity,
 }: LineChartProps) => {
     const backfilledSeries = createBackfilledSeries(series);

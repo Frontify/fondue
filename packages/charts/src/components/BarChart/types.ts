@@ -37,7 +37,7 @@ export type BarChartProps<DataPointDetails extends Record<string, any> | void = 
     horizontal?: boolean;
     hideLegend?: boolean;
     allowDecimalTickValues?: boolean;
-    ariaLabel?: string;
+    'aria-label'?: string;
     legendPosition?: LegendPosition;
     valueFormatter?: ValueFormatter;
     tooltipValueFormatter?: ValueFormatter;
