@@ -1,5 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { IconFolderFilled } from '@frontify/fondue-icons';
 import { expect, test } from '@playwright/experimental-ct-react';
 import { type Locator } from '@playwright/test';
 
@@ -145,10 +146,10 @@ test('should apply inner padding to a padded banner image', async ({ mount }) =>
     expect(await image.evaluate((element) => getComputedStyle(element).objectFit)).toBe('contain');
 });
 
-test('should render the inverted banner tone with a dark background and light icon', async ({ mount }) => {
+test('should render a drop target banner with a dark background and light icon', async ({ mount }) => {
     const wrapper = await mount(
         <Card.Root data-test-id={CARD_TEST_ID}>
-            <Card.Banner data-test-id="banner" tone="inverted">
+            <Card.Banner data-test-id="banner" dropTarget>
                 <Card.BannerIcon data-test-id="banner-icon">
                     <svg />
                 </Card.BannerIcon>
@@ -165,27 +166,7 @@ test('should render the inverted banner tone with a dark background and light ic
     expect(await icon.evaluate((element) => getComputedStyle(element).color)).toBe(expectedIconColor);
 });
 
-test('should keep the dim banner tone on hover', async ({ mount }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Card">
-                <Card.Banner data-test-id="banner" tone="dim">
-                    <Card.BannerIcon>
-                        <svg />
-                    </Card.BannerIcon>
-                </Card.Banner>
-            </Card.Root>
-        </RouterProvider>,
-    );
-    const banner = wrapper.getByTestId('banner');
-    const expectedDim = await resolveToken(banner, '--color-surface-dim');
-
-    await wrapper.getByTestId(CARD_TEST_ID).hover();
-
-    await expect(banner).toHaveCSS('background-color', expectedDim);
-});
-
-test('should keep an un-toned banner background dim on hover', async ({ mount }) => {
+test('should keep the banner background dim on hover', async ({ mount }) => {
     const wrapper = await mount(
         <RouterProvider navigate={() => {}} useHref={(path) => path}>
             <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Card">
@@ -249,7 +230,9 @@ test('should fade the hover tint in on hover and out on leave', async ({ mount, 
 
     await card.hover();
     await expect.poll(() => readHoverLayer(card)).toEqual({ opacity: '1', backgroundColor: expectedHover });
-    expect(await card.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    expect(await card.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+        await resolveToken(card, '--color-surface-default'),
+    );
 
     await page.mouse.move(0, 0);
     await expect.poll(() => readHoverOpacity(card)).toBe('0');
@@ -415,7 +398,7 @@ test('should center the banner description in the banner when the card is not se
     expect(Math.abs(textCenter - bannerCenter)).toBeLessThanOrEqual(1);
 });
 
-test('should center the banner description below the checkbox when the card is selectable', async ({ mount }) => {
+test('should start the banner description below the checkbox when the card is selectable', async ({ mount }) => {
     const wrapper = await mount(
         <RouterProvider navigate={() => {}} useHref={(path) => path}>
             <div style={{ width: 280 }}>
@@ -435,11 +418,68 @@ test('should center the banner description below the checkbox when the card is s
     expect(textBox).not.toBeNull();
 
     const spacingXSmall = Number.parseFloat(await resolveToken(wrapper, '--spacing-x-small', 'width'));
+    const descriptionBox = await wrapper.getByTestId('banner-description').boundingBox();
+    expect(descriptionBox).not.toBeNull();
     const areaTop = checkboxBox!.y + checkboxBox!.height + spacingXSmall;
+    expect(descriptionBox!.y).toBeCloseTo(areaTop);
+    expect(areaTop - bannerBox!.y).toBe(36);
+
     const areaBottom = bannerBox!.y + bannerBox!.height - spacingXSmall;
     const textCenter = textBox!.y + textBox!.height / 2;
     expect(textBox!.y).toBeGreaterThanOrEqual(areaTop);
     expect(Math.abs(textCenter - (areaTop + areaBottom) / 2)).toBeLessThanOrEqual(1);
+});
+
+test('should start the banner description after the checkbox in a small banner', async ({ mount }) => {
+    const wrapper = await mount(
+        <RouterProvider navigate={() => {}} useHref={(path) => path}>
+            <div style={{ width: 280 }}>
+                <Card.Root href="/page" onSelect={() => {}} selected={false} aria-label="Card">
+                    <Card.Banner data-test-id="banner" size="small">
+                        <Card.BannerDescription data-test-id="banner-description">Description</Card.BannerDescription>
+                    </Card.Banner>
+                </Card.Root>
+            </div>
+        </RouterProvider>,
+    );
+    const spacingXSmall = Number.parseFloat(await resolveToken(wrapper, '--spacing-x-small', 'width'));
+    const checkboxBox = await boxOf(wrapper.getByRole('button', { name: 'Select' }));
+    const bannerBox = await boxOf(wrapper.getByTestId('banner'));
+    const descriptionBox = await boxOf(wrapper.getByTestId('banner-description'));
+
+    expect(descriptionBox.x).toBeCloseTo(checkboxBox.x + checkboxBox.width + spacingXSmall);
+    expect(descriptionBox.y - bannerBox.y).toBeCloseTo(spacingXSmall);
+});
+
+test('should cover the whole banner with the description background', async ({ mount }) => {
+    const wrapper = await mount(
+        <RouterProvider navigate={() => {}} useHref={(path) => path}>
+            <Card.Root href="/page" onSelect={() => {}} selected={false} aria-label="Card">
+                <Card.Banner data-test-id="banner">
+                    <Card.BannerDescription data-test-id="banner-description">Description</Card.BannerDescription>
+                </Card.Banner>
+            </Card.Root>
+        </RouterProvider>,
+    );
+    const banner = await boxOf(wrapper.getByTestId('banner'));
+    const background = await wrapper.getByTestId('banner-description').evaluate((element) => {
+        const style = getComputedStyle(element, '::before');
+        const layer = element.parentElement?.parentElement?.getBoundingClientRect();
+        return { position: style.position, inset: style.inset, layer };
+    });
+
+    expect(background.position).toBe('absolute');
+    expect(background.inset).toBe('0px');
+    expect(background.layer?.width).toBeCloseTo(banner.width);
+    expect(background.layer?.height).toBeCloseTo(banner.height);
+});
+
+test('should render the checkbox inside the banner when the card has one', async ({ mount, page }) => {
+    await mount(designCard(false));
+    const card = page.getByTestId(CARD_TEST_ID);
+
+    await expect(card.getByRole('button', { name: 'Select' })).toHaveCount(1);
+    await expect(card.getByTestId('fondue-card-banner').getByRole('button', { name: 'Select' })).toHaveCount(1);
 });
 
 test('should paint the banner description on the dim surface without a border', async ({ mount }) => {
@@ -454,8 +494,9 @@ test('should paint the banner description on the dim surface without a border', 
     );
     const description = wrapper.getByTestId('banner-description');
     const expectedDim = await resolveToken(description, '--color-surface-dim');
+    const background = await description.evaluate((element) => getComputedStyle(element, '::before').backgroundColor);
 
-    await expect(description).toHaveCSS('background-color', expectedDim);
+    expect(background).toBe(expectedDim);
     await expect(description).toHaveCSS('box-shadow', 'none');
 });
 
@@ -595,10 +636,10 @@ const designCard = (selected: boolean) => (
             >
                 <Card.Banner>
                     <Card.BannerImage src={TRANSPARENT_GIF} />
-                    <Card.Badges>
-                        <span data-test-id="badge">New</span>
-                    </Card.Badges>
                 </Card.Banner>
+                <Card.Badges>
+                    <span data-test-id="badge">New</span>
+                </Card.Badges>
                 <Card.ThumbnailIcon>
                     <svg />
                 </Card.ThumbnailIcon>
@@ -720,17 +761,17 @@ test('should place the banner badges by the small spacing from the banner corner
     expect(bannerBox.x + bannerBox.width - (badgesBox.x + badgesBox.width)).toBeCloseTo(spacing);
 });
 
-const folderCard = (color?: string, tone?: 'inverted') => (
+const folderCard = (color?: string, dropTarget = false) => (
     <RouterProvider navigate={() => {}} useHref={(path) => path}>
         <div style={{ width: 320 }}>
             <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Folder">
-                <Card.Banner tone={tone}>
-                    <Card.BannerIcon data-test-id="banner-icon" customColor={color}>
-                        <svg width="32" height="32" />
+                <Card.Banner dropTarget={dropTarget}>
+                    <Card.BannerIcon data-test-id="banner-icon">
+                        <IconFolderFilled color={color} />
                     </Card.BannerIcon>
                 </Card.Banner>
-                <Card.ThumbnailIcon data-test-id="thumbnail-icon" customColor={color}>
-                    <svg width="20" height="20" />
+                <Card.ThumbnailIcon data-test-id="thumbnail-icon">
+                    <IconFolderFilled color={color} />
                 </Card.ThumbnailIcon>
                 <Card.Title>Folder</Card.Title>
             </Card.Root>
@@ -750,27 +791,27 @@ test('should size the banner icon to 48px and the thumbnail icon to 20px', async
     await expect(thumbnailIcon).toHaveCSS('height', '20px');
 });
 
-test('should keep a custom icon color on hover', async ({ mount, page }) => {
+test('should keep the color passed to the icon on hover', async ({ mount, page }) => {
     await mount(folderCard('rgb(227, 167, 253)'));
     await page.getByTestId(CARD_TEST_ID).hover();
 
-    await expect(page.getByTestId('banner-icon')).toHaveCSS('color', 'rgb(227, 167, 253)');
-    await expect(page.getByTestId('thumbnail-icon')).toHaveCSS('color', 'rgb(227, 167, 253)');
+    await expect(page.getByTestId('banner-icon').locator('svg')).toHaveCSS('color', 'rgb(227, 167, 253)');
+    await expect(page.getByTestId('thumbnail-icon').locator('svg')).toHaveCSS('color', 'rgb(227, 167, 253)');
 });
 
-test('should keep the default icon colors without a custom color', async ({ mount, page }) => {
+test('should keep the default icon colors when the icon has no color', async ({ mount, page }) => {
     await mount(folderCard());
     const bannerIcon = page.getByTestId('banner-icon');
     const expected = await resolveToken(bannerIcon, '--color-low-contrast-default');
 
-    await expect(bannerIcon).toHaveCSS('color', expected);
-    await expect(page.getByTestId('thumbnail-icon')).toHaveCSS('color', expected);
+    await expect(bannerIcon.locator('svg')).toHaveCSS('color', expected);
+    await expect(page.getByTestId('thumbnail-icon').locator('svg')).toHaveCSS('color', expected);
 });
 
-test('should paint a custom icon color over the inverted banner tone', async ({ mount, page }) => {
-    await mount(folderCard('rgb(227, 167, 253)', 'inverted'));
+test('should keep the color passed to the icon on a drop target banner', async ({ mount, page }) => {
+    await mount(folderCard('rgb(227, 167, 253)', true));
 
-    await expect(page.getByTestId('banner-icon')).toHaveCSS('color', 'rgb(227, 167, 253)');
+    await expect(page.getByTestId('banner-icon').locator('svg')).toHaveCSS('color', 'rgb(227, 167, 253)');
 });
 
 test('should mirror the checkbox, badges and actions in a right-to-left layout', async ({ mount, page }) => {
@@ -790,4 +831,33 @@ test('should mirror the checkbox, badges and actions in a right-to-left layout',
     expect(badgesBox.x - bannerBox.x).toBeCloseTo(badgeSpacing);
     expect(thumbnailBox.x + thumbnailBox.width).toBeCloseTo(bannerBox.x + bannerBox.width);
     expect(actionsBox.x).toBeCloseTo(bannerBox.x);
+});
+
+test('should center the checkbox over the thumbnail on a card without a banner', async ({ mount, page }) => {
+    await mount(
+        <RouterProvider navigate={() => {}} useHref={(path) => path}>
+            <div style={{ width: 320 }}>
+                <Card.Root data-test-id={CARD_TEST_ID} href="/page" onSelect={() => {}} aria-label="Card">
+                    <Card.ThumbnailIcon>
+                        <svg />
+                    </Card.ThumbnailIcon>
+                    <Card.Title>Card title</Card.Title>
+                </Card.Root>
+            </div>
+        </RouterProvider>,
+    );
+    const card = page.getByTestId(CARD_TEST_ID);
+    await card.hover();
+
+    const thumbnailBox = await boxOf(card.getByTestId('fondue-card-thumbnail-icon'));
+    const checkboxBox = await boxOf(card.getByRole('button', { name: 'Select' }));
+
+    expect(checkboxBox.x + checkboxBox.width / 2).toBeCloseTo(thumbnailBox.x + thumbnailBox.width / 2);
+    expect(checkboxBox.y + checkboxBox.height / 2).toBeCloseTo(thumbnailBox.y + thumbnailBox.height / 2);
+});
+
+test('should not set a minimum width on the card', async ({ mount, page }) => {
+    await mount(designCard(false));
+
+    await expect(page.getByTestId(CARD_TEST_ID)).toHaveCSS('min-width', '0px');
 });

@@ -243,9 +243,9 @@ describe('RadioList component', () => {
         );
     });
 
-    describe('pill variant', () => {
-        const createPillRadioList = (props = {}) => (
-            <RadioList.Root variant="pill" aria-label="Page size" {...props}>
+    describe('chip variant', () => {
+        const createChipRadioList = (props = {}) => (
+            <RadioList.Root variant="chip" aria-label="Page size" {...props}>
                 <RadioList.RadioButton id="a4" value="a4">
                     A4 <Badge size="small">12</Badge>
                 </RadioList.RadioButton>
@@ -259,15 +259,15 @@ describe('RadioList component', () => {
         );
 
         it('should name each radio button by its content', () => {
-            render(createPillRadioList());
+            render(createChipRadioList());
 
             expect(screen.getByRole('radio', { name: 'A4 12' })).toBeInTheDocument();
             expect(screen.getByRole('radio', { name: 'A5' })).toBeInTheDocument();
         });
 
-        it('should select the clicked pill', async () => {
+        it('should select the clicked chip', async () => {
             const onValueChange = vi.fn();
-            render(createPillRadioList({ onValueChange }));
+            render(createChipRadioList({ onValueChange }));
 
             await userEvent.click(screen.getByRole('radio', { name: 'A5' }));
 
@@ -275,16 +275,16 @@ describe('RadioList component', () => {
             expect(screen.getByRole('radio', { name: 'A5' })).toBeChecked();
         });
 
-        it('should show the checkmark only on the selected pill', () => {
-            render(createPillRadioList({ value: 'a5' }));
+        it('should show the checkmark only on the selected chip', () => {
+            render(createChipRadioList({ value: 'a5' }));
 
             expect(screen.getByRole('radio', { name: 'A5' }).querySelector('svg')).toBeInTheDocument();
             expect(screen.getByRole('radio', { name: 'A4 12' }).querySelector('svg')).not.toBeInTheDocument();
         });
 
-        it('should not select a disabled pill', async () => {
+        it('should not select a disabled chip', async () => {
             const onValueChange = vi.fn();
-            render(createPillRadioList({ onValueChange }));
+            render(createChipRadioList({ onValueChange }));
 
             await userEvent.click(screen.getByRole('radio', { name: 'Letter' }));
 

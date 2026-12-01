@@ -456,7 +456,7 @@ test('should render group with heading', async ({ mount, page }) => {
     await expect(page.getByTestId(DROPDOWN_CONTENT_TEST_ID)).toBeVisible();
     const groupHeading = page.getByTestId(DROPDOWN_GROUP_TEST_ID).getByText('hello world');
     await expect(groupHeading).toBeVisible();
-    await expect(groupHeading).toHaveAttribute('aria-label', 'hello world');
+    await expect(page.getByRole('group', { name: 'hello world' })).toBeVisible();
 });
 
 test('should not render group if it has no children', async ({ mount, page }) => {

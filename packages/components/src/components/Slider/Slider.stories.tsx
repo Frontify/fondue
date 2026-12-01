@@ -99,6 +99,7 @@ const meta: Meta<typeof Slider> = {
         },
     },
     args: {
+        'aria-label': 'Volume',
         min: 0,
         max: 100,
     },

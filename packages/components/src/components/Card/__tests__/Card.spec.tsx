@@ -439,7 +439,7 @@ describe('Card Component', () => {
         expect(root.className.split(' ').length).toBeGreaterThan(2);
     });
 
-    it('should not set a data-tone on the banner by default', () => {
+    it('should not mark the banner as a drop target by default', () => {
         render(
             <Card.Root>
                 <Card.Banner data-test-id="banner">
@@ -449,54 +449,20 @@ describe('Card Component', () => {
                 </Card.Banner>
             </Card.Root>,
         );
-        expect(screen.getByTestId('banner').dataset.tone).toBeUndefined();
+        expect(screen.getByTestId('banner').dataset.dropTarget).toBe('false');
     });
 
-    it('should expose the banner tone as a data attribute when set', () => {
+    it('should mark the banner as a drop target when set', () => {
         render(
             <Card.Root>
-                <Card.Banner data-test-id="banner" tone="inverted">
+                <Card.Banner data-test-id="banner" dropTarget>
                     <Card.BannerIcon>
                         <svg />
                     </Card.BannerIcon>
                 </Card.Banner>
             </Card.Root>,
         );
-        expect(screen.getByTestId('banner').dataset.tone).toBe('inverted');
-    });
-
-    it('should paint the banner and thumbnail icons in a custom color', () => {
-        render(
-            <Card.Root>
-                <Card.Banner>
-                    <Card.BannerIcon data-test-id="banner-icon" customColor="#E3A7FD">
-                        <svg />
-                    </Card.BannerIcon>
-                </Card.Banner>
-                <Card.ThumbnailIcon data-test-id="thumbnail-icon" customColor="#E3A7FD">
-                    <svg />
-                </Card.ThumbnailIcon>
-            </Card.Root>,
-        );
-        expect(screen.getByTestId('banner-icon').style.getPropertyValue('--card-icon-color')).toBe('#E3A7FD');
-        expect(screen.getByTestId('thumbnail-icon').style.getPropertyValue('--card-icon-color')).toBe('#E3A7FD');
-    });
-
-    it('should not set an inline icon color without a custom color', () => {
-        render(
-            <Card.Root>
-                <Card.Banner>
-                    <Card.BannerIcon data-test-id="banner-icon">
-                        <svg />
-                    </Card.BannerIcon>
-                </Card.Banner>
-                <Card.ThumbnailIcon data-test-id="thumbnail-icon">
-                    <svg />
-                </Card.ThumbnailIcon>
-            </Card.Root>,
-        );
-        expect(screen.getByTestId('banner-icon').getAttribute('style')).toBeNull();
-        expect(screen.getByTestId('thumbnail-icon').getAttribute('style')).toBeNull();
+        expect(screen.getByTestId('banner').dataset.dropTarget).toBe('true');
     });
 
     it('should allow tabbing through interactive elements', async () => {
