@@ -13,7 +13,6 @@ import {
     type RteBlockNode,
     type RteDocumentOf,
     type RteInlineNode,
-    type RteTextNode,
     type StoredMarkValue,
 } from '#/core';
 
@@ -244,6 +243,15 @@ const inlinesToEngine = (children: RteInlineNode[], schema: Schema): PmNode[] =>
     return nodes;
 };
 
+/** What a host sent as one child of a block of code: its text, or nothing for anything else. */
+const codeTextOf = (child: unknown): string => {
+    if (typeof child === 'object' && child !== null && 'text' in child && typeof child.text === 'string') {
+        return child.text;
+    }
+
+    return '';
+};
+
 /** A block of code holds the text of the children that have any, as written: no marks, no inline elements. */
 const codeToEngine = (children: unknown, schema: Schema): PmNode[] => {
     if (!Array.isArray(children)) {
@@ -251,10 +259,8 @@ const codeToEngine = (children: unknown, schema: Schema): PmNode[] => {
     }
 
     let code = '';
-    for (const child of children as Partial<RteTextNode>[]) {
-        if (typeof child.text === 'string') {
-            code += child.text;
-        }
+    for (const child of children) {
+        code += codeTextOf(child);
     }
     if (code === '') {
         return [];
