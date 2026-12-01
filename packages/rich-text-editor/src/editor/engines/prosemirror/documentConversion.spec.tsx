@@ -264,19 +264,27 @@ describe('the document boundary', () => {
 });
 
 describe('a known block its parent can never hold', () => {
-    const container = definePlugin({
-        id: 'container',
-        content: defineContent({
-            blocks: {
-                container: defineBlock({
-                    content: { blocks: [PARAGRAPH] },
-                    toHtml: () => ({ tag: 'div', children: true }),
-                    parse: [{ tag: 'div' }],
-                }),
-            },
-        }),
-    });
-    const containerSchema = buildSchema(buildPluginRegistry([...plugins, container]));
+    const paragraphContainer = (type: string, tag: string) =>
+        definePlugin({
+            id: type,
+            content: defineContent({
+                blocks: {
+                    [type]: defineBlock({
+                        content: { blocks: [PARAGRAPH] },
+                        toHtml: () => ({ tag, children: true }),
+                        parse: [{ tag }],
+                    }),
+                },
+            }),
+        });
+    const containerSchema = buildSchema(
+        buildPluginRegistry([
+            ...plugins,
+            paragraphContainer('container', 'div'),
+            paragraphContainer('aside', 'aside'),
+            paragraphContainer('note', 'section'),
+        ]),
+    );
     const paragraphOf = (text: string) => ({ type: PARAGRAPH, children: [{ text }] });
     const listInContainer = {
         version: 1,
@@ -319,29 +327,43 @@ describe('a known block its parent can never hold', () => {
     });
 
     it('warns once per parent and type, however many are loaded', () => {
-        const dividersInContainer = {
+        const unholdableInContainers = {
             version: 1,
-            blocks: [{ type: 'container', children: [{ type: 'divider' }, { type: 'divider' }] }],
+            blocks: [
+                {
+                    type: 'aside',
+                    children: [
+                        { type: 'divider' },
+                        { type: 'divider' },
+                        { type: 'bulletList', children: [{ type: 'listItem', children: [paragraphOf('a')] }] },
+                    ],
+                },
+                {
+                    type: 'note',
+                    children: [
+                        { type: 'divider' },
+                        { type: 'bulletList', children: [{ type: 'listItem', children: [paragraphOf('b')] }] },
+                    ],
+                },
+            ],
         } as RteDocumentOf;
 
-        toEngineDocument(dividersInContainer, containerSchema);
-        toEngineDocument(dividersInContainer, containerSchema);
+        toEngineDocument(unholdableInContainers, containerSchema);
+        toEngineDocument(unholdableInContainers, containerSchema);
 
-        expect(warn).toHaveBeenCalledTimes(1);
-        expect(warn).toHaveBeenCalledWith(
-            expect.stringContaining('Block type "divider" kept as it is but cannot be edited'),
-        );
+        expect(warn).toHaveBeenCalledTimes(4);
     });
 
-    it('still throws for a list holding a paragraph', () => {
-        const listHoldingParagraph = {
+    it('keeps a block its parent can hold as that block', () => {
+        const paragraphInContainer = {
             version: 1,
-            blocks: [{ type: 'bulletList', children: [paragraphOf('x')] }],
+            blocks: [{ type: 'container', children: [paragraphOf('x')] }],
         } as RteDocumentOf;
 
-        expect(() => toEngineDocument(listHoldingParagraph, containerSchema)).toThrow(
-            'Invalid document: a "bulletList" cannot hold "paragraph".',
-        );
+        const engineDoc = toEngineDocument(paragraphInContainer, containerSchema);
+
+        expect(engineDoc.firstChild?.firstChild?.type.name).toBe(PARAGRAPH);
+        expect(warn).not.toHaveBeenCalled();
     });
 
     it('loads a list item at the document root as an unknown block', () => {
@@ -355,6 +377,7 @@ describe('a known block its parent can never hold', () => {
         expect(engineDoc.childCount).toBe(1);
         expect(engineDoc.firstChild?.type.name).toBe(UNKNOWN_BLOCK);
         expect(toRteDocument(engineDoc)).toEqual(itemAtRoot);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('its parent "doc"'));
     });
 
     it('warns an unknown type inside the container as unknown content', () => {
