@@ -110,7 +110,7 @@ const ALIGNMENTS: readonly AlignmentChoice[] = [
     { value: 'justify', icon: IconTextAlignmentJustify, title: 'RichTextEditor_alignJustify' },
 ];
 
-// Choosing the alignment already set clears it, so the block inherits the editor's direction again.
+// Choosing the alignment already set clears it, so the block aligns to its own start again.
 const nextAlignment = (stored: Alignment | undefined, clicked: PhysicalAlignment): PhysicalAlignment | null => {
     if (stored === clicked) {
         return null;

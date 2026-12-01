@@ -21,7 +21,7 @@ import {
     type FocusPosition,
     INLINE_PLACEHOLDER,
     type PluginRegistry,
-    readingDirectionOf,
+    type ReadingDirection,
     type RteMarkState,
     type RteSelectionSnapshot,
 } from '#/core';
@@ -108,12 +108,41 @@ const marksAt = (state: EditorState): RteSelectionSnapshot['marks'] => {
     return marks;
 };
 
+type BlockDirectionReader = (pos: number) => ReadingDirection | null;
+
+/** The direction the browser resolved for the block at `pos`. */
+const createBlockDirectionReader =
+    (view: EditorView): BlockDirectionReader =>
+    (pos) => {
+        const dom = view.nodeDOM(pos);
+        if (dom === null || dom.nodeType !== dom.ELEMENT_NODE) {
+            return null;
+        }
+
+        // The node is an element here, checked by its nodeType: instanceof fails across realms.
+        const element = dom as Element;
+        switch (view.dom.ownerDocument.defaultView?.getComputedStyle(element).direction) {
+            case 'rtl': {
+                return 'rtl';
+            }
+            case 'ltr': {
+                return 'ltr';
+            }
+            default: {
+                return null;
+            }
+        }
+    };
+
 /** The chain of blocks around the selection, and which of them is *the* one. */
-const blocksAt = (state: EditorState): Pick<RteSelectionSnapshot, 'block' | 'blockDirection' | 'blocks'> => {
+const blocksAt = (
+    state: EditorState,
+    blockDirectionAt: BlockDirectionReader,
+): Pick<RteSelectionSnapshot, 'block' | 'blockDirection' | 'blocks'> => {
     const { $from } = state.selection;
     const blocks: RteSelectionSnapshot['blocks'] = [];
     let block: RteSelectionSnapshot['block'] = null;
-    let blockNode: PmNode | null = null;
+    let blockDirection: RteSelectionSnapshot['blockDirection'] = null;
 
     // Down to 1: depth 0 is the document, which is not a block.
     for (let depth = $from.depth; depth >= 1; depth--) {
@@ -125,7 +154,7 @@ const blocksAt = (state: EditorState): Pick<RteSelectionSnapshot, 'block' | 'blo
         // `block` is the paragraph inside an item rather than the item itself.
         if (block === null && node.type.spec.group === 'block') {
             block = shallow;
-            blockNode = node;
+            blockDirection = blockDirectionAt($from.before(depth));
         }
     }
 
@@ -134,13 +163,8 @@ const blocksAt = (state: EditorState): Pick<RteSelectionSnapshot, 'block' | 'blo
     const selected = $from.nodeAfter;
     if (block === null && selected?.type.spec.group === 'block') {
         block = shallowBlock(selected);
-        blockNode = selected;
+        blockDirection = blockDirectionAt($from.pos);
         blocks.unshift(block);
-    }
-
-    let blockDirection: RteSelectionSnapshot['blockDirection'] = null;
-    if (blockNode?.isTextblock) {
-        blockDirection = readingDirectionOf(blockNode.textContent);
     }
 
     return { block, blockDirection, blocks };
@@ -166,14 +190,14 @@ const selectedTextOf = (state: EditorState, grid: RteSelectionSnapshot['grid']):
     return state.doc.textBetween(selection.from, selection.to, ' ');
 };
 
-const snapshotOf = (state: EditorState): RteSelectionSnapshot => {
+const snapshotOf = (state: EditorState, blockDirectionAt: BlockDirectionReader): RteSelectionSnapshot => {
     const grid = gridOfSelection(state.selection);
     return {
         kind: kindOf(state, grid),
         grid,
         isCollapsed: state.selection.empty,
         text: selectedTextOf(state, grid),
-        ...blocksAt(state),
+        ...blocksAt(state, blockDirectionAt),
         marks: marksAt(state),
         history: { canUndo: undoDepth(state) > 0, canRedo: redoDepth(state) > 0 },
     };
@@ -186,9 +210,10 @@ const createSelectionApi = (getView: () => EditorView): EditorControlApi['select
 
     return {
         get() {
-            const { state } = getView();
+            const view = getView();
+            const { state } = view;
             if (cached?.state !== state) {
-                cached = { state, snapshot: snapshotOf(state) };
+                cached = { state, snapshot: snapshotOf(state, createBlockDirectionReader(view)) };
             }
             return cached.snapshot;
         },

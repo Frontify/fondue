@@ -6,6 +6,7 @@ import { RichTextEditor, RichTextRenderer } from '../../index';
 import { defaultPlugins } from '../../plugins';
 
 import {
+    ARABIC_ITEM_WITH_EMPTY_PARAGRAPH_DOCUMENT,
     EMPTY_ITEM_DOCUMENT,
     FRAME_WIDTH,
     LIST_DIRECTION_DOCUMENT,
@@ -13,13 +14,14 @@ import {
 } from './textDirectionValues';
 
 type TextDirectionFrameProps = {
-    content: 'paragraphs' | 'lists' | 'emptyItem';
+    content: 'paragraphs' | 'lists' | 'emptyItem' | 'arabicItemWithEmptyParagraph';
 };
 
 const DOCUMENTS = {
     paragraphs: TEXT_DIRECTION_DOCUMENT,
     lists: LIST_DIRECTION_DOCUMENT,
     emptyItem: EMPTY_ITEM_DOCUMENT,
+    arabicItemWithEmptyParagraph: ARABIC_ITEM_WITH_EMPTY_PARAGRAPH_DOCUMENT,
 };
 
 /** The renderer and the editor, each drawn in a right-to-left host, a left-to-right one, and one that sets only CSS `direction`. */
