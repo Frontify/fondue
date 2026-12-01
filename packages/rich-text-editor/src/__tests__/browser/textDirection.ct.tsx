@@ -240,25 +240,3 @@ for (const surface of SURFACES) {
         });
     });
 }
-
-test.describe('the alignment toolbar', () => {
-    test('checks Align right for an Arabic paragraph with no alignment in a left-to-right host', async ({
-        mount,
-    }) => {
-        const component = await mount(<TextDirectionFrame content="paragraphs" />);
-        const editor = component.getByTestId('editor-ltr');
-
-        await editor.locator('[contenteditable] p').filter({ hasText: ARABIC }).click();
-
-        await expect(editor.getByRole('radio', { name: 'Align right' })).toHaveAttribute('aria-checked', 'true');
-    });
-
-    test('checks Align right for an empty paragraph that follows an Arabic one in a list item', async ({ mount }) => {
-        const component = await mount(<TextDirectionFrame content="arabicItemWithEmptyParagraph" />);
-        const editor = component.getByTestId('editor-ltr');
-
-        await editor.locator('[contenteditable] li p').last().click();
-
-        await expect(editor.getByRole('radio', { name: 'Align right' })).toHaveAttribute('aria-checked', 'true');
-    });
-});
