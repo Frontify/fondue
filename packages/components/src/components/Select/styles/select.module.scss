@@ -21,6 +21,7 @@
     line-height: var(--typography-line-height-medium);
     height: sizeToken.get(9);
     box-sizing: border-box;
+    --select-padding-inline: #{sizeToken.get(3)};
 
     color: var(--color-primary-default);
     background-color: var(--color-surface-default);
@@ -28,6 +29,13 @@
     border-radius: var(--border-radius-medium);
     border: var(--border-width-default) solid var(--color-line-mid);
     cursor: pointer;
+
+    &[data-size='small'] {
+        --select-padding-inline: #{sizeToken.get(2)};
+        height: sizeToken.get(6);
+        font-size: var(--typography-font-size-small);
+        line-height: var(--typography-line-height-tight);
+    }
 
     &:has(.input) {
         cursor: default;
@@ -89,7 +97,7 @@
 .selectedValue {
     width: 100%;
     background-color: transparent;
-    padding-inline-start: sizeToken.get(3);
+    padding-inline-start: var(--select-padding-inline);
     display: inline-block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -99,7 +107,7 @@
 }
 
 .selectedValue:has(~ [data-name='left']) {
-    text-indent: sizeToken.get(3);
+    text-indent: var(--select-padding-inline);
     padding-inline-start: 0;
 }
 
@@ -109,7 +117,7 @@
     display: flex;
     align-items: center;
     text-align: inherit;
-    text-indent: sizeToken.get(3);
+    text-indent: var(--select-padding-inline);
     outline: 2px solid transparent;
     outline-offset: 2px;
     border-radius: calc(var(--border-radius-medium) - var(--border-width-default));
@@ -159,7 +167,7 @@
     align-items: center;
     cursor: text;
     gap: sizeToken.get(1.5);
-    padding-inline-start: sizeToken.get(3);
+    padding-inline-start: var(--select-padding-inline);
     padding-inline-end: sizeToken.get(2);
     color: var(--color-primary-default);
 
@@ -187,7 +195,7 @@
         align-items: center;
         cursor: text;
         height: 100%;
-        padding-inline-start: sizeToken.get(3);
+        padding-inline-start: var(--select-padding-inline);
         padding-inline-end: sizeToken.get(2);
 
         &:has(~ div[data-name='left']) {

@@ -49,6 +49,7 @@ const meta: Meta<typeof SelectSingle> = {
             options: ['neutral', 'success', 'error'],
             table: { category: 'State' },
         },
+        size: { control: 'inline-radio', options: ['small', 'medium'], table: { category: 'Style' } },
         placeholder: { control: 'text', table: { category: 'Content' } },
         showStringValue: { control: 'boolean', table: { category: 'Content' } },
         alignMenu: { control: 'inline-radio', options: ['start', 'center', 'end'], table: { category: 'Menu' } },
@@ -78,6 +79,45 @@ export const SimpleSelect: Story = {
                     <Select.Item value="test3">Test3</Select.Item>
                 </Select.Slot>
             </Select>
+        );
+    },
+};
+
+export const Sizes: Story = {
+    render: () => {
+        return (
+            <Flex direction="column" gap={4}>
+                <Flex gap={2} align="center">
+                    <Select size="small" aria-label="Small select" placeholder="Small select">
+                        <Select.Slot name="menu">
+                            <Select.Item value="test1">Test1</Select.Item>
+                            <Select.Item value="test2">Test2</Select.Item>
+                            <Select.Item value="test3">Test3</Select.Item>
+                        </Select.Slot>
+                    </Select>
+                    <Select.Combobox size="small" aria-label="Small combobox" placeholder="Small combobox">
+                        <Select.Item value="test1">Test1</Select.Item>
+                        <Select.Item value="test2">Test2</Select.Item>
+                        <Select.Item value="test3">Test3</Select.Item>
+                    </Select.Combobox>
+                    <Button size="small">Small button</Button>
+                </Flex>
+                <Flex gap={2} align="center">
+                    <Select size="medium" aria-label="Medium select" placeholder="Medium select">
+                        <Select.Slot name="menu">
+                            <Select.Item value="test1">Test1</Select.Item>
+                            <Select.Item value="test2">Test2</Select.Item>
+                            <Select.Item value="test3">Test3</Select.Item>
+                        </Select.Slot>
+                    </Select>
+                    <Select.Combobox size="medium" aria-label="Medium combobox" placeholder="Medium combobox">
+                        <Select.Item value="test1">Test1</Select.Item>
+                        <Select.Item value="test2">Test2</Select.Item>
+                        <Select.Item value="test3">Test3</Select.Item>
+                    </Select.Combobox>
+                    <Button size="medium">Medium button</Button>
+                </Flex>
+            </Flex>
         );
     },
 };
