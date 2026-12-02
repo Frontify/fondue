@@ -9,6 +9,7 @@
 
 import { type ComponentType } from 'react';
 
+import { type RteBlockNode, type RteDocumentOf, type RteInlineNode, type RteTextNode } from '#/core/model';
 import {
     blockAttributeStyle,
     blockHtml,
@@ -17,12 +18,8 @@ import {
     type HtmlAttributes,
     type HtmlSpec,
     type MarkDefinition,
-    type RteBlockNode,
-    type RteDocumentOf,
-    type RteInlineNode,
-    type RteTextNode,
     type StyleMap,
-} from '#/core';
+} from '#/core/schema';
 
 import styles from './document.module.scss';
 

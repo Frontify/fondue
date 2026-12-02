@@ -2,7 +2,7 @@
 
 // What the writer escapes in text so that reading it back gives the same text.
 
-import { MARKDOWN_ENTITY_START, MAX_ORDINAL_DIGITS } from '#/core';
+import { MARKDOWN_ENTITY_START, MAX_ORDINAL_DIGITS } from './markdownEscape';
 
 /** Where in a line the text sits: the start also escapes what would begin a block. */
 export type TextPosition = 'lineStart' | 'inline';

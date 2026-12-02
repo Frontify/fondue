@@ -4,18 +4,9 @@
 // plugin's block types and mark keys stay with the plugin declaring them.
 
 import { type RteDocumentOf } from './document';
-import { type BlockDefinition, defineBlock } from './plugin';
 
 /** The baseline block every editor has; the default for empty documents and Enter-key splits. */
 export const PARAGRAPH = 'paragraph';
-
-/** The paragraph, registered ahead of every plugin's blocks so it is treated like any other block. */
-export const paragraphBlock: BlockDefinition = defineBlock({
-    content: 'text',
-    toHtml: () => ({ tag: 'p', children: true }),
-    parse: [{ tag: 'p' }],
-    markdown: { read: [{ token: 'paragraph_open' }], write: () => ({ first: '', rest: '' }) },
-});
 
 /**
  * The document format's version, carried on every document. An editor shows a

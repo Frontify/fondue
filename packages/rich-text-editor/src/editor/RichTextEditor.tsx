@@ -17,6 +17,7 @@ import {
     useState,
 } from 'react';
 
+import documentStyles from '#/codecs/html/document.module.scss';
 import {
     buildPluginRegistry,
     EDITOR_SHORTCUTS,
@@ -30,7 +31,6 @@ import {
     type RtePlugin,
 } from '#/core';
 import { RegistryRenderer } from '#/renderer';
-import documentStyles from '#/renderer/document.module.scss';
 import {
     type EditorLabelContext,
     labelContextOf,

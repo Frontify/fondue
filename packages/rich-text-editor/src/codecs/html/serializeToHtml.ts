@@ -1,9 +1,11 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { buildContentRegistry, type RteBlockNode, type RteContent, type RtePlugin } from '#/core';
+import { type RteBlockNode } from '#/core/model';
+import type { RtePlugin } from '#/core/plugin';
+import { buildContentRegistry, type RteContent } from '#/core/schema';
 import { type RteBlock, type RteDocument } from '#/documentFormat';
-import { documentRootSpec, documentTree } from '#/renderer/documentTree';
 
+import { documentRootSpec, documentTree } from './documentTree';
 import { toHtmlString } from './toHtmlString';
 
 export type SerializeToHtmlOptions = {

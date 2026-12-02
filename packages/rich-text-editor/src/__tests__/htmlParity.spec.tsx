@@ -6,6 +6,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 
+import { documentTree } from '../codecs/html/documentTree';
 import { buildPluginRegistry } from '../core';
 import {
     defineBlock,
@@ -18,7 +19,6 @@ import {
     serializeToHtml,
 } from '../index';
 import { columnBreakPlugin, defaultPlugins, mentionPlugin } from '../plugins';
-import { documentTree } from '../renderer/documentTree';
 import { toReact } from '../renderer/toReact';
 
 // A node's `toHtml` reaches the page as React elements (readonly view) and as

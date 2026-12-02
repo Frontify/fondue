@@ -2,16 +2,11 @@
 
 import { memo, type ReactNode, useMemo } from 'react';
 
-import {
-    buildContentRegistry,
-    type ContentRegistry,
-    type RteBlockNode,
-    type RteContent,
-    type RteDocumentOf,
-    type RtePlugin,
-} from '#/core';
+import { blockNode, documentRootSpec, type DocumentRootSpecOptions } from '#/codecs/html/documentTree';
+import { type RteBlockNode, type RteDocumentOf } from '#/core/model';
+import type { RtePlugin } from '#/core/plugin';
+import { buildContentRegistry, type ContentRegistry, type RteContent } from '#/core/schema';
 
-import { blockNode, documentRootSpec, type DocumentRootSpecOptions } from './documentTree';
 import { specToReact, toReact } from './toReact';
 
 export type RendererProps<TBlock extends RteBlockNode = RteBlockNode> = DocumentRootSpecOptions & {

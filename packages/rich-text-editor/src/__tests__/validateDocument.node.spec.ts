@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { assert, describe, expect, it } from 'vitest';
 
-import { MAX_ISSUES } from '../core/validateDocument';
+import { MAX_ISSUES } from '../codecs/validateDocument';
 import { validateDocument } from '../index';
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../..', import.meta.url));

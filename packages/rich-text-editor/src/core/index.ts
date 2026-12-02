@@ -1,8 +1,27 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-// The shared language: document shape, plugin contract, commands, registry.
-// Imports from no other layer; plugins, renderer and editor all import here.
+// The barrel the outer layers import. Inside core, layers import each other's barrels downward only:
+// model, then schema, then plugin.
 
+export { ESCAPED_ENTITY_START, MARKDOWN_ENTITY_START, MAX_ORDINAL_DIGITS } from '#/codecs/markdown/markdownEscape';
+export { type RteDocumentIssue, type RteDocumentValidation, validateDocument } from '#/codecs/validateDocument';
+export {
+    type ParagraphBlock,
+    type RteBlockNode,
+    type RteDocumentOf,
+    type RteInlineElementNode,
+    type RteInlineNode,
+    type RteTextNode,
+    type StoredMarkValue,
+    isEmpty,
+    ANY_LIST,
+    DOCUMENT_VERSION,
+    emptyDocument,
+    INLINE_PLACEHOLDER,
+    newerVersionOf,
+    PARAGRAPH,
+    WORD_START_CONTEXT,
+} from './model';
 export {
     type ClearMarksOptions,
     type ClearMarksScope,
@@ -16,51 +35,70 @@ export {
     type RteMarkState,
     type RteSelectionSnapshot,
     UNDO_HOTKEY,
-} from './commands';
-export {
-    blockAttributeStyle,
-    blockHtml,
-    blockValueOf,
-    buildContentRegistry,
-    type ContentRegistry,
-} from './contentRegistry';
-export {
-    type ParagraphBlock,
-    type RteBlockNode,
-    type RteDocumentOf,
-    type RteInlineElementNode,
-    type RteInlineNode,
-    type RteTextNode,
-    type StoredMarkValue,
-} from './document';
-export { isEmpty } from './isEmpty';
-export {
     type HotkeyEvent,
     type HotkeyModifier,
     isApplePlatform,
     matchesHotkey,
     type ParsedHotkey,
     parseHotkey,
-} from './hotkeys';
-export { attributeEntries, type HtmlAttributes, type HtmlSpec, safeStyleEntries, type StyleMap } from './htmlSpec';
-export { DOCUMENT_GAP_VARIABLES, OWN_MARGIN_VARIABLES } from './documentContract';
-export { isAllowedLookValue, LOOK_PROPERTIES, lookProperties, type TextLook } from './look';
-export { ESCAPED_ENTITY_START, MARKDOWN_ENTITY_START, MAX_ORDINAL_DIGITS } from './markdownEscape';
+    type EditProps,
+    definePlugin,
+    type HotkeyHandler,
+    type Paste,
+    type PasteHandler,
+    type PasteSource,
+    type RteBlockCommand,
+    type RteDelimiterRule,
+    type RteEditView,
+    type RteHotkey,
+    type RteIcon,
+    type RteInputRule,
+    type RteLabel,
+    type RteLabelContext,
+    type RteMarkPatternTrim,
+    type RtePlugin,
+    type RtePluginDefinition,
+    type RteToolbarEntry,
+    RTE_TOOLBAR_GROUPS,
+    type RteToolbarGroup,
+    type SelectedNode,
+    type ToolbarItemProps,
+    buildPluginRegistry,
+    controlOf,
+    isOwnActive,
+    type OwnControl,
+    type OwnType,
+    ownTypeOf,
+    type PluginRegistry,
+    type RteShortcut,
+    type RteShortcutOwner,
+    type ToolbarEntry,
+    toggleOwn,
+} from './plugin';
 export {
+    attributeEntries,
+    blockAttributeStyle,
+    blockHtml,
+    blockValueOf,
     type BlockAttributeDefinition,
     type BlockDefinition,
+    buildContentRegistry,
     type ContentModel,
+    type ContentRegistry,
     type DefaultStyle,
     defineBlock,
     defineContent,
     defineInline,
     defineMark,
-    definePlugin,
-    type EditProps,
+    DOCUMENT_GAP_VARIABLES,
     type GridRole,
     gridSpanOf,
-    type HotkeyHandler,
+    type HtmlAttributes,
+    type HtmlSpec,
     type InlineDefinition,
+    isAllowedLookValue,
+    LOOK_PROPERTIES,
+    lookProperties,
     type MarkdownBlockForm,
     type MarkdownDelimiters,
     type MarkdownInlineForm,
@@ -78,50 +116,12 @@ export {
     type MarkDefinition,
     type MarkParseRule,
     onlyTypeOf,
+    OWN_MARGIN_VARIABLES,
     type ParseRule,
-    type Paste,
-    type PasteHandler,
-    type PasteSource,
-    type RteBlockCommand,
     type RteContent,
     type RteContentDefinition,
-    type RteDelimiterRule,
-    type RteEditView,
-    type RteHotkey,
-    type RteIcon,
-    type RteInputRule,
-    type RteLabel,
-    type RteLabelContext,
-    type RteMarkPatternTrim,
-    type RtePlugin,
-    type RtePluginDefinition,
-    type RteToolbarEntry,
-    RTE_TOOLBAR_GROUPS,
-    type RteToolbarGroup,
-    type SelectedNode,
+    safeStyleEntries,
+    type StyleMap,
     type StyleParseRule,
-    type ToolbarItemProps,
-} from './plugin';
-export {
-    buildPluginRegistry,
-    controlOf,
-    isOwnActive,
-    type OwnControl,
-    type OwnType,
-    ownTypeOf,
-    type PluginRegistry,
-    type RteShortcut,
-    type RteShortcutOwner,
-    type ToolbarEntry,
-    toggleOwn,
-} from './registry';
-export { type RteDocumentIssue, type RteDocumentValidation, validateDocument } from './validateDocument';
-export {
-    ANY_LIST,
-    DOCUMENT_VERSION,
-    emptyDocument,
-    INLINE_PLACEHOLDER,
-    newerVersionOf,
-    PARAGRAPH,
-    WORD_START_CONTEXT,
-} from './vocabulary';
+    type TextLook,
+} from './schema';

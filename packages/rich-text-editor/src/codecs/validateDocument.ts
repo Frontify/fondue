@@ -3,8 +3,7 @@
 // Whether a stored value has the shape of a document, read off its JSON alone.
 // No DOM, no engine, so it runs on a server beside the stored value.
 
-import { type RteDocumentOf } from './document';
-import { DOCUMENT_VERSION } from './vocabulary';
+import { DOCUMENT_VERSION, type RteDocumentOf } from '#/core/model';
 
 /** One structural problem in a stored value. */
 export type RteDocumentIssue = {

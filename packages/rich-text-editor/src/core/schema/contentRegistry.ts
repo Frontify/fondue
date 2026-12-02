@@ -2,18 +2,28 @@
 
 // Apart from the editing registry, so rendering, export and plain text never load hotkeys, toolbar or commands.
 
-import { type HtmlSpec, type StyleMap, withRootStyle } from './htmlSpec';
+import { PARAGRAPH } from '#/core/model';
+
 import {
     type BlockAttributeDefinition,
     type BlockDefinition,
+    defineBlock,
     type GridRole,
     type InlineDefinition,
     type MarkDefinition,
     type RteContent,
-    type RtePlugin,
+    type RtePluginSchema,
     typesOf,
-} from './plugin';
-import { PARAGRAPH, paragraphBlock } from './vocabulary';
+} from './definitions';
+import { type HtmlSpec, type StyleMap, withRootStyle } from './htmlSpec';
+
+/** The paragraph, registered ahead of every plugin's blocks so it is treated like any other block. */
+const paragraphBlock: BlockDefinition = defineBlock({
+    content: 'text',
+    toHtml: () => ({ tag: 'p', children: true }),
+    parse: [{ tag: 'p' }],
+    markdown: { read: [{ token: 'paragraph_open' }], write: () => ({ first: '', rest: '' }) },
+});
 
 /** What rendering, export and plain text read from plugins and contents. */
 export type ContentRegistry = {
@@ -66,7 +76,7 @@ export const register = <TDefinition>(
 };
 
 /** The type requires an id, but a hand-built plugin can omit it. */
-const assertHasId = (plugin: RtePlugin): void => {
+const assertHasId = (plugin: RtePluginSchema): void => {
     if (typeof plugin.id === 'string' && plugin.id !== '') {
         return;
     }
@@ -246,7 +256,7 @@ const assertGridShapes = (draft: ContentDraft): void => {
 };
 
 /** Reads only each entry's content, never a plugin's editing parts. */
-export const buildContentRegistry = (entries: readonly (RtePlugin | RteContent)[]): ContentRegistry => {
+export const buildContentRegistry = (entries: readonly (RtePluginSchema | RteContent)[]): ContentRegistry => {
     const draft: ContentDraft = {
         blocks: new Map<string, BlockDefinition>([[PARAGRAPH, paragraphBlock]]),
         inlines: new Map(),

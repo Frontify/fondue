@@ -6,9 +6,8 @@
 
 import { createElement, type CSSProperties, type ReactNode } from 'react';
 
-import { type HtmlAttributes, type HtmlSpec, safeStyleEntries, type StyleMap } from '#/core';
-
-import { type DrawnNode } from './documentTree';
+import { type DrawnNode } from '#/codecs/html/documentTree';
+import { type HtmlAttributes, type HtmlSpec, safeStyleEntries, type StyleMap } from '#/core/schema';
 
 /** `text-align` → `textAlign`; custom properties (`--rte-columns`) stay as written. */
 const reactStyleName = (property: string): string =>

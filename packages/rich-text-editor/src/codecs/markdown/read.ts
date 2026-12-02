@@ -4,8 +4,6 @@
 
 import {
     ANY_LIST,
-    type ContentModel,
-    type ContentRegistry,
     DOCUMENT_VERSION,
     emptyDocument,
     PARAGRAPH,
@@ -14,7 +12,8 @@ import {
     type RteInlineNode,
     type RteTextNode,
     type StoredMarkValue,
-} from '#/core';
+} from '#/core/model';
+import { type ContentModel, type ContentRegistry } from '#/core/schema';
 
 import { sameValue } from './canonical';
 import { EMPTY_BLOCK_ENTITY } from './emptyBlock';

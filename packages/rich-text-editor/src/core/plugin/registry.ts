@@ -4,16 +4,22 @@
 
 import { type ReactNode } from 'react';
 
-import { EDITOR_SHORTCUTS, type EditorControlApi, type RteMarkState, type RteSelectionSnapshot } from './commands';
-import { buildContentRegistry, type ContentRegistry, register } from './contentRegistry';
-import { parseHotkey } from './hotkeys';
+import { PARAGRAPH } from '#/core/model';
 import {
     type BlockDefinition,
-    type HotkeyHandler,
+    buildContentRegistry,
+    type ContentRegistry,
     onlyTypeOf,
+    register,
+    type RteContent,
+} from '#/core/schema';
+
+import { EDITOR_SHORTCUTS, type EditorControlApi, type RteMarkState, type RteSelectionSnapshot } from './commands';
+import { parseHotkey } from './hotkeys';
+import {
+    type HotkeyHandler,
     type PasteHandler,
     type RteBlockCommand,
-    type RteContent,
     type RteDelimiterRule,
     type RteEditView,
     type RteIcon,
@@ -24,7 +30,6 @@ import {
     type RteToolbarGroup,
     type ToolbarItemProps,
 } from './plugin';
-import { PARAGRAPH } from './vocabulary';
 
 /**
  * What a toolbar entry acts on: the type it toggles, by what that type is.

@@ -2,18 +2,10 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { defineBlock, defineContent, defineInline, defineMark, type GridRole, gridSpanOf } from '#/core/schema';
+
 import { EDITOR_SHORTCUTS, type EditorControlApi, type RteSelectionSnapshot } from './commands';
-import {
-    defineBlock,
-    defineContent,
-    defineInline,
-    defineMark,
-    definePlugin,
-    type GridRole,
-    gridSpanOf,
-    type RteInputRule,
-    type RtePlugin,
-} from './plugin';
+import { definePlugin, type RteInputRule, type RtePlugin } from './plugin';
 import { buildPluginRegistry, ownTypeOf } from './registry';
 
 /**

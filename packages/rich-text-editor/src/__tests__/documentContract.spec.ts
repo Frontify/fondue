@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { DOCUMENT_GAP_VARIABLES, OWN_MARGIN_VARIABLES } from '../core/documentContract';
+import { DOCUMENT_GAP_VARIABLES, OWN_MARGIN_VARIABLES } from '#/core/schema';
 
 // Stylesheets cannot import core's names, so these read the stylesheets as text and compare.
 

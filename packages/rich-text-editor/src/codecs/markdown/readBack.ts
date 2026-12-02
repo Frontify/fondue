@@ -2,7 +2,7 @@
 
 // Whether a text block's Markdown reads back as the inlines the document holds.
 
-import { INLINE_PLACEHOLDER, type RteInlineNode } from '#/core';
+import { INLINE_PLACEHOLDER, type RteInlineNode } from '#/core/model';
 
 import { canonicalOf, sameValue } from './canonical';
 import { isWhitespace } from './escape';
