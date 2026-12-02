@@ -61,3 +61,14 @@ export const EMPTY_ITEM_DOCUMENT: RteDocument = {
     version: 1,
     blocks: [{ type: 'bulletList', children: [listItem('')] }],
 };
+
+/** A bullet list whose one item holds an Arabic paragraph and then an empty one. */
+export const ARABIC_ITEM_WITH_EMPTY_PARAGRAPH_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        {
+            type: 'bulletList',
+            children: [{ type: 'listItem', children: [paragraph(ARABIC_BULLET), paragraph('')] }],
+        },
+    ],
+};

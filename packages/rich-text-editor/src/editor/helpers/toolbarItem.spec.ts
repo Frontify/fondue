@@ -59,7 +59,7 @@ const fakeEditor = (initial: Partial<RteSelectionSnapshot> = {}) => {
     };
 
     const api: EditorControlApi = {
-        selection: { get: () => selection },
+        selection: { get: () => selection, blockDirection: () => null },
         text: { beforeCaret: () => '', afterCaret: () => '', deleteBefore: () => {} },
         marks: {
             toggle: (type, value) => {
