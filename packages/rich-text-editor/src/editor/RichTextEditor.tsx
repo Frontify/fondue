@@ -35,8 +35,7 @@ import { EditorFallback } from './components/EditorFallback';
 import { FloatingToolbar } from './components/FloatingToolbar';
 import { SlashMenu } from './components/SlashMenu';
 import { Toolbar, type ToolbarPlacement } from './components/Toolbar';
-import { commandsOf, type ShownCommand, turnIntoCommands } from './helpers/blockCommands';
-import { type ShownToolbarEntry } from './helpers/toolbarItem';
+import { commandsOf, turnIntoCommands } from './helpers/blockCommands';
 import { useEditorHandle } from './hooks/useEditorHandle';
 import { useEditorStrings } from './hooks/useEditorStrings';
 import { useFocusWithin } from './hooks/useFocusWithin';
@@ -260,22 +259,6 @@ type ShellProps<TBlock extends RteBlockNode> = Omit<
     dataTestId: string;
 };
 
-type ToolbarContentOptions = {
-    placement: ToolbarPlacement;
-    commands: readonly ShownCommand[];
-    toolbarItems: readonly ShownToolbarEntry[];
-};
-
-const hasToolbarContentFor = ({ placement, commands, toolbarItems }: ToolbarContentOptions): boolean => {
-    switch (placement) {
-        case 'floating':
-            // The floating bar holds Turn into (more than the built-in Text) and the inline items; with neither there is no bar to draw.
-            return turnIntoCommands(commands).length > 1 || toolbarItems.some((item) => item.floating === 'inline');
-        case 'top':
-            return toolbarItems.length > 0;
-    }
-};
-
 const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
     id,
     document,
@@ -410,7 +393,11 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
     const { isDragging, startDragging } = useMouseDrag();
 
     const toolbarFloats = toolbarPlacement === 'floating';
-    const hasToolbarContent = hasToolbarContentFor({ placement: toolbarPlacement, commands, toolbarItems });
+    // The floating bar holds Turn into (more than the built-in Text) and the
+    // inline items; with neither there is no bar to draw.
+    const hasToolbarContent = toolbarFloats
+        ? turnIntoCommands(commands).length > 1 || toolbarItems.some((item) => item.floating === 'inline')
+        : toolbarItems.length > 0;
     const hasToolbar = handle !== null && !readOnly && showEditor && hasToolbarContent;
     const { focusPending, onFocusTaken, onKeyDown } = useToolbarFocus({
         handle,
