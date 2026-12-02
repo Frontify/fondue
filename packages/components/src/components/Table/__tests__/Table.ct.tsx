@@ -572,3 +572,47 @@ test('should not set data-has-horizontal-overflow when content does not overflow
 
     await expect(component).toHaveAttribute('data-has-horizontal-overflow', 'false');
 });
+
+test('should repeat the selected row highlight on sticky cells', async ({ mount }) => {
+    const wrapper = await mount(
+        <Table.Root aria-label="Test Table" data-test-id="table-root">
+            <Table.Body firstColumnSticky lastColumnSticky>
+                <Table.Row selected>
+                    <Table.RowCell>Selected first</Table.RowCell>
+                    <Table.RowCell>Selected middle</Table.RowCell>
+                    <Table.RowCell>Selected last</Table.RowCell>
+                </Table.Row>
+                <Table.Row>
+                    <Table.RowCell>Idle first</Table.RowCell>
+                    <Table.RowCell>Idle middle</Table.RowCell>
+                    <Table.RowCell>Idle last</Table.RowCell>
+                </Table.Row>
+            </Table.Body>
+        </Table.Root>,
+    );
+    const rows = wrapper.getByTestId('table-root').locator('tbody tr');
+    const highlight = /245, 204, 255/;
+
+    await expect(rows.nth(0).locator('td').first()).toHaveCSS('background-image', highlight);
+    await expect(rows.nth(0).locator('td').last()).toHaveCSS('background-image', highlight);
+    await expect(rows.nth(1).locator('td').first()).not.toHaveCSS('background-image', highlight);
+});
+
+test('should repeat the hover highlight of an interactive row on sticky cells', async ({ mount }) => {
+    const wrapper = await mount(
+        <Table.Root aria-label="Test Table" data-test-id="table-root">
+            <Table.Body firstColumnSticky>
+                <Table.Row onClick={() => {}}>
+                    <Table.RowCell>First</Table.RowCell>
+                    <Table.RowCell>Second</Table.RowCell>
+                </Table.Row>
+            </Table.Body>
+        </Table.Root>,
+    );
+    const row = wrapper.getByTestId('table-root').locator('tbody tr');
+    const dim = /248, 248, 245/;
+
+    await expect(row.locator('td').first()).not.toHaveCSS('background-image', dim);
+    await row.locator('td').last().hover();
+    await expect(row.locator('td').first()).toHaveCSS('background-image', dim);
+});

@@ -14,6 +14,8 @@
         position: sticky,
         z-index: 1,
         background-color: var(--table-sticky-background-color, var(--color-surface-default)),
+        // Sticky cells cover the row background, so they repeat the row's highlight on top of their own.
+        background-image: linear-gradient(var(--table-row-highlight), var(--table-row-highlight)),
     );
 
     // Sticky columns are controlled by tbody attributes
@@ -197,6 +199,8 @@
 }
 
 .row {
+    --table-row-highlight: transparent;
+
     position: relative;
     transition: background-color 0.2s ease;
 
@@ -206,7 +210,9 @@
     }
 
     &[data-selected='true'] {
-        background-color: var(--color-container-highlight-default);
+        --table-row-highlight: var(--color-container-highlight-default);
+
+        background-color: var(--table-row-highlight);
     }
 
     &[data-disabled='true'] {
@@ -220,7 +226,9 @@
 
         &:not([data-disabled='true']) {
             &:not([data-selected='true']):hover {
-                background-color: var(--color-surface-dim);
+                --table-row-highlight: var(--color-surface-dim);
+
+                background-color: var(--table-row-highlight);
             }
         }
     }

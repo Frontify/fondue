@@ -4,7 +4,7 @@
 
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     defineContent,
@@ -16,7 +16,22 @@ import {
     type RtePlugin,
     serializeToHtml,
 } from '../index';
-import { alignPlugin, columnBreakPlugin, defaultContent, defaultPlugins, linkPlugin, textStyleContent } from '../plugins';
+import {
+    alignPlugin,
+    columnBreakPlugin,
+    defaultContent,
+    defaultPlugins,
+    linkPlugin,
+    mentionPlugin,
+    textStyleContent,
+} from '../plugins';
+
+import {
+    documentWith,
+    UNKNOWN_AROUND_MENTION,
+    UNKNOWN_INLINE_CASES,
+    UNKNOWN_WITH_NULL_CHILD,
+} from './fixtures/unknownInlines';
 
 // The readonly view and export draw the same tree, so they are tested side by
 // side: the renderer as React in the test DOM, export as the string it returns.
@@ -141,6 +156,82 @@ describe('marks shared by neighbouring runs', () => {
     });
 });
 
+describe('a heading and a quote in the readonly view and in export', () => {
+    const doc: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'textStyle', style: 'heading2', children: [{ text: 'A heading' }] },
+            { type: 'quote', children: [{ text: 'A quote' }] },
+            { type: 'textStyle', style: 'heading2', children: [{ text: '' }] },
+            { type: 'quote', children: [{ text: '' }] },
+        ],
+    };
+
+    it('carries dir="auto" when it holds a letter and no dir when it is empty', () => {
+        for (const container of [
+            rendered(<RichTextRenderer value={doc} plugins={defaultPlugins} />),
+            exported(serializeToHtml(doc, { plugins: defaultPlugins })),
+        ]) {
+            const blocks = [...container.querySelectorAll('h2, blockquote')];
+
+            expect(blocks.map((element) => element.getAttribute('dir'))).toEqual(['auto', 'auto', null, null]);
+        }
+    });
+});
+
+describe('a text block in the readonly view and in export', () => {
+    const doc: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'paragraph', children: [{ text: 'A paragraph' }] },
+            {
+                type: 'checkList',
+                children: [
+                    {
+                        type: 'checkItem',
+                        checked: true,
+                        children: [{ type: 'paragraph', children: [{ text: 'A task' }] }],
+                    },
+                ],
+            },
+        ],
+    };
+
+    it('takes its direction from its own text, in the readonly view and in export alike', () => {
+        for (const container of [
+            rendered(<RichTextRenderer value={doc} plugins={defaultPlugins} />),
+            exported(serializeToHtml(doc, { plugins: defaultPlugins })),
+        ]) {
+            expect(container.querySelector('p')?.getAttribute('dir')).toBe('auto');
+            expect(container.querySelector('[data-check-list] li p')?.getAttribute('dir')).toBe('auto');
+            expect(container.querySelector('[data-check-list]')?.hasAttribute('dir')).toBe(false);
+            expect(container.querySelector('[data-check-list] li')?.hasAttribute('dir')).toBe(false);
+        }
+    });
+});
+
+describe('a text block with no letter in the readonly view and in export', () => {
+    const doc: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'paragraph', children: [{ text: '' }] },
+            { type: 'paragraph', children: [{ text: '123 \u2013 456' }] },
+            { type: 'paragraph', children: [{ text: '\u05E9\u05DC\u05D5\u05DD 1' }] },
+        ],
+    };
+
+    it('carries no dir, while one with a letter carries dir="auto"', () => {
+        for (const container of [
+            rendered(<RichTextRenderer value={doc} plugins={defaultPlugins} />),
+            exported(serializeToHtml(doc, { plugins: defaultPlugins })),
+        ]) {
+            const paragraphs = [...container.querySelectorAll('p')];
+
+            expect(paragraphs.map((element) => element.getAttribute('dir'))).toEqual([null, null, 'auto']);
+        }
+    });
+});
+
 describe('a line break at the end of a block', () => {
     const doc = paragraph([{ text: 'line' }, { type: 'break' }]);
 
@@ -199,7 +290,7 @@ describe('the element a document sits in', () => {
     });
 
     it('is left out of export with wrap: false', () => {
-        expect(serializeToHtml(doc, { plugins, wrap: false })).toBe('<p>Hello</p>');
+        expect(serializeToHtml(doc, { plugins, wrap: false })).toBe('<p dir="auto">Hello</p>');
     });
 });
 
@@ -256,7 +347,7 @@ describe('a node no plugin defines', () => {
         ],
     } as unknown as RteDocument;
 
-    it('is skipped, keeping the rest of the document and the text it holds', () => {
+    it('keeps the rest of the document and the text it holds', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         for (const container of [
@@ -272,6 +363,39 @@ describe('a node no plugin defines', () => {
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown inline type "embed"'));
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown mark type "glow"'));
         warn.mockRestore();
+    });
+});
+
+describe('an inline no plugin defines', () => {
+    const MENTION_MARKUP = '[data-mention-id="jane"]';
+    const plugins = [...defaultPlugins, mentionPlugin({ items: [] })];
+
+    beforeEach(() => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it.each(UNKNOWN_INLINE_CASES)('draws %s between the text around it', (_name, inline, expected) => {
+        const container = rendered(<RichTextRenderer value={documentWith(inline)} plugins={plugins} />);
+
+        expect(container.textContent).toContain(`Before ${expected} after`);
+    });
+
+    it('draws the text run beside a child that is not an object', () => {
+        const container = rendered(
+            <RichTextRenderer value={documentWith(UNKNOWN_WITH_NULL_CHILD)} plugins={plugins} />,
+        );
+
+        expect(container.textContent).toContain('Before Read more after');
+    });
+
+    it('draws a known inline in its children through the plugin that defines it', () => {
+        const container = rendered(<RichTextRenderer value={documentWith(UNKNOWN_AROUND_MENTION)} plugins={plugins} />);
+
+        expect(container.querySelector(MENTION_MARKUP)).not.toBeNull();
     });
 });
 
