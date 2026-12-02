@@ -42,7 +42,7 @@ const emphasisOf = (
 };
 
 /**
- * The toolbar button the built-in plugins share: Fondue's square `Button`
+ * The toolbar button the built-in plugins share: Fondue's small square `Button`
  * with `aria-pressed` for toggles and a tooltip naming it. Not editor API.
  * Takes a ref so a flyout can anchor to it.
  */
@@ -79,6 +79,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(f
                     {...domProps}
                     ref={ref}
                     type="button"
+                    size="small"
                     aspect="square"
                     emphasis={emphasisOf(active, rest['aria-checked'])}
                     disabled={disabled}

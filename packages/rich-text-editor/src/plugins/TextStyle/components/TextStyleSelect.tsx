@@ -17,6 +17,22 @@ type TextStyleSelectProps = {
     label: string;
 };
 
+type SetTypeArguments = { type: string; value?: { style: string } };
+
+const setTypeArgumentsOf = (option: string): SetTypeArguments => {
+    if (option === PARAGRAPH) {
+        return { type: PARAGRAPH };
+    }
+
+    return { type: 'textStyle', value: { style: option } };
+};
+
+const canChoose = (api: EditorControlApi, option: TextStyleOption): boolean => {
+    const { type, value } = setTypeArgumentsOf(option);
+
+    return api.blocks.canSetType(type, value);
+};
+
 /** The style dropdown, controlled by the document: its value is derived from the selection on every render. */
 export const TextStyleSelect = ({ selection, api, options, label }: TextStyleSelectProps): ReactNode => {
     const translate = useTranslate();
@@ -28,20 +44,20 @@ export const TextStyleSelect = ({ selection, api, options, label }: TextStyleSel
         if (selected === null) {
             return;
         }
-        if (selected === PARAGRAPH) {
-            api.blocks.setType(PARAGRAPH);
-        } else {
-            api.blocks.setType('textStyle', { style: selected });
-        }
+
+        const { type, value } = setTypeArgumentsOf(selected);
+        api.blocks.setType(type, value);
         // The menu returns focus to its trigger as it closes, which would undo the focus setType restored.
         requestAnimationFrame(() => api.focus());
     };
 
+    const choosableOptions = options.filter((option) => option === current || canChoose(api, option));
+
     return (
         // A Select fills its container, which in the toolbar's flex row is the whole width.
         <div className={styles.control}>
-            <Select aria-label={label} value={current} onSelect={handleSelect}>
-                {options.map((option) => (
+            <Select value={current} onSelect={handleSelect} size="small" aria-label={label}>
+                {choosableOptions.map((option) => (
                     // Rows preview their style; the trigger keeps the plain label so the toolbar height stays fixed.
                     <Select.Item key={option} value={option} label={translate(labelOf(option))}>
                         <span className={styles.preview}>

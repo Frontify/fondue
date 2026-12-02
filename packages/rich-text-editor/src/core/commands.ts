@@ -129,6 +129,8 @@ export type EditorControlApi = {
          * the selection spans.
          */
         setType(type: string, value?: Record<string, unknown>): void;
+        /** Whether `setType` with these arguments would change the document: false where the selected blocks' parents cannot hold the type, and where they already are it. */
+        canSetType(type: string, value?: Record<string, unknown>): boolean;
         /** Set attributes on every block the selection touches — how alignment is applied. */
         updateAttributes(attributes: Record<string, unknown>): void;
         /** Reset every `blockAttributes` attribute (alignment) to its default across the selection. */

@@ -43,8 +43,8 @@ export const LinkEditor = ({
     appearances,
 }: LinkEditorProps): ReactNode => {
     const translate = useTranslate();
-    // A flyout closed by hand stays closed until the caret leaves the link and returns.
-    const [dismissed, setDismissed] = useState(false);
+    // Closed by hand, or built around the caret (a save rebuilds the link): stays closed until the caret leaves and returns, or the link is clicked.
+    const [dismissed, setDismissed] = useState(isFocused);
     const [wasFocused, setWasFocused] = useState(isFocused);
     if (wasFocused !== isFocused) {
         setWasFocused(isFocused);
@@ -140,8 +140,11 @@ export const LinkEditor = ({
                     aria-description={
                         value.openInNewTab === true ? translate('RichTextEditor_linkOpensInNewTab') : undefined
                     }
-                    // A click places the caret; it must neither follow the link nor toggle the flyout.
-                    onClick={(event) => event.preventDefault()}
+                    // A click places the caret and shows the preview; it must neither follow the link nor toggle the flyout.
+                    onClick={(event) => {
+                        event.preventDefault();
+                        setDismissed(false);
+                    }}
                 >
                     {children}
                 </a>
@@ -166,7 +169,7 @@ export const LinkEditor = ({
                             search={search}
                             appearances={appearances}
                             onSave={(next) => {
-                                // Close first: the link is rebuilt with its new value and would reopen.
+                                // Close first: the rebuilt link would otherwise open its edit form again.
                                 setOpen(false);
                                 setValue(next);
                                 api.focus();

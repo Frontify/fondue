@@ -494,6 +494,54 @@ const createBlockApi = (
         view.focus();
     };
 
+    /** The one transaction `setType` would dispatch, or null when it would change nothing. */
+    const setTypeTransaction = (
+        state: EditorState,
+        nodeType: PmNodeType,
+        value?: Record<string, unknown>,
+    ): Transaction | null => {
+        // A list item cannot hold the new type, so the blocks leave their lists
+        // first. Everything is one transaction: one undo restores the list.
+        const combined = state.tr;
+        let current = state;
+        const lifts = liftOutOfLists(current, registry, schema);
+
+        for (const lift of lifts) {
+            for (const step of lift.steps) {
+                combined.step(step);
+            }
+            current = current.apply(lift);
+        }
+
+        if (isCodeType(nodeType)) {
+            const written = withInlinesAsText(current, registry, nodeType);
+            for (const step of written.steps) {
+                combined.step(step);
+            }
+            current = current.apply(written);
+        }
+
+        // The engine's command only says whether the type can be set here;
+        // the change itself keeps each block's carried attributes.
+        const applied = pmSetBlockType(nodeType, value ?? {})(current);
+        if (applied) {
+            const typed = current.tr;
+            for (const { $from, $to } of current.selection.ranges) {
+                typed.setBlockType($from.pos, $to.pos, nodeType, keepCarriedAttrs(registry, nodeType, value));
+            }
+            for (const step of typed.steps) {
+                combined.step(step);
+            }
+        }
+
+        // Lifting alone is not enough: if the type cannot be set, nothing changes.
+        if (applied && combined.docChanged) {
+            return combined;
+        }
+
+        return null;
+    };
+
     return {
         setType(type, value) {
             const nodeType = schema.nodes[type];
@@ -502,41 +550,22 @@ const createBlockApi = (
                 return;
             }
             const view = getView();
-            // A list item cannot hold the new type, so the blocks leave their lists
-            // first. Everything is one transaction: one undo restores the list.
-            const combined = view.state.tr;
-            let current = view.state;
-            const lifts = liftOutOfLists(current, registry, schema);
-            for (const lift of lifts) {
-                for (const step of lift.steps) {
-                    combined.step(step);
-                }
-                current = current.apply(lift);
+            const transaction = setTypeTransaction(view.state, nodeType, value);
+
+            if (transaction !== null) {
+                dispatch(transaction.scrollIntoView());
             }
-            // The engine's command only says whether the type can be set here;
-            // the change itself keeps each block's carried attributes.
-            if (isCodeType(nodeType)) {
-                const written = withInlinesAsText(current, registry, nodeType);
-                for (const step of written.steps) {
-                    combined.step(step);
-                }
-                current = current.apply(written);
-            }
-            const applied = pmSetBlockType(nodeType, value ?? {})(current);
-            if (applied) {
-                const typed = current.tr;
-                for (const { $from, $to } of current.selection.ranges) {
-                    typed.setBlockType($from.pos, $to.pos, nodeType, keepCarriedAttrs(registry, nodeType, value));
-                }
-                for (const step of typed.steps) {
-                    combined.step(step);
-                }
-            }
-            // Lifting alone is not enough: if the type cannot be set, nothing changes.
-            if (applied && combined.docChanged) {
-                dispatch(combined.scrollIntoView());
-            }
+
             view.focus();
+        },
+        canSetType(type, value) {
+            // No warning: toolbars ask on every render.
+            const nodeType = schema.nodes[type];
+            if (!nodeType) {
+                return false;
+            }
+
+            return setTypeTransaction(getView().state, nodeType, value) !== null;
         },
         updateAttributes: applyToTextBlocks,
         resetAttributes() {

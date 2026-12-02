@@ -30,6 +30,7 @@ export type LinearGaugeProps = {
      */
     tooltipMode?: LinearGaugeTooltipMode;
     legendPosition?: LinearGaugeLegendPosition;
+    'aria-label'?: string;
 } & ({ totalLabel: string; totalValue: string } | { totalLabel?: never; totalValue?: never });
 
 export type LinearGaugeTooltipState = {
@@ -43,6 +44,7 @@ export const LinearGauge = ({
     totalValue,
     tooltipMode = 'all',
     legendPosition = 'top',
+    'aria-label': ariaLabel,
 }: LinearGaugeProps) => {
     const { containerRef, TooltipInPortal } = useTooltipInPortal({
         scroll: true,
@@ -136,7 +138,7 @@ export const LinearGauge = ({
     const fillsTheBar = sections.reduce((total, { percentage }) => total + percentage, 0) >= 100;
 
     return (
-        <div ref={containerRef}>
+        <figure ref={containerRef} className={styles.root} aria-label={ariaLabel}>
             <div ref={stackRef} className={styles.stack}>
                 {legendPosition === 'top' ? legend : null}
                 <div
@@ -174,6 +176,6 @@ export const LinearGauge = ({
                     entries={tooltipEntries}
                 />
             )}
-        </div>
+        </figure>
     );
 };

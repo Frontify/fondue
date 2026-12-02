@@ -37,6 +37,7 @@ export type TreemapProps = {
     height: number;
     legendItems?: TreemapLegendItem[];
     sizeThresholds?: SizeThresholds;
+    'aria-label'?: string;
 };
 
 export type SizeThresholds = {
