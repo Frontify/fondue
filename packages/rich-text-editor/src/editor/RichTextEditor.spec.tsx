@@ -580,6 +580,20 @@ describe('the editable element', () => {
         expect(editable.classList.contains('two')).toBe(false);
     });
 
+    it("takes each paragraph's direction from its own text, without storing it", () => {
+        const { container, stored, ready } = mount((onChange) => (
+            <RichTextEditor value={paragraph('')} onChange={onChange} plugins={defaultPlugins} />
+        ));
+        ready();
+
+        paste(container, '<p dir="rtl">typed</p>');
+
+        const editable = editableIn(container);
+        expect(editable.querySelector('p')?.getAttribute('dir')).toBe('auto');
+        expect(stored()).not.toBeNull();
+        expect(JSON.stringify(stored())).not.toContain('"dir"');
+    });
+
     it('is a multi-line text box, named by the host', () => {
         const { container, ready } = mount(() => (
             <RichTextEditor

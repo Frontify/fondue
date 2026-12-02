@@ -14,6 +14,7 @@ import {
     blockHtml,
     blockValueOf,
     type ContentRegistry,
+    directionOf,
     type HtmlAttributes,
     type HtmlSpec,
     type MarkDefinition,
@@ -85,6 +86,16 @@ const component = <TProps>(
 /** An empty text block still takes up a line, as it does while editing. */
 const isEmpty = (inlines: readonly RteInlineNode[]): boolean =>
     inlines.length === 0 || (inlines.length === 1 && inlines[0]?.text === '');
+
+/** The words of a text block's runs; an inline element has none, and gives no direction to the block. */
+const textOf = (inlines: readonly RteInlineNode[]): string => {
+    let text = '';
+    for (const inline of inlines) {
+        text += inline.text ?? '';
+    }
+
+    return text;
+};
 
 /** A mark a text run carries: its type, its value as `toHtml` takes it, and its definition. */
 type CarriedMark = { type: string; value: Record<string, unknown>; definition: MarkDefinition };
@@ -203,8 +214,11 @@ const isLineBreak = (node: DrawnNode | undefined): boolean =>
     typeof node === 'object' && node.kind === 'html' && node.spec.tag === 'br';
 
 /** A text block's content: inlines, or one break when empty so the line still takes space. */
-const textBlockContent = (block: RteBlockNode, registry: ContentRegistry, options: Options): DrawnNode[] => {
-    const inlines = (block.children as RteInlineNode[] | undefined) ?? [];
+const textBlockContent = (
+    inlines: readonly RteInlineNode[],
+    registry: ContentRegistry,
+    options: Options,
+): DrawnNode[] => {
     if (isEmpty(inlines)) {
         return [html({ tag: 'br' })];
     }
@@ -264,18 +278,36 @@ export const blockNode = (block: RteBlockNode, registry: ContentRegistry, option
     }
     const stored = block as Record<string, unknown>;
     let content: DrawnNode[] = [];
+    let style: StyleMap | undefined;
+    let dir: HtmlAttributes['dir'];
     if (definition.content === 'text') {
-        content = textBlockContent(block, registry, options);
+        const inlines = (block.children as RteInlineNode[] | undefined) ?? [];
+        content = textBlockContent(inlines, registry, options);
+        style = blockAttributeStyle(registry, stored);
+        dir = directionOf(textOf(inlines));
     } else if (definition.content !== undefined) {
         content = ((block.children as RteBlockNode[] | undefined) ?? []).flatMap(
             (child) => childNode(child, block, registry, options) ?? [],
         );
     }
-    const style = definition.content === 'text' ? blockAttributeStyle(registry, stored) : undefined;
-    return (
-        component(definition.render?.component, { value: blockValueOf(definition, stored) }, content, options, style) ??
-        html(blockHtml(registry, definition, stored), content)
+
+    const drawn = component(
+        definition.render?.component,
+        { value: blockValueOf(definition, stored) },
+        content,
+        options,
+        style,
     );
+    if (drawn !== null) {
+        return drawn;
+    }
+
+    const spec = blockHtml(registry, definition, stored);
+    if (dir === undefined) {
+        return html(spec, content);
+    }
+
+    return html({ ...spec, attrs: { ...spec.attrs, dir } }, content);
 };
 
 export const documentTree = (doc: RteDocumentOf, registry: ContentRegistry, options: Options): DrawnNode[] =>

@@ -444,6 +444,66 @@ export const Renderer: Story = {
 };
 
 /**
+ * Each paragraph and list item takes its direction from its own text: an
+ * Arabic one in an English page reads right to left and sits on the right, and
+ * a list item's marker or checkbox follows it. The editor and the renderer
+ * draw it alike, and nothing about direction is stored.
+ */
+export const TextDirection: Story = {
+    render: () => {
+        const [doc, setDoc] = useState<RteDocument>({
+            version: 1,
+            blocks: [
+                { type: 'paragraph', children: [{ text: 'An English paragraph reads left to right.' }] },
+                { type: 'paragraph', children: [{ text: 'فقرة عربية تُقرأ من اليمين إلى اليسار.' }] },
+                { type: 'quote', children: [{ text: 'ציטוט בעברית.' }] },
+                {
+                    type: 'bulletList',
+                    children: [
+                        {
+                            type: 'listItem',
+                            children: [
+                                { type: 'paragraph', children: [{ text: 'بند عربي' }] },
+                                {
+                                    type: 'bulletList',
+                                    children: [
+                                        {
+                                            type: 'listItem',
+                                            children: [{ type: 'paragraph', children: [{ text: 'A nested English item' }] }],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    type: 'checkList',
+                    children: [
+                        {
+                            type: 'checkItem',
+                            checked: false,
+                            children: [{ type: 'paragraph', children: [{ text: 'مهمة عربية' }] }],
+                        },
+                    ],
+                },
+            ],
+        });
+
+        return (
+            <div className={LAYOUT}>
+                <div className={FRAME}>
+                    <RichTextEditor value={doc} onChange={setDoc} plugins={defaultPlugins} />
+                </div>
+                <div className={SURFACE}>
+                    <RichTextRenderer value={doc} plugins={defaultPlugins} />
+                </div>
+            </div>
+        );
+    },
+};
+
+/**
  * `readonly` shows the content without allowing edits — the toolbar goes with
  * it. A readonly editor draws the document the way `RichTextRenderer` does, so
  * toggling it keeps the content but not the selection: there is no editing
