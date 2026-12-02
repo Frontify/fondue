@@ -29,7 +29,6 @@ import {
 
 import { autolinkOnEnter, markPatternRule } from './autolink';
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
-import { undoStep } from './controlApi';
 import { EXTRA_ATTR } from './documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from './grid';
 import { deleteEmptyBlockBesideList, listKeys } from './lists';
@@ -44,6 +43,7 @@ import {
     unlessRangeHasExcludedMark,
     withoutStateFlags,
 } from './ruleContext';
+import { undoStep } from './undoTurn';
 
 /**
  * What happens when a key is pressed, as one ordered list of ProseMirror plugins.
