@@ -53,7 +53,6 @@
         }
     }
 
-    // Sticky columns set per cell, so several columns can be pinned to the same edge
     .headerCell,
     .rowCell {
         &[data-sticky='start'],
