@@ -8,8 +8,10 @@ import { defineConfig } from 'oxlint';
  * The layer boundaries, as import rings. Dependencies point inward: core ←
  * plugins / renderer / editor, with ProseMirror confined to
  * `editor/engines/prosemirror/`. The core is itself layered, each layer importing
- * only the ones before it: model ← schema ← codecs ← plugin, and the core barrel
- * (`#/core`) is what the outer layers import. The shell and the plugins also draw
+ * only the ones before it: model ← schema ← plugin, and the core barrel
+ * (`#/core`) is what the outer layers import. The codecs live outside the core, in
+ * `src/codecs`: they import the model and the schema, and only type-import the
+ * plugin layer, which may import the codecs. The shell and the plugins also draw
  * with the shared `ui/`, which the core, the renderer and the engine never import.
  * Another layer is reached through its `#/…` alias only, so each ring bans the
  * aliases it may not use — always the bare alias too (`#/plugins`, not just
@@ -283,7 +285,7 @@ export default defineConfig({
                             {
                                 group: [...OUTER_LAYERS, ...UI_LAYER, ...LOCALES_LAYER, '../**'],
                                 message:
-                                    'A core file belongs in one of the layers (model, schema, codecs, plugin), and imports only the core.',
+                                    'A core file belongs in one of the layers (model, schema, plugin), and imports only the core.',
                             },
                         ],
                     },
