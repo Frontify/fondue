@@ -100,6 +100,13 @@ export type RtePlugin = {
      */
     edit?: Record<string, RteEditView>;
     /**
+     * Inline types that exist only while their view completes them, such as a picker a typed
+     * character opens, keyed by type, with that view. They are not content: nothing stores,
+     * renders, exports or parses them, and the document handed out leaves them out.
+     * `api.insert(type)` puts one at the caret; the view replaces it with what it makes.
+     */
+    drafts?: Record<string, RteEditView>;
+    /**
      * Which cluster of the toolbar its entries sit in. Groups follow a fixed
      * order, entries keep mount order inside theirs, and entries with no group
      * come last, together.

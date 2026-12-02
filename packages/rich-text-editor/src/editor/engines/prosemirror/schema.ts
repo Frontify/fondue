@@ -154,6 +154,15 @@ const inlineNodeSpec = (definition: InlineDefinition, hasEditView: boolean): PmN
     },
 });
 
+/** A draft type: always valueless, so the host's copy of the document leaves it out. */
+const draftNodeSpec: PmNodeSpec = {
+    group: 'inline',
+    inline: true,
+    atom: true,
+    attrs: { [VALUE_ATTR]: { default: null } },
+    toDOM: () => ['span'],
+};
+
 /**
  * The mark itself plus the marks it excludes: the engine's list replaces its default of the mark itself.
  * @param type - the mark's name in the schema
@@ -232,6 +241,9 @@ export const buildSchema = (registry: PluginRegistry): Schema => {
     }
     for (const [type, inline] of registry.inlines) {
         nodes[type] = inlineNodeSpec(inline, registry.edits.has(type));
+    }
+    for (const type of registry.drafts.keys()) {
+        nodes[type] = draftNodeSpec;
     }
     nodes[UNKNOWN_BLOCK] = unknownBlockSpec;
     nodes[UNKNOWN_INLINE] = unknownInlineSpec(registry);

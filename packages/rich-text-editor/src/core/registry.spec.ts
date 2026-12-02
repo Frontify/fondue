@@ -674,6 +674,35 @@ describe('the edit views of a registry', () => {
     });
 });
 
+describe('the drafts of a registry', () => {
+    const view = () => null;
+
+    it('are collected by inline type, apart from the content', () => {
+        const registry = buildPluginRegistry([definePlugin({ id: 'picker', drafts: { picker: view } })]);
+
+        expect(registry.drafts.get('picker')).toBe(view);
+        expect(registry.inlines.has('picker')).toBe(false);
+    });
+
+    it('may not name a type that content declares', () => {
+        expect(() =>
+            buildPluginRegistry([
+                definePlugin({ id: 'tag', content: defineContent({ inlines: { tag: inline() } }) }),
+                definePlugin({ id: 'picker', drafts: { tag: view } }),
+            ]),
+        ).toThrow('Plugin "picker" declares a draft "tag", which is also a content type.');
+    });
+
+    it('may not be declared by two plugins', () => {
+        expect(() =>
+            buildPluginRegistry([
+                definePlugin({ id: 'first', drafts: { picker: view } }),
+                definePlugin({ id: 'second', drafts: { picker: () => null } }),
+            ]),
+        ).toThrow('Duplicate draft "picker": declared by plugin "first" and plugin "second".');
+    });
+});
+
 describe('bare content in a registry', () => {
     it('contributes its types, class and properties, and is no plugin', () => {
         const registry = buildPluginRegistry([

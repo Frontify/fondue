@@ -93,6 +93,9 @@ export const createNodeViews = (
             views[type] = (node, view, getPos) => new ReactInlineView(node, view, getPos, edit, api, live, openEditors);
         }
     }
+    for (const [type, edit] of registry.drafts) {
+        views[type] = (node, view, getPos) => new ReactInlineView(node, view, getPos, edit, api, live, openEditors);
+    }
     return views;
 };
 

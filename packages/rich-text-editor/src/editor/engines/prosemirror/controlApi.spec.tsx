@@ -39,6 +39,12 @@ const tagPlugin: RtePlugin = definePlugin({
     }),
 });
 
+/** An inline that only exists while its view completes it, so no content declares it. */
+const pickerPlugin: RtePlugin = definePlugin({
+    id: 'picker',
+    drafts: { picker: () => <span data-picker="" /> },
+});
+
 /** A void block of the spec's own: the shipped ones need options or are not in `defaultPlugins`. */
 const dividerPlugin: RtePlugin = definePlugin({
     id: 'divider',
@@ -1099,6 +1105,20 @@ describe('insert', () => {
         expect(editor.stored()).toEqual([
             paragraph(text('a', { bold: true }), { type: 'tag', name: 'Ada' }, text('b', { bold: true })),
         ]);
+    });
+});
+
+describe('a draft', () => {
+    it('is in the editor but not in the document the host is handed', () => {
+        const editor = editorWith([...plugins, pickerPlugin], [paragraph(text('ab'))]);
+        editor.caretAfter('a');
+
+        editor.api.insert('picker');
+
+        expect(editor.view.state.doc.textContent).toBe('ab');
+        expect(editor.view.state.doc.firstChild?.childCount).toBe(3);
+        expect(editor.view.state.doc.firstChild?.child(1).type.name).toBe('picker');
+        expect(editor.stored()).toEqual([paragraph(text('ab'))]);
     });
 });
 
