@@ -56,10 +56,17 @@ const NO_PATH: Path = [];
 export const PIPE = '|';
 export const ESCAPED_PIPE = String.raw`\|`;
 
+const SPACE = ' ';
+
+const ASTERISK = '*';
+const UNDERSCORE = '_';
+const LINK_OPEN = '[';
+
+/** Stands for the text a mark wraps, or for the text around a line break, when only the Markdown around it is read. */
+const PROBE = '\uE000';
+
 /** A heading or a table cell holds one line, so a break in it writes as a space. */
 export type LineMode = 'multiline' | 'singleLine' | 'tableCell';
-
-const SPACE = ' ';
 
 type CarriedMark = { name: string; value: NodeValue; form: MarkdownMarkForm };
 
@@ -84,10 +91,6 @@ type TokenContext = {
     losses: MarkdownLoss[];
     emphasis: EmphasisDelimiter;
 };
-
-const ASTERISK = '*';
-const UNDERSCORE = '_';
-const LINK_OPEN = '[';
 
 /** A stored mark value that puts the mark on: `false` and `null` say it is off, as if left out. */
 const isCarried = (stored: unknown): boolean => stored !== undefined && stored !== null && stored !== false;
@@ -285,9 +288,6 @@ const plainTextOutputOf = (output: MarkdownInlineOutput): string | null => {
     return null;
 };
 
-/** Stands for the text a mark wraps, or for the text around a line break, when only the Markdown around it is read. */
-const PROBE = '\uE000';
-
 const addReadRuns = (runs: Run[], read: readonly Run[], marks: readonly RunMark[]): void => {
     for (const run of read) {
         switch (run.kind) {
@@ -318,6 +318,14 @@ const runsBetweenProbesOf = (markdown: string, state: WriteState): Run[] => {
     return read;
 };
 
+const lineBreakMarkdownOf = (state: WriteState): string => {
+    if (state.breaks) {
+        return LINE_SEPARATOR;
+    }
+
+    return HARD_BREAK;
+};
+
 /** What an inline element an override wrote reads back as on its own, so the reference holds that and never the element. */
 const addOverrideRuns = (runs: Run[], { output }: OutputPiece, marks: readonly RunMark[], state: WriteState): void => {
     switch (output.kind) {
@@ -331,14 +339,6 @@ const addOverrideRuns = (runs: Run[], { output }: OutputPiece, marks: readonly R
             addReadRuns(runs, runsBetweenProbesOf(lineBreakMarkdownOf(state), state), marks);
             break;
     }
-};
-
-const lineBreakMarkdownOf = (state: WriteState): string => {
-    if (state.breaks) {
-        return LINE_SEPARATOR;
-    }
-
-    return HARD_BREAK;
 };
 
 type TrimmedRuns = { leading: string; runs: Run[]; trailing: string };
@@ -409,6 +409,44 @@ const addOverrideMarkRuns = (
     addTextRun(runs, trailing, marks);
 };
 
+const addOutputPieceRuns = (runs: Run[], piece: OutputPiece, marks: readonly RunMark[], state: WriteState): void => {
+    if (state.forms.overridden.inlines.has(piece.type)) {
+        addOverrideRuns(runs, piece, marks, state);
+
+        return;
+    }
+
+    addInlineRun(runs, piece.type, piece.value, piece.path, plainTextOutputOf(piece.output));
+};
+
+const addMarkPieceRuns = (
+    runs: Run[],
+    piece: OpenMark,
+    marks: readonly RunMark[],
+    dropped: readonly MarkdownLoss[],
+    state: WriteState,
+): void => {
+    if (isDropped(piece, dropped)) {
+        addRuns(runs, piece.pieces, marks, dropped, state);
+
+        return;
+    }
+
+    if (state.forms.overridden.marks.has(piece.mark.name)) {
+        addOverrideMarkRuns(runs, piece, marks, dropped, state);
+
+        return;
+    }
+
+    addRuns(
+        runs,
+        piece.pieces,
+        [...marks, { name: piece.mark.name, value: piece.mark.value, paths: piece.paths }],
+        dropped,
+        state,
+    );
+};
+
 const addRuns = (
     runs: Run[],
     pieces: readonly Piece[],
@@ -422,34 +460,10 @@ const addRuns = (
                 addTextRun(runs, piece.text, marks);
                 break;
             case 'output':
-                if (state.forms.overridden.inlines.has(piece.type)) {
-                    addOverrideRuns(runs, piece, marks, state);
-
-                    break;
-                }
-
-                addInlineRun(runs, piece.type, piece.value, piece.path, plainTextOutputOf(piece.output));
+                addOutputPieceRuns(runs, piece, marks, state);
                 break;
             case 'mark':
-                if (isDropped(piece, dropped)) {
-                    addRuns(runs, piece.pieces, marks, dropped, state);
-
-                    break;
-                }
-
-                if (state.forms.overridden.marks.has(piece.mark.name)) {
-                    addOverrideMarkRuns(runs, piece, marks, dropped, state);
-
-                    break;
-                }
-
-                addRuns(
-                    runs,
-                    piece.pieces,
-                    [...marks, { name: piece.mark.name, value: piece.mark.value, paths: piece.paths }],
-                    dropped,
-                    state,
-                );
+                addMarkPieceRuns(runs, piece, marks, dropped, state);
                 break;
         }
     }
@@ -768,7 +782,7 @@ type Attempt = {
 
 const isOpeningDelimiter = (token: InlineToken): token is DelimiterToken => token.kind === 'delimiter' && token.open;
 
-// Only the emphasis delimiters decide: a suffix is a delimiter token of the pair too, and is never `*`.
+/** Only the emphasis delimiters decide: a suffix is a delimiter token of the pair too, and is never `*`. */
 const isAsteriskPair = (tokens: readonly InlineToken[], pair: DelimiterPair): boolean => {
     const emphasis = tokens.filter((token) => token.kind === 'delimiter' && token.pair === pair && token.emphasis);
 
@@ -811,7 +825,6 @@ const attemptOf = (
     };
 };
 
-/** What a block lost when its Markdown does not read back as written: what differs where that is known, else each mark and inline element it holds, or the block itself. */
 type UnreadableLossesParams = {
     lost: readonly Lost[];
     marks: readonly DelimiterPair[];
@@ -821,6 +834,7 @@ type UnreadableLossesParams = {
     overridden: OverriddenForms;
 };
 
+/** What a block lost when its Markdown does not read back: what differs where known, else its marks and inline elements, else the block itself. */
 const unreadableLosses = ({
     lost,
     marks,
@@ -864,14 +878,15 @@ export const writeInlines = (block: RteBlockNode, path: Path, lineMode: LineMode
         reportLoss(state.losses, loss);
     }
     if (chosen.readBack.kind === 'differs') {
-        for (const loss of unreadableLosses({
+        const unreadable = unreadableLosses({
             lost: chosen.readBack.lost,
             marks: chosen.marks,
             inlineElements: inlineElementsOf(pieces),
             block,
             path,
             overridden: state.forms.overridden,
-        })) {
+        });
+        for (const loss of unreadable) {
             reportLoss(state.losses, loss);
         }
     }

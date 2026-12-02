@@ -30,6 +30,8 @@ type InlineState = {
     line: number;
 };
 
+type MarkSuffix = NonNullable<MarkRule['suffix']>;
+
 type PatternHit = { index: number; length: number; node: RteInlineNode };
 
 /** Where the reader is in its own copy of an inline token stream, so a suffix can be taken out of a later token. */
@@ -101,10 +103,14 @@ const closingIndexOf = (tokens: readonly MarkdownTokenNode[], openIndex: number)
  * The mark's value with the suffix read off the start of the text token at `index`. The match is cut out of the
  * cursor's copy of that token; a value of null, or no text there, leaves both as they are.
  */
-const suffixedValueOf = (match: ReadMatch<MarkRule>, cursor: InlineCursor, index: number): NodeValue => {
-    const { suffix } = match.rule;
+const suffixedValueOf = (
+    match: ReadMatch<MarkRule>,
+    suffix: MarkSuffix,
+    cursor: InlineCursor,
+    index: number,
+): NodeValue => {
     const candidate = cursor.tokens[index];
-    if (suffix === undefined || candidate?.type !== TEXT) {
+    if (candidate?.type !== TEXT) {
         return match.value;
     }
 
@@ -137,11 +143,11 @@ const openMark = (token: MarkdownTokenNode, line: number, context: ReadContext, 
         reportLoss(context, LINK_TITLE, line);
     }
 
-    if (match.rule.suffix === undefined) {
-        return { kind: 'mark', name: match.name, stored: storedMarkOf(match.value) };
+    const { suffix } = match.rule;
+    let value = match.value;
+    if (suffix !== undefined) {
+        value = suffixedValueOf(match, suffix, cursor, closingIndexOf(cursor.tokens, cursor.index) + 1);
     }
-
-    const value = suffixedValueOf(match, cursor, closingIndexOf(cursor.tokens, cursor.index) + 1);
 
     return { kind: 'mark', name: match.name, stored: storedMarkOf(value) };
 };
@@ -203,6 +209,11 @@ const readLeaf = (state: InlineState, token: MarkdownTokenNode, context: ReadCon
     addText(state.nodes, plainTextOf(token), marksOf(state.open));
 };
 
+/** Reads the token as a hard break, so a plugin's break form matches it. */
+const readHardBreak = (state: InlineState, token: MarkdownTokenNode, context: ReadContext): void => {
+    readLeaf(state, { ...token, type: HARD_BREAK }, context);
+};
+
 const readSelfClosing = (state: InlineState, token: MarkdownTokenNode, context: ReadContext): void => {
     switch (token.type) {
         case TEXT:
@@ -213,7 +224,7 @@ const readSelfClosing = (state: InlineState, token: MarkdownTokenNode, context: 
             break;
         case SOFT_BREAK:
             if (context.breaks) {
-                readLeaf(state, { ...token, type: HARD_BREAK }, context);
+                readHardBreak(state, token, context);
             } else {
                 addText(state.nodes, LINE_BREAK_TEXT, marksOf(state.open));
             }
@@ -262,7 +273,7 @@ export const codeInlinesOf = (
     const state: InlineState = { nodes: [], open: [], line: token.line };
     for (const [index, line] of lines.entries()) {
         if (index > 0) {
-            readLeaf(state, { ...token, type: HARD_BREAK }, context);
+            readHardBreak(state, token, context);
         }
         addText(state.nodes, line, {});
     }
