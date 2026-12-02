@@ -14,6 +14,7 @@ import {
     type RteHotkey,
     type RteIcon,
     type RtePlugin,
+    type RteSelectionSnapshot,
     type RteToolbarEntry,
     type TextLook,
 } from '#/core';
@@ -185,14 +186,20 @@ export const textStylePlugin = ({
         if (level !== undefined) {
             icon = HEADING_LEVEL_ICONS[level];
         }
+
+        const styleValue = { style: preset.name };
+        const isActive = (selection: RteSelectionSnapshot): boolean =>
+            isTextStyle(selection.block) && selection.block.style === preset.name;
+
         return {
             id: preset.tag === 'p' ? preset.name : `heading-${level}`,
             label: translatedLabel(preset.label),
             icon,
             keywords: level === undefined ? [] : (HEADING_KEYWORDS[level] ?? []),
             group: 'turnInto',
-            isActive: (selection) => isTextStyle(selection.block) && selection.block.style === preset.name,
-            run: (api) => api.blocks.setType('textStyle', { style: preset.name }),
+            isActive,
+            isAvailable: (selection, api) => isActive(selection) || api.blocks.canSetType('textStyle', styleValue),
+            run: (api) => api.blocks.setType('textStyle', styleValue),
         };
     });
 

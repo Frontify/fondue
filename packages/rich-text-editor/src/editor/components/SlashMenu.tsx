@@ -86,7 +86,7 @@ export const SlashMenu = ({
         setSession(next);
     };
 
-    const listed = inListOrder(availableCommands(commands, api.selection.get()));
+    const listed = inListOrder(availableCommands(commands, api.selection.get(), api));
     const matches = session === null ? [] : inListOrder(matchCommands(listed, session.query));
     const matchesRef = useRef(matches);
     matchesRef.current = matches;

@@ -80,7 +80,7 @@ export const TurnInto = ({
                 </Button>
             </Dropdown.Trigger>
             <Dropdown.Content {...contentProps} onEscapeKeyDown={returnToText}>
-                {availableCommands(commands, selection).map((command) => {
+                {availableCommands(commands, selection, api).map((command) => {
                     const isActive = command === active;
                     const { icon: Icon } = command;
                     return (
