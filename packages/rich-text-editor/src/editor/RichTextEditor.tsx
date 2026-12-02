@@ -35,7 +35,8 @@ import { EditorFallback } from './components/EditorFallback';
 import { FloatingToolbar } from './components/FloatingToolbar';
 import { SlashMenu } from './components/SlashMenu';
 import { Toolbar, type ToolbarPlacement } from './components/Toolbar';
-import { commandsOf, turnIntoCommands } from './helpers/blockCommands';
+import { commandsOf, type ShownCommand, turnIntoCommands } from './helpers/blockCommands';
+import { type ShownToolbarEntry } from './helpers/toolbarItem';
 import { useEditorHandle } from './hooks/useEditorHandle';
 import { useEditorStrings } from './hooks/useEditorStrings';
 import { useFocusWithin } from './hooks/useFocusWithin';
@@ -259,6 +260,22 @@ type ShellProps<TBlock extends RteBlockNode> = Omit<
     dataTestId: string;
 };
 
+type ToolbarContentOptions = {
+    placement: ToolbarPlacement;
+    commands: readonly ShownCommand[];
+    toolbarItems: readonly ShownToolbarEntry[];
+};
+
+const hasToolbarContentFor = ({ placement, commands, toolbarItems }: ToolbarContentOptions): boolean => {
+    switch (placement) {
+        case 'floating':
+            // The floating bar holds Turn into (more than the built-in Text) and the inline items; with neither there is no bar to draw.
+            return turnIntoCommands(commands).length > 1 || toolbarItems.some((item) => item.floating === 'inline');
+        case 'top':
+            return toolbarItems.length > 0;
+    }
+};
+
 const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
     id,
     document,
@@ -393,14 +410,8 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
     const { isDragging, startDragging } = useMouseDrag();
 
     const toolbarFloats = toolbarPlacement === 'floating';
-    // The floating bar holds Turn into (more than the built-in Text) and the
-    // inline items; with neither there is no bar to draw.
-    const hasToolbarContent = toolbarFloats
-        ? turnIntoCommands(commands).length > 1 || toolbarItems.some((item) => item.floating === 'inline')
-        : toolbarItems.length > 0;
+    const hasToolbarContent = hasToolbarContentFor({ placement: toolbarPlacement, commands, toolbarItems });
     const hasToolbar = handle !== null && !readOnly && showEditor && hasToolbarContent;
-    // Alt+F10 asks the toolbar to take focus; the toolbar clears the request once
-    // it has taken focus, which for a floating bar may be on its first render.
     const { focusPending, onFocusTaken, onKeyDown } = useToolbarFocus({
         handle,
         editableRef: containerRef,
@@ -455,6 +466,12 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
         bodyStyle = { [MAX_ROWS_PROPERTY]: String(maxRows) };
     }
 
+    // A host that shows it read-only anyway offered no editing to explain.
+    const showsNewerVersionNotice = newerVersion !== null && !readonlyProp;
+    const showsFloatingToolbar = toolbarFloats && toolbar !== null && handle !== null && focusWithin && !isDragging;
+    // Only worth having when a plugin offers something beyond the built-in Text.
+    const hasSlashMenu = !readOnly && showEditor && handle !== null && commands.length >= 2;
+
     return (
         // Not a control: it hears the keys, clicks and focus moving among the
         // controls inside it.
@@ -481,14 +498,13 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
                 style={bodyStyle}
             >
                 {toolbarFloats ? null : toolbar}
-                {/* A host that shows it read-only anyway offered no editing to explain. */}
-                {newerVersion === null || readonlyProp ? null : (
+                {showsNewerVersionNotice ? (
                     <div ref={noticeRef} tabIndex={-1} className={styles.notice}>
                         <Notice variant="warning" emphasis="weak">
                             {translate('RichTextEditor_newerVersion')}
                         </Notice>
                     </div>
-                )}
+                ) : null}
                 {readOnly ? (
                     // The renderer adds the document and plugin classes itself.
                     <RegistryRenderer value={document} registry={registry} className={styles.content} />
@@ -496,7 +512,7 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
                     <div ref={containerRef} className={styles.mount} />
                 )}
             </div>
-            {toolbarFloats && toolbar !== null && handle !== null && focusWithin && !isDragging ? (
+            {showsFloatingToolbar ? (
                 <FloatingToolbar
                     handle={handle}
                     editorState={editorState}
@@ -508,15 +524,12 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
             ) : null}
             {/* The plugins' editing UI, portalled into the text but part of this tree, so it shares the host's context. */}
             {viewPortals}
-            {/* Only worth having when a plugin offers something beyond the built-in Text. */}
-            {readOnly || !showEditor || handle === null || commands.length < 2 ? null : (
+            {hasSlashMenu ? (
                 <SlashMenu handle={handle} editorState={editorState} editableRef={containerRef} commands={commands} />
-            )}
+            ) : null}
         </div>
     );
 };
-
-// Helpers
 
 /** The custom property the stylesheet turns into the content's maximum height. */
 const MAX_ROWS_PROPERTY = '--max-rows';

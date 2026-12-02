@@ -21,53 +21,25 @@ const TEXTBOX_ROLE: AriaRole = 'textbox';
 /** The names and description the host gave the editor. */
 type HostLabels = Omit<GroupAttributes, 'role'>;
 
-type HostLabelsOfOptions = {
-    ariaLabel: string | undefined;
-    ariaLabelledBy: string | undefined;
-    ariaDescribedBy: string | undefined;
-};
-
-type HostNaming = {
-    hostLabels: HostLabels;
-    /** Whether the host gave a name, by `aria-label` or `aria-labelledby`. */
-    isNamed: boolean;
-};
-
-/** What the host named and described the editor with, and whether it gave a name. */
-const hostLabelsOf = ({ ariaLabel, ariaLabelledBy, ariaDescribedBy }: HostLabelsOfOptions): HostNaming => {
-    const hostLabels: HostLabels = {};
-
-    if (ariaLabel !== undefined) {
-        hostLabels['aria-label'] = ariaLabel;
-    }
-    if (ariaLabelledBy !== undefined) {
-        hostLabels['aria-labelledby'] = ariaLabelledBy;
-    }
-    if (ariaDescribedBy !== undefined) {
-        hostLabels['aria-describedby'] = ariaDescribedBy;
-    }
-
-    return { hostLabels, isNamed: ariaLabel !== undefined || ariaLabelledBy !== undefined };
-};
-
-type GroupAttributesOfOptions = Pick<EditorAriaProps, 'aria-label' | 'aria-labelledby' | 'aria-describedby'>;
+/** Whether the host gave a name, by `aria-label` or `aria-labelledby`. */
+const isNamedByHost = (labels: HostLabels): boolean =>
+    labels['aria-label'] !== undefined || labels['aria-labelledby'] !== undefined;
 
 /**
  * What a named editor shows where it is not a field (the readonly view, the
  * crash fallback): a group carrying the host's labels. Nothing when unnamed.
  */
-export const groupAttributesOf = (ariaProps: GroupAttributesOfOptions): GroupAttributes => {
-    const { hostLabels, isNamed } = hostLabelsOf({
-        ariaLabel: ariaProps['aria-label'],
-        ariaLabelledBy: ariaProps['aria-labelledby'],
-        ariaDescribedBy: ariaProps['aria-describedby'],
-    });
-
-    if (!isNamed) {
+export const groupAttributesOf = (labels: HostLabels): GroupAttributes => {
+    if (!isNamedByHost(labels)) {
         return {};
     }
 
-    return { role: GROUP_ROLE, ...hostLabels };
+    return {
+        role: GROUP_ROLE,
+        'aria-label': labels['aria-label'],
+        'aria-labelledby': labels['aria-labelledby'],
+        'aria-describedby': labels['aria-describedby'],
+    };
 };
 
 type EditableAriaAttributes = Pick<
@@ -114,7 +86,7 @@ export const editableAttributesOf = ({
     ariaDescribedBy,
     ariaErrorMessage,
 }: EditableElementAttributesOptions): EditableElementAttributes => {
-    const { isNamed } = hostLabelsOf({ ariaLabel, ariaLabelledBy, ariaDescribedBy });
+    const isNamed = isNamedByHost({ 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy });
     const isInvalid = isInvalidStatus(status);
 
     return {

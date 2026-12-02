@@ -26,11 +26,7 @@ type RetryRecovery = {
 };
 
 export const useRetryRecovery = ({ value, readonly, onError }: UseRetryRecoveryOptions): RetryRecovery => {
-    // What the editor last showed: its own edits and the host documents it
-    // applied, so an uncontrolled editor keeps its content across readonly
-    // toggles and remounts, and a crash can show it. A `value` always wins.
-    // A ref, not state: keeping it must not re-render on every keystroke.
-    // It lives out here so it outlasts a crashed shell.
+    // What the editor last showed, kept across remounts and crashes; a ref so a keystroke does not re-render. A `value` always wins.
     const ownDocumentRef = useRef<RteDocumentOf>(value ?? emptyDocument());
     const document = value ?? ownDocumentRef.current;
 
@@ -38,10 +34,14 @@ export const useRetryRecovery = ({ value, readonly, onError }: UseRetryRecoveryO
     const [attempt, retry] = useReducer((count: number) => count + 1, 0);
     // The host's `value` when Try again was pressed: until it passes another, the editor mounts what the fallback showed.
     const [retriedValue, setRetriedValue] = useState<{ value: RteDocumentOf | undefined } | null>(null);
-    let keepsOwnDocument = retriedValue !== null;
+    const keepsOwnDocument = retriedValue !== null && retriedValue.value === value;
     if (retriedValue !== null && retriedValue.value !== value) {
         setRetriedValue(null);
-        keepsOwnDocument = false;
+    }
+
+    let shellDocument = document;
+    if (keepsOwnDocument) {
+        shellDocument = ownDocumentRef.current;
     }
 
     // The fallback retries its view on every new document, which a host may pass on every render.
@@ -70,7 +70,6 @@ export const useRetryRecovery = ({ value, readonly, onError }: UseRetryRecoveryO
     // The pressed Retry goes with the fallback, so the editor it brings back takes its focus.
     const [retryFocus, setRetryFocus] = useState<RetryFocus>('fresh');
     const onRetry = (hadFocus: boolean): void => {
-        // What replaces the fallback inherits the focus the pressed Retry held.
         focusWithinRef.current = hadFocus;
         if (hadFocus) {
             setRetryFocus('focused');
@@ -81,11 +80,6 @@ export const useRetryRecovery = ({ value, readonly, onError }: UseRetryRecoveryO
         setRetriedValue({ value });
         retry();
     };
-
-    let shellDocument = document;
-    if (keepsOwnDocument) {
-        shellDocument = ownDocumentRef.current;
-    }
 
     return {
         attempt,

@@ -21,14 +21,18 @@ type ToolbarFocus = {
     onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
 };
 
+/**
+ * Alt+F10 asks the toolbar to take focus; the toolbar clears the request once
+ * it has taken focus, which for a floating bar may be on its first render.
+ */
 export const useToolbarFocus = ({
     handle,
     editableRef,
     hasToolbar,
     toolbarFloats,
 }: UseToolbarFocusOptions): ToolbarFocus => {
-    const [toolbarFocusPending, setToolbarFocusPending] = useState(false);
-    const onToolbarFocusTaken = useCallback((): void => setToolbarFocusPending(false), []);
+    const [focusPending, setFocusPending] = useState(false);
+    const onFocusTaken = useCallback((): void => setFocusPending(false), []);
 
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
         if (handle === null) {
@@ -48,12 +52,18 @@ export const useToolbarFocus = ({
         if (event.defaultPrevented) {
             return;
         }
+
+        if (!isToolbarHotkey(event) || !hasToolbar) {
+            return;
+        }
+
         // The floating bar only exists over selected text.
-        if (isToolbarHotkey(event) && hasToolbar && !(toolbarFloats && handle.api.selection.get().isCollapsed)) {
+        const toolbarIsShown = !toolbarFloats || !handle.api.selection.get().isCollapsed;
+        if (toolbarIsShown) {
             event.preventDefault();
-            setToolbarFocusPending(true);
+            setFocusPending(true);
         }
     };
 
-    return { focusPending: toolbarFocusPending, onFocusTaken: onToolbarFocusTaken, onKeyDown };
+    return { focusPending, onFocusTaken, onKeyDown };
 };
