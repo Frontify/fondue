@@ -83,12 +83,12 @@ const sidesOf = (direction: ReadingDirection): DirectionSides => {
 };
 
 /**
- * The toolbar choice a block's alignment shows: an unset one, `start` and `end` resolve to a side by `direction`, the block's reading direction.
+ * The toolbar choice a block's alignment shows: an unset one reads left, and `start` and `end` resolve to a side by `direction`.
  */
 export const checkedAlignmentOf = (align: Alignment | undefined, direction: ReadingDirection): PhysicalAlignment => {
     switch (align) {
         case undefined:
-            return sidesOf(direction).start;
+            return 'left';
         case 'left':
         case 'center':
         case 'right':
@@ -110,7 +110,7 @@ const ALIGNMENTS: readonly AlignmentChoice[] = [
     { value: 'justify', icon: IconTextAlignmentJustify, title: 'RichTextEditor_alignJustify' },
 ];
 
-// Choosing the alignment already set clears it, so the block aligns to its own start again.
+// Choosing the alignment already set clears it, so the block inherits the editor's direction again.
 const nextAlignment = (stored: Alignment | undefined, clicked: PhysicalAlignment): PhysicalAlignment | null => {
     if (stored === clicked) {
         return null;
@@ -125,7 +125,7 @@ const AlignToolbar = ({ api, selection, label }: ToolbarItemProps) => {
     // The block the selection is in carries the attribute this plugin
     // added, which the structural node type does not know about.
     const align = (selection.block as AlignAttribute | null)?.align;
-    const current = checkedAlignmentOf(align, api.selection.blockDirection() ?? dir);
+    const current = checkedAlignmentOf(align, dir);
     return (
         // One choice of four, so a radio group: the checked one is the
         // block's alignment.

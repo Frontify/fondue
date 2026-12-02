@@ -4,13 +4,7 @@ import { expect, test } from '@playwright/experimental-ct-react';
 import { type Locator } from '@playwright/test';
 
 import { DirectionFrame } from './DirectionFrame';
-import {
-    ARABIC_DOCUMENT,
-    END_ALIGNED_DOCUMENT,
-    RIGHT_ALIGNED_DOCUMENT,
-    START_ALIGNED_DOCUMENT,
-} from './directionValues';
-import { ARABIC_ITEM_WITH_EMPTY_PARAGRAPH_DOCUMENT } from './textDirectionValues';
+import { END_ALIGNED_DOCUMENT, RIGHT_ALIGNED_DOCUMENT, START_ALIGNED_DOCUMENT } from './directionValues';
 
 // A stored `end` follows the direction a block reads in, while a stored `right` stays at the right edge.
 
@@ -91,28 +85,6 @@ test.describe('the alignment control with a stored start alignment', () => {
         const editor = component.getByTestId('editor-rtl');
 
         await editor.locator('[contenteditable] p').click();
-
-        await expect(editor.getByRole('radio', { name: 'Align right' })).toHaveAttribute('aria-checked', 'true');
-    });
-});
-
-test.describe('the alignment control for a block with a direction of its own', () => {
-    test('checks Align right for an Arabic paragraph with no alignment in a left to right host', async ({ mount }) => {
-        const component = await mount(<DirectionFrame value={ARABIC_DOCUMENT} />);
-        const editor = component.getByTestId('editor-ltr');
-
-        await editor.locator('[contenteditable] p').click();
-
-        await expect(editor.getByRole('radio', { name: 'Align right' })).toHaveAttribute('aria-checked', 'true');
-    });
-
-    test('checks Align right for an empty paragraph after an Arabic one in a list item in a left to right host', async ({
-        mount,
-    }) => {
-        const component = await mount(<DirectionFrame value={ARABIC_ITEM_WITH_EMPTY_PARAGRAPH_DOCUMENT} />);
-        const editor = component.getByTestId('editor-ltr');
-
-        await editor.locator('[contenteditable] li p').last().click();
 
         await expect(editor.getByRole('radio', { name: 'Align right' })).toHaveAttribute('aria-checked', 'true');
     });

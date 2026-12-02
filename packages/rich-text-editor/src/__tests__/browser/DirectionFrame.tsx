@@ -5,11 +5,11 @@
 import { ThemeProvider } from '@frontify/fondue-components';
 
 import { RichTextEditor, RichTextRenderer, type RteDocument } from '../../index';
-import { alignPlugin, bulletListPlugin } from '../../plugins';
+import { alignPlugin } from '../../plugins';
 
 import { EDITOR_WIDTH } from './directionValues';
 
-const PLUGINS = [alignPlugin(), bulletListPlugin()];
+const PLUGINS = [alignPlugin()];
 
 type DirectionFrameProps = {
     value: RteDocument;
