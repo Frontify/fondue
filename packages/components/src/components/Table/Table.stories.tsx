@@ -447,6 +447,49 @@ export const StickyFirstColumn: Story = {
     ),
 };
 
+export const PinnedColumns: Story = {
+    render: ({ ...args }) => (
+        <div style={{ width: '560px', overflow: 'auto' }}>
+            <Table.Root {...args} layout="fixed">
+                <Table.Header>
+                    <Table.Row>
+                        <Table.HeaderCell width="56px" sticky="start">
+                            Select
+                        </Table.HeaderCell>
+                        <Table.HeaderCell width="200px" sticky="start" stickyOffset="56px">
+                            Name
+                        </Table.HeaderCell>
+                        <Table.HeaderCell width="160px">Invited by</Table.HeaderCell>
+                        <Table.HeaderCell width="160px">Last seen</Table.HeaderCell>
+                        <Table.HeaderCell width="160px">Initial login</Table.HeaderCell>
+                        <Table.HeaderCell width="160px">Last login</Table.HeaderCell>
+                        <Table.HeaderCell width="72px" sticky="end">
+                            2FA
+                        </Table.HeaderCell>
+                    </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                    {TABLE_DATA.map((user) => (
+                        <Table.Row key={user.email}>
+                            <Table.RowCell sticky="start">
+                                <Checkbox aria-label={`Select ${user.name}`} />
+                            </Table.RowCell>
+                            <Table.RowCell sticky="start" stickyOffset="56px" truncate>
+                                {user.name}
+                            </Table.RowCell>
+                            <Table.RowCell>{user.invited}</Table.RowCell>
+                            <Table.RowCell>{user.lastSeen}</Table.RowCell>
+                            <Table.RowCell>{user.initialLogin}</Table.RowCell>
+                            <Table.RowCell>{user.lastLogin}</Table.RowCell>
+                            <Table.RowCell sticky="end">{user.twoFa ? 'Yes' : 'No'}</Table.RowCell>
+                        </Table.Row>
+                    ))}
+                </Table.Body>
+            </Table.Root>
+        </div>
+    ),
+};
+
 export const StickyHeadAndCol: Story = {
     parameters: {
         viewport: {
