@@ -20,13 +20,13 @@ import {
 } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
-import { inlinePlainText } from '#/codecs/text/toPlainText';
 import {
     type ClearMarksOptions,
     type ClearMarksScope,
     type EditorControlApi,
     type FocusPosition,
     INLINE_PLACEHOLDER,
+    inlinePlainText,
     type PluginRegistry,
     type RteMarkState,
     type RteSelectionSnapshot,

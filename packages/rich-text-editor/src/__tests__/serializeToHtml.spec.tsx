@@ -140,6 +140,14 @@ describe('a code block serialized to HTML', () => {
         );
     });
 
+    it('writes no class on the code element when the stored language is not a language token', () => {
+        const document = documentOf({ type: 'codeBlock', language: 'c sharp', children: [{ text: 'a' }] });
+
+        expect(serializeToHtml(document, { plugins: withCodeBlock, wrap: false })).toMatch(
+            /^<pre[^>]*><code>a<\/code><\/pre>$/,
+        );
+    });
+
     it('writes no class on the code element without a language', () => {
         const document = documentOf({ type: 'codeBlock', children: [{ text: 'a' }] });
 

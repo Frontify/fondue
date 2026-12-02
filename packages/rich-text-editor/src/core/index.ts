@@ -34,6 +34,7 @@ export {
     type RteTextNode,
     type StoredMarkValue,
 } from './document';
+export { inlinePlainText } from './inlinePlainText';
 export { isEmpty } from './isEmpty';
 export {
     type HotkeyEvent,

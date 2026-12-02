@@ -118,8 +118,9 @@ export const codeBlockContent = defineContent({
             defaults: { language: null },
             toHtml: ({ language }) => {
                 let codeClass: string | undefined;
-                if (language !== null) {
-                    codeClass = `${WRITTEN_LANGUAGE_PREFIX}${language}`;
+                const writtenLanguage = languageOf(language);
+                if (writtenLanguage !== undefined) {
+                    codeClass = `${WRITTEN_LANGUAGE_PREFIX}${writtenLanguage}`;
                 }
 
                 return {

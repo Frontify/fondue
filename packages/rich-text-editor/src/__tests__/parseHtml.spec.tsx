@@ -148,6 +148,18 @@ describe('parseHtml code blocks', () => {
         ]);
     });
 
+    it('reads line blocks separated by a line break as one line break between them', () => {
+        expect(codeBlockOf('<pre><code><div>a</div>\n<div>b</div></code></pre>')).toEqual([
+            { type: 'codeBlock', children: [{ text: 'a\nb' }] },
+        ]);
+    });
+
+    it('reads a line break after the last line block as no extra line', () => {
+        expect(codeBlockOf('<pre><code><div>a</div>\n<div>b</div>\n</code></pre>')).toEqual([
+            { type: 'codeBlock', children: [{ text: 'a\nb' }] },
+        ]);
+    });
+
     it('reads a break inside the pre as a new line', () => {
         expect(codeBlockOf('<pre><code>a<br>b</code></pre>')).toEqual([
             { type: 'codeBlock', children: [{ text: 'a\nb' }] },

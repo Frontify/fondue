@@ -19,7 +19,7 @@ import {
 
 import { withSpansInRange } from './grid';
 import { isCodeType } from './nodeKinds';
-import { warnUndeclaredKey, warnUnholdableBlock, warnUnknownContent } from './warnings';
+import { warnUndeclaredKey, warnUnholdableBlock, warnUnknownContent, warnUnplainCode } from './warnings';
 
 /**
  * The document boundary: RTE format <-> engine format. The only place either
@@ -250,6 +250,17 @@ const inlinesToEngine = (children: RteInlineNode[], schema: Schema): PmNode[] =>
     return nodes;
 };
 
+/** A run of bare text: no marks and no inline element, which a block of code cannot hold. */
+const isPlainRun = (child: unknown): boolean => {
+    if (typeof child !== 'object' || child === null) {
+        return false;
+    }
+
+    const keys = Object.keys(child);
+
+    return keys.length === 1 && keys[0] === 'text' && 'text' in child && typeof child.text === 'string';
+};
+
 /** A block of code holds the text of the children that have any, as written: no marks, no inline elements. */
 const codeToEngine = (children: unknown, schema: Schema): PmNode[] => {
     const code = codeTextOf(children);
@@ -324,6 +335,10 @@ export const blockToEngine = (block: RteBlockNode, schema: Schema): PmNode => {
     const nodeType = knownBlockType(schema, block.type);
     if (nodeType === undefined) {
         warnUnknownContent('block', block.type);
+        return schema.node(UNKNOWN_BLOCK, { [RAW_ATTR]: block });
+    }
+    if (isCodeType(nodeType) && !(block.children ?? []).every(isPlainRun)) {
+        warnUnplainCode(block.type);
         return schema.node(UNKNOWN_BLOCK, { [RAW_ATTR]: block });
     }
     const stored = block as Record<string, unknown>;

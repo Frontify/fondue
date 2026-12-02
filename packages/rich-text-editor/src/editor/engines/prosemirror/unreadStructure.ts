@@ -31,6 +31,10 @@ const flattenLineBlocks = (pre: Element): void => {
     // Document order lists a block before the ones inside it, so walking back flattens the innermost first.
     for (let index = blocks.length - 1; index >= 0; index--) {
         const block = blocks.item(index);
+        // Whitespace between line blocks is formatting, not a line of its own.
+        while (block.nextSibling instanceof Text && block.nextSibling.textContent.trim() === '') {
+            block.nextSibling.remove();
+        }
         const isLastLine = block.nextSibling === null;
         while (block.firstChild !== null) {
             block.before(block.firstChild);
