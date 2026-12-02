@@ -5,7 +5,7 @@ import { type Mark as PmMark, type Node as PmNode } from 'prosemirror-model';
 import { type EditorState, NodeSelection } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
-import { type EditorControlApi, type RteMarkState, type RteSelectionSnapshot } from '#/core';
+import { type EditorControlApi, type ReadingDirection, type RteMarkState, type RteSelectionSnapshot } from '#/core';
 
 import { markValueOf, shallowBlock } from './documentConversion';
 import { gridOfSelection, textOfSelectedSlots } from './grid';
@@ -69,30 +69,71 @@ export const marksAt = (state: EditorState): RteSelectionSnapshot['marks'] => {
     return marks;
 };
 
-/** The chain of blocks around the selection, and which of them is *the* one. */
-const blocksAt = (state: EditorState): Pick<RteSelectionSnapshot, 'block' | 'blocks'> => {
+/** The direction the browser resolved for the block at `pos`. */
+const blockDirectionAt = (view: EditorView, pos: number): ReadingDirection | null => {
+    const dom = view.nodeDOM(pos);
+    if (dom === null || dom.nodeType !== dom.ELEMENT_NODE) {
+        return null;
+    }
+
+    // The node is an element here, checked by its nodeType: instanceof fails across realms.
+    const element = dom as Element;
+    switch (view.dom.ownerDocument.defaultView?.getComputedStyle(element).direction) {
+        case 'rtl': {
+            return 'rtl';
+        }
+        case 'ltr': {
+            return 'ltr';
+        }
+        default: {
+            return null;
+        }
+    }
+};
+
+type SelectedBlock = { node: PmNode; pos: number };
+
+/** The block the selection is in, and where it starts. */
+const selectedBlockAt = (state: EditorState): SelectedBlock | null => {
     const { $from } = state.selection;
-    const blocks: RteSelectionSnapshot['blocks'] = [];
-    let block: RteSelectionSnapshot['block'] = null;
 
     // Down to 1: depth 0 is the document, which is not a block.
     for (let depth = $from.depth; depth >= 1; depth--) {
         const node = $from.node(depth);
-        const shallow = shallowBlock(node);
-        blocks.push(shallow);
         // The innermost node the document accepts as a block. A list item is
         // deliberately out of that group (invariant (4) in schema.ts), so
         // `block` is the paragraph inside an item rather than the item itself.
-        if (block === null && node.type.spec.group === 'block') {
-            block = shallow;
+        if (node.type.spec.group === 'block') {
+            return { node, pos: $from.before(depth) };
         }
     }
 
     // A selected void block (a column break): the selection sits at doc level, so
     // there is no ancestor to have found it as.
     const selected = $from.nodeAfter;
-    if (block === null && selected?.type.spec.group === 'block') {
-        block = shallowBlock(selected);
+    if (selected?.type.spec.group === 'block') {
+        return { node: selected, pos: $from.pos };
+    }
+
+    return null;
+};
+
+/** The chain of blocks around the selection, and which of them is *the* one. */
+const blocksAt = (state: EditorState): Pick<RteSelectionSnapshot, 'block' | 'blocks'> => {
+    const { $from } = state.selection;
+    const blocks: RteSelectionSnapshot['blocks'] = [];
+
+    for (let depth = $from.depth; depth >= 1; depth--) {
+        blocks.push(shallowBlock($from.node(depth)));
+    }
+
+    const selected = selectedBlockAt(state);
+    if (selected === null) {
+        return { block: null, blocks };
+    }
+
+    const block = shallowBlock(selected.node);
+    if (selected.node === $from.nodeAfter) {
         blocks.unshift(block);
     }
 
@@ -144,6 +185,15 @@ export const createSelectionApi = (getView: () => EditorView): EditorControlApi[
                 cached = { state, snapshot: snapshotOf(state) };
             }
             return cached.snapshot;
+        },
+        blockDirection() {
+            const view = getView();
+            const selected = selectedBlockAt(view.state);
+            if (selected === null) {
+                return null;
+            }
+
+            return blockDirectionAt(view, selected.pos);
         },
     };
 };

@@ -212,6 +212,49 @@ test('should select item in group in list', async ({ mount, page }) => {
     expect(onSelectChange.calledWith('test2')).toBe(true);
 });
 
+test('should name a group after its heading', async ({ mount, page }) => {
+    const wrapper = await mount(
+        <Select aria-label="test" data-test-id={SELECT_TEST_ID} placeholder={PLACEHOLDER_TEXT}>
+            <Select.Slot name="menu">
+                <Select.Group groupId="group1" heading="Africa">
+                    <Select.Item value="test1">{ITEM_TEXT1}</Select.Item>
+                </Select.Group>
+                <Select.Group groupId="group2" heading="Europe">
+                    <Select.Item value="test2">{ITEM_TEXT2}</Select.Item>
+                </Select.Group>
+            </Select.Slot>
+        </Select>,
+    );
+    await wrapper.getByTestId(SELECT_TEST_ID).click();
+
+    const listbox = page.getByRole('listbox');
+    await expect(listbox.getByRole('group')).toHaveCount(2);
+    await expect(
+        listbox.getByRole('group', { name: 'Africa' }).getByRole('option', { name: ITEM_TEXT1 }),
+    ).toBeVisible();
+    await expect(
+        listbox.getByRole('group', { name: 'Europe' }).getByRole('option', { name: ITEM_TEXT2 }),
+    ).toBeVisible();
+    await expect(page.getByText('Africa')).toBeVisible();
+});
+
+test('should keep a group without heading unnamed', async ({ mount, page }) => {
+    const wrapper = await mount(
+        <Select aria-label="test" data-test-id={SELECT_TEST_ID} placeholder={PLACEHOLDER_TEXT}>
+            <Select.Slot name="menu">
+                <Select.Group data-test-id={GROUP_TEST_ID} groupId="group1">
+                    <Select.Item value="test1">{ITEM_TEXT1}</Select.Item>
+                </Select.Group>
+            </Select.Slot>
+        </Select>,
+    );
+    await wrapper.getByTestId(SELECT_TEST_ID).click();
+
+    const group = page.getByTestId(GROUP_TEST_ID);
+    await expect(group).toHaveAttribute('role', 'group');
+    await expect(group).not.toHaveAttribute('aria-labelledby');
+});
+
 test('should select custom item in list', async ({ mount, page }) => {
     const onSelectChange = sinon.spy();
     const wrapper = await mount(

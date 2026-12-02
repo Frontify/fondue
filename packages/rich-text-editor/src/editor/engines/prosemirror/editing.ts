@@ -26,6 +26,7 @@ import { placeholderPlugin } from './placeholder';
 import { LiveViews } from './reactEditView';
 import { buildSchema } from './schema';
 import { createSelectionRectReader } from './selectionRect';
+import { textDirectionPlugin } from './textDirection';
 import { HOST_DOC } from './transactionMeta';
 import './engine.scss';
 
@@ -133,6 +134,7 @@ const mount = ({
                 ...keystrokePipeline(registry, schema, api),
                 copiedExtrasPlugin(),
                 placeholderPlugin(() => currentPlaceholder, placeholderClassName),
+                textDirectionPlugin(),
                 // Drawn in the view's offset parent, outside the text, so `currentColor` would be the host's colour.
                 dropCursor({ color: 'var(--color-primary-default)', width: 2 }),
             ],
