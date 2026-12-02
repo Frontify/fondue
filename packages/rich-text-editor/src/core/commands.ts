@@ -3,6 +3,8 @@
 // The commands plugins run and the selection they read — the only way plugin
 // code reaches the editor.
 
+import { type ReadingDirection } from './textDirection';
+
 /**
  * How a mark is carried by the selection. `'all'`: every counted text carries
  * it, or a caret would type with it, and `value` is its attributes. `'some'`:
@@ -91,6 +93,8 @@ export type ClearMarksOptions = {
 export type EditorControlApi = {
     selection: {
         get(): RteSelectionSnapshot;
+        /** The direction the selection's block reads in, as the browser lays it out now; `null` when there is no block or no layout to read. */
+        blockDirection(): ReadingDirection | null;
     };
 
     marks: {
@@ -129,6 +133,8 @@ export type EditorControlApi = {
          * the selection spans.
          */
         setType(type: string, value?: Record<string, unknown>): void;
+        /** Whether `setType` with these arguments would change the document: false where the selected blocks' parents cannot hold the type, and where they already are it. */
+        canSetType(type: string, value?: Record<string, unknown>): boolean;
         /** Set attributes on every block the selection touches — how alignment is applied. */
         updateAttributes(attributes: Record<string, unknown>): void;
         /** Reset every `blockAttributes` attribute (alignment) to its default across the selection. */

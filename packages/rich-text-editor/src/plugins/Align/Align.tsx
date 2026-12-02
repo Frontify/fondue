@@ -1,5 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { useFondueTheme } from '@frontify/fondue-components';
 import {
     type FondueIcon,
     IconTextAlignmentCentre,
@@ -16,6 +17,12 @@ import { translatedLabel, useTranslate } from '#/ui/translation';
 
 import styles from './align.module.scss';
 
+type PhysicalAlignment = 'left' | 'center' | 'right' | 'justify';
+
+type Alignment = PhysicalAlignment | 'start' | 'end';
+
+const READ_ALIGNMENTS: readonly Alignment[] = ['left', 'center', 'right', 'justify', 'start', 'end'];
+
 /**
  * Alignment is an attribute on every text block rather than a block type of its
  * own, so it applies to paragraphs, headings, quotes and list items alike —
@@ -25,13 +32,30 @@ export type AlignAttribute = {
     /**
      * The text alignment of the block
      */
-    align?: 'left' | 'center' | 'right' | 'justify';
+    align?: Alignment;
 };
 
-const ALIGN_VALUES: readonly NonNullable<AlignAttribute['align']>[] = ['left', 'center', 'right', 'justify'];
+const isAlignment = (value: string): value is Alignment =>
+    READ_ALIGNMENTS.some((alignment) => alignment === value);
 
-const isAlignment = (value: unknown): value is NonNullable<AlignAttribute['align']> =>
-    ALIGN_VALUES.some((alignment) => alignment === value);
+// Only the six reach a style: a stored value is not trusted to be one,
+// and anything else could carry more CSS.
+const alignStyle = (value: string): StyleMap | null => {
+    if (!isAlignment(value)) {
+        return null;
+    }
+
+    return { 'text-align': value };
+};
+
+// Values pasted from elsewhere are kept as given, so `start` from a browser copy survives.
+const parseAlignment = (textAlign: string): Alignment | null => {
+    if (!isAlignment(textAlign)) {
+        return null;
+    }
+
+    return textAlign;
+};
 
 /**
  * Text alignment as a block attribute
@@ -39,17 +63,45 @@ const isAlignment = (value: unknown): value is NonNullable<AlignAttribute['align
 export const alignContent = defineContent({
     blockAttributes: {
         align: {
-            // Only the four this plugin offers reach a style: a stored value is
-            // not trusted to be one, and anything else could carry more CSS.
-            style: (value): StyleMap => (isAlignment(value) ? { 'text-align': value } : {}),
-            // Only the four this plugin offers: `start`, `end` or `-webkit-center`
-            // pasted from elsewhere would be values no control can show.
-            parse: (element) => (isAlignment(element.style.textAlign) ? element.style.textAlign : null),
+            style: alignStyle,
+            parse: (element) => parseAlignment(element.style.textAlign),
         },
     },
 });
 
-type AlignmentChoice = { value: NonNullable<AlignAttribute['align']>; icon: FondueIcon; title: PlainStringKey };
+type ReadingDirection = ReturnType<typeof useFondueTheme>['dir'];
+
+type DirectionSides = { start: PhysicalAlignment; end: PhysicalAlignment };
+
+const sidesOf = (direction: ReadingDirection): DirectionSides => {
+    switch (direction) {
+        case 'ltr':
+            return { start: 'left', end: 'right' };
+        case 'rtl':
+            return { start: 'right', end: 'left' };
+    }
+};
+
+/**
+ * The toolbar choice a block's alignment shows: an unset one, `start` and `end` resolve to a side by `direction`, the block's reading direction.
+ */
+export const checkedAlignmentOf = (align: Alignment | undefined, direction: ReadingDirection): PhysicalAlignment => {
+    switch (align) {
+        case undefined:
+            return sidesOf(direction).start;
+        case 'left':
+        case 'center':
+        case 'right':
+        case 'justify':
+            return align;
+        case 'start':
+            return sidesOf(direction).start;
+        case 'end':
+            return sidesOf(direction).end;
+    }
+};
+
+type AlignmentChoice = { value: PhysicalAlignment; icon: FondueIcon; title: PlainStringKey };
 
 const ALIGNMENTS: readonly AlignmentChoice[] = [
     { value: 'left', icon: IconTextAlignmentLeft, title: 'RichTextEditor_alignLeft' },
@@ -58,13 +110,22 @@ const ALIGNMENTS: readonly AlignmentChoice[] = [
     { value: 'justify', icon: IconTextAlignmentJustify, title: 'RichTextEditor_alignJustify' },
 ];
 
+// Choosing the alignment already set clears it, so the block aligns to its own start again.
+const nextAlignment = (stored: Alignment | undefined, clicked: PhysicalAlignment): PhysicalAlignment | null => {
+    if (stored === clicked) {
+        return null;
+    }
+
+    return clicked;
+};
+
 const AlignToolbar = ({ api, selection, label }: ToolbarItemProps) => {
     const translate = useTranslate();
+    const { dir } = useFondueTheme();
     // The block the selection is in carries the attribute this plugin
     // added, which the structural node type does not know about.
     const align = (selection.block as AlignAttribute | null)?.align;
-    // A block without one reads left to right, so left is what it shows.
-    const current = align ?? 'left';
+    const current = checkedAlignmentOf(align, api.selection.blockDirection() ?? dir);
     return (
         // One choice of four, so a radio group: the checked one is the
         // block's alignment.
@@ -77,15 +138,7 @@ const AlignToolbar = ({ api, selection, label }: ToolbarItemProps) => {
                     role="radio"
                     aria-checked={current === value}
                     title={translate(title)}
-                    // Choosing the alignment already set clears it, so the
-                    // block inherits the editor's direction again.
-                    onClick={() => {
-                        let next: typeof value | null = value;
-                        if (align === value) {
-                            next = null;
-                        }
-                        api.blocks.updateAttributes({ align: next });
-                    }}
+                    onClick={() => api.blocks.updateAttributes({ align: nextAlignment(align, value) })}
                 >
                     <Icon size={TOOLBAR_ICON_SIZE} />
                 </ToolbarButton>

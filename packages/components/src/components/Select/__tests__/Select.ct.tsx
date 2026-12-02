@@ -4,6 +4,7 @@ import { IconIcon } from '@frontify/fondue-icons';
 import { expect, test } from '@playwright/experimental-ct-react';
 import * as sinon from 'sinon';
 
+import { Button } from '#/components/Button/Button';
 import { Select } from '#/components/Select';
 import { FOCUS_BORDER_CSS, FOCUS_OUTLINE_CSS } from '#/helpers/constants';
 import { resolveToken } from '#/testutils/resolveToken';
@@ -24,6 +25,10 @@ const ITEM_LABEL2 = 'test2';
 const ITEM_TEXT2 = 'sample text2';
 const SELECT_SUCCESS_ICON_TEST_ID = `${SELECT_TEST_ID}-success-icon`;
 const SELECT_ERROR_ICON_TEST_ID = `${SELECT_TEST_ID}-error-icon`;
+const BUTTON_TEST_ID = 'test-button';
+const SMALL_HEIGHT = 24;
+const MEDIUM_HEIGHT = 36;
+const COMBOBOX_ROOT_LOCATOR = 'xpath=ancestor::div[@data-size][1]';
 
 test('should render with placeholder', async ({ mount }) => {
     const wrapper = await mount(
@@ -205,6 +210,49 @@ test('should select item in group in list', async ({ mount, page }) => {
     await expect(component).toContainText(ITEM_TEXT2);
     expect(onSelectChange.callCount).toBe(1);
     expect(onSelectChange.calledWith('test2')).toBe(true);
+});
+
+test('should name a group after its heading', async ({ mount, page }) => {
+    const wrapper = await mount(
+        <Select aria-label="test" data-test-id={SELECT_TEST_ID} placeholder={PLACEHOLDER_TEXT}>
+            <Select.Slot name="menu">
+                <Select.Group groupId="group1" heading="Africa">
+                    <Select.Item value="test1">{ITEM_TEXT1}</Select.Item>
+                </Select.Group>
+                <Select.Group groupId="group2" heading="Europe">
+                    <Select.Item value="test2">{ITEM_TEXT2}</Select.Item>
+                </Select.Group>
+            </Select.Slot>
+        </Select>,
+    );
+    await wrapper.getByTestId(SELECT_TEST_ID).click();
+
+    const listbox = page.getByRole('listbox');
+    await expect(listbox.getByRole('group')).toHaveCount(2);
+    await expect(
+        listbox.getByRole('group', { name: 'Africa' }).getByRole('option', { name: ITEM_TEXT1 }),
+    ).toBeVisible();
+    await expect(
+        listbox.getByRole('group', { name: 'Europe' }).getByRole('option', { name: ITEM_TEXT2 }),
+    ).toBeVisible();
+    await expect(page.getByText('Africa')).toBeVisible();
+});
+
+test('should keep a group without heading unnamed', async ({ mount, page }) => {
+    const wrapper = await mount(
+        <Select aria-label="test" data-test-id={SELECT_TEST_ID} placeholder={PLACEHOLDER_TEXT}>
+            <Select.Slot name="menu">
+                <Select.Group data-test-id={GROUP_TEST_ID} groupId="group1">
+                    <Select.Item value="test1">{ITEM_TEXT1}</Select.Item>
+                </Select.Group>
+            </Select.Slot>
+        </Select>,
+    );
+    await wrapper.getByTestId(SELECT_TEST_ID).click();
+
+    const group = page.getByTestId(GROUP_TEST_ID);
+    await expect(group).toHaveAttribute('role', 'group');
+    await expect(group).not.toHaveAttribute('aria-labelledby');
 });
 
 test('should select custom item in list', async ({ mount, page }) => {
@@ -699,4 +747,58 @@ test('should not pick the previous item again after choosing another one', async
     expect(onSelectChange.lastCall.args).toEqual(['banana']);
     expect(onSelectChange.neverCalledWith('apple')).toBe(true);
     await expect(component).toContainText('Banana');
+});
+
+test('small select matches the small button height', async ({ mount }) => {
+    const wrapper = await mount(
+        <>
+            <Select size="small" aria-label="Small select" data-test-id={SELECT_TEST_ID}>
+                {FRUIT_ITEMS}
+            </Select>
+            <Button size="small" data-test-id={BUTTON_TEST_ID}>
+                Small button
+            </Button>
+        </>,
+    );
+    const selectBox = await wrapper.getByTestId(SELECT_TEST_ID).boundingBox();
+    const buttonBox = await wrapper.getByTestId(BUTTON_TEST_ID).boundingBox();
+
+    expect(selectBox?.height).toBe(buttonBox?.height);
+    expect(selectBox?.height).toBe(SMALL_HEIGHT);
+});
+
+test('medium select matches the medium button height', async ({ mount }) => {
+    const wrapper = await mount(
+        <>
+            <Select aria-label="Medium select" data-test-id={SELECT_TEST_ID}>
+                {FRUIT_ITEMS}
+            </Select>
+            <Button size="medium" data-test-id={BUTTON_TEST_ID}>
+                Medium button
+            </Button>
+        </>,
+    );
+    const selectBox = await wrapper.getByTestId(SELECT_TEST_ID).boundingBox();
+    const buttonBox = await wrapper.getByTestId(BUTTON_TEST_ID).boundingBox();
+
+    expect(selectBox?.height).toBe(buttonBox?.height);
+    expect(selectBox?.height).toBe(MEDIUM_HEIGHT);
+});
+
+test('small combobox matches the small button height', async ({ mount }) => {
+    const wrapper = await mount(
+        <>
+            <Select.Combobox size="small" aria-label="Small combobox" data-test-id={SELECT_TEST_ID}>
+                <Select.Item value="apple">Apple</Select.Item>
+            </Select.Combobox>
+            <Button size="small" data-test-id={BUTTON_TEST_ID}>
+                Small button
+            </Button>
+        </>,
+    );
+    const comboboxBox = await wrapper.getByTestId(SELECT_TEST_ID).locator(COMBOBOX_ROOT_LOCATOR).boundingBox();
+    const buttonBox = await wrapper.getByTestId(BUTTON_TEST_ID).boundingBox();
+
+    expect(comboboxBox?.height).toBe(buttonBox?.height);
+    expect(comboboxBox?.height).toBe(SMALL_HEIGHT);
 });

@@ -17,7 +17,7 @@ import {
 } from '#/core';
 
 import { withSpansInRange } from './grid';
-import { warnUndeclaredKey, warnUnknownContent } from './warnings';
+import { warnUndeclaredKey, warnUnholdableBlock, warnUnknownContent } from './warnings';
 
 /**
  * The document boundary: RTE format <-> engine format. The only place either
@@ -176,7 +176,10 @@ export const mapExtras = (
  * A document whose blocks are all known but do not fit together — a list
  * holding a paragraph where its items belong. Thrown rather than repaired, for
  * the same reason an unknown type is: the next `onChange` would otherwise write
- * back a different document than the host handed over.
+ * back a different document than the host handed over. Only a parent with no
+ * room for an unknown block (a list over its items, a grid over its parts) still
+ * throws; every other parent, the root included, loads a known block it cannot
+ * hold as an unknown block, kept unchanged.
  */
 const invalidDocument = (nodeType: PmNodeType, content: readonly PmNode[]): Error =>
     new Error(
@@ -186,9 +189,11 @@ const invalidDocument = (nodeType: PmNodeType, content: readonly PmNode[]): Erro
     );
 
 /**
- * `create`, refusing content the type does not allow there. Content that is
- * merely missing (no blocks at all, a list without items) is filled in with
- * empty blocks, as an empty document is.
+ * `create`, refusing content the type does not allow there. Only a parent with
+ * no room for an unknown block (a list over its items, a grid over its parts)
+ * still throws; see `blocksToEngine`. Content that is merely missing (no blocks
+ * at all, a list without items) is filled in with empty blocks, as an empty
+ * document is.
  */
 const createFilled = (nodeType: PmNodeType, attrs: Record<string, unknown> | null, content: PmNode[]): PmNode => {
     const node = nodeType.createAndFill(attrs, content);
@@ -243,6 +248,42 @@ const inlinesToEngine = (children: RteInlineNode[], schema: Schema): PmNode[] =>
     return nodes;
 };
 
+/** The node type a stored block loads as; undefined means unknown content. */
+const knownBlockType = (schema: Schema, type: string): PmNodeType | undefined => {
+    const nodeType = schema.nodes[type];
+    if (!nodeType || nodeType.isInline || nodeType === schema.topNodeType || type === UNKNOWN_BLOCK) {
+        return undefined;
+    }
+
+    return nodeType;
+};
+
+/**
+ * A block the parent can never hold, where it has room for an unknown one to stand in. Every
+ * content expression repeats a set of alternatives, so the opening match accepts every type the parent can hold.
+ */
+const cannotHold = (parent: PmNodeType, nodeType: PmNodeType, schema: Schema): boolean => {
+    const unknownBlock = schema.nodes[UNKNOWN_BLOCK];
+    if (unknownBlock === undefined) {
+        return false;
+    }
+
+    const opening = parent.contentMatch;
+
+    return opening.matchType(unknownBlock) !== null && opening.matchType(nodeType) === null;
+};
+
+const blocksToEngine = (parent: PmNodeType, blocks: RteBlockNode[], schema: Schema): PmNode[] =>
+    blocks.map((block) => {
+        const nodeType = knownBlockType(schema, block.type);
+        if (nodeType !== undefined && cannotHold(parent, nodeType, schema)) {
+            warnUnholdableBlock(parent.name, block.type);
+            return schema.node(UNKNOWN_BLOCK, { [RAW_ATTR]: block });
+        }
+
+        return blockToEngine(block, schema);
+    });
+
 /**
  * A block's children are inlines or blocks depending on what the block type
  * declared — the schema decides, so the document format needs no marker.
@@ -254,7 +295,7 @@ const childrenToEngine = (
 ): PmNode[] =>
     nodeType.isTextblock
         ? inlinesToEngine(children as RteInlineNode[], schema)
-        : (children as RteBlockNode[]).map((child) => blockToEngine(child, schema));
+        : blocksToEngine(nodeType, children as RteBlockNode[], schema);
 
 export const blockToEngine = (block: RteBlockNode, schema: Schema): PmNode => {
     // A block this editor handed out: reuse the node it came from (see `engineNodeOf`).
@@ -262,8 +303,8 @@ export const blockToEngine = (block: RteBlockNode, schema: Schema): PmNode => {
     if (known !== undefined && known.type.schema === schema) {
         return known;
     }
-    const nodeType = schema.nodes[block.type];
-    if (!nodeType || nodeType.isInline || nodeType === schema.topNodeType || block.type === UNKNOWN_BLOCK) {
+    const nodeType = knownBlockType(schema, block.type);
+    if (nodeType === undefined) {
         warnUnknownContent('block', block.type);
         return schema.node(UNKNOWN_BLOCK, { [RAW_ATTR]: block });
     }
@@ -297,20 +338,13 @@ export const toEngineDocument = (doc: RteDocumentOf, schema: Schema): PmNode => 
     // A block the host repeats comes in as one engine node: each place gets its own
     // extras, so an edit never takes one for a copy of the other.
     const seen = new Set<Record<string, unknown>>();
-    return mapExtras(
-        createFilled(
-            docType,
-            null,
-            doc.blocks.map((block) => blockToEngine(block, schema)),
-        ),
-        (extras) => {
-            if (seen.has(extras)) {
-                return { ...extras };
-            }
-            seen.add(extras);
-            return extras;
-        },
-    );
+    return mapExtras(createFilled(docType, null, blocksToEngine(docType, doc.blocks, schema)), (extras) => {
+        if (seen.has(extras)) {
+            return { ...extras };
+        }
+        seen.add(extras);
+        return extras;
+    });
 };
 
 // --- Engine -> RTE format ---
@@ -376,7 +410,10 @@ const inlineFromEngine = (child: PmNode): RteInlineNode | null => {
         }
         converted = text as RteInlineNode;
     } else {
-        converted = { type: child.type.name, ...(child.attrs[VALUE_ATTR] as Record<string, unknown>) };
+        converted = {
+            type: child.type.name,
+            ...(child.attrs[VALUE_ATTR] as Record<string, unknown>),
+        };
     }
 
     convertedInlines.set(child, converted);
@@ -393,7 +430,11 @@ const blockFromEngine = (node: PmNode): RteBlockNode => {
         return node.attrs[RAW_ATTR] as RteBlockNode;
     }
 
-    const block: Record<string, unknown> = { type: node.type.name, ...extrasFrom(node), ...definedAttrs(node.attrs) };
+    const block: Record<string, unknown> = {
+        type: node.type.name,
+        ...extrasFrom(node),
+        ...definedAttrs(node.attrs),
+    };
     if (node.isTextblock) {
         block.children = mapChildren(node, inlineFromEngine).filter((child) => child !== null);
     } else if (!node.isAtom) {

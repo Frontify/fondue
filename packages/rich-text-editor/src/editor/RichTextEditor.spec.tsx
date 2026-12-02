@@ -36,6 +36,7 @@ import {
     boldPlugin,
     checkListPlugin,
     defaultPlugins,
+    horizontalRulePlugin,
     linkPlugin,
     mentionPlugin,
     textStylePlugin,
@@ -639,6 +640,20 @@ describe('the editable element', () => {
         expect(editable.classList.contains('two')).toBe(false);
     });
 
+    it("takes each paragraph's direction from its own text, without storing it", () => {
+        const { container, stored, ready } = mount((onChange) => (
+            <RichTextEditor value={paragraph('')} onChange={onChange} plugins={defaultPlugins} />
+        ));
+        ready();
+
+        paste(container, '<p dir="rtl">typed</p>');
+
+        const editable = editableIn(container);
+        expect(editable.querySelector('p')?.getAttribute('dir')).toBe('auto');
+        expect(stored()).not.toBeNull();
+        expect(JSON.stringify(stored())).not.toContain('"dir"');
+    });
+
     it('is a multi-line text box, named by the host', () => {
         const { container, ready } = mount(() => (
             <RichTextEditor
@@ -951,6 +966,24 @@ describe('the toolbar', () => {
             expect(island?.getAttribute('contenteditable')).toBe('false');
             expect(isMousedownAllowed(island as Element)).toBe(false);
         });
+    });
+
+    it('inserts a horizontal rule when the Divider button is clicked', () => {
+        const { container, ready, stored } = mount((onChange) => (
+            <RichTextEditor
+                value={paragraph('a')}
+                plugins={[...defaultPlugins, horizontalRulePlugin()]}
+                toolbarPlacement="top"
+                onChange={onChange}
+            />
+        ));
+        ready();
+        const divider = container.querySelector<HTMLButtonElement>('[aria-label="Divider"]');
+        expect(divider).not.toBeNull();
+
+        act(() => divider?.click());
+
+        expect(stored()?.blocks).toContainEqual({ type: 'horizontalRule' });
     });
 
     it('keeps Undo and Redo current as edits are made and taken back', () => {
@@ -1707,6 +1740,38 @@ const ReadonlyOnMount = ({ editable }: ReadonlyOnMountProps): ReactNode => {
         />
     );
 };
+
+describe('a stored alignment', () => {
+    it('keeps a stored alignment outside the six and gives it no style, while a stored left and end are styled', () => {
+        // Values outside the type, as an older document can hold them.
+        const value = {
+            version: 1,
+            blocks: [
+                { type: 'paragraph', children: [{ text: 'edit' }] },
+                { type: 'paragraph', align: 'inherit', children: [{ text: 'inherits' }] },
+                { type: 'paragraph', align: 'left', children: [{ text: 'left' }] },
+                { type: 'paragraph', align: 'end', children: [{ text: 'end' }] },
+            ],
+        } as unknown as RteDocument;
+        const { container, ready, stored } = mount((onChange) => (
+            <RichTextEditor value={value} onChange={onChange} plugins={[alignPlugin()]} />
+        ));
+        ready();
+
+        paste(container, '<p>pasted</p>');
+
+        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'inherit' }));
+        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'left' }));
+        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'end' }));
+        const paragraphs = [...container.querySelectorAll<HTMLElement>('[contenteditable] p')];
+        const inherits = paragraphs.find((element) => element.textContent === 'inherits');
+        const left = paragraphs.find((element) => element.textContent === 'left');
+        const end = paragraphs.find((element) => element.textContent === 'end');
+        expect(inherits?.style.textAlign).toBe('');
+        expect(left?.style.textAlign).toBe('left');
+        expect(end?.style.textAlign).toBe('end');
+    });
+});
 
 describe('autoFocus', () => {
     it('focuses the text with the caret at its end when it mounts', () => {
@@ -3080,11 +3145,17 @@ describe('pasting', () => {
             expect(childrenOf(doc)).toEqual([{ text: 'red', fontColor: { color: '#ff0000' } }, { text: 'black' }]);
         });
 
-        it('reads only the alignments it offers', () => {
+        it('keeps a pasted start alignment as start', () => {
             const doc = pasted('<p style="text-align: start">start</p><p style="text-align: center">centre</p>');
 
-            expect(doc?.blocks[0]).not.toHaveProperty('align');
+            expect(doc?.blocks[0]).toHaveProperty('align', 'start');
             expect(doc?.blocks[1]).toHaveProperty('align', 'center');
+        });
+
+        it('keeps a pasted right alignment as right', () => {
+            const doc = pasted('<p style="text-align: right">right</p>');
+
+            expect(doc?.blocks[0]).toHaveProperty('align', 'right');
         });
     });
 });

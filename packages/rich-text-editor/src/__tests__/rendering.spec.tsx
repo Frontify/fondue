@@ -17,6 +17,7 @@ import {
     serializeToHtml,
 } from '../index';
 import {
+    alignPlugin,
     columnBreakPlugin,
     defaultContent,
     defaultPlugins,
@@ -155,6 +156,82 @@ describe('marks shared by neighbouring runs', () => {
     });
 });
 
+describe('a heading and a quote in the readonly view and in export', () => {
+    const doc: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'textStyle', style: 'heading2', children: [{ text: 'A heading' }] },
+            { type: 'quote', children: [{ text: 'A quote' }] },
+            { type: 'textStyle', style: 'heading2', children: [{ text: '' }] },
+            { type: 'quote', children: [{ text: '' }] },
+        ],
+    };
+
+    it('carries dir="auto" when it holds a letter and no dir when it is empty', () => {
+        for (const container of [
+            rendered(<RichTextRenderer value={doc} plugins={defaultPlugins} />),
+            exported(serializeToHtml(doc, { plugins: defaultPlugins })),
+        ]) {
+            const blocks = [...container.querySelectorAll('h2, blockquote')];
+
+            expect(blocks.map((element) => element.getAttribute('dir'))).toEqual(['auto', 'auto', null, null]);
+        }
+    });
+});
+
+describe('a text block in the readonly view and in export', () => {
+    const doc: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'paragraph', children: [{ text: 'A paragraph' }] },
+            {
+                type: 'checkList',
+                children: [
+                    {
+                        type: 'checkItem',
+                        checked: true,
+                        children: [{ type: 'paragraph', children: [{ text: 'A task' }] }],
+                    },
+                ],
+            },
+        ],
+    };
+
+    it('takes its direction from its own text, in the readonly view and in export alike', () => {
+        for (const container of [
+            rendered(<RichTextRenderer value={doc} plugins={defaultPlugins} />),
+            exported(serializeToHtml(doc, { plugins: defaultPlugins })),
+        ]) {
+            expect(container.querySelector('p')?.getAttribute('dir')).toBe('auto');
+            expect(container.querySelector('[data-check-list] li p')?.getAttribute('dir')).toBe('auto');
+            expect(container.querySelector('[data-check-list]')?.hasAttribute('dir')).toBe(false);
+            expect(container.querySelector('[data-check-list] li')?.hasAttribute('dir')).toBe(false);
+        }
+    });
+});
+
+describe('a text block with no letter in the readonly view and in export', () => {
+    const doc: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'paragraph', children: [{ text: '' }] },
+            { type: 'paragraph', children: [{ text: '123 \u2013 456' }] },
+            { type: 'paragraph', children: [{ text: '\u05E9\u05DC\u05D5\u05DD 1' }] },
+        ],
+    };
+
+    it('carries no dir, while one with a letter carries dir="auto"', () => {
+        for (const container of [
+            rendered(<RichTextRenderer value={doc} plugins={defaultPlugins} />),
+            exported(serializeToHtml(doc, { plugins: defaultPlugins })),
+        ]) {
+            const paragraphs = [...container.querySelectorAll('p')];
+
+            expect(paragraphs.map((element) => element.getAttribute('dir'))).toEqual([null, null, 'auto']);
+        }
+    });
+});
+
 describe('a line break at the end of a block', () => {
     const doc = paragraph([{ text: 'line' }, { type: 'break' }]);
 
@@ -193,8 +270,27 @@ describe('the element a document sits in', () => {
         expect(view?.classList.length).toBe(3);
     });
 
+    it('carries the id and the test id the host gives it', () => {
+        const root = rendered(
+            <RichTextRenderer id="doc-1" value={doc} plugins={plugins} data-test-id="reading-view" />,
+        ).firstElementChild;
+
+        expect(root?.getAttribute('id')).toBe('doc-1');
+        expect(root?.getAttribute('data-test-id')).toBe('reading-view');
+    });
+
+    it('has no id or test id when the host gives none', () => {
+        const root = rendered(<RichTextRenderer value={doc} plugins={plugins} />).firstElementChild;
+        const withUndefined = rendered(
+            <RichTextRenderer id={undefined} value={doc} plugins={plugins} data-test-id={undefined} />,
+        ).firstElementChild;
+
+        expect([...(root?.getAttributeNames() ?? [])].sort()).toEqual(['class', 'style']);
+        expect(root?.outerHTML).toBe(withUndefined?.outerHTML);
+    });
+
     it('is left out of export with wrap: false', () => {
-        expect(serializeToHtml(doc, { plugins, wrap: false })).toBe('<p>Hello</p>');
+        expect(serializeToHtml(doc, { plugins, wrap: false })).toBe('<p dir="auto">Hello</p>');
     });
 });
 
@@ -366,5 +462,27 @@ describe('a link in a reading view and in export', () => {
         expect(window.document.activeElement).toBe(container.querySelector('a'));
         act(() => root.unmount());
         container.remove();
+    });
+});
+
+describe('a stored start or end alignment', () => {
+    const doc: RteDocument = {
+        version: 1,
+        blocks: [
+            { type: 'paragraph', align: 'start', children: [{ text: 'first' }] },
+            { type: 'paragraph', align: 'end', children: [{ text: 'last' }] },
+        ],
+    };
+
+    it('is written as the same text-align in the readonly view and in export', () => {
+        for (const container of [
+            rendered(<RichTextRenderer value={doc} plugins={[alignPlugin()]} />),
+            exported(serializeToHtml(doc, { plugins: [alignPlugin()] })),
+        ]) {
+            const paragraphs = container.querySelectorAll('p');
+
+            expect(paragraphs[0]?.getAttribute('style')).toBe('text-align: start;');
+            expect(paragraphs[1]?.getAttribute('style')).toBe('text-align: end;');
+        }
     });
 });

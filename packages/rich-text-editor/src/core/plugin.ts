@@ -472,6 +472,7 @@ export type MarkdownTextPattern<TValue> = { pattern: RegExp; value: (match: RegE
 /**
  * What a block writes before its first line and before every later line. `rest` is null for a block that holds
  * one line (a heading): a line break inside it writes as a space, and is a loss.
+ * A void block writes its `first` alone as its line.
  */
 export type MarkdownLinePrefix = { first: string; rest: string | null };
 
@@ -646,8 +647,8 @@ export type EditProps<TValue, TCurrent = TValue> = {
 export type BlockAttributeDefinition = {
     /** Value when the attribute is absent. */
     default?: string;
-    /** The CSS it puts on the block's outermost element. */
-    style: (value: string) => StyleMap;
+    /** The CSS it puts on the block's outermost element, or null when the value is not one it writes. */
+    style: (value: string) => StyleMap | null;
     /** Read it back from a pasted element, or null when the element does not set it. */
     parse?: (element: HTMLElement) => string | null;
 };
@@ -741,7 +742,7 @@ export type RteBlockCommand = {
     /** Whether the selection is already this — the Turn-into button shows the active label. */
     isActive?: (selection: RteSelectionSnapshot) => boolean;
     /** Whether the command can run on the selection; omitted, it always can. The menus leave out one that cannot. */
-    isAvailable?: (selection: RteSelectionSnapshot) => boolean;
+    isAvailable?: (selection: RteSelectionSnapshot, api: EditorControlApi) => boolean;
     run: (api: EditorControlApi) => void;
 };
 

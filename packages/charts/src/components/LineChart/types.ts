@@ -34,5 +34,7 @@ export type LineChartProps = {
     highlightNegativeValues?: boolean;
     markLine?: MarkLineProps;
     valueFormatter?: ValueFormatter;
+    tooltipValueFormatter?: ValueFormatter;
+    'aria-label'?: string;
     dateGranularity?: DateGranularity;
 };

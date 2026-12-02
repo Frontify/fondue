@@ -14,6 +14,7 @@ import {
     type RteHotkey,
     type RteIcon,
     type RtePlugin,
+    type RteSelectionSnapshot,
     type RteToolbarEntry,
     type TextLook,
 } from '#/core';
@@ -52,8 +53,8 @@ export type TextStyleContentOptions = {
     /**
      * How each kind of text looks, by name: a text style, `body` for plain paragraphs and `quote`.
      * A kind left out, and a field left out of one, keeps Fondue's look.
-     * A value that is empty or can end its CSS declaration early throws an error that names the look and the
-     * field, so a mistake in the host's configuration never passes silently.
+     * A value that `isAllowedLookValue` rejects throws an error that names the look and the field, so a
+     * mistake in the host's configuration never passes silently.
      */
     look?: TextStyleLook;
 };
@@ -185,14 +186,20 @@ export const textStylePlugin = ({
         if (level !== undefined) {
             icon = HEADING_LEVEL_ICONS[level];
         }
+
+        const styleValue = { style: preset.name };
+        const isActive = (selection: RteSelectionSnapshot): boolean =>
+            isTextStyle(selection.block) && selection.block.style === preset.name;
+
         return {
             id: preset.tag === 'p' ? preset.name : `heading-${level}`,
             label: translatedLabel(preset.label),
             icon,
             keywords: level === undefined ? [] : (HEADING_KEYWORDS[level] ?? []),
             group: 'turnInto',
-            isActive: (selection) => isTextStyle(selection.block) && selection.block.style === preset.name,
-            run: (api) => api.blocks.setType('textStyle', { style: preset.name }),
+            isActive,
+            isAvailable: (selection, api) => isActive(selection) || api.blocks.canSetType('textStyle', styleValue),
+            run: (api) => api.blocks.setType('textStyle', styleValue),
         };
     });
 

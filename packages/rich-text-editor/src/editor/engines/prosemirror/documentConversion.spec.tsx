@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { EditorState } from 'prosemirror-state';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
 import {
     ANY_LIST,
@@ -12,12 +12,13 @@ import {
     defineMark,
     definePlugin,
     emptyDocument,
+    type HtmlSpec,
     PARAGRAPH,
     type RteDocumentOf,
     type RtePlugin,
 } from '#/core';
 
-import { EXTRA_ATTR, rootExtrasOf, toEngineDocument, toRteDocument } from './documentConversion';
+import { EXTRA_ATTR, rootExtrasOf, toEngineDocument, toRteDocument, UNKNOWN_BLOCK } from './documentConversion';
 import { buildSchema } from './schema';
 
 /**
@@ -260,6 +261,136 @@ describe('the document boundary', () => {
 
         expect(echoed.child(1)).toBe(doc.child(1));
         expect(echoed.eq(doc)).toBe(true);
+    });
+});
+
+describe('a known block its parent can never hold', () => {
+    const paragraphContainer = (type: string, tag: HtmlSpec['tag']) =>
+        definePlugin({
+            id: type,
+            content: defineContent({
+                blocks: {
+                    [type]: defineBlock({
+                        content: { blocks: [PARAGRAPH] },
+                        toHtml: () => ({ tag, children: true }),
+                        parse: [{ tag }],
+                    }),
+                },
+            }),
+        });
+    const containerSchema = buildSchema(
+        buildPluginRegistry([
+            ...plugins,
+            paragraphContainer('container', 'div'),
+            paragraphContainer('aside', 'aside'),
+            paragraphContainer('note', 'section'),
+        ]),
+    );
+    const paragraphOf = (text: string) => ({ type: PARAGRAPH, children: [{ text }] });
+    const listInContainer = {
+        version: 1,
+        blocks: [
+            {
+                type: 'container',
+                children: [
+                    {
+                        type: 'bulletList',
+                        children: [{ type: 'listItem', children: [paragraphOf('inside')] }],
+                    },
+                ],
+            },
+        ],
+    } as RteDocumentOf;
+
+    let warn: MockInstance<typeof console.warn>;
+
+    beforeEach(() => {
+        warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        warn.mockRestore();
+    });
+
+    it('loads without throwing', () => {
+        expect(() => toEngineDocument(listInContainer, containerSchema)).not.toThrow();
+    });
+
+    it('loads as an unknown block in the parent', () => {
+        const engineDoc = toEngineDocument(listInContainer, containerSchema);
+
+        expect(engineDoc.firstChild?.childCount).toBe(1);
+        expect(engineDoc.firstChild?.firstChild?.type.name).toBe(UNKNOWN_BLOCK);
+    });
+
+    it('converts back to the stored document unchanged', () => {
+        expect(toRteDocument(toEngineDocument(listInContainer, containerSchema))).toEqual(listInContainer);
+    });
+
+    it('warns once per parent and type, however many are loaded', () => {
+        const unholdableInContainers = {
+            version: 1,
+            blocks: [
+                {
+                    type: 'aside',
+                    children: [
+                        { type: 'divider' },
+                        { type: 'divider' },
+                        { type: 'bulletList', children: [{ type: 'listItem', children: [paragraphOf('a')] }] },
+                    ],
+                },
+                {
+                    type: 'note',
+                    children: [
+                        { type: 'divider' },
+                        { type: 'bulletList', children: [{ type: 'listItem', children: [paragraphOf('b')] }] },
+                    ],
+                },
+            ],
+        } as RteDocumentOf;
+
+        toEngineDocument(unholdableInContainers, containerSchema);
+        toEngineDocument(unholdableInContainers, containerSchema);
+
+        expect(warn).toHaveBeenCalledTimes(4);
+    });
+
+    it('keeps a block its parent can hold as that block', () => {
+        const paragraphInContainer = {
+            version: 1,
+            blocks: [{ type: 'container', children: [paragraphOf('x')] }],
+        } as RteDocumentOf;
+
+        const engineDoc = toEngineDocument(paragraphInContainer, containerSchema);
+
+        expect(engineDoc.firstChild?.firstChild?.type.name).toBe(PARAGRAPH);
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('loads a list item at the document root as an unknown block', () => {
+        const itemAtRoot = {
+            version: 1,
+            blocks: [{ type: 'listItem', children: [paragraphOf('x')] }],
+        } as RteDocumentOf;
+
+        const engineDoc = toEngineDocument(itemAtRoot, containerSchema);
+
+        expect(engineDoc.childCount).toBe(1);
+        expect(engineDoc.firstChild?.type.name).toBe(UNKNOWN_BLOCK);
+        expect(toRteDocument(engineDoc)).toEqual(itemAtRoot);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('its parent "doc"'));
+    });
+
+    it('warns an unknown type inside the container as unknown content', () => {
+        const glowInContainer = {
+            version: 1,
+            blocks: [{ type: 'container', children: [{ type: 'glow' }] }],
+        } as RteDocumentOf;
+
+        toEngineDocument(glowInContainer, containerSchema);
+
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown block type "glow"'));
+        expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('cannot hold it'));
     });
 });
 

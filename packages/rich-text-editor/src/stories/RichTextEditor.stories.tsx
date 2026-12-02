@@ -31,6 +31,7 @@ import {
     checkListPlugin,
     columnBreakPlugin,
     defaultPlugins,
+    horizontalRulePlugin,
     italicPlugin,
     linkContent,
     linkPlugin,
@@ -429,7 +430,12 @@ export const Renderer: Story = {
         return (
             <div className={LAYOUT}>
                 <div className={SURFACE}>
-                    <RichTextRenderer value={doc} plugins={defaultPlugins} />
+                    <RichTextRenderer
+                        id="rendered-document"
+                        value={doc}
+                        plugins={defaultPlugins}
+                        data-test-id="rendered-document"
+                    />
                 </div>
                 <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
             </div>
@@ -491,6 +497,66 @@ export const UnknownInline: Story = {
                         <RichTextRenderer value={doc} plugins={UNKNOWN_INLINE_PLUGINS} />
                     </div>
                     <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
+                </div>
+            </div>
+        );
+    },
+};
+
+/**
+ * Each paragraph and list item takes its direction from its own text: an
+ * Arabic one in an English page reads right to left and sits on the right, and
+ * a list item's marker or checkbox follows it. The editor and the renderer
+ * draw it alike, and nothing about direction is stored.
+ */
+export const TextDirection: Story = {
+    render: () => {
+        const [doc, setDoc] = useState<RteDocument>({
+            version: 1,
+            blocks: [
+                { type: 'paragraph', children: [{ text: 'An English paragraph reads left to right.' }] },
+                { type: 'paragraph', children: [{ text: 'فقرة عربية تُقرأ من اليمين إلى اليسار.' }] },
+                { type: 'quote', children: [{ text: 'ציטוט בעברית.' }] },
+                {
+                    type: 'bulletList',
+                    children: [
+                        {
+                            type: 'listItem',
+                            children: [
+                                { type: 'paragraph', children: [{ text: 'بند عربي' }] },
+                                {
+                                    type: 'bulletList',
+                                    children: [
+                                        {
+                                            type: 'listItem',
+                                            children: [{ type: 'paragraph', children: [{ text: 'A nested English item' }] }],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    type: 'checkList',
+                    children: [
+                        {
+                            type: 'checkItem',
+                            checked: false,
+                            children: [{ type: 'paragraph', children: [{ text: 'مهمة عربية' }] }],
+                        },
+                    ],
+                },
+            ],
+        });
+
+        return (
+            <div className={LAYOUT}>
+                <div className={FRAME}>
+                    <RichTextEditor value={doc} onChange={setDoc} plugins={defaultPlugins} />
+                </div>
+                <div className={SURFACE}>
+                    <RichTextRenderer value={doc} plugins={defaultPlugins} />
                 </div>
             </div>
         );
@@ -842,7 +908,7 @@ export const ControlledValue: Story = {
     },
 };
 
-/** An annotation as a host stored it: a heading, inline formatting, a line break, an empty paragraph, a hand-typed list, a quote and a bare URL. */
+/** An annotation as a host stored it: a heading, inline formatting, a line break, an empty paragraph, a hand-typed list, a quote, a rule and a bare URL. */
 const STORED_ANNOTATION = `## Feedback
 
 The **new logo** is *close*, see the [brand guide](https://example.com/guide).
@@ -855,9 +921,13 @@ The second line stays in the same paragraph.
 
 > Keep the margins as they are.
 
+---
+
 https://example.com`;
 
-const MARKDOWN_OPTIONS: MarkdownOptions = { plugins: defaultPlugins, breaks: true };
+const MARKDOWN_PLUGINS = [...defaultPlugins, horizontalRulePlugin()];
+
+const MARKDOWN_OPTIONS: MarkdownOptions = { plugins: MARKDOWN_PLUGINS, breaks: true };
 
 /** The Markdown and the losses wrap, so a long line shows whole. */
 const MARKDOWN_PANEL = `${JSON_PANEL} tw-whitespace-pre-wrap tw-break-words`;
@@ -908,7 +978,7 @@ const MarkdownRoundTrip = ({ markdown: stored, options, plugins }: MarkdownRound
  */
 export const Markdown: Story = {
     render: () => (
-        <MarkdownRoundTrip markdown={STORED_ANNOTATION} options={MARKDOWN_OPTIONS} plugins={defaultPlugins} />
+        <MarkdownRoundTrip markdown={STORED_ANNOTATION} options={MARKDOWN_OPTIONS} plugins={MARKDOWN_PLUGINS} />
     ),
 };
 

@@ -12,6 +12,7 @@ import {
     defineInline,
     defineMark,
     definePlugin,
+    PARAGRAPH,
     type RteBlockNode,
     type RtePlugin,
 } from '#/core';
@@ -48,6 +49,20 @@ const dividerPlugin: RtePlugin = definePlugin({
     }),
 });
 
+/** A block whose parent-side content model holds paragraphs only, as a table cell does. */
+const boxPlugin: RtePlugin = definePlugin({
+    id: 'box',
+    content: defineContent({
+        blocks: {
+            box: defineBlock({
+                content: { blocks: [PARAGRAPH] },
+                toHtml: () => ({ tag: 'div', children: true }),
+                parse: [{ tag: 'div' }],
+            }),
+        },
+    }),
+});
+
 /** A mark of the spec's own that survives a clear: the engine reads the declaration, not the name. */
 const pinPlugin: RtePlugin = definePlugin({
     id: 'pin',
@@ -70,7 +85,7 @@ const emphasisPlugin: RtePlugin = definePlugin({
 const plugins: RtePlugin[] = [...defaultPlugins, dividerPlugin, tagPlugin, tokenPlugin()];
 
 /** The engine's own fixtures, never a shipped plugin. */
-const fixtures: RtePlugin[] = [...fixturePlugins, dividerPlugin, tagPlugin, pinPlugin];
+const fixtures: RtePlugin[] = [...fixturePlugins, dividerPlugin, tagPlugin, pinPlugin, boxPlugin];
 
 const LINK = { href: 'https://example.com' };
 
@@ -673,6 +688,64 @@ describe('blocks.setType', () => {
             { type: 'quote', children: [{ text: 'one' }] },
             { type: 'quote', children: [{ text: 'two' }] },
         ]);
+    });
+});
+
+describe('blocks.canSetType and setType in a parent that cannot hold the type', () => {
+    const box = (...children: RteBlockNode[]): RteBlockNode => ({ type: 'box', children }) as RteBlockNode;
+
+    it('is true for a heading on a top-level paragraph', () => {
+        const editor = editorWith(fixtures, [paragraph(text('Title'))]);
+        editor.caretAfter('Ti');
+
+        expect(editor.api.blocks.canSetType('heading', { level: 2 })).toBe(true);
+    });
+
+    it('is false for a heading on a paragraph inside a block that holds only paragraphs', () => {
+        const editor = editorWith(fixtures, [box(paragraph(text('Title')))]);
+        editor.caretAfter('Ti');
+
+        expect(editor.api.blocks.canSetType('heading', { level: 2 })).toBe(false);
+    });
+
+    it('is false for the type the block already is', () => {
+        const editor = editorWith(fixtures, [paragraph(text('Title'))]);
+        editor.caretAfter('Ti');
+
+        expect(editor.api.blocks.canSetType(PARAGRAPH)).toBe(false);
+    });
+
+    it('is false for an unknown type, without a warning', () => {
+        const editor = editorWith(fixtures, [paragraph(text('Title'))]);
+        editor.caretAfter('Ti');
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+        expect(editor.api.blocks.canSetType('nonexistent')).toBe(false);
+        expect(warn).not.toHaveBeenCalled();
+
+        warn.mockRestore();
+    });
+
+    it('leaves the document and the selection unchanged', () => {
+        const editor = editorWith(fixtures, [paragraph(text('Title'))]);
+        editor.caretAfter('Ti');
+        const { doc, selection } = editor.view.state;
+
+        editor.api.blocks.canSetType('heading', { level: 2 });
+
+        expect(editor.view.state.doc.eq(doc)).toBe(true);
+        expect(editor.view.state.selection.eq(selection)).toBe(true);
+    });
+
+    it('leaves the document unchanged when setType targets a type the parent cannot hold', () => {
+        const editor = editorWith(fixtures, [box(paragraph(text('Title')))]);
+        editor.caretAfter('Ti');
+        const { doc } = editor.view.state;
+
+        editor.api.blocks.setType('heading', { level: 2 });
+
+        expect(editor.view.state.doc.eq(doc)).toBe(true);
+        expect(editor.stored()).toBeNull();
     });
 });
 

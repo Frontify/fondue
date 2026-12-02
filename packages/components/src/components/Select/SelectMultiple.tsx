@@ -42,6 +42,7 @@ const SelectMultipleInput = (
             selectedItemValues={selectedItemValues}
             onItemSelect={toggleSelectedItem}
             onClear={clear}
+            size="medium"
             {...rest}
         />
     );

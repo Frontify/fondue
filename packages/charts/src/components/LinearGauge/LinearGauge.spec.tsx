@@ -29,6 +29,18 @@ const queryTooltipText = (text: string) => screen.queryAllByText(text).find((ele
 describe('LinearGauge', () => {
     afterEach(cleanup);
 
+    it('should name the gauge as a figure with the aria label', () => {
+        render(<LinearGauge sections={SECTIONS} aria-label="MAU against the licensed MAU" />);
+
+        expect(screen.getByRole('figure', { name: 'MAU against the licensed MAU' })).not.toBeNull();
+    });
+
+    it('should not name the gauge without an aria label', () => {
+        renderGauge();
+
+        expect(screen.getByRole('figure').getAttribute('aria-label')).toBeNull();
+    });
+
     it('should name each section with its value', () => {
         renderGauge();
 

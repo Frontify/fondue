@@ -35,6 +35,7 @@ export {
 } from './document';
 export { inlineNodeText, storedInlineChildren } from './inlineText';
 export { isEmpty } from './isEmpty';
+export { directionOf, type ReadingDirection } from './textDirection';
 export {
     type HotkeyEvent,
     type HotkeyModifier,
@@ -45,7 +46,7 @@ export {
 } from './hotkeys';
 export { attributeEntries, type HtmlAttributes, type HtmlSpec, safeStyleEntries, type StyleMap } from './htmlSpec';
 export { DOCUMENT_GAP_VARIABLES, OWN_MARGIN_VARIABLES } from './documentContract';
-export { LOOK_PROPERTIES, lookProperties, type TextLook } from './look';
+export { isAllowedLookValue, LOOK_PROPERTIES, lookProperties, type TextLook } from './look';
 export { ESCAPED_ENTITY_START, MARKDOWN_ENTITY_START, MAX_ORDINAL_DIGITS } from './markdownEscape';
 export {
     type BlockAttributeDefinition,

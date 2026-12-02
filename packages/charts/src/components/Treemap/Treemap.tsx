@@ -5,6 +5,7 @@ import { useTooltipInPortal } from '@visx/tooltip';
 import { type HierarchyNode } from 'd3-hierarchy';
 import { useRef, useState } from 'react';
 
+import { Legend } from '@components/common/components';
 import { Nodes, TreemapTooltip } from '@components/Treemap/components';
 import { colorAccessor, transformToHierarchyData } from '@components/Treemap/helpers';
 import { useDataGroupedBySize } from '@components/Treemap/hooks';
@@ -14,7 +15,6 @@ import {
     type TreemapProps,
     type TreemapTooltipState,
 } from '@components/Treemap/types';
-import { Legend } from '@components/common/components';
 
 import styles from './Treemap.module.scss';
 
@@ -31,6 +31,7 @@ export const Treemap = ({
         mobile: 20,
         desktop: 15,
     },
+    'aria-label': ariaLabel,
 }: TreemapProps) => {
     const { containerRef, TooltipInPortal } = useTooltipInPortal({
         scroll: true,
@@ -59,7 +60,7 @@ export const Treemap = ({
                 />
             )}
             <div ref={wrapperRef} className={styles.chartWrapper}>
-                <svg width={width} height={height} ref={containerRef}>
+                <svg width={width} height={height} ref={containerRef} aria-label={ariaLabel}>
                     <VisxTreemap<HierarchyNode<TreemapDataPoint | TreemapDataPointGroup>>
                         top={0}
                         // @ts-expect-error Wrong typing in the original code
