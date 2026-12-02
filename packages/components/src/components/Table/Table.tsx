@@ -27,10 +27,6 @@ import { LoadingCircle } from '../LoadingCircle/LoadingCircle';
 import styles from './styles/table.module.scss';
 import { handleKeyDown, shouldIgnoreRowClick, shouldIgnoreRowKeyDown } from './utils';
 
-/**
- * Any other attribute of the underlying element, such as `style`, `data-*` attributes or event handlers,
- * is forwarded to it. `className` is not, and props the table sets itself are left out.
- */
 type TablePassThroughProps<
     Element extends 'table' | 'thead' | 'tbody' | 'tr' | 'th' | 'td',
     OwnProps extends string,
