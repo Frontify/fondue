@@ -94,6 +94,9 @@ const SHELL_OUTER_LAYERS = {
 
 const SHELL_ESCAPE_MESSAGE = 'The editor shell reaches other layers through their #/… alias, never a relative path.';
 
+/** The core barrel by every specifier that resolves to it, which the layers below it never import. */
+const CORE_BARREL = ['#/core', '#/core/index', '#/core/index.*'];
+
 /** The core's plugin layer, which the codecs and the renderer name in signatures but never run. */
 const CORE_PLUGIN_LAYER = ['#/core/plugin', '#/core/plugin/**'];
 
@@ -101,7 +104,7 @@ const CORE_PLUGIN_LAYER = ['#/core/plugin', '#/core/plugin/**'];
 const codecsRing = (up: string) => [
     NO_ENGINE,
     {
-        group: ['#/core'],
+        group: CORE_BARREL,
         message: 'The codecs import the layers below them (#/core/model, #/core/schema), never the core barrel.',
     },
     {
@@ -266,6 +269,28 @@ export default defineConfig({
             },
         },
         {
+            // Any core file outside the layer folders; the rings below replace this one for their files.
+            files: ['src/core/**/*.{ts,tsx}'],
+            rules: {
+                'no-restricted-imports': [
+                    'error',
+                    {
+                        patterns: [
+                            {
+                                group: ['prosemirror-*', 'react-dom', 'react-dom/**'],
+                                message: 'The core may use React types, never an engine or a renderer.',
+                            },
+                            {
+                                group: [...OUTER_LAYERS, ...UI_LAYER, ...LOCALES_LAYER, '../**'],
+                                message:
+                                    'A core file belongs in one of the layers (model, schema, codecs, plugin), and imports only the core.',
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
+        {
             files: ['src/core/model/**/*.{ts,tsx}'],
             rules: {
                 'no-restricted-imports': [
@@ -297,34 +322,17 @@ export default defineConfig({
                     {
                         patterns: [
                             {
+                                group: ['react', 'react/**'],
+                                allowTypeImports: true,
+                                message: 'The schema may use React types, never React itself.',
+                            },
+                            {
                                 group: ['react-dom', 'react-dom/**', 'prosemirror-*'],
                                 message: 'The schema may use React types, never an engine or a renderer.',
                             },
                             {
                                 group: ['#/**', '!#/core/model', '../**'],
                                 message: 'The schema imports only the model (#/core/model).',
-                            },
-                        ],
-                    },
-                ],
-            },
-        },
-        {
-            // A schema spec contrasts the schema's content registry with the plugin layer's editing registry.
-            files: ['src/core/schema/**/*.spec.{ts,tsx}'],
-            rules: {
-                'no-restricted-imports': [
-                    'error',
-                    {
-                        patterns: [
-                            {
-                                group: ['react-dom', 'react-dom/**', 'prosemirror-*'],
-                                message: 'The schema may use React types, never an engine or a renderer.',
-                            },
-                            {
-                                group: ['#/**', '!#/core/model', '!#/core/plugin', '../**'],
-                                message:
-                                    'A schema spec imports only the model (#/core/model) and the plugin layer (#/core/plugin).',
                             },
                         ],
                     },
@@ -339,11 +347,16 @@ export default defineConfig({
                     {
                         patterns: [
                             {
+                                group: ['react', 'react/**'],
+                                allowTypeImports: true,
+                                message: 'The plugin layer may use React types, never React itself.',
+                            },
+                            {
                                 group: ['prosemirror-*', 'react-dom', 'react-dom/**'],
                                 message: 'The plugin layer may use React types, never an engine or a renderer.',
                             },
                             {
-                                group: ['#/core'],
+                                group: CORE_BARREL,
                                 message:
                                     'The plugin layer imports the layers below it (#/core/model, #/core/schema), never the core barrel.',
                             },
@@ -423,7 +436,7 @@ export default defineConfig({
                                 message: 'The renderer never imports an engine.',
                             },
                             {
-                                group: ['#/core'],
+                                group: CORE_BARREL,
                                 message:
                                     'The renderer imports the layers below the core barrel (#/core/model, #/core/schema, #/codecs).',
                             },

@@ -9,6 +9,7 @@ export {
     register,
 } from './contentRegistry';
 export {
+    ANY_LIST,
     type BlockAttributeDefinition,
     type BlockDefinition,
     type ContentModel,

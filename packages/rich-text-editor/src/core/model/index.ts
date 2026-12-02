@@ -10,12 +10,4 @@ export {
     type StoredMarkValue,
 } from './document';
 export { isEmpty } from './isEmpty';
-export {
-    ANY_LIST,
-    DOCUMENT_VERSION,
-    emptyDocument,
-    INLINE_PLACEHOLDER,
-    newerVersionOf,
-    PARAGRAPH,
-    WORD_START_CONTEXT,
-} from './vocabulary';
+export { DOCUMENT_VERSION, emptyDocument, INLINE_PLACEHOLDER, newerVersionOf, PARAGRAPH } from './vocabulary';

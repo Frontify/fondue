@@ -1,6 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { i10 } from 'prosemirror-model'; // banned
+import { i13 } from 'react'; // banned
 import { type i12 } from 'react';
 import { i11 } from 'react-dom'; // banned
 
@@ -17,4 +18,4 @@ import { i9 } from '../plugin'; // banned
 
 import { i0 } from './look';
 
-export const all = [i0, i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12];
+export const all = [i0, i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12, i13];

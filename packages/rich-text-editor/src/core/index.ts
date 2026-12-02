@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 // The barrel the outer layers import. Inside core, layers import each other's barrels downward only:
-// model, then schema, then plugin.
+// model, then schema, then codecs, then plugin.
 
 export { ESCAPED_ENTITY_START, MARKDOWN_ENTITY_START, MAX_ORDINAL_DIGITS } from '#/codecs/markdown/markdownEscape';
 export { type RteDocumentIssue, type RteDocumentValidation, validateDocument } from '#/codecs/validateDocument';
@@ -14,13 +14,11 @@ export {
     type RteTextNode,
     type StoredMarkValue,
     isEmpty,
-    ANY_LIST,
     DOCUMENT_VERSION,
     emptyDocument,
     INLINE_PLACEHOLDER,
     newerVersionOf,
     PARAGRAPH,
-    WORD_START_CONTEXT,
 } from './model';
 export {
     type ClearMarksOptions,
@@ -74,8 +72,10 @@ export {
     type RteShortcutOwner,
     type ToolbarEntry,
     toggleOwn,
+    WORD_START_CONTEXT,
 } from './plugin';
 export {
+    ANY_LIST,
     attributeEntries,
     blockAttributeStyle,
     blockHtml,

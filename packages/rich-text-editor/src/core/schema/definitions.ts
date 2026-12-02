@@ -186,6 +186,12 @@ export const gridSpanOf = (value: unknown): number => {
 export type ContentModel = 'text' | { items: string } | { blocks: readonly string[] } | { parts: readonly string[] };
 
 /**
+ * Inside a block's `content.blocks`, stands for every mounted list (a block with
+ * `content: { items }`), so a list item can allow nesting without naming lists.
+ */
+export const ANY_LIST = '@anyList';
+
+/**
  * A mark that is only a tag: `tag` stands in for `toHtml` and, unless given, `parse`
  */
 type TagMarkDefinition<TValue> = { tag: string; parse?: readonly MarkParseRule<TValue>[]; toHtml?: never } & Omit<

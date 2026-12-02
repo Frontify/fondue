@@ -45,6 +45,7 @@ export {
     type RteToolbarGroup,
     type SelectedNode,
     type ToolbarItemProps,
+    WORD_START_CONTEXT,
 } from './plugin';
 export {
     buildPluginRegistry,

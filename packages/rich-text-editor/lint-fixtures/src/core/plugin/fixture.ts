@@ -1,10 +1,12 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { i11 } from 'prosemirror-model'; // banned
+import { i15 } from 'react'; // banned
 import { i12 } from 'react-dom'; // banned
 
 import { i1 } from '#/codecs/markdown/forms';
 import { i4 } from '#/core'; // banned
+import { i13 } from '#/core/index'; // banned
 import { i2 } from '#/core/model';
 import { i3 } from '#/core/schema';
 import { i5 } from '#/documentFormat'; // banned
@@ -17,4 +19,6 @@ import { i10 } from '../schema'; // banned
 
 import { i0 } from './registry';
 
-export const all = [i0, i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12];
+import type { i14 } from 'react';
+
+export const all = [i0, i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12, i13, i14, i15];

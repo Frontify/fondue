@@ -339,6 +339,13 @@ export type RteMarkPatternTrim = {
 };
 
 /**
+ * The characters that may come right before a word starts, besides the start of a block, as the body of a
+ * character class: whitespace, an opening bracket or a quote. Whether an inline element counts is for each
+ * reader to say, as `INLINE_PLACEHOLDER` is not part of it.
+ */
+export const WORD_START_CONTEXT = String.raw`\s([{<'"“‘`;
+
+/**
  * A text pattern rewritten while typing. Declared, not implemented: the editor
  * does the matching, so a plugin only says what to look for.
  */
