@@ -13,7 +13,7 @@ import { validateDocument } from '../index';
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const VALIDATE_ENTRY = `export { validateDocument } from './src/index.ts';`;
-const VALIDATE_CODE = /^src\/(index|core\/(validateDocument|vocabulary|plugin))\.ts$/;
+const VALIDATE_CODE = /^src\/(index|codecs\/validateDocument|core\/model\/vocabulary)\.ts$/;
 const PROSEMIRROR = 'prosemirror';
 
 const bundleInputs = async (exportLine: string): Promise<string[]> => {
