@@ -139,18 +139,12 @@ const validateBlocks = (blocks: unknown[], blocksPath: string, issues: RteDocume
     const clean = new WeakSet<object>();
 
     for (let next = pending.pop(); next !== undefined && issues.length < MAX_ISSUES; next = pending.pop()) {
-        switch (next.kind) {
-            case 'leave': {
-                onPath.delete(next.node);
-                if (issues.length === next.issueCount) {
-                    clean.add(next.node);
-                }
-                continue;
+        if (next.kind === 'leave') {
+            onPath.delete(next.node);
+            if (issues.length === next.issueCount) {
+                clean.add(next.node);
             }
-            case 'block':
-            case 'child': {
-                break;
-            }
+            continue;
         }
 
         const checked = enterNode({ node: next.node, path: next.path, kind: next.kind, onPath, clean }, issues);

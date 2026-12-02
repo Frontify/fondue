@@ -136,14 +136,22 @@ export const attributeEntries = (attrs: HtmlAttributes = {}): [string, string][]
             return [[name, '']];
         }
         if (name === 'style') {
+            // `style` is the only attribute typed as a StyleMap in HtmlAttributes.
             const text = cssText(value as StyleMap);
-            return text === '' ? [] : [[name, text]];
+            if (text === '') {
+                return [];
+            }
+            return [[name, text]];
         }
+        // Once undefined and booleans are out, every other HtmlAttributes member is a string.
         return [[name, value as string]];
     });
 
 /** Merges styles onto the outermost element, so a block-wide attribute (alignment) lands without the block knowing. */
-export const withRootStyle = (spec: HtmlSpec, style: StyleMap): HtmlSpec =>
-    Object.keys(style).length === 0
-        ? spec
-        : { ...spec, attrs: { ...spec.attrs, style: { ...spec.attrs?.style, ...style } } };
+export const withRootStyle = (spec: HtmlSpec, style: StyleMap): HtmlSpec => {
+    if (Object.keys(style).length === 0) {
+        return spec;
+    }
+
+    return { ...spec, attrs: { ...spec.attrs, style: { ...spec.attrs?.style, ...style } } };
+};

@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 // The barrel the outer layers import. Inside core, layers import each other's barrels downward only:
-// model, then schema, then codecs, then plugin.
+// model, then schema, then plugin. The codecs live outside core, in `src/codecs`, and are re-exported here.
 
 export { ESCAPED_ENTITY_START, MARKDOWN_ENTITY_START, MAX_ORDINAL_DIGITS } from '#/codecs/markdown/markdownEscape';
 export { type RteDocumentIssue, type RteDocumentValidation, validateDocument } from '#/codecs/validateDocument';
