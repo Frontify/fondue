@@ -25,13 +25,6 @@ import { markValueOf, VALUE_ATTR } from './documentConversion';
 import { type OpenEditors } from './openEditors';
 import { type EditComponent, type LiveViews, type Painted, ReactEditView, ReactNodeView } from './reactEditView';
 
-/**
- * The React-hosted views: the editing UI a plugin draws with its `edit` views.
- * Anything without one is drawn by the engine from `toHtml`, without React.
- */
-
-// --- Entry points ---
-
 /** Only marks with editing UI get a view; the rest are drawn from `toHtml`, as in the readonly view and export. */
 export const createMarkViews = (
     registry: PluginRegistry,
@@ -71,8 +64,6 @@ export const createNodeViews = (
     }
     return views;
 };
-
-// --- Block views ---
 
 /** The tag and attributes of a block's outermost element, as `toHtml` (with alignment) says. */
 const outerElement = (
@@ -168,7 +159,11 @@ class ReactBlockView extends ReactNodeView<Record<string, unknown>> {
     }
 
     protected children(): ReactNode {
-        return this.contentDOM ? <ContentHole element={this.contentDOM} home={this.dom} /> : undefined;
+        if (!this.contentDOM) {
+            return undefined;
+        }
+
+        return <ContentHole element={this.contentDOM} home={this.dom} />;
     }
 
     protected store(value: Record<string, unknown>): void {
@@ -202,15 +197,21 @@ class ReactBlockView extends ReactNodeView<Record<string, unknown>> {
 
     protected contentRange(): { from: number; to: number } | null {
         const pos = this.pos();
-        return pos === undefined || !this.node.isTextblock ? null : { from: pos + 1, to: pos + this.node.nodeSize - 1 };
+        if (pos === undefined || !this.node.isTextblock) {
+            return null;
+        }
+
+        return { from: pos + 1, to: pos + this.node.nodeSize - 1 };
     }
 
     ignoreMutation(mutation: ViewMutationRecord): boolean {
-        return this.contentDOM ? this.ignoresMutation(mutation, this.dom, this.contentDOM) : true;
+        if (!this.contentDOM) {
+            return true;
+        }
+
+        return this.ignoresMutation(mutation, this.dom, this.contentDOM);
     }
 }
-
-// --- Inline views ---
 
 /** Set on an inline node view inside a selected range; engine.scss paints the highlight. */
 const IN_SELECTION_CLASS = 'rte-in-selection';
@@ -301,8 +302,6 @@ class ReactInlineView extends ReactNodeView<Record<string, unknown> | null> {
         return true;
     }
 }
-
-// --- Mark views ---
 
 /**
  * Hosts a mark's `edit` view around the marked text, which stays editable in

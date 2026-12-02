@@ -12,32 +12,6 @@ import { type ViewPortals } from '#/editor/port';
 import { type OpenEditors } from './openEditors';
 
 /**
- * The base of the React-hosted views: how a plugin's `edit` view is portalled, repainted and torn down.
- *
- * Lifecycle of a view (`ReactEditView` and its subclasses):
- *   construct  build the DOM synchronously, register with `LiveViews`, paint.
- *   portal     `paint` hands the plugin's component to the shell as a portal
- *              into the view's container (`ViewPortals`). No view owns a React
- *              root: the shell renders all portals in one commit and the
- *              components see the host app's context providers.
- *   update     the engine calls `update` on a new node; `LiveViews.repaint`
- *              offers every view each state change, for focus, selection
- *              and openness.
- *   destroy    the view drops its portal; React unmounts it on its next render.
- *
- * Two rules every view follows:
- * (1) The engine never waits on React. The editable content (`contentDOM`) is
- *     built up front, outside React, and is in the page the moment the view
- *     is, so typing that creates a view goes on at once. No `flushSync`: inside
- *     the engine's dispatch (often itself inside React work) React warns about
- *     it and drops it. Once the component has rendered, `ContentHole` moves the
- *     content to where the component placed `{children}`.
- * (2) A view only hands React work over, never does it: the engine destroys
- *     views in the middle of its own update, which may be in the middle of
- *     React's.
- */
-
-/**
  * A plugin's `edit` view, for any kind of node. `TCurrent` is what its value can be right now
  */
 export type EditComponent<TCurrent = Record<string, unknown>> = ComponentType<
@@ -84,12 +58,18 @@ export class LiveViews {
     }
 }
 
-// --- View lifecycle: construct, portal, update, destroy ---
-
 /**
  * What every React-hosted view shares: its place among the live views, open
  * state, the paint diff and props, and tearing down. A kind of view says where
  * its node is, what its value is, and how to change or remove it.
+ *
+ * No view owns a React root: each portals its component through the shell
+ * (`ViewPortals`), so all render in one commit inside the host app's providers.
+ * The engine never waits on React: the editable content is built outside React
+ * and is in the page at once; `ContentHole` moves it into the component once it
+ * renders (no `flushSync`, which React drops inside the engine's dispatch).
+ * A view only hands React work over, never does it: the engine destroys views
+ * mid-update, which may be mid-React-render.
  */
 export abstract class ReactEditView<TCurrent> implements Repaintable {
     private container: HTMLElement | null = null;
@@ -124,13 +104,8 @@ export abstract class ReactEditView<TCurrent> implements Repaintable {
     private absorbQueued = false;
 
     /**
-     * Whether a DOM change is not the engine's business: what React does to the
-     * chrome (elements, attributes, the content moving into its hole), as
-     * opposed to selection changes and typing inside the content.
-     *
-     * Text typed BESIDE the content (see `isTypedText`) is also ignored, but
-     * the engine would lose it, so it is taken out of the chrome and inserted
-     * into the document where it was meant to go, once the browser is done.
+     * Whether a DOM change is React drawing the chrome rather than editing in the content.
+     * Text typed beside the content (`isTypedBesideContent`) is ignored too, then moved into the document once the browser is done.
      */
     protected ignoresMutation(mutation: ViewMutationRecord, dom: HTMLElement, content: HTMLElement): boolean {
         if (mutation.type === 'selection' || content.contains(mutation.target)) {
@@ -146,8 +121,15 @@ export abstract class ReactEditView<TCurrent> implements Repaintable {
         return true;
     }
 
+    private isLive(): boolean {
+        return !this.destroyed && !this.view.isDestroyed;
+    }
+
     private absorbTypedText(dom: HTMLElement, content: HTMLElement): void {
-        const range = this.destroyed || this.view.isDestroyed ? null : this.contentRange();
+        let range: { from: number; to: number } | null = null;
+        if (this.isLive()) {
+            range = this.contentRange();
+        }
         const { before, after } = takeTypedText(dom, content);
         if (range === null || before + after === '') {
             return;
@@ -179,13 +161,13 @@ export abstract class ReactEditView<TCurrent> implements Repaintable {
 
     // `setValue` and `remove` are stable so a repaint hands the component the same callbacks.
     private readonly setValue = (value: Record<string, unknown>): void => {
-        if (!this.destroyed && !this.view.isDestroyed) {
+        if (this.isLive()) {
             this.store(value);
         }
     };
 
     private readonly remove = (): void => {
-        if (!this.destroyed && !this.view.isDestroyed) {
+        if (this.isLive()) {
             this.drop();
         }
     };
@@ -274,8 +256,6 @@ export abstract class ReactNodeView<TCurrent> extends ReactEditView<TCurrent> im
         return true;
     }
 }
-
-// --- Text typed beside the content ---
 
 /**
  * A text node the browser typed into the view's element outside the content

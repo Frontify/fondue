@@ -11,14 +11,11 @@ import { markValueOf, valueAttrsFor } from './documentConversion';
 import { marksAt, textRunsBetween } from './selectionSnapshot';
 import { warnUnknownType } from './warnings';
 
-// A mark applied by typing `**bold**` does not come through this api: the
-// markdown shortcut builds its own transaction (see keystrokes.ts).
-
 /**
  * The stretch of text around the selection start that carries a mark, or null
  * when the mark is not there. A run is a stretch of consecutive children rather
  * than a single node, because other marks may split the text — so a partly-bold
- * link still counts as one link.
+ * link still counts as one link. The last run that holds the caret wins.
  */
 const findMarkRange = (state: EditorState, markType: PmMarkType): { from: number; to: number } | null => {
     const { $from } = state.selection;
@@ -26,36 +23,32 @@ const findMarkRange = (state: EditorState, markType: PmMarkType): { from: number
     if (!block.isTextblock) {
         return null;
     }
+
+    // A neighbour with other mark values (a second link right after the first)
+    // starts a run of its own.
+    const runs: { from: number; to: number; mark: PmMark }[] = [];
     let position = $from.start();
-    let runFrom: number | null = null;
-    let runTo = position;
-    let range: { from: number; to: number } | null = null;
-    // The mark the open run carries: a neighbour with other values (a second
-    // link right after the first) starts a run of its own.
-    let runMark: PmMark | null = null;
-    const closeRun = (): void => {
-        if (runFrom !== null && $from.pos >= runFrom && $from.pos <= runTo) {
-            range = { from: runFrom, to: runTo };
-        }
-        runFrom = null;
-        runMark = null;
-    };
     for (let index = 0; index < block.childCount; index++) {
         const child = block.child(index);
         const mark = markType.isInSet(child.marks);
-        if (mark && runMark !== null && !mark.eq(runMark)) {
-            closeRun();
-        }
         if (mark) {
-            runFrom ??= position;
-            runMark ??= mark;
-            runTo = position + child.nodeSize;
-        } else {
-            closeRun();
+            const last = runs[runs.length - 1];
+            if (last !== undefined && last.to === position && mark.eq(last.mark)) {
+                last.to = position + child.nodeSize;
+            } else {
+                runs.push({ from: position, to: position + child.nodeSize, mark });
+            }
         }
         position += child.nodeSize;
     }
-    closeRun();
+
+    let range: { from: number; to: number } | null = null;
+    for (const run of runs) {
+        if ($from.pos >= run.from && $from.pos <= run.to) {
+            range = { from: run.from, to: run.to };
+        }
+    }
+
     return range;
 };
 
@@ -123,7 +116,10 @@ const clearRangeOf = (state: EditorState, scope: ClearMarksScope): { from: numbe
     }
 };
 
-/** Whether a mark is *on* is not here: that is a field of the selection snapshot. */
+/**
+ * Whether a mark is *on* is not here: that is a field of the selection snapshot.
+ * Typing `**bold**` does not come through here: the markdown shortcut builds its own transaction (see keystrokes.ts).
+ */
 export const createMarkApi = (
     getView: () => EditorView,
     schema: Schema,
@@ -203,15 +199,25 @@ export const createMarkApi = (
     getRun(type) {
         const { state } = getView();
         const markType = schema.marks[type];
-        const range = markType ? findMarkRange(state, markType) : null;
-        if (!markType || range === null) {
+        if (!markType) {
             return null;
         }
+
+        const range = findMarkRange(state, markType);
+        if (range === null) {
+            return null;
+        }
+
         // The run starts at a text node carrying the mark: its attributes are the run's.
         const first = state.doc.resolve(range.from).nodeAfter;
         const mark = first ? markType.isInSet(first.marks) : null;
+        let value: Record<string, unknown> = {};
+        if (mark) {
+            value = markValueOf(mark);
+        }
+
         return {
-            value: mark ? markValueOf(mark) : {},
+            value,
             // Void nodes contribute nothing, as with the snapshot's text.
             text: state.doc.textBetween(range.from, range.to, ' '),
         };

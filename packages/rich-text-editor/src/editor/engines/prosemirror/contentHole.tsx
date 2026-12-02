@@ -28,17 +28,17 @@ const moveContent = (content: HTMLElement, parent: HTMLElement): void => {
         return;
     }
     const selection = content.ownerDocument.getSelection();
-    const { anchorNode, anchorOffset, focusNode, focusOffset } = selection ?? {};
+    if (selection === null) {
+        parent.append(content);
+        return;
+    }
+
+    const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
     const caretInside =
-        anchorNode !== null &&
-        anchorNode !== undefined &&
-        focusNode !== null &&
-        focusNode !== undefined &&
-        content.contains(anchorNode) &&
-        content.contains(focusNode);
+        anchorNode !== null && focusNode !== null && content.contains(anchorNode) && content.contains(focusNode);
     parent.append(content);
-    if (selection && caretInside) {
-        selection.setBaseAndExtent(anchorNode, anchorOffset ?? 0, focusNode, focusOffset ?? 0);
+    if (caretInside) {
+        selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
     }
 };
 

@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { closeHistory } from 'prosemirror-history';
-import { type Node as PmNode, type Schema } from 'prosemirror-model';
+import { type Node as PmNode, type ResolvedPos, type Schema } from 'prosemirror-model';
 import { NodeSelection, Selection, TextSelection } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
@@ -17,21 +17,6 @@ import { type OpenEditors } from './openEditors';
 import { createSelectionApi } from './selectionSnapshot';
 import { createHistoryApi, createTurnDispatch } from './undoTurn';
 import { warnUnknownType } from './warnings';
-
-/**
- * The `EditorControlApi`: the one seam a feature drives the editor through.
- * Every method reads the live view when it runs, so there is no state to keep
- * in sync.
- *
- * The view is reached through a getter because the api is built BEFORE the
- * view: the view's constructor paints the initial node views, which are handed
- * this api. No method is called until the view exists.
- *
- * Layout: `createControlApi` assembles the api from its parts: the selection
- * snapshot (`./selectionSnapshot.ts`), marks (`./markApi.ts`), blocks
- * (`./blockApi.ts`), lists (`./lists.ts`), grids (`./grid.ts`), and history
- * with the undo turn (`./undoTurn.ts`).
- */
 
 /**
  * A block with its content, as `insert` takes one: in place of a selected
@@ -52,7 +37,11 @@ const insertWhole = (view: EditorView, node: PmNode, dispatch: Dispatch): void =
         position = $from.before(1);
         transaction.replaceWith(position, $from.after(1), node);
     } else {
-        position = top === null ? transaction.doc.content.size : $from.after(1);
+        if (top === null) {
+            position = transaction.doc.content.size;
+        } else {
+            position = $from.after(1);
+        }
         transaction.insert(position, node);
     }
 
@@ -73,7 +62,21 @@ const selectionAt = (doc: PmNode, position: FocusPosition): Selection => {
     }
 };
 
-/** The flat members act on the editor as a whole rather than on one kind of thing in it. */
+/** The caret's position when it sits in a text block, otherwise null. */
+const caretInTextblock = (selection: Selection): ResolvedPos | null => {
+    if (selection.empty && selection.$from.parent.isTextblock) {
+        return selection.$from;
+    }
+
+    return null;
+};
+
+/**
+ * The `EditorControlApi`: the one seam a feature drives the editor through.
+ * Its flat members act on the editor as a whole; every method reads the live view when it runs.
+ *
+ * @param getView - Read on each call, because the api is built before the view: the view's constructor paints the initial node views, which are handed this api.
+ */
 export const createControlApi = (
     getView: () => EditorView,
     schema: Schema,
@@ -103,15 +106,19 @@ export const createControlApi = (
                 return;
             }
             const transaction = view.state.tr;
+            if (nodeType.isInline) {
+                // Inline elements carry no marks, so they must not inherit the caret's.
+                dispatch(transaction.replaceSelectionWith(nodeType.create(valueAttrsFor(value)), false));
+                view.focus();
+                return;
+            }
+
             const { selection } = view.state;
             // A block goes in AFTER selected text rather than over it; a selected node is replaced.
-            if (!nodeType.isInline && !(selection instanceof NodeSelection) && !selection.empty) {
+            if (!(selection instanceof NodeSelection) && !selection.empty) {
                 transaction.setSelection(TextSelection.create(transaction.doc, selection.to));
             }
-            // Inline elements keep their value in one attribute; blocks keep theirs flat.
-            const engineAttrs = nodeType.isInline ? valueAttrsFor(value) : value;
-            // Inline elements carry no marks, so they must not inherit the caret's.
-            dispatch(transaction.replaceSelectionWith(nodeType.create(engineAttrs), !nodeType.isInline));
+            dispatch(transaction.replaceSelectionWith(nodeType.create(value), true));
             view.focus();
         },
         insertText(text, marks = {}, options = {}) {
@@ -145,43 +152,46 @@ export const createControlApi = (
         },
         text: {
             beforeCaret() {
-                const { selection } = getView().state;
-                const { $from, empty } = selection;
-                if (!empty || !$from.parent.isTextblock) {
+                const $caret = caretInTextblock(getView().state.selection);
+                if ($caret === null) {
                     return '';
                 }
-                return $from.parent.textBetween(0, $from.parentOffset, undefined, INLINE_PLACEHOLDER);
+
+                return $caret.parent.textBetween(0, $caret.parentOffset, undefined, INLINE_PLACEHOLDER);
             },
             afterCaret() {
-                const { selection } = getView().state;
-                const { $from, empty } = selection;
-                if (!empty || !$from.parent.isTextblock) {
+                const $caret = caretInTextblock(getView().state.selection);
+                if ($caret === null) {
                     return '';
                 }
-                return $from.parent.textBetween(
-                    $from.parentOffset,
-                    $from.parent.content.size,
+
+                return $caret.parent.textBetween(
+                    $caret.parentOffset,
+                    $caret.parent.content.size,
                     undefined,
                     INLINE_PLACEHOLDER,
                 );
             },
             deleteBefore(count) {
                 const view = getView();
-                const { $from, empty } = view.state.selection;
-                const length = Math.min(count, $from.parentOffset);
-                if (empty && $from.parent.isTextblock && length > 0) {
-                    dispatch(view.state.tr.delete($from.pos - length, $from.pos));
+                const $caret = caretInTextblock(view.state.selection);
+                if ($caret === null) {
+                    return;
+                }
+
+                const length = Math.min(count, $caret.parentOffset);
+                if (length > 0) {
+                    dispatch(view.state.tr.delete($caret.pos - length, $caret.pos));
                 }
             },
         },
         focus(position) {
             const view = getView();
+            view.focus();
             if (position === undefined) {
-                view.focus();
                 return;
             }
 
-            view.focus();
             dispatch(view.state.tr.setSelection(selectionAt(view.state.doc, position)).scrollIntoView());
         },
         editors: {
