@@ -616,3 +616,70 @@ test('should repeat the hover highlight of an interactive row on sticky cells', 
     await row.locator('td').last().hover();
     await expect(row.locator('td').first()).toHaveCSS('background-image', dim);
 });
+
+const renderPinnedColumnsTable = () => (
+    <div style={{ width: '400px', overflow: 'auto' }} data-test-id="scroller">
+        <Table.Root aria-label="Assets" layout="fixed" data-test-id="table-root">
+            <Table.Header>
+                <Table.Row>
+                    <Table.HeaderCell width="80px" sticky="start">
+                        Select
+                    </Table.HeaderCell>
+                    <Table.HeaderCell width="160px" sticky="start" stickyOffset="80px">
+                        Name
+                    </Table.HeaderCell>
+                    <Table.HeaderCell width="160px">Type</Table.HeaderCell>
+                    <Table.HeaderCell width="160px">Size</Table.HeaderCell>
+                    <Table.HeaderCell width="160px">Owner</Table.HeaderCell>
+                    <Table.HeaderCell width="160px">Created</Table.HeaderCell>
+                    <Table.HeaderCell width="80px" sticky="end">
+                        Actions
+                    </Table.HeaderCell>
+                </Table.Row>
+            </Table.Header>
+            <Table.Body>
+                <Table.Row>
+                    <Table.RowCell sticky="start">☐</Table.RowCell>
+                    <Table.RowCell sticky="start" stickyOffset="80px">
+                        Logo
+                    </Table.RowCell>
+                    <Table.RowCell>Image</Table.RowCell>
+                    <Table.RowCell>2 MB</Table.RowCell>
+                    <Table.RowCell>Ada</Table.RowCell>
+                    <Table.RowCell>Today</Table.RowCell>
+                    <Table.RowCell sticky="end">⋯</Table.RowCell>
+                </Table.Row>
+            </Table.Body>
+        </Table.Root>
+    </div>
+);
+
+test('should keep several pinned columns in place when scrolling horizontally', async ({ mount }) => {
+    const wrapper = await mount(renderPinnedColumnsTable());
+    const scroller = wrapper.getByTestId('scroller');
+    const cells = wrapper.getByTestId('table-root').locator('tbody td');
+    const scrollerBox = await scroller.boundingBox();
+
+    await scroller.evaluate((element) => element.scrollTo({ left: 300 }));
+
+    const selectBox = await cells.nth(0).boundingBox();
+    const nameBox = await cells.nth(1).boundingBox();
+    const actionsBox = await cells.nth(6).boundingBox();
+
+    expect(selectBox?.x).toBeCloseTo(scrollerBox?.x ?? 0, 0);
+    expect(nameBox?.x).toBeCloseTo((scrollerBox?.x ?? 0) + 80, 0);
+    expect((actionsBox?.x ?? 0) + (actionsBox?.width ?? 0)).toBeLessThanOrEqual(
+        (scrollerBox?.x ?? 0) + (scrollerBox?.width ?? 0),
+    );
+    await expect(cells.nth(2)).toHaveCSS('position', 'static');
+});
+
+test('should draw the divider only next to the scrolling columns', async ({ mount }) => {
+    const wrapper = await mount(renderPinnedColumnsTable());
+    const cells = wrapper.getByTestId('table-root').locator('tbody td');
+
+    await expect(wrapper.getByTestId('table-root')).toHaveAttribute('data-has-horizontal-overflow', 'true');
+    await expect(cells.nth(0)).toHaveCSS('border-inline-end-width', '0px');
+    await expect(cells.nth(1)).toHaveCSS('border-inline-end-width', '1px');
+    await expect(cells.nth(6)).toHaveCSS('border-inline-start-width', '1px');
+});

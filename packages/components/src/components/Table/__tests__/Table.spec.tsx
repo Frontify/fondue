@@ -78,3 +78,65 @@ describe('Table.Row', () => {
         expect(getByTestId('row-3')).toHaveFocus();
     });
 });
+
+describe('Table sticky cells', () => {
+    it('should pin a header cell and a row cell with an offset', () => {
+        const { getByText } = render(
+            <Table.Root aria-label="Assets">
+                <Table.Header>
+                    <Table.Row>
+                        <Table.HeaderCell sticky="start" stickyOffset="48px">
+                            Name
+                        </Table.HeaderCell>
+                    </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                    <Table.Row>
+                        <Table.RowCell sticky="start" stickyOffset="48px">
+                            Logo
+                        </Table.RowCell>
+                    </Table.Row>
+                </Table.Body>
+            </Table.Root>,
+        );
+        const headerCell = getByText('Name').closest('th');
+        const rowCell = getByText('Logo');
+
+        expect(headerCell).toHaveAttribute('data-sticky', 'start');
+        expect(headerCell?.style.getPropertyValue('--table-cell-sticky-offset')).toBe('48px');
+        expect(rowCell).toHaveAttribute('data-sticky', 'start');
+        expect(rowCell.style.getPropertyValue('--table-cell-sticky-offset')).toBe('48px');
+    });
+
+    it('should pin to the edge itself when no offset is given', () => {
+        const { getByText } = render(
+            <Table.Root aria-label="Assets">
+                <Table.Body>
+                    <Table.Row>
+                        <Table.RowCell sticky="end">Actions</Table.RowCell>
+                    </Table.Row>
+                </Table.Body>
+            </Table.Root>,
+        );
+        const cell = getByText('Actions');
+
+        expect(cell).toHaveAttribute('data-sticky', 'end');
+        expect(cell.style.getPropertyValue('--table-cell-sticky-offset')).toBe('0px');
+    });
+
+    it('should not pin cells by default', () => {
+        const { getByText } = render(
+            <Table.Root aria-label="Assets">
+                <Table.Body>
+                    <Table.Row>
+                        <Table.RowCell>Logo</Table.RowCell>
+                    </Table.Row>
+                </Table.Body>
+            </Table.Root>,
+        );
+        const cell = getByText('Logo');
+
+        expect(cell).not.toHaveAttribute('data-sticky');
+        expect(cell.style.getPropertyValue('--table-cell-sticky-offset')).toBe('');
+    });
+});

@@ -187,6 +187,32 @@ TableHeader.displayName = 'Table.Header';
 type SortDirection = 'ascending' | 'descending' | undefined;
 type HorizontalAlignment = 'left' | 'center' | 'right';
 
+type StickyCellProps = {
+    /**
+     * Pins the cell to the start or end edge when the table scrolls horizontally.
+     * Give the header cell and the body cells of a column the same value. To pin several columns,
+     * set `sticky` on each of them and `stickyOffset` to the total width of the pinned columns before it.
+     */
+    sticky?: 'start' | 'end';
+    /**
+     * Distance from the edge the cell sticks to, used when several columns are pinned to the same edge.
+     *
+     * Accepts any CSS length value with units (e.g., '48px', '3rem')
+     * @default '0px'
+     */
+    stickyOffset?: CSSProperties['insetInlineStart'];
+};
+
+const stickyCellStyle = (
+    sticky: StickyCellProps['sticky'],
+    stickyOffset: StickyCellProps['stickyOffset'],
+): CSSProperties | undefined => {
+    if (sticky === undefined) {
+        return undefined;
+    }
+    return { '--table-cell-sticky-offset': stickyOffset ?? '0px' } as CSSProperties;
+};
+
 type TableHeaderCellProps = {
     /**
      * Scope of the column
@@ -243,7 +269,7 @@ type TableHeaderCellProps = {
      */
     onSortChange?: (direction: SortDirection) => void;
     children: ReactNode;
-};
+} & StickyCellProps;
 
 export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellProps>(
     (
@@ -259,6 +285,8 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
             state = 'idle',
             loadingStateAriaLabel,
             onSortChange,
+            sticky,
+            stickyOffset,
             children,
         },
         ref,
@@ -296,8 +324,9 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
         return (
             <th
                 ref={cellRef}
-                style={{ width }}
+                style={{ ...stickyCellStyle(sticky, stickyOffset), width }}
                 className={styles.headerCell}
+                data-sticky={sticky}
                 scope={scope}
                 colSpan={colSpan}
                 data-align={align}
@@ -497,10 +526,13 @@ type TableRowCellProps = {
     align?: HorizontalAlignment;
     children: ReactNode;
     'aria-label'?: string;
-};
+} & StickyCellProps;
 
 export const TableRowCell = forwardRef<HTMLTableCellElement, TableRowCellProps>(
-    ({ colSpan, truncate, align = 'left', children, 'aria-label': ariaLabel }, ref): ReactElement => {
+    (
+        { colSpan, truncate, align = 'left', sticky, stickyOffset, children, 'aria-label': ariaLabel },
+        ref,
+    ): ReactElement => {
         const cellRef = useRef<HTMLTableCellElement>(null);
         useSyncRefs<HTMLTableCellElement>(cellRef, ref);
 
@@ -510,6 +542,8 @@ export const TableRowCell = forwardRef<HTMLTableCellElement, TableRowCellProps>(
             <td
                 ref={cellRef}
                 className={styles.rowCell}
+                style={stickyCellStyle(sticky, stickyOffset)}
+                data-sticky={sticky}
                 colSpan={colSpan}
                 data-align={align}
                 data-truncate={truncate}
