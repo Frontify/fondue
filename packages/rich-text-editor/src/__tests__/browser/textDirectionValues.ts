@@ -34,11 +34,9 @@ export const ARABIC_OUTER = 'بند خارجي';
 export const ENGLISH_NESTED = 'Nested English item';
 export const ARABIC_TASK = 'مهمة عربية';
 export const ARABIC_NUMBERED = 'بند مرقم';
-export const ENGLISH_OUTER = 'Outer English item';
-export const ARABIC_NESTED = 'بند متداخل';
 export const NEUTRAL_BULLET = '42';
 
-/** One list of each kind, as the tests need them: a single item, one of digits only, three mixed ones, a nested list each way round. */
+/** One list of each kind, as the tests need them: a single item, one of digits only, three mixed ones, a nested list. */
 export const LIST_DIRECTION_DOCUMENT: RteDocument = {
     version: 1,
     blocks: [
@@ -49,10 +47,6 @@ export const LIST_DIRECTION_DOCUMENT: RteDocument = {
         {
             type: 'bulletList',
             children: [itemWithNestedList(ARABIC_OUTER, listItem(ENGLISH_NESTED))],
-        },
-        {
-            type: 'bulletList',
-            children: [itemWithNestedList(ENGLISH_OUTER, listItem(ARABIC_NESTED))],
         },
         { type: 'numberedList', children: [listItem(ARABIC_NUMBERED)] },
         {

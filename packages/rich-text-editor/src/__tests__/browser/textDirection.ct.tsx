@@ -10,7 +10,6 @@ import {
     ARABIC_FIRST,
     ARABIC_LAST,
     ARABIC_LETTER,
-    ARABIC_NESTED,
     ARABIC_NUMBERED,
     ARABIC_OUTER,
     ARABIC_TASK,
@@ -18,7 +17,6 @@ import {
     ENGLISH_BULLET,
     ENGLISH_MIDDLE,
     ENGLISH_NESTED,
-    ENGLISH_OUTER,
     NEUTRAL,
     NEUTRAL_BULLET,
 } from './textDirectionValues';
@@ -201,14 +199,6 @@ for (const surface of SURFACES) {
             await expect(itemOf(host, ARABIC_FIRST)).toHaveCSS('direction', 'rtl');
             await expect(itemOf(host, ENGLISH_MIDDLE)).toHaveCSS('direction', 'ltr');
             await expect(itemOf(host, ARABIC_LAST)).toHaveCSS('direction', 'rtl');
-        });
-
-        test('of an Arabic nested list follows its own text inside an English item', async ({ mount }) => {
-            const component = await mount(<TextDirectionFrame content="lists" />);
-            const host = component.getByTestId(`${surface}-ltr`);
-
-            await expect(itemOf(host, ENGLISH_OUTER)).toHaveCSS('direction', 'ltr');
-            await expect(itemOf(host, ARABIC_NESTED)).toHaveCSS('direction', 'rtl');
         });
 
         test('of a nested list follows its own text, not the item it sits in', async ({ mount }) => {

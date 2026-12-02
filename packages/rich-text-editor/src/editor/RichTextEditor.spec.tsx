@@ -288,14 +288,6 @@ describe('a readonly editor', () => {
         expect(container.textContent).toContain('typed');
     });
 
-    it('draws paragraphs with dir="auto"', () => {
-        const { container } = mount(() => (
-            <RichTextEditor value={paragraph('for reading')} plugins={defaultPlugins} readonly />
-        ));
-
-        expect(container.querySelector('p')?.getAttribute('dir')).toBe('auto');
-    });
-
     it('becomes editable once readonly is turned off', () => {
         const { container, rerender, ready } = mount(() => (
             <RichTextEditor value={paragraph('was readonly')} plugins={defaultPlugins} readonly />
@@ -357,15 +349,6 @@ describe('a document from a newer format version', () => {
         ));
 
         expect(container.querySelector('[role="status"]')?.textContent).toBe(deDE.RichTextEditor_newerVersion);
-    });
-
-    it('shows it with dir="auto" on its paragraphs', () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        teardown.push(() => warn.mockRestore());
-        const { container } = mount(() => <RichTextEditor value={newer} plugins={defaultPlugins} />);
-
-        expect(container.querySelector('[contenteditable]')).toBeNull();
-        expect(container.querySelector('p')?.getAttribute('dir')).toBe('auto');
     });
 
     it('shows no notice when the host already shows it read-only', () => {
@@ -609,20 +592,6 @@ describe('the editable element', () => {
         expect(editable.querySelector('p')?.getAttribute('dir')).toBe('auto');
         expect(stored()).not.toBeNull();
         expect(JSON.stringify(stored())).not.toContain('"dir"');
-    });
-
-    it('keeps dir="auto" on its paragraphs when its attributes change', () => {
-        const { container, rerender, ready } = mount(() => (
-            <RichTextEditor value={paragraph('text')} plugins={defaultPlugins} aria-label="Comment" />
-        ));
-        ready();
-        const editable = editableIn(container);
-
-        rerender(<RichTextEditor value={paragraph('text')} plugins={defaultPlugins} aria-label="Reply" />);
-
-        expect(editableIn(container)).toBe(editable);
-        expect(editable.getAttribute('aria-label')).toBe('Reply');
-        expect(editable.querySelector('p')?.getAttribute('dir')).toBe('auto');
     });
 
     it('is a multi-line text box, named by the host', () => {

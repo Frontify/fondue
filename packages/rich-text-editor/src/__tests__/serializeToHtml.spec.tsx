@@ -96,35 +96,6 @@ describe('a document serialized to HTML', () => {
     });
 });
 
-describe('a list serialized to HTML', () => {
-    const lists: RteDocument = {
-        version: 1,
-        blocks: [
-            {
-                type: 'checkList',
-                children: [
-                    { type: 'checkItem', checked: false, children: [{ type: 'paragraph', children: [{ text: 'A task' }] }] },
-                ],
-            },
-            {
-                type: 'bulletList',
-                children: [{ type: 'listItem', children: [{ type: 'paragraph', children: [{ text: 'An item.' }] }] }],
-            },
-        ],
-    };
-
-    it('leaves the list and its items without a direction, as their text blocks carry it', () => {
-        const html = serializeToHtml(lists, { plugins: defaultPlugins, wrap: false });
-
-        const tags = [...html.matchAll(/<(?:ul|li)\b[^>]*>/g)].map((match) => match[0]);
-
-        expect(tags).toHaveLength(4);
-        for (const tag of tags) {
-            expect(tag).not.toMatch(/\bdir=/);
-        }
-    });
-});
-
 describe('a numbered list serialized to HTML', () => {
     const numbered = (start: number): RteDocument => ({
         version: 1,

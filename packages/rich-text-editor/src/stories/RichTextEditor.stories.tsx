@@ -456,7 +456,6 @@ export const TextDirection: Story = {
             blocks: [
                 { type: 'paragraph', children: [{ text: 'An English paragraph reads left to right.' }] },
                 { type: 'paragraph', children: [{ text: 'فقرة عربية تُقرأ من اليمين إلى اليسار.' }] },
-                { type: 'paragraph', children: [{ text: 'פסקה בעברית נקראת מימין לשמאל.' }] },
                 { type: 'quote', children: [{ text: 'ציטוט בעברית.' }] },
                 {
                     type: 'bulletList',
@@ -476,8 +475,6 @@ export const TextDirection: Story = {
                                 },
                             ],
                         },
-                        { type: 'listItem', children: [{ type: 'paragraph', children: [{ text: 'An English item' }] }] },
-                        { type: 'listItem', children: [{ type: 'paragraph', children: [{ text: 'פריט בעברית' }] }] },
                     ],
                 },
                 {
