@@ -61,7 +61,7 @@ it('loads the codecs through their entry', () => {
     expect(validateDocument(genericDocument)).toEqual({ valid: true, document: genericDocument });
 
     expect(serializeToHtml(genericDocument, { ...OPTIONS, wrap: false })).toBe(
-        '<aside>Careful</aside><p>Say <strong>it</strong> twice</p>',
+        '<aside dir="auto">Careful</aside><p dir="auto">Say <strong>it</strong> twice</p>',
     );
     expect(toPlainText(genericDocument, OPTIONS)).toBe('Careful\nSay it twice');
 
