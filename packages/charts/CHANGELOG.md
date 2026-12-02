@@ -1,5 +1,13 @@
 # @frontify/fondue-charts
 
+## 10.0.0-rc.2
+
+### Minor Changes
+
+- [#3138](https://github.com/Frontify/fondue/pull/3138) [`c0a5d94`](https://github.com/Frontify/fondue/commit/c0a5d949d34bed9da8f0f72861f8bf20fb9dd809) Thanks [@joewoodson](https://github.com/joewoodson)! - feat(AreaStackChart, BarChart, LineChart, LinearGauge, PieChart, Treemap): add `aria-label` to name the chart for screen readers, the area stack, bar and line charts were announced as "XYChart" before
+
+- [#3138](https://github.com/Frontify/fondue/pull/3138) [`c0a5d94`](https://github.com/Frontify/fondue/commit/c0a5d949d34bed9da8f0f72861f8bf20fb9dd809) Thanks [@joewoodson](https://github.com/joewoodson)! - feat(AreaStackChart, BarChart, LineChart): add `tooltipValueFormatter` to format the tooltip values differently from the axis ticks, it falls back to `valueFormatter`
+
 ## 10.0.0-rc.1
 
 ### Minor Changes
