@@ -19,6 +19,8 @@ export type HtmlAttributes = {
     type?: string;
     role?: string;
     id?: string;
+    /** Text direction: `'auto'` reads it off the element's own text. */
+    dir?: HTMLElement['dir'];
     /** As HTML spells it; the readonly view passes it to React as `tabIndex`. */
     tabindex?: string;
     /** An ordered list's first number. */
