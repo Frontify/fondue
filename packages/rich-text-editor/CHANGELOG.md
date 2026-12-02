@@ -1,5 +1,41 @@
 # @frontify/fondue-rich-text-editor
 
+## 0.1.0-rc.4
+
+### Minor Changes
+
+- [#3132](https://github.com/Frontify/fondue/pull/3132) [`a6f9804`](https://github.com/Frontify/fondue/commit/a6f980453bb60972b8a4092d3141bd260b397d89) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): add `horizontalRulePlugin` and `horizontalRuleContent`, a horizontal rule written as `<hr>` and as `---` in Markdown; hosts add it to their plugins, it is not in the defaults.
+
+- [#3137](https://github.com/Frontify/fondue/pull/3137) [`b7388bd`](https://github.com/Frontify/fondue/commit/b7388bd6b3623aeb5cb18a25924295dac8b4c676) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextRenderer): take `id` and `data-test-id` and set them on the element the document sits in, as `RichTextEditor` already does. With neither set, the output is unchanged.
+
+- [#3134](https://github.com/Frontify/fondue/pull/3134) [`49ee8b7`](https://github.com/Frontify/fondue/commit/49ee8b7af246cef58aef1da46c2f60a02d06c691) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): add `collapse` to `columnBreakContent` and `columnBreakPlugin`. With `collapse: true` the columns show as one column in a narrow container, below 440px for 2 columns and 740px for more, as the legacy editor did; the element around the content then becomes an inline-size container, so a parent that shrinks to fit its content must give it a width. Without it, nothing changes.
+
+- [#3152](https://github.com/Frontify/fondue/pull/3152) [`b05359e`](https://github.com/Frontify/fondue/commit/b05359e7c2720a3093d2b05eb5ce41417dc52afc) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): draw the toolbar with Fondue's small controls and 16px icons
+
+- [#3154](https://github.com/Frontify/fondue/pull/3154) [`a0645b0`](https://github.com/Frontify/fondue/commit/a0645b01e17e22ef3a67655f2abeb45c8951d6ae) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): the text style select, Turn into menu and `/` menu leave out styles the block's parent cannot hold, such as headings in a table cell, instead of offering them and doing nothing. Adds `api.blocks.canSetType(type, value)`, and `RteBlockCommand.isAvailable` now receives the api as its second argument.
+
+### Patch Changes
+
+- [#3121](https://github.com/Frontify/fondue/pull/3121) [`f4357c3`](https://github.com/Frontify/fondue/commit/f4357c3b6143ec5b9787cd8d62cb03bfabdb2aef) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): keep `start` and `end` alignment from stored and pasted content
+
+  Stored or pasted `start` and `end` now render and survive, and follow the direction the text is shown in. A browser copy writes `text-align: start`, which the editor used to drop. The toolbar checks the side a stored `start` or `end` resolves to in the editor's direction. The editor still writes `left`, `center`, `right` and `justify`. `AlignAttribute['align']` gains `start` and `end`, so an exhaustive `switch` over it needs two more cases. Clicking the lit button on a stored `start` or `end` writes that physical side rather than clearing it. A block attribute's `style` in `defineContent` may now return `null` for a value it does not write.
+
+- [#3158](https://github.com/Frontify/fondue/pull/3158) [`ce7fe97`](https://github.com/Frontify/fondue/commit/ce7fe9749280c378906f4d4f1e642bff0c63fb41) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): show the alignment a block is laid out with in the toolbar
+
+  A block with no stored alignment now shows the side its text starts on as checked, so an Arabic paragraph in a left-to-right page shows "Align right". The control API gains `selection.blockDirection()`, the direction the browser lays out the selection's block in, or `null` when there is no block or no layout.
+
+- [#3150](https://github.com/Frontify/fondue/pull/3150) [`c82e0c8`](https://github.com/Frontify/fondue/commit/c82e0c8a8482a526c230dcc82caf03b5b9f892e1) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): a stored block its parent cannot hold now loads and is kept unchanged, instead of the editor failing to load. For example, a column break in a table cell. A list holding something other than its items still fails to load.
+
+- [#3148](https://github.com/Frontify/fondue/pull/3148) [`d3d6f8a`](https://github.com/Frontify/fondue/commit/d3d6f8acd0fba4ab471cc679548865affe8a4831) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): the link preview no longer opens again after a link edit is saved, where it covered the controls under it. A click on the link shows it again.
+
+- [#3127](https://github.com/Frontify/fondue/pull/3127) [`1a9bd68`](https://github.com/Frontify/fondue/commit/1a9bd68ace77d41632be634ab247020ea9114755) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): export `isAllowedLookValue` so hosts can omit rejected CSS values before building a look. A style value with a comment (`/*`) or an unclosed quote or bracket is now dropped, and a look with one throws, as such a value hid the declarations after it; close it, as in `"Helvetica Neue", sans-serif` or `calc(1em + 2px)`.
+
+- [#3139](https://github.com/Frontify/fondue/pull/3139) [`321fadd`](https://github.com/Frontify/fondue/commit/321fadd7607816de2c372fa2cacdd9d7840db99c) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): an inline no plugin defines keeps its text in the readonly view, the HTML export and plain text, and the editor shows the text of a known inline inside it.
+
+- [#3144](https://github.com/Frontify/fondue/pull/3144) [`552b2f0`](https://github.com/Frontify/fondue/commit/552b2f0317f47009633b6aafc6c3e42006ff0953) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): let each text block take its direction from its own text
+
+  In the editor, the readonly renderer and `serializeToHtml`, each text block (paragraph, heading, quote) that holds a letter now carries `dir="auto"`, so a right-to-left paragraph in a left-to-right page reads right to left and starts on the right. List items and check items follow their text too, so a marker or checkbox sits on the side the text starts; this needs `:has()` and `:dir()` in the browser (Chrome 120, Safari 16.4, Firefox 121). A block with no letters (empty, digits only) carries no `dir` and follows its surroundings in every browser. In a left-to-right page, left-to-right content renders as before; in a right-to-left page, an English paragraph now reads left to right. The direction is not stored in the document.
+
 ## 0.1.0-rc.3
 
 ### Minor Changes
