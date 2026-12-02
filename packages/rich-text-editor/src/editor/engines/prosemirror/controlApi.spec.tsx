@@ -1120,6 +1120,29 @@ describe('a draft', () => {
         expect(editor.view.state.doc.firstChild?.child(1).type.name).toBe('picker');
         expect(editor.stored()).toEqual([paragraph(text('ab'))]);
     });
+
+    it('stays out of the document the host is handed when it is given a value', () => {
+        const editor = editorWith([...plugins, pickerPlugin], [paragraph(text('ab'))]);
+        editor.caretAfter('a');
+
+        editor.api.insert('picker', { k: 1 });
+
+        expect(editor.view.state.doc.firstChild?.child(1).type.name).toBe('picker');
+        expect(editor.stored()).toEqual([paragraph(text('ab'))]);
+    });
+
+    it('stays out of the document the host is handed when the host gave it a value', () => {
+        const editor = editorWith(
+            [...plugins, pickerPlugin],
+            [paragraph(text('a'), { type: 'picker', k: 1 }, text('b'))],
+        );
+        editor.caretAfter('b');
+
+        editor.type('c');
+
+        expect(editor.view.state.doc.firstChild?.child(1).type.name).toBe('picker');
+        expect(editor.stored()).toEqual([paragraph(text('abc'))]);
+    });
 });
 
 describe('history', () => {

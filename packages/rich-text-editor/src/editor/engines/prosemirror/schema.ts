@@ -16,6 +16,7 @@ import {
 } from '#/core';
 
 import {
+    DRAFT_SPEC,
     EXTRA_ATTR,
     plainTextOf,
     RAW_ATTR,
@@ -154,12 +155,13 @@ const inlineNodeSpec = (definition: InlineDefinition, hasEditView: boolean): PmN
     },
 });
 
-/** A draft type: always valueless, so the host's copy of the document leaves it out. */
+/** A draft type: the host's copy of the document leaves it out, whatever its value. */
 const draftNodeSpec: PmNodeSpec = {
     group: 'inline',
     inline: true,
     atom: true,
     attrs: { [VALUE_ATTR]: { default: null } },
+    [DRAFT_SPEC]: true,
     toDOM: () => ['span'],
 };
 
