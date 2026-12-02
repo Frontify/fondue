@@ -10,6 +10,7 @@ import {
     type HtmlSpec,
     type RteBlockNode,
     type RteDocumentOf,
+    type RteInlineNode,
     type RtePlugin,
 } from '#/core';
 
@@ -116,12 +117,33 @@ describe('toPlainText', () => {
         expect(toPlainText(doc(paragraph(mention)), { plugins })).toBe('@jane');
     });
 
-    it('gives nothing for a void block or an inline no plugin defines', () => {
+    it('gives nothing for a void block or a childless inline no plugin defines', () => {
         expect(
             toPlainText(doc(paragraph({ text: 'a' }, mention), { type: 'divider' }, paragraph({ text: 'b' })), {
                 plugins: [],
             }),
         ).toBe('a\nb');
+    });
+
+    // Malformed on purpose: stored JSON is not validated, so children can be any value.
+    it.each<[string, unknown, string]>([
+        ['the text in its children', { type: 'externalLink', children: [{ text: 'link' }] }, 'link'],
+        ['a known inline in its children', { type: 'externalLink', children: [mention] }, '@jane'],
+        [
+            'an unknown inline nested in its children',
+            { type: 'outer', children: [{ type: 'inner', children: [{ text: 'deep' }] }] },
+            'deep',
+        ],
+        [
+            'the text runs beside a child that is not an object',
+            { type: 'externalLink', children: [null, { text: 'link' }] },
+            'link',
+        ],
+        ['nothing, when its children are not a list', { type: 'externalLink', children: 'oops' }, ''],
+    ])('reads %s of an inline no plugin defines in place', (_name, inline, expected) => {
+        const stored = doc(paragraph({ text: 'a ' }, inline as RteInlineNode, { text: ' b' }));
+
+        expect(toPlainText(stored, { plugins })).toBe(`a ${expected} b`);
     });
 
     it('gives nothing for a stray string inside a block no plugin defines', () => {
