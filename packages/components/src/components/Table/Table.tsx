@@ -190,17 +190,15 @@ type HorizontalAlignment = 'left' | 'center' | 'right';
 type StickyCellProps = {
     /**
      * Pins the cell to the start or end edge when the table scrolls horizontally.
-     * Give the header cell and the body cells of a column the same value. To pin several columns,
-     * set `sticky` on each of them and `stickyOffset` to the total width of the pinned columns before it.
+     * Set the same value on the header cell and the body cells of a column.
      */
     sticky?: 'start' | 'end';
     /**
-     * Distance from the edge the cell sticks to, used when several columns are pinned to the same edge.
-     *
-     * Accepts any CSS length value with units (e.g., '48px', '3rem')
+     * Distance from that edge, as a CSS length such as '56px'.
+     * To pin several columns to one edge, set it to the total width of the pinned columns before this one.
      * @default '0px'
      */
-    stickyOffset?: CSSProperties['insetInlineStart'];
+    stickyOffset?: string;
 };
 
 const stickyCellStyle = (
