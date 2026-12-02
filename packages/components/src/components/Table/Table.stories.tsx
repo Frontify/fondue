@@ -416,7 +416,7 @@ export const StickyFirstColumn: Story = {
         <Table.Root {...args}>
             <Table.Header>
                 <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
+                    <Table.HeaderCell sticky="start">Name</Table.HeaderCell>
                     <Table.HeaderCell>Invited by</Table.HeaderCell>
                     <Table.HeaderCell>Last seen</Table.HeaderCell>
                     <Table.HeaderCell>Initial login</Table.HeaderCell>
@@ -424,10 +424,10 @@ export const StickyFirstColumn: Story = {
                     <Table.HeaderCell>2FA</Table.HeaderCell>
                 </Table.Row>
             </Table.Header>
-            <Table.Body firstColumnSticky>
+            <Table.Body>
                 {TABLE_DATA.map((user) => (
                     <Table.Row key={user.email}>
-                        <Table.RowCell>
+                        <Table.RowCell sticky="start">
                             <div className="tw-flex tw-items-center tw-gap-2">
                                 <div>
                                     <div className="tw-font-medium">{user.name}</div>
@@ -509,7 +509,7 @@ export const StickyHeadAndCol: Story = {
         <Table.Root {...args}>
             <Table.Header sticky>
                 <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
+                    <Table.HeaderCell sticky="start">Name</Table.HeaderCell>
                     <Table.HeaderCell>Invited by</Table.HeaderCell>
                     <Table.HeaderCell>Last seen</Table.HeaderCell>
                     <Table.HeaderCell>Initial login</Table.HeaderCell>
@@ -517,10 +517,10 @@ export const StickyHeadAndCol: Story = {
                     <Table.HeaderCell>2FA</Table.HeaderCell>
                 </Table.Row>
             </Table.Header>
-            <Table.Body firstColumnSticky>
+            <Table.Body>
                 {[...TABLE_DATA, ...TABLE_DATA, ...TABLE_DATA].map((user) => (
                     <Table.Row key={user.email}>
-                        <Table.RowCell>
+                        <Table.RowCell sticky="start">
                             <div className="tw-flex tw-items-center tw-gap-2">
                                 <div>
                                     <div className="tw-font-medium">{user.name}</div>
@@ -564,10 +564,10 @@ export const StickyRightColumn: Story = {
                     <Table.HeaderCell>Last seen</Table.HeaderCell>
                     <Table.HeaderCell>Initial login</Table.HeaderCell>
                     <Table.HeaderCell>Last login</Table.HeaderCell>
-                    <Table.HeaderCell>Actions</Table.HeaderCell>
+                    <Table.HeaderCell sticky="end">Actions</Table.HeaderCell>
                 </Table.Row>
             </Table.Header>
-            <Table.Body lastColumnSticky>
+            <Table.Body>
                 {TABLE_DATA.map((user) => (
                     <Table.Row key={user.email}>
                         <Table.RowCell>
@@ -582,7 +582,7 @@ export const StickyRightColumn: Story = {
                         <Table.RowCell>{user.lastSeen}</Table.RowCell>
                         <Table.RowCell>{user.initialLogin}</Table.RowCell>
                         <Table.RowCell>{user.lastLogin}</Table.RowCell>
-                        <Table.RowCell>
+                        <Table.RowCell sticky="end">
                             <Flex gap="0.25rem">
                                 <Button size="small" aspect="square" emphasis="weak">
                                     <IconPen size={16} />
@@ -623,10 +623,10 @@ export const StickyHeaderAndRightColumn: Story = {
                     <Table.HeaderCell>Last seen</Table.HeaderCell>
                     <Table.HeaderCell>Initial login</Table.HeaderCell>
                     <Table.HeaderCell>Last login</Table.HeaderCell>
-                    <Table.HeaderCell>Actions</Table.HeaderCell>
+                    <Table.HeaderCell sticky="end">Actions</Table.HeaderCell>
                 </Table.Row>
             </Table.Header>
-            <Table.Body lastColumnSticky>
+            <Table.Body>
                 {[...TABLE_DATA, ...TABLE_DATA, ...TABLE_DATA].map((user, index) => (
                     <Table.Row key={`${user.email}-${index}`}>
                         <Table.RowCell>
@@ -641,7 +641,7 @@ export const StickyHeaderAndRightColumn: Story = {
                         <Table.RowCell>{user.lastSeen}</Table.RowCell>
                         <Table.RowCell>{user.initialLogin}</Table.RowCell>
                         <Table.RowCell>{user.lastLogin}</Table.RowCell>
-                        <Table.RowCell>
+                        <Table.RowCell sticky="end">
                             <Flex gap="0.25rem">
                                 <Button size="small" aspect="square" emphasis="weak">
                                     <IconPen size={16} />
@@ -678,18 +678,18 @@ export const StickyAllDirections: Story = {
         <Table.Root {...args}>
             <Table.Header sticky>
                 <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
+                    <Table.HeaderCell sticky="start">Name</Table.HeaderCell>
                     <Table.HeaderCell>Invited by</Table.HeaderCell>
                     <Table.HeaderCell>Last seen</Table.HeaderCell>
                     <Table.HeaderCell>Initial login</Table.HeaderCell>
                     <Table.HeaderCell>Last login</Table.HeaderCell>
-                    <Table.HeaderCell>Actions</Table.HeaderCell>
+                    <Table.HeaderCell sticky="end">Actions</Table.HeaderCell>
                 </Table.Row>
             </Table.Header>
-            <Table.Body firstColumnSticky lastColumnSticky>
+            <Table.Body>
                 {[...TABLE_DATA, ...TABLE_DATA, ...TABLE_DATA].map((user, index) => (
                     <Table.Row key={`${user.email}-${index}`}>
-                        <Table.RowCell>
+                        <Table.RowCell sticky="start">
                             <div className="tw-flex tw-items-center tw-gap-2">
                                 <div>
                                     <div className="tw-font-medium">{user.name}</div>
@@ -701,7 +701,7 @@ export const StickyAllDirections: Story = {
                         <Table.RowCell>{user.lastSeen}</Table.RowCell>
                         <Table.RowCell>{user.initialLogin}</Table.RowCell>
                         <Table.RowCell>{user.lastLogin}</Table.RowCell>
-                        <Table.RowCell>
+                        <Table.RowCell sticky="end">
                             <Flex gap="0.25rem">
                                 <Button size="small" aspect="square" emphasis="weak">
                                     <IconPen size={16} />
@@ -727,18 +727,18 @@ export const StickyWithCustomBackground: Story = {
         <Table.Root {...args}>
             <Table.Header sticky>
                 <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
+                    <Table.HeaderCell sticky="start">Name</Table.HeaderCell>
                     <Table.HeaderCell>Invited by</Table.HeaderCell>
                     <Table.HeaderCell>Last seen</Table.HeaderCell>
                     <Table.HeaderCell>Initial login</Table.HeaderCell>
                     <Table.HeaderCell>Last login</Table.HeaderCell>
-                    <Table.HeaderCell>Actions</Table.HeaderCell>
+                    <Table.HeaderCell sticky="end">Actions</Table.HeaderCell>
                 </Table.Row>
             </Table.Header>
-            <Table.Body firstColumnSticky lastColumnSticky>
+            <Table.Body>
                 {[...TABLE_DATA, ...TABLE_DATA, ...TABLE_DATA].map((user, index) => (
                     <Table.Row key={`${user.email}-${index}`}>
-                        <Table.RowCell>
+                        <Table.RowCell sticky="start">
                             <div className="tw-flex tw-items-center tw-gap-2">
                                 <div>
                                     <div className="tw-font-medium">{user.name}</div>
@@ -750,7 +750,7 @@ export const StickyWithCustomBackground: Story = {
                         <Table.RowCell>{user.lastSeen}</Table.RowCell>
                         <Table.RowCell>{user.initialLogin}</Table.RowCell>
                         <Table.RowCell>{user.lastLogin}</Table.RowCell>
-                        <Table.RowCell>
+                        <Table.RowCell sticky="end">
                             <Flex gap="0.25rem">
                                 <Button size="small" aspect="square" emphasis="weak">
                                     <IconPen size={16} />
