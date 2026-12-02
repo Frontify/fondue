@@ -11,7 +11,7 @@ import { DOCUMENT_GAP_VARIABLES, OWN_MARGIN_VARIABLES } from '#/core/schema';
 // Stylesheets cannot import core's names, so these read the stylesheets as text and compare.
 
 const SOURCE_DIRECTORY = fileURLToPath(new URL('..', import.meta.url));
-const DOCUMENT_STYLESHEET = join(SOURCE_DIRECTORY, 'renderer', 'document.module.scss');
+const DOCUMENT_STYLESHEET = join(SOURCE_DIRECTORY, 'codecs', 'html', 'document.module.scss');
 
 /** Whatever a stylesheet spells as a block variable: the gap the document hands a block, or a misspelling of one. */
 const GAP_VARIABLE = /--rte-block-[a-z0-9-]+/g;

@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-@use '../styles/stack.module.scss';
+@use '../../styles/stack.module.scss';
 
 // Custom properties inherit by default, and a quote's margin must not reach the paragraphs inside it.
 @property --rte-own-margin-top {
