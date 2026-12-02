@@ -46,5 +46,7 @@ export {
     typesOf,
 } from './definitions';
 export { DOCUMENT_GAP_VARIABLES, OWN_MARGIN_VARIABLES } from './documentContract';
+export { inlineNodeText, storedInlineChildren } from './inlineText';
 export { attributeEntries, type HtmlAttributes, type HtmlSpec, safeStyleEntries, type StyleMap } from './htmlSpec';
 export { isAllowedLookValue, LOOK_PROPERTIES, lookProperties, lookVariableName, type TextLook } from './look';
+export { directionOf, type ReadingDirection } from './textDirection';

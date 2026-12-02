@@ -2,7 +2,7 @@
 
 import { type CSSProperties } from 'react';
 
-import { type RteDocument } from '../../index';
+import { type RteBlock, type RteDocument } from '../../index';
 import { type TextStyleName } from '../../plugins';
 
 // Shared by the fixtures and the tests. Apart from the fixture components, because a component
@@ -109,6 +109,27 @@ export const BUTTON_LINKS_DOCUMENT: RteDocument = {
             children: [{ text: BUTTON_LINK_TEXT, link: { href: 'https://example.com', appearance: 'primary' } }],
         },
         { type: 'paragraph', children: [{ text: PLAIN_LINK_TEXT, link: { href: 'https://example.com' } }] },
+    ],
+};
+
+// A paragraph follows its own text, so the right-to-left cases of a link need link text that reads right to left.
+export const RTL_LINK_TEXT = 'קישור';
+export const RTL_BUTTON_LINK_TEXT = 'קנו עכשיו';
+
+/** A text link in right-to-left text. */
+export const RTL_LINK_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [{ type: 'paragraph', children: [{ text: RTL_LINK_TEXT, link: { href: 'https://example.com' } }] }],
+};
+
+/** A link that looks like a button, in right-to-left text. */
+export const RTL_BUTTON_LINK_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        {
+            type: 'paragraph',
+            children: [{ text: RTL_BUTTON_LINK_TEXT, link: { href: 'https://example.com', appearance: 'primary' } }],
+        },
     ],
 };
 
@@ -259,15 +280,16 @@ export const NESTED_LISTS_DOCUMENT: RteDocument = {
 export const BULLET_ITEMS = ['Bullet 1', 'Bullet 2', 'Bullet 3', 'Bullet 4', 'Bullet 5'] as const;
 export const NUMBERED_ITEMS = ['Number 1', 'Number 2', 'Number 3', 'Number 4'] as const;
 
-export const GAP_ITEM_TEXT = 'Gap item';
+/** An item's text in each direction: an item follows its own text, so a right-to-left one needs right-to-left text. */
+export const GAP_ITEM_TEXT = { ltr: 'Gap item', rtl: 'פריט רווח' } as const;
 
-/** A bulleted list of one item, for measuring the room between its marker and its text. */
+const gapList = (text: string): RteBlock => ({
+    type: 'bulletList',
+    children: [{ type: 'listItem', children: [{ type: 'paragraph', children: [{ text }] }] }],
+});
+
+/** A bulleted list of one item per direction, for measuring the room between its marker and its text. */
 export const GAP_DOCUMENT: RteDocument = {
     version: 1,
-    blocks: [
-        {
-            type: 'bulletList',
-            children: [{ type: 'listItem', children: [{ type: 'paragraph', children: [{ text: GAP_ITEM_TEXT }] }] }],
-        },
-    ],
+    blocks: [gapList(GAP_ITEM_TEXT.ltr), gapList(GAP_ITEM_TEXT.rtl)],
 };
