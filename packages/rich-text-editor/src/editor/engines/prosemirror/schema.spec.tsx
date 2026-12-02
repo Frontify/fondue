@@ -213,14 +213,14 @@ describe('buildSchema', () => {
             expect(toRteDocument(toEngineDocument(stored, schema))).toEqual(stored);
         });
 
-        it('refuses a part standing on its own in the document', () => {
+        it('keeps a part standing on its own in the document as it was stored', () => {
             const schema = buildSchema([outer]);
             const stored = {
                 version: 1,
                 blocks: [{ type: 'inner', children: [{ type: 'paragraph', children: [{ text: 'x' }] }] }],
             } as RteDocumentOf;
 
-            expect(() => toEngineDocument(stored, schema)).toThrow();
+            expect(toRteDocument(toEngineDocument(stored, schema))).toEqual(stored);
         });
 
         it('refuses a part type that is not registered', () => {
