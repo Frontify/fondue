@@ -7,8 +7,10 @@ import { defineConfig } from 'oxlint';
 /**
  * The layer boundaries, as import rings. Dependencies point inward: core ←
  * plugins / renderer / editor, with ProseMirror confined to
- * `editor/engines/prosemirror/`. The shell and the plugins also draw with the
- * shared `ui/`, which the core, the renderer and the engine never import.
+ * `editor/engines/prosemirror/`. The core is itself layered, each layer importing
+ * only the ones before it: model ← schema ← codecs ← plugin, and the core barrel
+ * (`#/core`) is what the outer layers import. The shell and the plugins also draw
+ * with the shared `ui/`, which the core, the renderer and the engine never import.
  * Another layer is reached through its `#/…` alias only, so each ring bans the
  * aliases it may not use — always the bare alias too (`#/plugins`, not just
  * `#/plugins/**`) — and bans relative paths that climb out of the importing
@@ -91,6 +93,56 @@ const SHELL_OUTER_LAYERS = {
 };
 
 const SHELL_ESCAPE_MESSAGE = 'The editor shell reaches other layers through their #/… alias, never a relative path.';
+
+/** The core's plugin layer, which the codecs and the renderer name in signatures but never run. */
+const CORE_PLUGIN_LAYER = ['#/core/plugin', '#/core/plugin/**'];
+
+/** The codecs read and write the stored document: they import the model and the schema, and run no plugin. `up` is the relative path to `src/`. */
+const codecsRing = (up: string) => [
+    NO_ENGINE,
+    {
+        group: ['#/core'],
+        message: 'The codecs import the layers below them (#/core/model, #/core/schema), never the core barrel.',
+    },
+    {
+        group: CORE_PLUGIN_LAYER,
+        allowTypeImports: true,
+        message:
+            'The codecs may name an RtePlugin in a signature (a type import), never import the plugin layer to run it.',
+    },
+    {
+        group: ['#/documentFormat'],
+        allowTypeImports: true,
+        message: 'The codecs may name the public document types (a type import), never run the public entry.',
+    },
+    {
+        group: ['react', 'react/**'],
+        allowTypeImports: true,
+        message: 'The codecs may use React types, never React itself.',
+    },
+    {
+        group: ['react-dom', 'react-dom/**'],
+        message: 'The codecs never import a renderer.',
+    },
+    {
+        group: [
+            '#/editor',
+            '#/editor/**',
+            '#/renderer',
+            '#/renderer/**',
+            '#/plugins',
+            '#/plugins/**',
+            '#/index',
+            ...UI_LAYER,
+            ...LOCALES_LAYER,
+        ],
+        message: 'The codecs import only the core layers below them (#/core/model, #/core/schema).',
+    },
+    {
+        group: [`${up}/**`],
+        message: 'The codecs reach other layers through their #/… alias, never a relative path.',
+    },
+];
 
 /**
  * The engine adapter's allowed targets are listed positively: the core, and of
@@ -214,7 +266,100 @@ export default defineConfig({
             },
         },
         {
-            files: ['src/core/**/*.{ts,tsx}'],
+            files: ['src/core/model/**/*.{ts,tsx}'],
+            rules: {
+                'no-restricted-imports': [
+                    'error',
+                    {
+                        patterns: [
+                            {
+                                group: [
+                                    '#/**',
+                                    '../**',
+                                    'react',
+                                    'react/**',
+                                    'react-dom',
+                                    'react-dom/**',
+                                    'prosemirror-*',
+                                ],
+                                message: 'The model is the stored document and its names, so it imports nothing.',
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
+        {
+            files: ['src/core/schema/**/*.{ts,tsx}'],
+            rules: {
+                'no-restricted-imports': [
+                    'error',
+                    {
+                        patterns: [
+                            {
+                                group: ['react-dom', 'react-dom/**', 'prosemirror-*'],
+                                message: 'The schema may use React types, never an engine or a renderer.',
+                            },
+                            {
+                                group: ['#/**', '!#/core/model', '../**'],
+                                message: 'The schema imports only the model (#/core/model).',
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
+        {
+            // A schema spec contrasts the schema's content registry with the plugin layer's editing registry.
+            files: ['src/core/schema/**/*.spec.{ts,tsx}'],
+            rules: {
+                'no-restricted-imports': [
+                    'error',
+                    {
+                        patterns: [
+                            {
+                                group: ['react-dom', 'react-dom/**', 'prosemirror-*'],
+                                message: 'The schema may use React types, never an engine or a renderer.',
+                            },
+                            {
+                                group: ['#/**', '!#/core/model', '!#/core/plugin', '../**'],
+                                message:
+                                    'A schema spec imports only the model (#/core/model) and the plugin layer (#/core/plugin).',
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
+        {
+            files: ['src/core/plugin/**/*.{ts,tsx}'],
+            rules: {
+                'no-restricted-imports': [
+                    'error',
+                    {
+                        patterns: [
+                            {
+                                group: ['prosemirror-*', 'react-dom', 'react-dom/**'],
+                                message: 'The plugin layer may use React types, never an engine or a renderer.',
+                            },
+                            {
+                                group: ['#/core'],
+                                message:
+                                    'The plugin layer imports the layers below it (#/core/model, #/core/schema), never the core barrel.',
+                            },
+                            {
+                                group: [...OUTER_LAYERS, ...UI_LAYER, ...LOCALES_LAYER, '../**'],
+                                message:
+                                    'The plugin layer imports only the model, the schema and the codecs, never an outer layer.',
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
+        {
+            // The core barrel gathers the layers and re-exports what outer layers import.
+            files: ['src/core/index.ts'],
             rules: {
                 'no-restricted-imports': [
                     'error',
@@ -225,12 +370,26 @@ export default defineConfig({
                                 message: 'The core may use React types, never an engine or a renderer.',
                             },
                             {
-                                group: [...OUTER_LAYERS, ...UI_LAYER, ...LOCALES_LAYER, '../**'],
-                                message: 'The core imports from no other layer — it is what the other layers import.',
+                                group: [...OUTER_LAYERS, ...UI_LAYER, ...LOCALES_LAYER],
+                                message: 'The core barrel gathers its own layers and the codecs, nothing further out.',
                             },
                         ],
                     },
                 ],
+            },
+        },
+        {
+            files: ['src/codecs/*.{ts,tsx}'],
+            excludeFiles: ['src/codecs/**/*.spec.{ts,tsx}', 'src/codecs/**/*.fixture.ts'],
+            rules: {
+                'no-restricted-imports': ['error', { patterns: codecsRing('..') }],
+            },
+        },
+        {
+            files: ['src/codecs/*/**/*.{ts,tsx}'],
+            excludeFiles: ['src/codecs/**/*.spec.{ts,tsx}', 'src/codecs/**/*.fixture.ts'],
+            rules: {
+                'no-restricted-imports': ['error', { patterns: codecsRing('../..') }],
             },
         },
         {
@@ -264,6 +423,17 @@ export default defineConfig({
                                 message: 'The renderer never imports an engine.',
                             },
                             {
+                                group: ['#/core'],
+                                message:
+                                    'The renderer imports the layers below the core barrel (#/core/model, #/core/schema, #/codecs).',
+                            },
+                            {
+                                group: CORE_PLUGIN_LAYER,
+                                allowTypeImports: true,
+                                message:
+                                    'The renderer may name an RtePlugin in a signature (a type import), never import the plugin layer to run it.',
+                            },
+                            {
                                 group: [
                                     '#/editor',
                                     '#/editor/**',
@@ -275,7 +445,8 @@ export default defineConfig({
                                     '#/documentFormat',
                                     '../**',
                                 ],
-                                message: 'The renderer may import #/core and nothing else.',
+                                message:
+                                    'The renderer may import the model, the schema and the codecs, nothing further out.',
                             },
                         ],
                     },

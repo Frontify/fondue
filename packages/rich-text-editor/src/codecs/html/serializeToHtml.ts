@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type RteBlockNode } from '#/core/model';
-import type { RtePlugin } from '#/core/plugin';
+import { type RtePlugin } from '#/core/plugin';
 import { buildContentRegistry, type RteContent } from '#/core/schema';
 import { type RteBlock, type RteDocument } from '#/documentFormat';
 

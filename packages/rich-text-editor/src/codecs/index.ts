@@ -4,7 +4,7 @@
 // It imports no ProseMirror, React or editor code, so it runs in Node with no DOM.
 
 import { emptyDocument, type RteBlockNode } from '#/core/model';
-import type { RtePlugin } from '#/core/plugin';
+import { type RtePlugin } from '#/core/plugin';
 import { buildContentRegistry, type RteContent } from '#/core/schema';
 import { type RteBlock, type RteDocument } from '#/documentFormat';
 

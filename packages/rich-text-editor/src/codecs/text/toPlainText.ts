@@ -4,7 +4,7 @@
 // engine, so it runs on a server beside the stored value.
 
 import { type RteBlockNode, type RteInlineNode } from '#/core/model';
-import type { RtePlugin } from '#/core/plugin';
+import { type RtePlugin } from '#/core/plugin';
 import { buildContentRegistry, type ContentRegistry, type HtmlSpec, type RteContent } from '#/core/schema';
 import { type RteBlock, type RteDocument } from '#/documentFormat';
 
