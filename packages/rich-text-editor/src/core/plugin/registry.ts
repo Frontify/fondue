@@ -440,29 +440,43 @@ const addEditViews = (draft: Draft, plugin: RtePlugin): void => {
             );
         }
     }
-    register('edit view', draft.edits, draft.editOwners, plugin.id, plugin.edit);
+    register({
+        kind: 'edit view',
+        target: draft.edits,
+        owners: draft.editOwners,
+        owner: plugin.id,
+        declared: plugin.edit,
+    });
 };
 
-/**
- * What a plugin adds beyond its content: hotkeys, toolbar, input rules, paste, commands, edit views.
- */
-const addEditing = (draft: Draft, plugin: RtePlugin): void => {
+/** The plugin's toolbar key: a shared id is a mistake the editor warns about, so the toolbar still keys each control apart. */
+const pluginKeyOf = (draft: Draft, plugin: RtePlugin): string => {
     const occurrence = draft.seenIds.get(plugin.id) ?? 0;
+    draft.seenIds.set(plugin.id, occurrence + 1);
+
     if (occurrence > 0) {
         draft.duplicateIds.add(plugin.id);
+        return `${plugin.id}#${occurrence}`;
     }
-    draft.seenIds.set(plugin.id, occurrence + 1);
+
+    return plugin.id;
+};
+
+const addHotkeys = (draft: Draft, plugin: RtePlugin): void => {
     for (const [keys, hotkey] of Object.entries(plugin.hotkeys ?? {})) {
         assertKnownModifiers(keys);
         assertLabelled(plugin, hotkey.label, `a hotkey "${keys}"`);
         addHotkey(draft, keys, hotkey.run);
         draft.shortcuts.push({ owner: { kind: 'plugin', pluginId: plugin.id }, key: keys, label: hotkey.label });
     }
-    // A shared id is a mistake the editor warns about; the toolbar still keys each control apart.
-    let pluginKey = plugin.id;
-    if (occurrence > 0) {
-        pluginKey = `${plugin.id}#${occurrence}`;
-    }
+};
+
+/**
+ * What a plugin adds beyond its content: hotkeys, toolbar, input rules, paste, commands, edit views.
+ */
+const addEditing = (draft: Draft, plugin: RtePlugin): void => {
+    const pluginKey = pluginKeyOf(draft, plugin);
+    addHotkeys(draft, plugin);
     addToolbarEntries(draft, plugin, pluginKey);
     draft.inputRules.push(...(plugin.inputRules ?? []).map((rule) => inputRuleOf(plugin, rule)));
     if (plugin.onPaste) {
