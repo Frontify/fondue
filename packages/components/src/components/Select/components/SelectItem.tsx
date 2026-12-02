@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { IconCheckMark, IconMinus } from '@frontify/fondue-icons';
-import { forwardRef, type ForwardedRef, type ReactNode } from 'react';
+import { forwardRef, useId, type ForwardedRef, type ReactNode } from 'react';
 
 import styles from '../styles/select.module.scss';
 
@@ -70,10 +70,19 @@ export const SelectItemGroup = (
     { children, groupId, heading, 'data-test-id': dataTestId = 'fondue-select-item-group' }: SelectItemGroupProps,
     forwardedRef?: ForwardedRef<HTMLDivElement>,
 ) => {
+    const headingId = useId();
     return (
-        <div data-test-id={dataTestId} className={styles.group} ref={forwardedRef} key={groupId}>
+        <div
+            data-test-id={dataTestId}
+            className={styles.group}
+            ref={forwardedRef}
+            key={groupId}
+            role="group"
+            aria-labelledby={heading ? headingId : undefined}
+        >
             {heading ? (
-                <div className={styles.groupHeading}>
+                // A group in a listbox may only contain options, so the heading stays out of the accessibility tree and names the group instead
+                <div id={headingId} className={styles.groupHeading} aria-hidden="true">
                     <span>{heading}</span>
                 </div>
             ) : null}
