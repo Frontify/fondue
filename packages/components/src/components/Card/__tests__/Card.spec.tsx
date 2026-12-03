@@ -125,7 +125,7 @@ describe('Card Component', () => {
                 <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
             </Card.Root>,
         );
-        expect(screen.getByRole('link', { name: 'Go to page' })).not.toHaveAttribute('tabindex');
+        expect(screen.getByRole('link', { name: 'Go to page' })).toHaveAttribute('tabindex', '0');
         expect(screen.getByRole('button', { name: 'Select' })).not.toHaveAttribute('tabindex');
     });
 

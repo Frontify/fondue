@@ -150,7 +150,7 @@ export const CardRoot = (
         rel,
         onNavigate,
         onSelect,
-        tabIndex,
+        tabIndex = 0,
         checkboxTabIndex,
         onMouseEnter,
         onMouseLeave,
@@ -265,7 +265,7 @@ export const CardRoot = (
                     <button
                         className={styles.overlay}
                         type="button"
-                        tabIndex={tabIndex ?? 0}
+                        tabIndex={tabIndex}
                         aria-label={ariaLabel}
                         aria-labelledby={labelledby}
                         aria-describedby={describedby}
