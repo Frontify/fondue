@@ -49,9 +49,11 @@ const warnedUnknown = new Set<string>();
  */
 const warnUnknownType = (kind: 'block' | 'inline' | 'mark', type: string): void => {
     const key = `${kind}:${type}`;
+
     if (process.env.NODE_ENV === 'production' || warnedUnknown.has(key)) {
         return;
     }
+
     warnedUnknown.add(key);
     console.warn(
         `[RichTextRenderer] Unknown ${kind} type "${type}" skipped. Did you forget to pass the plugin that defines it in \`plugins\`?`,
@@ -188,6 +190,7 @@ const inlineElement = (
 /** How many of the open marks the run carries too, in the same order and with the same values. */
 const sharedMarkCount = (open: readonly OpenMark[], marks: readonly CarriedMark[]): number => {
     let shared = 0;
+
     for (const [index, mark] of marks.entries()) {
         const opened = open[index];
         if (opened === undefined || !sameMark(opened, mark)) {
@@ -206,6 +209,7 @@ const closeMarks = (root: DrawnNode[], open: OpenMark[], keep: number, options: 
         if (mark === undefined) {
             break;
         }
+
         const drawn =
             component(mark.definition.render?.component, { value: mark.value }, mark.content, options) ??
             html(mark.definition.toHtml(mark.value), mark.content);
