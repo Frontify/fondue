@@ -42,7 +42,11 @@ type Options = { useComponents: boolean };
 
 const warnedUnknown = new Set<string>();
 
-/** Warns once per unknown kind and type, outside production. */
+/**
+ * Names, once per kind and type and outside production, a node no plugin passed in defines: a plugin left out,
+ * or a document from a newer version. Drawing what can be drawn beats losing the whole document, so a block or
+ * inline still draws its content and a mark is skipped.
+ */
 const warnUnknownType = (kind: 'block' | 'inline' | 'mark', type: string): void => {
     const key = `${kind}:${type}`;
     if (process.env.NODE_ENV === 'production' || warnedUnknown.has(key)) {
