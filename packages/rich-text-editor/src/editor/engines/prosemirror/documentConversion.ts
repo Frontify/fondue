@@ -9,6 +9,7 @@ import {
 } from 'prosemirror-model';
 
 import {
+    codeTextOf,
     DOCUMENT_VERSION,
     type RteBlockNode,
     type RteDocumentOf,
@@ -17,7 +18,8 @@ import {
 } from '#/core';
 
 import { withSpansInRange } from './grid';
-import { warnUndeclaredKey, warnUnholdableBlock, warnUnknownContent } from './warnings';
+import { isCodeType } from './nodeKinds';
+import { warnUndeclaredKey, warnUnholdableBlock, warnUnknownContent, warnUnplainCode } from './warnings';
 
 /**
  * The document boundary: RTE format <-> engine format. The only place either
@@ -248,6 +250,27 @@ const inlinesToEngine = (children: RteInlineNode[], schema: Schema): PmNode[] =>
     return nodes;
 };
 
+/** A run of bare text: no marks and no inline element, which a block of code cannot hold. */
+const isPlainRun = (child: unknown): boolean => {
+    if (typeof child !== 'object' || child === null) {
+        return false;
+    }
+
+    const keys = Object.keys(child);
+
+    return keys.length === 1 && keys[0] === 'text' && 'text' in child && typeof child.text === 'string';
+};
+
+/** A block of code holds the text of the children that have any, as written: no marks, no inline elements. */
+const codeToEngine = (children: unknown, schema: Schema): PmNode[] => {
+    const code = codeTextOf(children);
+    if (code === '') {
+        return [];
+    }
+
+    return [schema.text(code)];
+};
+
 /** The node type a stored block loads as; undefined means unknown content. */
 const knownBlockType = (schema: Schema, type: string): PmNodeType | undefined => {
     const nodeType = schema.nodes[type];
@@ -292,10 +315,16 @@ const childrenToEngine = (
     nodeType: PmNodeType,
     children: RteInlineNode[] | RteBlockNode[],
     schema: Schema,
-): PmNode[] =>
-    nodeType.isTextblock
-        ? inlinesToEngine(children as RteInlineNode[], schema)
-        : blocksToEngine(nodeType, children as RteBlockNode[], schema);
+): PmNode[] => {
+    if (isCodeType(nodeType)) {
+        return codeToEngine(children, schema);
+    }
+    if (nodeType.isTextblock) {
+        return inlinesToEngine(children as RteInlineNode[], schema);
+    }
+
+    return blocksToEngine(nodeType, children as RteBlockNode[], schema);
+};
 
 export const blockToEngine = (block: RteBlockNode, schema: Schema): PmNode => {
     // A block this editor handed out: reuse the node it came from (see `engineNodeOf`).
@@ -306,6 +335,10 @@ export const blockToEngine = (block: RteBlockNode, schema: Schema): PmNode => {
     const nodeType = knownBlockType(schema, block.type);
     if (nodeType === undefined) {
         warnUnknownContent('block', block.type);
+        return schema.node(UNKNOWN_BLOCK, { [RAW_ATTR]: block });
+    }
+    if (isCodeType(nodeType) && !(block.children ?? []).every(isPlainRun)) {
+        warnUnplainCode(block.type);
         return schema.node(UNKNOWN_BLOCK, { [RAW_ATTR]: block });
     }
     const stored = block as Record<string, unknown>;
@@ -385,7 +418,7 @@ export const withoutDrafts = (node: PmNode): PmNode => {
     return changed ? node.copy(Fragment.from(children)) : node;
 };
 
-const inlineFromEngine = (child: PmNode): RteInlineNode | null => {
+export const inlineFromEngine = (child: PmNode): RteInlineNode | null => {
     if (isDraft(child)) {
         return null;
     }

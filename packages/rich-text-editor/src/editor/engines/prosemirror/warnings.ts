@@ -32,6 +32,17 @@ export const warnUnholdableBlock = (parent: string, type: string): void => {
     );
 };
 
+/** Dev-only warning, once per type, for a stored block of code that holds marks or inline elements; it is kept as it is. */
+export const warnUnplainCode = (type: string): void => {
+    if (process.env.NODE_ENV === 'production' || warnedUnknown.has(`unplainCode:${type}`)) {
+        return;
+    }
+    warnedUnknown.add(`unplainCode:${type}`);
+    console.warn(
+        `[RichTextEditor] Block type "${type}" kept as it is but cannot be edited: it holds marks or inline elements a block of code cannot hold.`,
+    );
+};
+
 /** Dev-only warning, once per owner and key, for a stored key that no mounted plugin declares; it is kept as it is. */
 export const warnUndeclaredKey = (owner: string, key: string): void => {
     if (process.env.NODE_ENV === 'production' || warnedUnknown.has(`key:${owner}:${key}`)) {

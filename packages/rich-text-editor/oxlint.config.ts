@@ -151,7 +151,7 @@ const codecsRing = (up: string) => [
 
 /**
  * The engine adapter's allowed targets are listed positively: the core, and of
- * the editor only the port. `allowPluginBarrel` lets its test harness and specs
+ * the editor only the port, never the codecs. `allowPluginBarrel` lets its test harness and specs
  * build editors from the shipped plugins (`#/plugins`), which the adapter itself
  * must never depend on.
  */
@@ -162,6 +162,8 @@ const engineRing = (allowPluginBarrel: boolean) => ({
         '!#/editor/port',
         '#/renderer',
         '#/renderer/**',
+        '#/codecs',
+        '#/codecs/**',
         ...(allowPluginBarrel ? [] : ['#/plugins']),
         '#/plugins/**',
         ...UI_LAYER,
@@ -171,7 +173,7 @@ const engineRing = (allowPluginBarrel: boolean) => ({
         '../**',
     ],
     message:
-        'The engine adapter may import #/core and #/editor/port, nothing further out — and never by a relative path out of its folder.',
+        'The engine adapter may import #/core and #/editor/port, nothing further out (codecs included) — and never by a relative path out of its folder.',
 });
 
 const ENGINE = 'src/editor/engines/prosemirror';

@@ -17,7 +17,7 @@ import {
 
 import { toEngineDocument, toRteDocument } from './documentConversion';
 import { buildSchema as buildSchemaFromRegistry } from './schema';
-import { shipped } from './testEditor';
+import { preformattedPlugin, shipped } from './testEditor';
 
 const buildSchema = (plugins: RtePlugin[]) => buildSchemaFromRegistry(buildPluginRegistry(plugins));
 
@@ -259,6 +259,68 @@ describe('buildSchema', () => {
                     }),
                 ]),
             ).toThrow('Block "outer" declares parts but names no type.');
+        });
+    });
+
+    describe('a block of code', () => {
+        it('holds plain text that keeps its whitespace, and stays a block of its own', () => {
+            const schema = buildSchema([preformattedPlugin]);
+
+            expect(schema.nodes.preformatted?.spec.content).toBe('text*');
+            expect(schema.nodes.preformatted?.spec.marks).toBe('');
+            expect(schema.nodes.preformatted?.spec.code).toBe(true);
+            expect(schema.nodes.preformatted?.spec.whitespace).toBe('pre');
+            expect(schema.nodes.preformatted?.spec.defining).toBe(true);
+            expect(schema.nodes.preformatted?.spec.group).toBe('block');
+        });
+
+        it('carries no block attribute of the plugins around it, such as alignment', () => {
+            const schema = buildSchema([...shipped('align'), preformattedPlugin]);
+
+            expect(Object.keys(schema.nodes.paragraph?.spec.attrs ?? {})).toContain('align');
+            expect(Object.keys(schema.nodes.preformatted?.spec.attrs ?? {})).not.toContain('align');
+        });
+
+        it('round-trips its text through the engine, line breaks and empty block included', () => {
+            const schema = buildSchema([preformattedPlugin]);
+            const stored = {
+                version: 1,
+                blocks: [
+                    { type: 'preformatted', children: [{ text: 'one\n  two\n' }] },
+                    { type: 'preformatted', children: [] },
+                ],
+            } as RteDocumentOf;
+
+            expect(toRteDocument(toEngineDocument(stored, schema))).toEqual(stored);
+        });
+    });
+
+    describe('an inline that is a line break', () => {
+        const inlineWith = (id: string, lineBreak?: boolean) =>
+            definePlugin({
+                id,
+                content: defineContent({
+                    inlines: { [id]: defineInline({ lineBreak, toHtml: () => ({ tag: 'br' }), parse: [] }) },
+                }),
+            });
+
+        it('is the one the engine swaps for a new line when a block turns into a block of code', () => {
+            const schema = buildSchema([inlineWith('newline', true), inlineWith('chip'), preformattedPlugin]);
+
+            expect(schema.nodes.newline?.spec.linebreakReplacement).toBe(true);
+            expect(schema.nodes.chip?.spec.linebreakReplacement).toBe(false);
+        });
+
+        it('is not swapped where no block holds code, so a raw new line keeps reading as a space', () => {
+            const schema = buildSchema([inlineWith('newline', true)]);
+
+            expect(schema.nodes.newline?.spec.linebreakReplacement).toBe(false);
+        });
+
+        it('refuses a second one', () => {
+            expect(() => buildSchema([inlineWith('first', true), inlineWith('second', true)])).toThrow(
+                'Inlines "first" and "second" are both a line break; a document has one.',
+            );
         });
     });
 
