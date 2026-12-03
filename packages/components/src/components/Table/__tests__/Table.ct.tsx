@@ -617,15 +617,15 @@ test('should repeat the hover highlight of an interactive row on sticky cells', 
     await expect(row.locator('td').first()).toHaveCSS('background-image', dim);
 });
 
-const renderPinnedColumnsTable = () => (
+const renderPinnedColumnsTable = (selectWidth = '80px') => (
     <div style={{ width: '400px', overflow: 'auto' }} data-test-id="scroller">
         <Table.Root aria-label="Assets" layout="fixed" data-test-id="table-root">
             <Table.Header>
                 <Table.Row>
-                    <Table.HeaderCell width="80px" sticky="start">
+                    <Table.HeaderCell width={selectWidth} sticky="start">
                         Select
                     </Table.HeaderCell>
-                    <Table.HeaderCell width="160px" sticky="start" stickyOffset="80px">
+                    <Table.HeaderCell width="160px" sticky="start">
                         Name
                     </Table.HeaderCell>
                     <Table.HeaderCell width="160px">Type</Table.HeaderCell>
@@ -640,9 +640,7 @@ const renderPinnedColumnsTable = () => (
             <Table.Body>
                 <Table.Row>
                     <Table.RowCell sticky="start">☐</Table.RowCell>
-                    <Table.RowCell sticky="start" stickyOffset="80px">
-                        Logo
-                    </Table.RowCell>
+                    <Table.RowCell sticky="start">Logo</Table.RowCell>
                     <Table.RowCell>Image</Table.RowCell>
                     <Table.RowCell>2 MB</Table.RowCell>
                     <Table.RowCell>Ada</Table.RowCell>
@@ -672,6 +670,23 @@ test('should keep several pinned columns in place when scrolling horizontally', 
         (scrollerBox?.x ?? 0) + (scrollerBox?.width ?? 0),
     );
     await expect(cells.nth(2)).toHaveCSS('position', 'static');
+});
+
+test('should move the next pinned column when a pinned column changes width', async ({ mount }) => {
+    const wrapper = await mount(renderPinnedColumnsTable());
+    const scroller = wrapper.getByTestId('scroller');
+    const cells = wrapper.getByTestId('table-root').locator('tbody td');
+    const scrollerBox = await scroller.boundingBox();
+
+    await wrapper.update(renderPinnedColumnsTable('120px'));
+    await scroller.evaluate((element) => element.scrollTo({ left: 300 }));
+
+    await expect
+        .poll(async () => {
+            const nameBox = await cells.nth(1).boundingBox();
+            return nameBox?.x;
+        })
+        .toBeCloseTo((scrollerBox?.x ?? 0) + 120, 0);
 });
 
 test('should draw the divider only next to the scrolling columns', async ({ mount }) => {
