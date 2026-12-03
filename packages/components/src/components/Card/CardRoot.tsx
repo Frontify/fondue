@@ -88,6 +88,19 @@ type CardRootInteractiveProps = {
      * Useful for analytics/tracking. Call `event.preventDefault()` to cancel navigation.
      */
     onNavigate?: MouseEventHandler<HTMLAnchorElement>;
+    /**
+     * Tab index of the card's overlay link or button, e.g. `-1` to take the card out of the tab order
+     * when a parent widget, such as a grid, moves focus between cards itself.
+     *
+     * @default 0
+     */
+    tabIndex?: number;
+    /**
+     * Tab index of the card's selection checkbox. Only used when `onSelect` is provided.
+     *
+     * @default 0
+     */
+    checkboxTabIndex?: number;
 };
 
 export type CardRootProps = CardRootBaseProps &
@@ -107,6 +120,7 @@ export type CardRootProps = CardRootBaseProps &
         | (CardRootInteractiveProps & {
               onSelect?: never;
               selected?: never;
+              checkboxTabIndex?: never;
           })
         | {
               href?: never;
@@ -117,6 +131,8 @@ export type CardRootProps = CardRootBaseProps &
               rel?: never;
               'aria-label'?: never;
               'aria-describedby'?: never;
+              tabIndex?: never;
+              checkboxTabIndex?: never;
           }
     );
 
@@ -134,6 +150,8 @@ export const CardRoot = (
         rel,
         onNavigate,
         onSelect,
+        tabIndex = 0,
+        checkboxTabIndex,
         onMouseEnter,
         onMouseLeave,
         children,
@@ -192,8 +210,8 @@ export const CardRoot = (
         [ariaDescribedby, hasBannerDescription ? bannerDescriptionId : undefined].filter(Boolean).join(' ') ||
         undefined;
     const selection = useMemo(
-        () => (href && onSelect ? { selected, onSelect } : undefined),
-        [href, selected, onSelect],
+        () => (href && onSelect ? { selected, onSelect, tabIndex: checkboxTabIndex } : undefined),
+        [href, selected, onSelect, checkboxTabIndex],
     );
     const contextValue = useMemo(
         () => ({ titleId, bannerDescriptionId, hasOverlay, selection, registerBanner, registerBannerDescription }),
@@ -235,6 +253,7 @@ export const CardRoot = (
                         href={resolvedHref}
                         target={target}
                         rel={rel}
+                        tabIndex={tabIndex}
                         onClick={handleLinkClick}
                         aria-label={ariaLabel}
                         aria-labelledby={labelledby}
@@ -246,7 +265,7 @@ export const CardRoot = (
                     <button
                         className={styles.overlay}
                         type="button"
-                        tabIndex={0}
+                        tabIndex={tabIndex}
                         aria-label={ariaLabel}
                         aria-labelledby={labelledby}
                         aria-describedby={describedby}

@@ -14,6 +14,7 @@ import {
     definePlugin,
     PARAGRAPH,
     type RteBlockNode,
+    type RteInlineNode,
     type RtePlugin,
 } from '#/core';
 import { defaultPlugins, tablePlugin } from '#/plugins';
@@ -26,6 +27,32 @@ import { fixturePlugins } from './testFixtures';
  * The control API is what every feature drives the editor through, so each
  * method is checked by what it does to the document the host is handed.
  */
+
+/** An inline that only exists while its view completes it, so no content declares it. */
+const pickerPlugin: RtePlugin = definePlugin({
+    id: 'picker',
+    drafts: { picker: () => <span data-picker="" /> },
+});
+
+/** The inline element types and the text of the host's first block, whatever runs the text comes in. */
+type HostParagraph = { types: string[]; text: string };
+
+const hostParagraphOf = (blocks: RteBlockNode[] | null): HostParagraph => {
+    // A paragraph holds inlines, never blocks.
+    const children = (blocks?.[0]?.children ?? []) as RteInlineNode[];
+    const types: string[] = [];
+    let text = '';
+
+    for (const child of children) {
+        if (child.type === undefined) {
+            text += child.text;
+        } else {
+            types.push(child.type);
+        }
+    }
+
+    return { types, text };
+};
 
 /** A void block of the spec's own: the shipped ones need options or are not in `defaultPlugins`. */
 const dividerPlugin: RtePlugin = definePlugin({
@@ -1175,6 +1202,43 @@ describe('insert', () => {
         expect(editor.stored()).toEqual([
             paragraph(text('a', { bold: true }), { type: 'tag', name: 'Ada' }, text('b', { bold: true })),
         ]);
+    });
+});
+
+describe('a draft', () => {
+    it('is in the editor but not in the document the host is handed', () => {
+        const editor = editorWith([...plugins, pickerPlugin], [paragraph(text('ab'))]);
+        editor.caretAfter('a');
+
+        editor.api.insert('picker');
+
+        expect(editor.view.state.doc.textContent).toBe('ab');
+        expect(editor.view.state.doc.firstChild?.childCount).toBe(3);
+        expect(editor.view.state.doc.firstChild?.child(1).type.name).toBe('picker');
+        expect(hostParagraphOf(editor.stored())).toEqual({ types: [], text: 'ab' });
+    });
+
+    it('stays out of the document the host is handed when it is given a value', () => {
+        const editor = editorWith([...plugins, pickerPlugin], [paragraph(text('ab'))]);
+        editor.caretAfter('a');
+
+        editor.api.insert('picker', { k: 1 });
+
+        expect(editor.view.state.doc.firstChild?.child(1).type.name).toBe('picker');
+        expect(hostParagraphOf(editor.stored())).toEqual({ types: [], text: 'ab' });
+    });
+
+    it('stays out of the document the host is handed when the host gave it a value', () => {
+        const editor = editorWith(
+            [...plugins, pickerPlugin],
+            [paragraph(text('a'), { type: 'picker', k: 1 }, text('b'))],
+        );
+        editor.caretAfter('b');
+
+        editor.type('c');
+
+        expect(editor.view.state.doc.firstChild?.child(1).type.name).toBe('picker');
+        expect(hostParagraphOf(editor.stored())).toEqual({ types: [], text: 'abc' });
     });
 });
 

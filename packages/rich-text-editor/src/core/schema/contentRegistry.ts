@@ -55,13 +55,7 @@ type RegisterParams<TDefinition> = {
 };
 
 /** Throws when two plugins declare one type; the same definition twice is fine (two list plugins share their item). */
-export const register = <TDefinition>({
-    kind,
-    target,
-    owners,
-    owner,
-    declared,
-}: RegisterParams<TDefinition>): void => {
+export const register = <TDefinition>({ kind, target, owners, owner, declared }: RegisterParams<TDefinition>): void => {
     for (const [type, definition] of Object.entries(declared ?? {})) {
         const existing = target.get(type);
         if (existing !== undefined && existing !== definition) {
