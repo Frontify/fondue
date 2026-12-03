@@ -18,8 +18,9 @@ import {
     type RtePlugin,
 } from '#/core';
 
+import { destroyEditors, editorWith, paragraph, shipped, slotSelection, text } from '../testing/testEditor';
+
 import { buildSchema } from './schema';
-import { destroyEditors, editorWith, paragraph, shipped, slotSelection, text } from './testEditor';
 
 // A grid of the spec's own, in generic names: an outer block of rows, each
 // row of slots and header slots, each slot holding paragraphs.

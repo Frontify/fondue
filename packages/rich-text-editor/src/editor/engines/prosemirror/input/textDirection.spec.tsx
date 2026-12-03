@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { defineBlock, defineContent, definePlugin, type RtePlugin } from '#/core';
 
-import { destroyEditors, editorWith, paragraph, text } from './testEditor';
+import { destroyEditors, editorWith, paragraph, text } from '../testing/testEditor';
 
 afterEach(destroyEditors);
 

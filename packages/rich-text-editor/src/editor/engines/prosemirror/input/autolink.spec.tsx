@@ -18,7 +18,7 @@ import {
     TOKEN_TRIM,
     tokenPlugin,
     type TokenPluginOptions,
-} from './testEditor';
+} from '../testing/testEditor';
 
 // A web address followed by a space becomes a link (the link plugin's `markPattern` rule).
 

@@ -15,9 +15,10 @@ import {
     type RtePlugin,
 } from '#/core';
 
+import { preformattedPlugin, shipped } from '../testing/testEditor';
+
 import { toEngineDocument, toRteDocument } from './documentConversion';
 import { buildSchema as buildSchemaFromRegistry } from './schema';
-import { preformattedPlugin, shipped } from './testEditor';
 
 const buildSchema = (plugins: RtePlugin[]) => buildSchemaFromRegistry(buildPluginRegistry(plugins));
 

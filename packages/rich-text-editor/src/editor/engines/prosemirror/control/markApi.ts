@@ -6,10 +6,11 @@ import { type EditorView } from 'prosemirror-view';
 
 import { type ClearMarksOptions, type ClearMarksScope, type EditorControlApi, type PluginRegistry } from '#/core';
 
+import { markValueOf, valueAttrsFor } from '../schema/documentConversion';
+import { warnUnknownType } from '../schema/warnings';
+
 import { type Dispatch } from './dispatch';
-import { markValueOf, valueAttrsFor } from './documentConversion';
 import { marksAt, textRunsBetween } from './selectionSnapshot';
-import { warnUnknownType } from './warnings';
 
 /**
  * The stretch of text around the selection start that carries a mark, or null

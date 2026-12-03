@@ -18,9 +18,10 @@ import {
     type RtePlugin,
 } from '#/core';
 
+import { preformattedPlugin } from '../testing/testEditor';
+
 import { EXTRA_ATTR, rootExtrasOf, toEngineDocument, toRteDocument, UNKNOWN_BLOCK } from './documentConversion';
 import { buildSchema } from './schema';
-import { preformattedPlugin } from './testEditor';
 
 /**
  * Enough of a plugin set to exercise every shape the boundary has to carry: a

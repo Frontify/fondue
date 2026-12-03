@@ -9,8 +9,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { type RteBlockNode } from '#/core';
 import { defaultPlugins } from '#/plugins';
 
+import { destroyEditors, editorWith, paragraph, preformattedPlugin, text } from '../testing/testEditor';
+
 import { clipboardSerializer, COPIED_FROM_EDITOR } from './clipboard';
-import { destroyEditors, editorWith, paragraph, preformattedPlugin, text } from './testEditor';
 
 /**
  * What survives the clipboard: content copied out has to read the same in

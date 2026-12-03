@@ -4,9 +4,9 @@ import { DOMParser as PmDOMParser } from 'prosemirror-model';
 
 import { type ParseHtmlDocument } from '#/editor/port';
 
-import { toRteDocument } from './documentConversion';
-import { buildSchema } from './schema';
-import { keepUnreadStructureApart } from './unreadStructure';
+import { toRteDocument } from '../schema/documentConversion';
+import { buildSchema } from '../schema/schema';
+import { keepUnreadStructureApart } from '../schema/unreadStructure';
 
 /**
  * Elements a `<br>` may end without ending a block: prosemirror-view's own

@@ -19,9 +19,17 @@ import {
 } from '#/core';
 import { defaultPlugins, tablePlugin } from '#/plugins';
 
-import { toEngineDocument } from './documentConversion';
-import { destroyEditors, editorWith, paragraph, preformattedPlugin, tagPlugin, text, tokenPlugin } from './testEditor';
-import { fixturePlugins } from './testFixtures';
+import { toEngineDocument } from '../schema/documentConversion';
+import {
+    destroyEditors,
+    editorWith,
+    paragraph,
+    preformattedPlugin,
+    tagPlugin,
+    text,
+    tokenPlugin,
+} from '../testing/testEditor';
+import { fixturePlugins } from '../testing/testFixtures';
 
 /**
  * The control API is what every feature drives the editor through, so each

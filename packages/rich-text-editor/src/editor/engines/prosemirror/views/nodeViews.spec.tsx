@@ -23,7 +23,7 @@ import {
 } from '#/core';
 import { type ViewPortals } from '#/editor/port';
 
-import { mountEditorForTests } from './editing';
+import { mountEditorForTests } from '../editing';
 
 /**
  * The React-hosted views must never make the engine wait on React, nor React

@@ -27,13 +27,15 @@ import {
     WORD_START_CONTEXT,
 } from '#/core';
 
+import { withInlinesAsText } from '../control/blockApi';
+import { deleteEmptyBlockBesideList, listKeys } from '../control/lists';
+import { undoStep } from '../control/undoTurn';
+import { keepCarriedAttrs, withCarriedAttrs } from '../schema/carriedAttrs';
+import { EXTRA_ATTR } from '../schema/documentConversion';
+import { gridEditing, gridKeys, hasGrids, outsideGrids } from '../schema/grid';
+import { isCodeType } from '../schema/nodeKinds';
+
 import { autolinkOnEnter, markPatternRule } from './autolink';
-import { withInlinesAsText } from './blockApi';
-import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
-import { EXTRA_ATTR } from './documentConversion';
-import { gridEditing, gridKeys, hasGrids, outsideGrids } from './grid';
-import { deleteEmptyBlockBesideList, listKeys } from './lists';
-import { isCodeType } from './nodeKinds';
 import {
     isInExcludedMark,
     type RuleContext,
@@ -45,7 +47,6 @@ import {
     unlessRangeHasExcludedMark,
     withoutStateFlags,
 } from './ruleContext';
-import { undoStep } from './undoTurn';
 
 /** Adds a new line inside a block of code, where a feature's line-break hotkey would add an inline. */
 const NEW_LINE_IN_CODE_KEY = 'Shift-Enter';

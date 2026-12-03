@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { definePlugin, type RteBlockNode, type RteInputRule, type RtePlugin } from '#/core';
 import { defaultPlugins, typographyPlugin } from '#/plugins';
 
-import { destroyEditors, editorWith, paragraph, shipped, tagPlugin, text } from './testEditor';
+import { destroyEditors, editorWith, paragraph, shipped, tagPlugin, text } from '../testing/testEditor';
 
 /**
  * Text input rules (`kind: 'text'`): typed text swapped for other text, which

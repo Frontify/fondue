@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { defineBlock, defineContent, definePlugin, PARAGRAPH, type RteBlockNode, type RtePlugin } from '#/core';
 
-import { destroyEditors, editorWith, paragraph, shipped, text } from './testEditor';
+import { destroyEditors, editorWith, paragraph, shipped, text } from '../testing/testEditor';
 
 /**
  * The list commands, checked by the document they leave behind: wrapping,

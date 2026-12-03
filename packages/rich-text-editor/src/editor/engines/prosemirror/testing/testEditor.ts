@@ -21,7 +21,7 @@ import {
 import { type MountedDocument, type MountOptions } from '#/editor/port';
 import { defaultPlugins } from '#/plugins';
 
-import { mountEditorForTests } from './editing';
+import { mountEditorForTests } from '../editing';
 
 /**
  * Test-only: the editor as `mountDocument` mounts it, with the view handed out

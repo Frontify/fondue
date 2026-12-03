@@ -7,9 +7,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { buildPluginRegistry, type RteBlockNode, type RtePlugin } from '#/core';
 import { boldPlugin, bulletListPlugin, defaultPlugins, tablePlugin } from '#/plugins';
 
+import { destroyEditors, editorWith, paragraph, text } from '../testing/testEditor';
+
 import { clipboardSerializer, COPIED_FROM_EDITOR } from './clipboard';
 import { parseHtmlDocument } from './parseHtml';
-import { destroyEditors, editorWith, paragraph, text } from './testEditor';
 
 afterEach(destroyEditors);
 

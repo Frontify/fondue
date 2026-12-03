@@ -7,7 +7,8 @@ import { type EditorState, Plugin, PluginKey, type Plugin as PmPlugin, type Tran
 
 import { INLINE_PLACEHOLDER, type PluginRegistry, type RteMarkPatternTrim, WORD_START_CONTEXT } from '#/core';
 
-import { valueAttrsFor } from './documentConversion';
+import { valueAttrsFor } from '../schema/documentConversion';
+
 import {
     isInExcludedMark,
     type RuleContext,

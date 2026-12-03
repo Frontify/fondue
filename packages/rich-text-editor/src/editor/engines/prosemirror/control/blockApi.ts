@@ -7,12 +7,13 @@ import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/core';
 
-import { keepCarriedAttrs } from './carriedAttrs';
+import { keepCarriedAttrs } from '../schema/carriedAttrs';
+import { inlineFromEngine } from '../schema/documentConversion';
+import { isCodeType } from '../schema/nodeKinds';
+import { warnUnknownType } from '../schema/warnings';
+
 import { type Dispatch } from './dispatch';
-import { inlineFromEngine } from './documentConversion';
 import { liftOutOfLists } from './lists';
-import { isCodeType } from './nodeKinds';
-import { warnUnknownType } from './warnings';
 
 /** Every text block the selection touches, with the given attributes applied. */
 const applyToTextBlocks = (view: EditorView, dispatch: Dispatch, attributes: Record<string, unknown>): void => {

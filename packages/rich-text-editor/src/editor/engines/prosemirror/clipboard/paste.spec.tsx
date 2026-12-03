@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineContent, defineMark, definePlugin, type PasteHandler, type RtePlugin } from '#/core';
 import { defaultPlugins } from '#/plugins';
 
-import { destroyEditors, editorWith, paragraph, shipped, text, token, tokenPlugin } from './testEditor';
+import { destroyEditors, editorWith, paragraph, shipped, text, token, tokenPlugin } from '../testing/testEditor';
 
 /**
  * A feature's `onPaste` runs before the editor's own paste, and the link

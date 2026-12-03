@@ -15,10 +15,11 @@ import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, type PluginRegistry } from '#/core';
 
-import { withCarriedAttrs } from './carriedAttrs';
+import { withCarriedAttrs } from '../schema/carriedAttrs';
+import { mapChildren } from '../schema/documentConversion';
+import { warnUnknownType } from '../schema/warnings';
+
 import { type Dispatch } from './dispatch';
-import { mapChildren } from './documentConversion';
-import { warnUnknownType } from './warnings';
 
 /**
  * Lists: which list the caret is in, the commands that edit one, and the keys

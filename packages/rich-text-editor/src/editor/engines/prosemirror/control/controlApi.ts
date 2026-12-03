@@ -7,16 +7,17 @@ import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, type FocusPosition, INLINE_PLACEHOLDER, type PluginRegistry } from '#/core';
 
+import { blockToEngine, valueAttrsFor } from '../schema/documentConversion';
+import { createGridApi } from '../schema/grid';
+import { warnUnknownType } from '../schema/warnings';
+import { type OpenEditors } from '../views/openEditors';
+
 import { createBlockApi } from './blockApi';
 import { type Dispatch } from './dispatch';
-import { blockToEngine, valueAttrsFor } from './documentConversion';
-import { createGridApi } from './grid';
 import { createListApi } from './lists';
 import { createMarkApi } from './markApi';
-import { type OpenEditors } from './openEditors';
 import { createSelectionApi } from './selectionSnapshot';
 import { createHistoryApi, createTurnDispatch } from './undoTurn';
-import { warnUnknownType } from './warnings';
 
 /**
  * A block with its content, as `insert` takes one: in place of a selected

@@ -20,7 +20,6 @@ import {
 } from '#/core';
 import { defaultPlugins, horizontalRulePlugin } from '#/plugins';
 
-import { trimTrailingPunctuation } from './autolink';
 import {
     destroyEditors,
     editorWith,
@@ -30,7 +29,9 @@ import {
     tagPlugin,
     text,
     TOKEN_TRIM,
-} from './testEditor';
+} from '../testing/testEditor';
+
+import { trimTrailingPunctuation } from './autolink';
 
 /**
  * What typing and key presses do, through the pipeline `keystrokePipeline`

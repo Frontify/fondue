@@ -21,8 +21,9 @@ import {
     type PluginRegistry,
 } from '#/core';
 
+import { markValueOf, VALUE_ATTR } from '../schema/documentConversion';
+
 import { ContentHole, wrapper } from './contentHole';
-import { markValueOf, VALUE_ATTR } from './documentConversion';
 import { type OpenEditors } from './openEditors';
 import { type EditComponent, type LiveViews, type Painted, ReactEditView, ReactNodeView } from './reactEditView';
 

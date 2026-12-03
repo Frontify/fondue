@@ -7,8 +7,8 @@ import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, type ReadingDirection, type RteMarkState, type RteSelectionSnapshot } from '#/core';
 
-import { markValueOf, shallowBlock } from './documentConversion';
-import { gridOfSelection, textOfSelectedSlots } from './grid';
+import { markValueOf, shallowBlock } from '../schema/documentConversion';
+import { gridOfSelection, textOfSelectedSlots } from '../schema/grid';
 
 type TextRun = { from: number; to: number; marks: readonly PmMark[] };
 

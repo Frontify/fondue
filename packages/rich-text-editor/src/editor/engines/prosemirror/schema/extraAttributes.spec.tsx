@@ -10,8 +10,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type RteBlockNode, type RteDocumentOf } from '#/core';
 import { defaultPlugins } from '#/plugins';
 
+import { destroyEditors, editorWith, paragraph, shipped, text } from '../testing/testEditor';
+
 import { EXTRA_ATTR } from './documentConversion';
-import { destroyEditors, editorWith, paragraph, shipped, text } from './testEditor';
 
 /**
  * Keys a stored block carries that no mounted plugin declares ride along with
