@@ -102,9 +102,43 @@ const CORE_BARREL = ['#/core', '#/core/index', '#/core/index.*'];
 /** The core's plugin layer, which the codecs and the renderer name in signatures but never run. */
 const CORE_PLUGIN_LAYER = ['#/core/plugin', '#/core/plugin/**'];
 
+/** The core layers below the plugin layer. */
+const CORE_LOWER_LAYERS = ['#/core/model', '#/core/model/**', '#/core/schema', '#/core/schema/**'];
+
+const CODECS_LAYER = ['#/codecs', '#/codecs/**'];
+
+/** An engine package by name or by any file inside it. */
+const ENGINE_PACKAGES = ['prosemirror-*', 'prosemirror-*/**'];
+
+/** A module a spec imports by its file name; production code never does. */
+const SPEC_FIXTURES = ['**/*.fixture', '**/*.fixture.ts'];
+
+/**
+ * Every alias except the ones a ring allows, so an alias added later starts banned. A `!` re-allow
+ * lifts the alias from every group of the ring, so never pass one another group bans.
+ */
+const aliasesExcept = (handled: readonly string[]) => ['#/**', ...handled.map((alias) => `!${alias}`)];
+
+/** Every relative specifier that climbs `up` (`..`, `../..`, …) or further, with or without a leading `./`. */
+const climbing = (up: string) => [up, `${up}/**`, `./${up}`, `./${up}/**`];
+
+/** The browser globals a layer that runs in Node with no DOM may not read. */
+const DOM_GLOBALS = [
+    'window',
+    'document',
+    'navigator',
+    'DOMParser',
+    'getComputedStyle',
+    'localStorage',
+    'sessionStorage',
+];
+
+const noDomGlobals = (layer: string) =>
+    DOM_GLOBALS.map((name) => ({ name, message: `${layer} runs in Node with no DOM, so it reads no browser global.` }));
+
 /** The codecs read and write the stored document: they import the model and the schema, and run no plugin. `up` is the relative path to `src/`. */
 const codecsRing = (up: string) => [
-    NO_ENGINE,
+    { group: ENGINE_PACKAGES, message: NO_ENGINE.message },
     {
         group: CORE_BARREL,
         message: 'The codecs import the layers below them (#/core/model, #/core/schema), never the core barrel.',
@@ -144,7 +178,16 @@ const codecsRing = (up: string) => [
         message: 'The codecs import only the core layers below them (#/core/model, #/core/schema).',
     },
     {
-        group: [`${up}/**`],
+        group: aliasesExcept([...CORE_LOWER_LAYERS, ...CODECS_LAYER]),
+        allowTypeImports: true,
+        message: 'The codecs import only the core layers below them (#/core/model, #/core/schema).',
+    },
+    {
+        group: SPEC_FIXTURES,
+        message: 'Only specs import a fixture.',
+    },
+    {
+        group: climbing(up),
         message: 'The codecs reach other layers through their #/… alias, never a relative path.',
     },
 ];
@@ -281,11 +324,11 @@ export default defineConfig({
                     {
                         patterns: [
                             {
-                                group: ['prosemirror-*', 'react-dom', 'react-dom/**'],
+                                group: [...ENGINE_PACKAGES, 'react-dom', 'react-dom/**'],
                                 message: 'The core may use React types, never an engine or a renderer.',
                             },
                             {
-                                group: [...OUTER_LAYERS, ...UI_LAYER, ...LOCALES_LAYER, '../**'],
+                                group: [...aliasesExcept(['#/core', '#/core/**', ...CODECS_LAYER]), ...climbing('..')],
                                 message:
                                     'A core file belongs in one of the layers (model, schema, plugin), and imports only the core.',
                             },
@@ -304,18 +347,19 @@ export default defineConfig({
                             {
                                 group: [
                                     '#/**',
-                                    '../**',
+                                    ...climbing('..'),
                                     'react',
                                     'react/**',
                                     'react-dom',
                                     'react-dom/**',
-                                    'prosemirror-*',
+                                    ...ENGINE_PACKAGES,
                                 ],
                                 message: 'The model is the stored document and its names, so it imports nothing.',
                             },
                         ],
                     },
                 ],
+                'no-restricted-globals': ['error', ...noDomGlobals('The model')],
             },
         },
         {
@@ -331,16 +375,17 @@ export default defineConfig({
                                 message: 'The schema may use React types, never React itself.',
                             },
                             {
-                                group: ['react-dom', 'react-dom/**', 'prosemirror-*'],
+                                group: ['react-dom', 'react-dom/**', ...ENGINE_PACKAGES],
                                 message: 'The schema may use React types, never an engine or a renderer.',
                             },
                             {
-                                group: ['#/**', '!#/core/model', '../**'],
+                                group: [...aliasesExcept(['#/core/model']), ...climbing('..')],
                                 message: 'The schema imports only the model (#/core/model).',
                             },
                         ],
                     },
                 ],
+                'no-restricted-globals': ['error', ...noDomGlobals('The schema')],
             },
         },
         {
@@ -356,7 +401,7 @@ export default defineConfig({
                                 message: 'The plugin layer may use React types, never React itself.',
                             },
                             {
-                                group: ['prosemirror-*', 'react-dom', 'react-dom/**'],
+                                group: [...ENGINE_PACKAGES, 'react-dom', 'react-dom/**'],
                                 message: 'The plugin layer may use React types, never an engine or a renderer.',
                             },
                             {
@@ -365,7 +410,10 @@ export default defineConfig({
                                     'The plugin layer imports the layers below it (#/core/model, #/core/schema), never the core barrel.',
                             },
                             {
-                                group: [...OUTER_LAYERS, ...UI_LAYER, ...LOCALES_LAYER, '../**'],
+                                group: [
+                                    ...aliasesExcept([...CORE_LOWER_LAYERS, ...CODECS_LAYER, ...CORE_PLUGIN_LAYER]),
+                                    ...climbing('..'),
+                                ],
                                 message:
                                     'The plugin layer imports only the model, the schema and the codecs, never an outer layer.',
                             },
@@ -383,11 +431,14 @@ export default defineConfig({
                     {
                         patterns: [
                             {
-                                group: ['prosemirror-*', 'react-dom', 'react-dom/**'],
+                                group: [...ENGINE_PACKAGES, 'react-dom', 'react-dom/**'],
                                 message: 'The core may use React types, never an engine or a renderer.',
                             },
                             {
-                                group: [...OUTER_LAYERS, ...UI_LAYER, ...LOCALES_LAYER, '../**'],
+                                group: [
+                                    ...aliasesExcept([...CORE_LOWER_LAYERS, ...CORE_PLUGIN_LAYER, ...CODECS_LAYER]),
+                                    ...climbing('..'),
+                                ],
                                 message: 'The core barrel gathers its own layers and the codecs, nothing further out.',
                             },
                         ],
@@ -400,6 +451,7 @@ export default defineConfig({
             excludeFiles: ['src/codecs/**/*.spec.{ts,tsx}', 'src/codecs/**/*.fixture.ts'],
             rules: {
                 'no-restricted-imports': ['error', { patterns: codecsRing('..') }],
+                'no-restricted-globals': ['error', ...noDomGlobals('The codecs')],
             },
         },
         {
@@ -407,6 +459,7 @@ export default defineConfig({
             excludeFiles: ['src/codecs/**/*.spec.{ts,tsx}', 'src/codecs/**/*.fixture.ts'],
             rules: {
                 'no-restricted-imports': ['error', { patterns: codecsRing('../..') }],
+                'no-restricted-globals': ['error', ...noDomGlobals('The codecs')],
             },
         },
         {

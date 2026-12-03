@@ -19,6 +19,9 @@ import { describe, expect, it } from 'vitest';
 const fixtureRoot = dirname(fileURLToPath(import.meta.url));
 const packageRoot = join(fixtureRoot, '..');
 
+/** The rules the rings set: which modules a layer imports, and which browser globals it reads. */
+const RING_RULES = ['eslint(no-restricted-imports)', 'eslint(no-restricted-globals)'];
+
 type Diagnostic = {
     code: string;
     filename: string;
@@ -54,7 +57,7 @@ const reportedViolations = (): string[] => {
     const { diagnostics } = JSON.parse(output) as { diagnostics: Diagnostic[] };
 
     return diagnostics
-        .filter((diagnostic) => diagnostic.code === 'eslint(no-restricted-imports)')
+        .filter((diagnostic) => RING_RULES.includes(diagnostic.code))
         .flatMap((diagnostic) =>
             diagnostic.labels.map(
                 (label) => `${relative(packageRoot, resolve(packageRoot, diagnostic.filename))}:${label.span.line}`,
@@ -64,6 +67,7 @@ const reportedViolations = (): string[] => {
 
 describe('the import rings', () => {
     it('reject exactly the imports the fixtures mark as banned', () => {
-        expect(reportedViolations().sort()).toEqual(expectedViolations().sort());
+        // A line two groups reject is reported twice, and counts once
+        expect([...new Set(reportedViolations())].sort()).toEqual(expectedViolations().sort());
     });
 });
