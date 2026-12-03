@@ -1,5 +1,18 @@
 # @frontify/fondue
 
+## 14.0.0-rc.5
+
+### Patch Changes
+
+- [#3148](https://github.com/Frontify/fondue/pull/3148) [`d3d6f8a`](https://github.com/Frontify/fondue/commit/d3d6f8acd0fba4ab471cc679548865affe8a4831) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): the link preview no longer opens again after a link edit is saved, where it covered the controls under it. A click on the link shows it again.
+
+- Updated dependencies [[`f4357c3`](https://github.com/Frontify/fondue/commit/f4357c3b6143ec5b9787cd8d62cb03bfabdb2aef), [`ce7fe97`](https://github.com/Frontify/fondue/commit/ce7fe9749280c378906f4d4f1e642bff0c63fb41), [`c0a5d94`](https://github.com/Frontify/fondue/commit/c0a5d949d34bed9da8f0f72861f8bf20fb9dd809), [`c0a5d94`](https://github.com/Frontify/fondue/commit/c0a5d949d34bed9da8f0f72861f8bf20fb9dd809), [`c82e0c8`](https://github.com/Frontify/fondue/commit/c82e0c8a8482a526c230dcc82caf03b5b9f892e1), [`aced13f`](https://github.com/Frontify/fondue/commit/aced13f9239a98b4ad871d477ee09eba6b674270), [`d3d6f8a`](https://github.com/Frontify/fondue/commit/d3d6f8acd0fba4ab471cc679548865affe8a4831), [`92777ab`](https://github.com/Frontify/fondue/commit/92777ab13e042a90492caf1ff9be9c64aa6016c9), [`1a9bd68`](https://github.com/Frontify/fondue/commit/1a9bd68ace77d41632be634ab247020ea9114755), [`a6f9804`](https://github.com/Frontify/fondue/commit/a6f980453bb60972b8a4092d3141bd260b397d89), [`b7388bd`](https://github.com/Frontify/fondue/commit/b7388bd6b3623aeb5cb18a25924295dac8b4c676), [`49ee8b7`](https://github.com/Frontify/fondue/commit/49ee8b7af246cef58aef1da46c2f60a02d06c691), [`b05359e`](https://github.com/Frontify/fondue/commit/b05359e7c2720a3093d2b05eb5ce41417dc52afc), [`a0645b0`](https://github.com/Frontify/fondue/commit/a0645b01e17e22ef3a67655f2abeb45c8951d6ae), [`321fadd`](https://github.com/Frontify/fondue/commit/321fadd7607816de2c372fa2cacdd9d7840db99c), [`d7d52ae`](https://github.com/Frontify/fondue/commit/d7d52ae1bd8262398c580d3a205dafb67551bc04), [`7cacec9`](https://github.com/Frontify/fondue/commit/7cacec91506ecc09c215174252ccd941963786ee), [`552b2f0`](https://github.com/Frontify/fondue/commit/552b2f0317f47009633b6aafc6c3e42006ff0953)]:
+  - @frontify/fondue-rich-text-editor@0.1.0-rc.4
+  - @frontify/fondue-charts@10.0.0-rc.2
+  - @frontify/fondue-components@37.0.0-rc.5
+  - @frontify/fondue-sdk@1.0.0-rc.5
+  - @frontify/fondue-tokens@6.0.0-rc.1
+
 ## 14.0.0-rc.4
 
 ### Minor Changes

@@ -10,7 +10,7 @@ import { type RteBlockNode } from '#/core';
 import { defaultPlugins } from '#/plugins';
 
 import { clipboardSerializer, COPIED_FROM_EDITOR } from './clipboard';
-import { destroyEditors, editorWith, paragraph, text } from './testEditor';
+import { destroyEditors, editorWith, paragraph, preformattedPlugin, text } from './testEditor';
 
 /**
  * What survives the clipboard: content copied out has to read the same in
@@ -87,6 +87,17 @@ describe('copying', () => {
         const editor = editorWith(defaultPlugins, [paragraph(text('a'), { type: 'break' }, text('b'))]);
 
         expect(copied(editor)).toBe('<p>a<br>b</p>');
+    });
+
+    it('pastes an empty block of code back empty, with no line break in it', () => {
+        const plugins = [...defaultPlugins, preformattedPlugin];
+        const source = editorWith(plugins, [{ type: 'preformatted', children: [] } as RteBlockNode]);
+        const target = editorWith(plugins, [paragraph()]);
+        target.view.focus();
+
+        target.pasteHTML(copied(source));
+
+        expect(target.stored()).toEqual([{ type: 'preformatted', children: [] }]);
     });
 });
 
