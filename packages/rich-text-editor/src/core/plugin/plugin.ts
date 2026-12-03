@@ -26,9 +26,18 @@ export type RtePlugin = RtePluginSchema & {
      *   is inside, with the content as `children`.
      * - A mark's view is the whole element, with the run's text as `children`.
      * - An inline inserted without a value (`api.insert(type)`) is a draft the
-     *   view completes: its `value` is null until then.
+     *   view completes: its `value` is null until then. A type that is only ever a
+     *   draft goes under `drafts`.
      */
     edit?: Record<string, RteEditView>;
+    /**
+     * Inline types that exist only while their view completes them, such as a picker a typed
+     * character opens, keyed by type, with that view. They are only ever drafts, as `edit`
+     * describes, and not content: nothing stores, renders, exports or parses them, and the
+     * document handed out leaves them out even if their view gives them a value.
+     * `api.insert(type)` puts one at the caret; the view replaces it with what it makes.
+     */
+    drafts?: Record<string, RteEditView>;
     /**
      * Which cluster of the toolbar its entries sit in. Groups follow a fixed
      * order, entries keep mount order inside theirs, and entries with no group

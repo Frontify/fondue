@@ -96,6 +96,10 @@ export type PluginRegistry = ContentRegistry & {
      * Node type → the editor's view of it, from the plugins' `edit`.
      */
     edits: Map<string, RteEditView>;
+    /**
+     * Inline type → its view, from the plugins' `drafts`.
+     */
+    drafts: Map<string, RteEditView>;
     /** Plugin ids in mount order: the editor's identity — a new set builds a new editor. */
     ids: readonly string[];
     /** Ids declared by more than one plugin, which the editor warns about. */
@@ -376,6 +380,7 @@ const EDITOR_SHORTCUT_ROWS: readonly RteShortcut[] = Object.values(EDITOR_SHORTC
 
 type Draft = {
     edits: Map<string, RteEditView>;
+    drafts: Map<string, RteEditView>;
     hotkeys: Map<string, HotkeyHandler[]>;
     shortcuts: RteShortcut[];
     inputRules: RteInputRule[];
@@ -387,6 +392,7 @@ type Draft = {
     seenIds: Map<string, number>;
     duplicateIds: Set<string>;
     editOwners: Map<string, string>;
+    draftOwners: Map<string, string>;
 };
 
 const addHotkey = (draft: Draft, keys: string, handler: HotkeyHandler): void => {
@@ -450,6 +456,22 @@ const addEditViews = (draft: Draft, plugin: RtePlugin): void => {
     });
 };
 
+const addDrafts = (draft: Draft, plugin: RtePlugin, content: ContentRegistry): void => {
+    for (const type of Object.keys(plugin.drafts ?? {})) {
+        if (content.blocks.has(type) || content.marks.has(type) || content.inlines.has(type)) {
+            throw new Error(`Plugin "${plugin.id}" declares a draft "${type}", which is also a content type.`);
+        }
+    }
+
+    register({
+        kind: 'draft',
+        target: draft.drafts,
+        owners: draft.draftOwners,
+        owner: plugin.id,
+        declared: plugin.drafts,
+    });
+};
+
 /** The plugin's toolbar key: a shared id is a mistake the editor warns about, so the toolbar still keys each control apart. */
 const pluginKeyOf = (draft: Draft, plugin: RtePlugin): string => {
     const occurrence = draft.seenIds.get(plugin.id) ?? 0;
@@ -473,9 +495,9 @@ const addHotkeys = (draft: Draft, plugin: RtePlugin): void => {
 };
 
 /**
- * What a plugin adds beyond its content: hotkeys, toolbar, input rules, paste, commands, edit views.
+ * What a plugin adds beyond its content: hotkeys, toolbar, input rules, paste, commands, edit views, drafts.
  */
-const addEditing = (draft: Draft, plugin: RtePlugin): void => {
+const addEditing = (draft: Draft, plugin: RtePlugin, content: ContentRegistry): void => {
     const pluginKey = pluginKeyOf(draft, plugin);
     addHotkeys(draft, plugin);
     addToolbarEntries(draft, plugin, pluginKey);
@@ -487,12 +509,14 @@ const addEditing = (draft: Draft, plugin: RtePlugin): void => {
         addCommand(draft, plugin.id, command);
     }
     addEditViews(draft, plugin);
+    addDrafts(draft, plugin, content);
 };
 
 export const buildPluginRegistry = (entries: readonly (RtePlugin | RteContent)[]): PluginRegistry => {
     const content = buildContentRegistry(entries);
     const draft: Draft = {
         edits: new Map(),
+        drafts: new Map(),
         hotkeys: new Map(),
         shortcuts: [...EDITOR_SHORTCUT_ROWS],
         inputRules: [],
@@ -503,6 +527,7 @@ export const buildPluginRegistry = (entries: readonly (RtePlugin | RteContent)[]
         seenIds: new Map(),
         duplicateIds: new Set(),
         editOwners: new Map(),
+        draftOwners: new Map(),
     };
 
     const ids: string[] = [];
@@ -513,7 +538,7 @@ export const buildPluginRegistry = (entries: readonly (RtePlugin | RteContent)[]
                 break;
             case 'plugin':
                 ids.push(entry.id);
-                addEditing(draft, entry);
+                addEditing(draft, entry, content);
                 break;
         }
     }
@@ -521,6 +546,7 @@ export const buildPluginRegistry = (entries: readonly (RtePlugin | RteContent)[]
     return {
         ...content,
         edits: draft.edits,
+        drafts: draft.drafts,
         ids,
         duplicateIds: [...draft.duplicateIds],
         hotkeys: draft.hotkeys,

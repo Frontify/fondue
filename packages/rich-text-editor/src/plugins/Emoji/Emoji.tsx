@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { defineContent, defineInline, definePlugin, type RtePlugin } from '#/core';
+import { definePlugin, type RtePlugin } from '#/core';
 import { translatedLabel } from '#/ui/translation';
 
 import { EmojiDraft, TRIGGER } from './components/EmojiDraft';
@@ -24,16 +24,6 @@ export const emojiPlugin = (options: EmojiPluginOptions = {}): RtePlugin => {
     const { emojis = defaultEmojis } = options;
     return definePlugin({
         id: 'emoji',
-        content: defineContent({
-            inlines: {
-                emojiDraft: defineInline({
-                    // Never stored with a value, so never drawn from one: the draft is all there is.
-                    toHtml: () => ({ tag: 'span' }),
-                    // Nothing pasted is a draft.
-                    parse: [],
-                }),
-            },
-        }),
         toolbarGroup: 'insert',
         toolbar: [
             {
@@ -41,7 +31,7 @@ export const emojiPlugin = (options: EmojiPluginOptions = {}): RtePlugin => {
                 render: (props) => <EmojiToolbarButton {...props} emojis={emojis} />,
             },
         ],
-        edit: {
+        drafts: {
             emojiDraft: ({ isFocused, remove, api }) => (
                 <EmojiDraft
                     emojis={emojis}
@@ -64,7 +54,7 @@ export const emojiPlugin = (options: EmojiPluginOptions = {}): RtePlugin => {
             ),
         },
         hotkeys: {
-            // Inserts an empty draft that the `edit` view takes over. The editor
+            // Inserts an empty draft that the `drafts` view takes over. The editor
             // fires it only at a word start, so `10:30` and `https:` stay as typed.
             [TRIGGER]: { label: 'Insert an emoji', run: (api) => api.insert('emojiDraft') },
         },
