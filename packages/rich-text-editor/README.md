@@ -86,7 +86,7 @@ Layers import inward only; `oxlint.config.ts` enforces it.
 
 ```
 src/
-├── core/            The contract, in layers that import only the ones below: `model` (the stored document and its names), `schema` (what a document can hold and its HTML), `codecs` (below), `plugin` (what a plugin adds for editing, and the API it calls). Imports nothing outside these.
+├── core/            The contract, in layers that import only the ones below: `model` (the stored document and its names), `schema` (what a document can hold and its HTML), `plugin` (what a plugin adds for editing, and the API it calls). The codecs (below) sit between `schema` and `plugin`, and the core barrel re-exports the parts the outer layers use. Imports nothing outside these and the codecs.
 ├── plugins/         One folder per feature (Bold, Link, List, …). Each imports only core, ui, locales and plugins/shared.
 ├── ui/              Controls the shell and the plugins both draw with (ToolbarButton), and the translator. Imports at most core and locales.
 ├── locales/         The strings of the editor and its shipped plugins, one file per language. Imports nothing.
