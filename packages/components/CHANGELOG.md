@@ -1,5 +1,19 @@
 # @frontify/fondue-components
 
+## 37.0.0-rc.5
+
+### Minor Changes
+
+- [#3151](https://github.com/Frontify/fondue/pull/3151) [`d7d52ae`](https://github.com/Frontify/fondue/commit/d7d52ae1bd8262398c580d3a205dafb67551bc04) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(Select): add `size` with `small` and `medium` to `Select` and `Select.Combobox`. Small is 24px tall and lines up with the small `Button`.
+
+### Patch Changes
+
+- [#3162](https://github.com/Frontify/fondue/pull/3162) [`aced13f`](https://github.com/Frontify/fondue/commit/aced13f9239a98b4ad871d477ee09eba6b674270) Thanks [@noahwaldner](https://github.com/noahwaldner)! - fix(Flyout): keep focus in the flyout on Shift+Tab when its first control is a segmented control or radio list
+
+- [#3161](https://github.com/Frontify/fondue/pull/3161) [`92777ab`](https://github.com/Frontify/fondue/commit/92777ab13e042a90492caf1ff9be9c64aa6016c9) Thanks [@noahwaldner](https://github.com/noahwaldner)! - fix(Select): expose `Select.Group` as a group to screen readers. The group gets `role="group"` and, with a `heading`, is named after it through `aria-labelledby`. The heading is `aria-hidden`, since a group in a listbox may only contain options.
+
+- [#3157](https://github.com/Frontify/fondue/pull/3157) [`7cacec9`](https://github.com/Frontify/fondue/commit/7cacec91506ecc09c215174252ccd941963786ee) Thanks [@mnoleto](https://github.com/mnoleto)! - fix(Table): show the selected and hover row highlight on sticky first and last columns
+
 ## 37.0.0-rc.4
 
 ### Minor Changes

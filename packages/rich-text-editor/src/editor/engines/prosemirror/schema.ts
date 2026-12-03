@@ -69,6 +69,9 @@ const contentExpression = (
     if (content === 'text') {
         return 'inline*';
     }
+    if (content === 'code') {
+        return 'text*';
+    }
     if ('items' in content) {
         // Thrown, as with `blocks` below: left out, the list would lose its items on the way out.
         if (!known.has(content.items)) {
@@ -115,7 +118,7 @@ const blockNodeSpec = (
     // Attributes every text block carries are engine attributes of each one.
     const carried = definition.content === 'text' ? [...registry.blockAttributes] : [];
 
-    return {
+    const spec: PmNodeSpec = {
         content: contentExpression(type, definition, known, lists),
         atom: isVoid,
         // Mod-click selects the innermost selectable node whole; for a block of
@@ -137,12 +140,30 @@ const blockNodeSpec = (
         parseDOM: blockParseRules(definition, carried),
         toDOM: (node) => htmlSpecToDom(blockHtml(registry, definition, node.attrs)),
     };
+    if (definition.content === 'code') {
+        // Plain text that keeps its spaces and line breaks, and takes the marks off what is turned into it.
+        spec.marks = '';
+        spec.code = true;
+        spec.whitespace = 'pre';
+    }
+
+    return spec;
 };
 
-const inlineNodeSpec = (definition: InlineDefinition, hasEditView: boolean): PmNodeSpec => ({
+type InlineNodeSpecParams = {
+    hasEditView: boolean;
+    hasCodeBlock: boolean;
+};
+
+const inlineNodeSpec = (
+    definition: InlineDefinition,
+    { hasEditView, hasCodeBlock }: InlineNodeSpecParams,
+): PmNodeSpec => ({
     group: 'inline',
     inline: true,
     atom: true,
+    // Swapped for a new line when a block turns into code, and back; without a code block a raw new line must keep reading as a space.
+    linebreakReplacement: hasCodeBlock && definition.lineBreak === true,
     // With editing UI, a node inserted without a value is a draft (null) the UI
     // completes; without it, it stores the declared defaults.
     attrs: { [VALUE_ATTR]: { default: hasEditView ? null : (definition.defaults ?? {}) } },
@@ -211,9 +232,9 @@ const unknownMarksSpec: PmMarkSpec = {
     toDOM: () => ['span', 0],
 };
 
-export const buildSchema = (registry: PluginRegistry): Schema => {
-    const { itemTypeByList } = registry;
-    const heldTypes = new Set(itemTypeByList.values());
+/** The types invariant (4) keeps out of the `block` group: list items and parts. */
+const heldTypesOf = (registry: PluginRegistry): Set<string> => {
+    const heldTypes = new Set(registry.itemTypeByList.values());
     for (const block of registry.blocks.values()) {
         if (typeof block.content === 'object' && 'parts' in block.content) {
             for (const part of block.content.parts) {
@@ -221,17 +242,36 @@ export const buildSchema = (registry: PluginRegistry): Schema => {
             }
         }
     }
-    const lists = new Set(itemTypeByList.keys());
+
+    return heldTypes;
+};
+
+export const buildSchema = (registry: PluginRegistry): Schema => {
+    const heldTypes = heldTypesOf(registry);
+    const lists = new Set(registry.itemTypeByList.keys());
     const known = new Set(registry.blocks.keys());
 
     const nodes: Record<string, PmNodeSpec> = { doc: { content: 'block+' }, text: { group: 'inline' } };
 
     // invariant (1): the registry puts the paragraph first.
+    let hasCodeBlock = false;
     for (const [type, block] of registry.blocks) {
         nodes[type] = blockNodeSpec(type, block, { registry, isHeld: heldTypes.has(type), known, lists });
+        if (block.content === 'code') {
+            hasCodeBlock = true;
+        }
     }
+
+    let lineBreakType: string | undefined;
     for (const [type, inline] of registry.inlines) {
-        nodes[type] = inlineNodeSpec(inline, registry.edits.has(type));
+        if (inline.lineBreak === true) {
+            // One only: the engine swaps a single node type for a new line.
+            if (lineBreakType !== undefined) {
+                throw new Error(`Inlines "${lineBreakType}" and "${type}" are both a line break; a document has one.`);
+            }
+            lineBreakType = type;
+        }
+        nodes[type] = inlineNodeSpec(inline, { hasEditView: registry.edits.has(type), hasCodeBlock });
     }
     nodes[UNKNOWN_BLOCK] = unknownBlockSpec;
     nodes[UNKNOWN_INLINE] = unknownInlineSpec(registry);

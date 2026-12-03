@@ -20,6 +20,7 @@ import {
 
 import { EXTRA_ATTR, rootExtrasOf, toEngineDocument, toRteDocument, UNKNOWN_BLOCK } from './documentConversion';
 import { buildSchema } from './schema';
+import { preformattedPlugin } from './testEditor';
 
 /**
  * Enough of a plugin set to exercise every shape the boundary has to carry: a
@@ -530,5 +531,33 @@ describe('a mark switched off in the document', () => {
             version: 1,
             blocks: [{ type: PARAGRAPH, children: [{ text: 'plain' }] }],
         });
+    });
+});
+
+describe('a block of code stored with more than text', () => {
+    const codeSchema = buildSchema(buildPluginRegistry([...plugins, preformattedPlugin]));
+
+    it('keeps a stored block as it is when a child holds a mark, and says so in a development warning', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            const stored = {
+                version: 1,
+                blocks: [{ type: 'preformatted', children: [{ text: 'a', bold: true }] }],
+            } as RteDocumentOf;
+
+            expect(toRteDocument(toEngineDocument(stored, codeSchema))).toEqual(stored);
+            expect(warn).toHaveBeenCalledWith(expect.stringContaining('Block type "preformatted" kept as it is'));
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
+    it('keeps a stored block as it is when a child is an inline element', () => {
+        const stored = {
+            version: 1,
+            blocks: [{ type: 'preformatted', children: [{ type: 'mention', id: 'jane' }] }],
+        } as RteDocumentOf;
+
+        expect(toRteDocument(toEngineDocument(stored, codeSchema))).toEqual(stored);
     });
 });

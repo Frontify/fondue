@@ -4,6 +4,7 @@
 // so a quote inside a list item reads `  > text` without either knowing the other.
 
 import {
+    codeTextOf,
     PARAGRAPH,
     type RteBlockNode,
     type RteDocumentOf,
@@ -17,6 +18,7 @@ import {
     type GridRole,
     gridSpanOf,
     type MarkdownDelimiters,
+    type MarkdownFence,
     type MarkdownInlineOutput,
     type MarkdownLinePrefix,
     type MarkdownMarkForm,
@@ -947,7 +949,7 @@ const writeInlines = (block: RteBlockNode, path: Path, lineMode: LineMode, state
 // --- Blocks ---
 
 /** How a block is written, from what its plugin declares or, for a block no plugin declares, what it holds. */
-type BlockKind = 'text' | 'list' | 'grid' | 'container' | 'void';
+type BlockKind = 'text' | 'code' | 'list' | 'grid' | 'container' | 'void';
 
 const childrenOf = (block: RteBlockNode): unknown[] => {
     if (Array.isArray(block.children)) {
@@ -993,6 +995,9 @@ const kindOf = (block: RteBlockNode, registry: ContentRegistry): BlockKind => {
     const { content } = definition;
     if (content === 'text') {
         return 'text';
+    }
+    if (content === 'code') {
+        return 'code';
     }
     if (content === undefined) {
         return 'void';
@@ -1077,6 +1082,40 @@ const writeTextBlock = (block: RteBlockNode, path: Path, state: WriteState): str
     const text = writeInlines(block, path, lineMode, state);
 
     return prefixed(text.split(LINE_SEPARATOR), prefix);
+};
+
+/** The block's fence, or null when the block has no code form or its form has no fence for this text. */
+const formFenceOf = (block: RteBlockNode, text: string, state: WriteState): MarkdownFence | null => {
+    const definition = state.registry.blocks.get(block.type);
+    const form = state.forms.codeBlocks.get(block.type);
+    if (definition === undefined || form === undefined) {
+        return null;
+    }
+
+    return form.write(blockValueOf(definition, block as NodeValue), text);
+};
+
+/**
+ * Writes code as literal text between the fences from its Markdown form.
+ * If the form cannot provide a fence, writes an escaped paragraph and records a loss.
+ *
+ * @returns Lines before the caller adds a list or quote prefix.
+ */
+const writeCodeBlock = (block: RteBlockNode, path: Path, state: WriteState): string[] => {
+    const text = codeTextOf(block.children);
+    const fence = formFenceOf(block, text, state);
+    if (fence === null) {
+        reportLoss(state.losses, { path, type: typeNameOf(block) });
+
+        return writeInlines(block, path, 'multiline', state).split(LINE_SEPARATOR);
+    }
+
+    let lines: string[] = [];
+    if (text !== '') {
+        lines = text.split(LINE_SEPARATOR);
+    }
+
+    return [fence.open, ...lines, fence.close];
 };
 
 /** A void block writes only its prefix; a form that writes no line, or children it cannot hold, are a loss. */
@@ -1442,6 +1481,8 @@ const writeBlock = (block: RteBlockNode, path: Path, alternate: boolean, state: 
     switch (kindOf(block, state.registry)) {
         case 'text':
             return writeTextBlock(block, path, state);
+        case 'code':
+            return writeCodeBlock(block, path, state);
         case 'list':
             return writeList(block, path, alternate, state);
         case 'grid':
