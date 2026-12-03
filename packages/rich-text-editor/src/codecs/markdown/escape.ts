@@ -34,6 +34,8 @@ const BACKTICK_OR_BACKSLASH_AT_END = /[`\\]$/;
 
 const BACKSLASH_AT_END = /\\$/;
 
+const SPACE_OR_TAB = new Set([' ', '\t']);
+
 /** The shortest run of `` ` `` or `*` that is a code fence or a thematic break at the start of a line. */
 const BLOCK_RUN_LENGTH = 3;
 
@@ -194,11 +196,17 @@ const addRange = (indexes: Set<number>, start: number, end: number): void => {
 /** Whether the character is inside the text (not the empty string past its edge) and is whitespace that is no line ending. */
 const isSpaceInText = (char: string): boolean => char !== '' && isMarkdownWhitespace(char) && !LINE_ENDINGS.has(char);
 
+/** Where a run of one character sits in the text: its first index and the index right after its last. */
+type CharacterRun = { start: number; end: number };
+
+/** Whether a run at the start of the text follows Markdown that ends in a character that would escape or join it. */
+const followsEscaper = ({ start }: CharacterRun, preceding: string, endPattern: RegExp): boolean =>
+    start === TEXT_START && endPattern.test(preceding);
+
 /** Whether a `*` appears in the Markdown written around the run, which could pair with it into emphasis. */
 const hasOtherAsterisk = (
     text: string,
-    start: number,
-    end: number,
+    { start, end }: CharacterRun,
     { preceding, following }: TextNeighbours,
 ): boolean =>
     preceding.includes(ASTERISK) ||
@@ -207,14 +215,14 @@ const hasOtherAsterisk = (
     text.slice(end).includes(ASTERISK);
 
 /** Whether the run, at the start of a line, is a bullet (followed by a space, a tab or nothing) or a thematic break. */
-const isBlockMarker = (text: string, start: number, end: number, position: TextPosition): boolean => {
+const isBlockMarker = (text: string, { start, end }: CharacterRun, position: TextPosition): boolean => {
     if (position !== 'lineStart' || !BLANK_INDENT.test(text.slice(TEXT_START, start))) {
         return false;
     }
 
     const next = text.charAt(end);
 
-    return next === '' || next === ' ' || next === '\t' || end - start >= BLOCK_RUN_LENGTH;
+    return next === '' || SPACE_OR_TAB.has(next) || end - start >= BLOCK_RUN_LENGTH;
 };
 
 /**
@@ -225,17 +233,18 @@ const isBlockMarker = (text: string, start: number, end: number, position: TextP
 const asteriskIndexesOf = (text: string, position: TextPosition, neighbours: TextNeighbours): Set<number> => {
     const indexes = new Set<number>();
     for (const match of text.matchAll(ASTERISK_RUN)) {
-        const start = match.index;
-        const end = start + match[0].length;
+        const run: CharacterRun = { start: match.index, end: match.index + match[0].length };
 
-        const isSurroundedBySpace = isSpaceInText(text.charAt(start - 1)) && isSpaceInText(text.charAt(end));
-        const isLone = !hasOtherAsterisk(text, start, end, neighbours);
-        const joinsPreceding = start === TEXT_START && BACKSLASH_AT_END.test(neighbours.preceding);
-        if ((isSurroundedBySpace || isLone) && !joinsPreceding && !isBlockMarker(text, start, end, position)) {
+        const isSurroundedBySpace = isSpaceInText(text.charAt(run.start - 1)) && isSpaceInText(text.charAt(run.end));
+        const isLone = !hasOtherAsterisk(text, run, neighbours);
+        const startsAfterBackslash = followsEscaper(run, neighbours.preceding, BACKSLASH_AT_END);
+        const isBlock = isBlockMarker(text, run, position);
+
+        if ((isSurroundedBySpace || isLone) && !startsAfterBackslash && !isBlock) {
             continue;
         }
 
-        addRange(indexes, start, end);
+        addRange(indexes, run.start, run.end);
     }
 
     return indexes;
@@ -251,20 +260,20 @@ const backtickIndexesOf = (text: string, position: TextPosition, neighbours: Tex
     const { preceding, following } = neighbours;
     const indexes = new Set<number>();
     for (const match of text.matchAll(BACKTICK_RUN)) {
-        const start = match.index;
-        const end = start + match[0].length;
+        const run: CharacterRun = { start: match.index, end: match.index + match[0].length };
 
-        const isLastBacktick = !text.includes(BACKTICK, end) && !following.includes(BACKTICK);
-        const joinsPreceding = start === TEXT_START && BACKTICK_OR_BACKSLASH_AT_END.test(preceding);
+        const isLastBacktick = !text.includes(BACKTICK, run.end) && !following.includes(BACKTICK);
+        const startsAfterEscaper = followsEscaper(run, preceding, BACKTICK_OR_BACKSLASH_AT_END);
         const startsFence =
             position === 'lineStart' &&
-            end - start >= BLOCK_RUN_LENGTH &&
-            BLANK_INDENT.test(text.slice(TEXT_START, start));
-        if (isLastBacktick && !joinsPreceding && !startsFence) {
+            run.end - run.start >= BLOCK_RUN_LENGTH &&
+            BLANK_INDENT.test(text.slice(TEXT_START, run.start));
+
+        if (isLastBacktick && !startsAfterEscaper && !startsFence) {
             continue;
         }
 
-        addRange(indexes, start, end);
+        addRange(indexes, run.start, run.end);
     }
 
     return indexes;
@@ -277,9 +286,12 @@ const backtickIndexesOf = (text: string, position: TextPosition, neighbours: Tex
 const bracketIndexesOf = (text: string, { preceding, following }: TextNeighbours): Set<number> => {
     const indexes = new Set<number>();
     for (const match of text.matchAll(OPEN_BRACKET)) {
-        const hasClose = text.includes(CLOSE_BRACKET, match.index) || following.includes(CLOSE_BRACKET);
-        const joinsPreceding = match.index === TEXT_START && BACKSLASH_AT_END.test(preceding);
-        if (hasClose || joinsPreceding) {
+        const run: CharacterRun = { start: match.index, end: match.index + match[0].length };
+
+        const hasClose = text.includes(CLOSE_BRACKET, run.start) || following.includes(CLOSE_BRACKET);
+        const startsAfterBackslash = followsEscaper(run, preceding, BACKSLASH_AT_END);
+
+        if (hasClose || startsAfterBackslash) {
             indexes.add(match.index);
         }
     }
@@ -334,6 +346,7 @@ export const escapeText = (
         backtickIndexesOf(text, position, neighbours),
         bracketIndexesOf(text, neighbours),
     ];
+
     for (const added of contextual) {
         for (const index of added) {
             indexes.add(index);
