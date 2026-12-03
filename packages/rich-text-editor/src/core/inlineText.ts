@@ -36,18 +36,35 @@ const specText = (spec: HtmlSpec): string => {
     return spec.children.map(childText).join('');
 };
 
-/** One run as text; an inline no plugin defines has no text to give. */
-export const inlinePlainText = (inline: RteInlineNode, registry: ContentRegistry): string => {
+/**
+ * The children of a stored inline element. A stored node is not validated, so a
+ * child that is not an object is skipped.
+ */
+export const storedInlineChildren = (inline: RteInlineNode): RteInlineNode[] => {
+    const { children } = inline;
+    if (!Array.isArray(children)) {
+        return [];
+    }
+
+    return children.filter((child): child is RteInlineNode => typeof child === 'object' && child !== null);
+};
+
+/**
+ * The text one stored inline holds: a run's text, a known element's markup text,
+ * or for an element no plugin defines its children's text.
+ */
+export const inlineNodeText = (inline: RteInlineNode, registry: ContentRegistry): string => {
     if (inline.text !== undefined) {
         return inline.text;
     }
 
     const definition = registry.inlines.get(inline.type);
-    if (!definition) {
-        return '';
+    if (definition) {
+        const { type: _type, text: _text, ...value } = inline;
+        return specText(definition.toHtml(value));
     }
 
-    const { type: _type, text: _text, ...value } = inline;
-
-    return specText(definition.toHtml(value));
+    return storedInlineChildren(inline)
+        .map((child) => inlineNodeText(child, registry))
+        .join('');
 };

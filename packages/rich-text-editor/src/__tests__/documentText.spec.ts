@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { isEmpty, type RteDocument, toPlainText } from '../index';
 import { defaultContent, defaultPlugins, mentionPlugin } from '../plugins';
 
+import { documentWith, UNKNOWN_INLINE_CASES, UNKNOWN_WITH_NULL_CHILD } from './fixtures/unknownInlines';
+
 // The document helpers against the shipped plugins; their rules are in `core/isEmpty.spec.ts` and `codecs/text/toPlainText.spec.ts`.
 
 const doc: RteDocument = {
@@ -51,6 +53,18 @@ describe('toPlainText of a code block', () => {
     it('counts a code block with text as content and an empty one as empty', () => {
         expect(isEmpty({ version: 1, blocks: [{ type: 'codeBlock', children: [{ text: 'a' }] }] })).toBe(false);
         expect(isEmpty({ version: 1, blocks: [{ type: 'codeBlock', children: [] }] })).toBe(true);
+    });
+});
+
+describe('an inline no plugin defines, read as plain text', () => {
+    const plugins = [...defaultPlugins, mentionPlugin({ items: [] })];
+
+    it.each(UNKNOWN_INLINE_CASES)('reads %s in line with the text around it', (_name, inline, expected) => {
+        expect(toPlainText(documentWith(inline), { plugins })).toBe(`Before ${expected} after`);
+    });
+
+    it('reads the text run beside a child that is not an object', () => {
+        expect(toPlainText(documentWith(UNKNOWN_WITH_NULL_CHILD), { plugins })).toBe('Before Read more after');
     });
 });
 

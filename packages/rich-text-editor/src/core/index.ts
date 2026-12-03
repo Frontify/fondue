@@ -34,8 +34,9 @@ export {
     type RteTextNode,
     type StoredMarkValue,
 } from './document';
-export { inlinePlainText } from './inlinePlainText';
+export { inlineNodeText, storedInlineChildren } from './inlineText';
 export { isEmpty } from './isEmpty';
+export { directionOf, type ReadingDirection } from './textDirection';
 export {
     type HotkeyEvent,
     type HotkeyModifier,

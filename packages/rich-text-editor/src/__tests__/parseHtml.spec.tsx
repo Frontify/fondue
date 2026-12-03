@@ -99,6 +99,12 @@ describe('parseHtml', () => {
         ]);
     });
 
+    it('keeps a direction the HTML carried out of the document', () => {
+        const parsed = parseHtml('<p dir="rtl">x</p>', { plugins: defaultContent });
+
+        expect(parsed.blocks).toEqual([{ type: 'paragraph', children: [{ text: 'x' }] }]);
+    });
+
     it('reads with the shipped content', () => {
         const shipped: RteDocument = {
             version: 1,
