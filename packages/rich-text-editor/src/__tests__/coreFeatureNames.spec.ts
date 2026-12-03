@@ -17,7 +17,7 @@ const SCANNED_LAYERS = ['src/core', 'src/codecs'];
 const SCANNED_FILE = /\.tsx?$/;
 const SKIPPED_FILE = /\.(spec|fixture)\./;
 const TSX_FILE = /\.tsx$/;
-const SHIPPED_PLUGIN_FILE = 'src/plugins/Table/helpers/isInTable.ts';
+const EXAMPLE_LAYER_FILE = 'src/codecs/example.ts';
 const NAMES_DECLARED_BY_CORE = [PARAGRAPH];
 const CONTENT_FACTORY_NAME = /Content$/;
 
@@ -114,9 +114,12 @@ const storedNameOf = (
     return undefined;
 };
 
-const scanFile = (path: string, featureNames: ReadonlySet<string>): Hit[] => {
-    const text = readFileSync(join(PACKAGE_ROOT, path), 'utf8');
-    const kind = TSX_FILE.test(path) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+const scanSource = (path: string, text: string, featureNames: ReadonlySet<string>): Hit[] => {
+    let kind = ts.ScriptKind.TS;
+    if (TSX_FILE.test(path)) {
+        kind = ts.ScriptKind.TSX;
+    }
+
     const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, kind);
     const hits: Hit[] = [];
 
@@ -134,6 +137,13 @@ const scanFile = (path: string, featureNames: ReadonlySet<string>): Hit[] => {
     return hits;
 };
 
+const scanFile = (path: string, featureNames: ReadonlySet<string>): Hit[] =>
+    scanSource(path, readFileSync(join(PACKAGE_ROOT, path), 'utf8'), featureNames);
+
+/** A layer file that compares a block type with `name` and reads a mark called `name` off a text node. */
+const comparingSource = (name: string): string =>
+    `export const isIt = (block: { type: string }, text: Record<string, boolean>) => block.type === '${name}' && text.${name};\n`;
+
 const layerFiles = (): string[] => {
     const files: string[] = [];
     for (const layer of SCANNED_LAYERS) {
@@ -150,7 +160,7 @@ const layerFiles = (): string[] => {
 
 const pairKey = (path: string, name: string): string => `${path} ${name}`;
 
-it('compares or keys by no shipped feature stored name in the core layers or the codecs', () => {
+it('keeps every shipped feature stored name out of the core layers and the codecs', () => {
     const featureNames = shippedFeatureNames();
 
     const hits = layerFiles().flatMap((path) => scanFile(path, featureNames));
@@ -160,8 +170,11 @@ it('compares or keys by no shipped feature stored name in the core layers or the
 });
 
 // Proves the matcher can reject, so the scan cannot pass by matching nothing
-it('finds the stored name a shipped plugin file compares its own block type with', () => {
-    const hits = scanFile(SHIPPED_PLUGIN_FILE, shippedFeatureNames());
+it('finds a stored name compared as a string and one read as a property', () => {
+    const featureNames = shippedFeatureNames();
+    const [name = ''] = featureNames;
 
-    expect(hits.length).toBeGreaterThan(0);
+    const hits = scanSource(EXAMPLE_LAYER_FILE, comparingSource(name), featureNames);
+
+    expect(hits.map((hit) => hit.name)).toEqual([name, name]);
 });
