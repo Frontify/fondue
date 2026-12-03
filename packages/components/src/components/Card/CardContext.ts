@@ -5,6 +5,7 @@ import { createContext, type MouseEventHandler, useContext } from 'react';
 type CardSelection = {
     selected: boolean;
     onSelect: MouseEventHandler<HTMLElement>;
+    tabIndex?: number;
 };
 
 type CardContextValue = {

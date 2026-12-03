@@ -19,6 +19,7 @@ export const CardCheckbox = () => {
         <button
             className={styles.checkbox}
             type="button"
+            tabIndex={selection.tabIndex}
             aria-label={selection.selected ? t('Card_deselect') : t('Card_select')}
             aria-pressed={selection.selected}
             onClick={selection.onSelect}

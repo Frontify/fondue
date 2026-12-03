@@ -16,6 +16,7 @@ import {
 } from '#/core';
 
 import {
+    DRAFT_SPEC,
     EXTRA_ATTR,
     plainTextOf,
     RAW_ATTR,
@@ -175,6 +176,16 @@ const inlineNodeSpec = (
     },
 });
 
+/** A draft type: the host's copy of the document leaves it out, whatever its value. */
+const draftNodeSpec: PmNodeSpec = {
+    group: 'inline',
+    inline: true,
+    atom: true,
+    attrs: { [VALUE_ATTR]: { default: null } },
+    [DRAFT_SPEC]: true,
+    toDOM: () => ['span'],
+};
+
 /**
  * The mark itself plus the marks it excludes: the engine's list replaces its default of the mark itself.
  * @param type - the mark's name in the schema
@@ -272,6 +283,9 @@ export const buildSchema = (registry: PluginRegistry): Schema => {
             lineBreakType = type;
         }
         nodes[type] = inlineNodeSpec(inline, { hasEditView: registry.edits.has(type), hasCodeBlock });
+    }
+    for (const type of registry.drafts.keys()) {
+        nodes[type] = draftNodeSpec;
     }
     nodes[UNKNOWN_BLOCK] = unknownBlockSpec;
     nodes[UNKNOWN_INLINE] = unknownInlineSpec(registry);
