@@ -8,6 +8,7 @@ import {
     type BlockAttributeDefinition,
     type BlockDefinition,
     defineBlock,
+    GRID_ROLES,
     type GridRole,
     type InlineDefinition,
     type MarkDefinition,
@@ -247,6 +248,15 @@ const assertPlaced = (draft: ContentDraft, placed: ReadonlySet<string>): void =>
  * rejected here, where the plugin can be named.
  */
 const assertGridShapes = (draft: ContentDraft): void => {
+    for (const [type, { gridRole }] of draft.blocks) {
+        // Only an untyped plugin gets here: every typed role is one of GRID_ROLES.
+        if (gridRole !== undefined && !GRID_ROLES.includes(gridRole)) {
+            throw new Error(
+                `Plugin "${draft.blockOwners.get(type) ?? type}" makes "${type}" a ${gridRole}, which is not a grid role (${GRID_ROLES.join(', ')}).`,
+            );
+        }
+    }
+
     const placed = new Set<string>();
     for (const [type, definition] of draft.blocks) {
         const block = { type, definition, owner: draft.blockOwners.get(type) ?? type };

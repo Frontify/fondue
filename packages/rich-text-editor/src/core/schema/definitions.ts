@@ -171,6 +171,9 @@ type BlockCode<TValue> = {
 export type BlockDefinition<TValue = Record<string, unknown>> = BlockDefinitionBase<TValue> &
     (BlockLines<TValue> | BlockCode<TValue>);
 
+/** Every grid role, so a role from an untyped plugin can be checked. */
+export const GRID_ROLES = ['grid', 'row', 'slot', 'headerSlot'] as const;
+
 /**
  * Where a block sits in a grid:
  * - `'grid'`       → the grid itself; its content is `{ parts }` of `'row'` blocks
@@ -181,7 +184,7 @@ export type BlockDefinition<TValue = Record<string, unknown>> = BlockDefinitionB
  * A slot that keeps its spans declares `colspan` and `rowspan` in its
  * `defaults`; left out, they exist only while editing.
  */
-export type GridRole = 'grid' | 'row' | 'slot' | 'headerSlot';
+export type GridRole = (typeof GRID_ROLES)[number];
 
 const MAX_GRID_SPAN = 50;
 
