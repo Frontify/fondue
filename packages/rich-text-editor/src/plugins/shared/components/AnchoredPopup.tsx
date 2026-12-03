@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { autoUpdate, flip, offset, shift, size, type SizeOptions, useFloating } from '@floating-ui/react-dom';
-import { type CSSProperties, type ReactNode, type RefObject, useLayoutEffect } from 'react';
+import { type ComponentProps, type CSSProperties, type ReactNode, type RefObject, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 
 /** The gap between the anchor and the popup. */
@@ -18,7 +18,7 @@ const capToAvailableHeight = ({ availableHeight, elements }: CapToAvailableHeigh
 
 type AnchoredPopupProps = {
     anchorRef: RefObject<HTMLElement | null>;
-    className: string;
+    className: ComponentProps<'div'>['className'];
     children: ReactNode;
 };
 
