@@ -3,16 +3,8 @@
 // The barrel the outer layers import. Inside core, layers import each other's barrels downward only:
 // model, then schema, then plugin. The codecs live outside core, in `src/codecs`, and are re-exported here.
 
-export {
-    ESCAPED_ENTITY_START,
-    MARKDOWN_ENTITY_START,
-    MAX_ORDINAL_DIGITS,
-} from "#/codecs/markdown/markdownEscape";
-export {
-    type RteDocumentIssue,
-    type RteDocumentValidation,
-    validateDocument,
-} from "#/codecs/validateDocument";
+export { ESCAPED_ENTITY_START, MARKDOWN_ENTITY_START, MAX_ORDINAL_DIGITS } from '#/codecs/markdown/markdownEscape';
+export { type RteDocumentIssue, type RteDocumentValidation, validateDocument } from '#/codecs/validateDocument';
 export {
     type ParagraphBlock,
     type RteBlockNode,
@@ -28,7 +20,7 @@ export {
     newerVersionOf,
     PARAGRAPH,
     codeTextOf,
-} from "./model";
+} from './model';
 export {
     type ClearMarksOptions,
     type ClearMarksScope,
@@ -82,7 +74,7 @@ export {
     type ToolbarEntry,
     toggleOwn,
     WORD_START_CONTEXT,
-} from "./plugin";
+} from './plugin';
 export {
     ANY_LIST,
     attributeEntries,
@@ -140,4 +132,4 @@ export {
     type StyleMap,
     type StyleParseRule,
     type TextLook,
-} from "./schema";
+} from './schema';
