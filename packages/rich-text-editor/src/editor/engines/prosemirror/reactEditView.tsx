@@ -66,8 +66,9 @@ export class LiveViews {
  * No view owns a React root: each portals its component through the shell
  * (`ViewPortals`), so all render in one commit inside the host app's providers.
  * The engine never waits on React: the editable content is built outside React
- * and is in the page at once; `ContentHole` moves it into the component once it
- * renders (no `flushSync`, which React drops inside the engine's dispatch).
+ * and is in the page at once, so typing that creates a view goes on; `ContentHole`
+ * moves it into the component once it renders (no `flushSync`, which React drops
+ * inside the engine's dispatch).
  * A view only hands React work over, never does it: the engine destroys views
  * mid-update, which may be mid-React-render.
  */

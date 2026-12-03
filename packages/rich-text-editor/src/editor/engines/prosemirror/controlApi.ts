@@ -75,7 +75,7 @@ const caretInTextblock = (selection: Selection): ResolvedPos | null => {
  * The `EditorControlApi`: the one seam a feature drives the editor through.
  * Its flat members act on the editor as a whole; every method reads the live view when it runs.
  *
- * @param getView - Read on each call, because the api is built before the view: the view's constructor paints the initial node views, which are handed this api.
+ * @param getView - Read on each call, because the api is built before the view: the view's constructor paints the initial node views, which are handed this api. No method is called until the view exists.
  */
 export const createControlApi = (
     getView: () => EditorView,

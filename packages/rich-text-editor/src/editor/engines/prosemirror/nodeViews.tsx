@@ -43,6 +43,7 @@ export const createMarkViews = (
     return views;
 };
 
+/** Only blocks and inlines with editing UI get a view; the rest are drawn from `toHtml`, without React. */
 export const createNodeViews = (
     registry: PluginRegistry,
     api: EditorControlApi,
