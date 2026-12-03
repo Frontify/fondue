@@ -658,7 +658,7 @@ export default defineConfig({
             },
         },
         {
-            files: [`${ENGINE}/*/*.{ts,tsx}`],
+            files: [`${ENGINE}/*/**/*.{ts,tsx}`],
             excludeFiles: [`${ENGINE}/schema/grid.ts`],
             rules: {
                 'no-restricted-imports': [
@@ -681,7 +681,7 @@ export default defineConfig({
             },
         },
         {
-            files: [`${ENGINE}/testing/testEditor.ts`, `${ENGINE}/*/*.spec.{ts,tsx}`],
+            files: [`${ENGINE}/testing/testEditor.ts`, `${ENGINE}/*/**/*.spec.{ts,tsx}`],
             rules: {
                 'no-restricted-imports': ['error', { patterns: [NO_SERVER_RENDER, engineRing(true, '../..')] }],
             },
