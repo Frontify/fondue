@@ -773,12 +773,20 @@ type WriteTextSegmentParams = {
     segment: Extract<Segment, { kind: 'text' }>;
     segments: readonly Segment[];
     index: number;
+    following: string;
     atLineStart: boolean;
     lineMode: LineMode;
 };
 
-/** A text segment escaped for where it sits: its line position, the written text beside it, and a table cell's pipes. */
-const writeTextSegment = ({ segment, segments, index, atLineStart, lineMode }: WriteTextSegmentParams): string => {
+/** A text segment escaped for where it sits: its line position, the written text beside it and in every later segment, and a table cell's pipes. */
+const writeTextSegment = ({
+    segment,
+    segments,
+    index,
+    following,
+    atLineStart,
+    lineMode,
+}: WriteTextSegmentParams): string => {
     let position: TextPosition = 'inline';
     if (atLineStart) {
         position = 'lineStart';
@@ -789,10 +797,7 @@ const writeTextSegment = ({ segment, segments, index, atLineStart, lineMode }: W
     const neighbours: TextNeighbours = {
         before: writtenTextNextTo(previous),
         after: writtenTextNextTo(next),
-        following: segments
-            .slice(index + 1)
-            .map(unescapedMarkdownOf)
-            .join(''),
+        following,
     };
 
     let text = escapeText(segment.text, position, segment.scope, neighbours);
@@ -807,12 +812,23 @@ const writeTextSegment = ({ segment, segments, index, atLineStart, lineMode }: W
 };
 
 const writeSegments = (segments: readonly Segment[], lineMode: LineMode, state: WriteState): string => {
+    const unescaped = segments.map(unescapedMarkdownOf).join('');
+    let offset = 0;
     let written = '';
     let atLineStart = true;
     for (const [index, segment] of segments.entries()) {
+        offset += unescapedMarkdownOf(segment).length;
+
         switch (segment.kind) {
             case 'text':
-                written += writeTextSegment({ segment, segments, index, atLineStart, lineMode });
+                written += writeTextSegment({
+                    segment,
+                    segments,
+                    index,
+                    following: unescaped.slice(offset),
+                    atLineStart,
+                    lineMode,
+                });
                 atLineStart = false;
                 break;
             case 'written':

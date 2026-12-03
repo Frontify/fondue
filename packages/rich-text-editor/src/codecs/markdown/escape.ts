@@ -12,7 +12,10 @@ export type TextPosition = 'lineStart' | 'inline';
 /** Whether the text is a link's text, where Markdown reads no other link, so it needs no escape that only stops one. */
 export type TextScope = 'text' | 'linkText';
 
-/** The Markdown written around the text: the pieces right beside it, where a `~` joins a run of them, and all that follows it in the block. */
+/**
+ * The Markdown written around the text: `before` and `after` are the pieces right beside it, where a `~` joins a run
+ * of them. `following` is all the Markdown after the text, with the text that comes later not yet escaped.
+ */
 export type TextNeighbours = { before: string; after: string; following: string };
 
 /** A run of `*`, which a reader opens or closes emphasis with, or reads as a bullet or a rule at the start of a line. */
@@ -23,18 +26,20 @@ const BACKTICK_RUN = /`+/g;
 
 const BACKTICK = '`';
 
-/** A `[` that a reader may open a link with. */
-const LINK_OPEN_BRACKET = /\[/g;
+/** A `[`. */
+const OPEN_BRACKET = /\[/g;
 
-const LINK_CLOSE_BRACKET = ']';
+const TEXT_START = 0;
 
 /** Only spaces and tabs, which is all that may come before a bullet, a rule or a fence at the start of a line. */
 const BLANK_INDENT = /^[ \t]*$/;
 
 const LINE_ENDINGS = new Set(['\n', '\r']);
 
+const CLOSE_BRACKET = ']';
+
 /** A `]` closes the label of a link, which only a link's text has open. */
-const LABEL_CLOSE = /]/g;
+const LABEL_CLOSE = new RegExp(`\\${CLOSE_BRACKET}`, 'g');
 
 /** A `\` before ASCII punctuation, a line break or the end of the text, where it escapes or breaks the line. */
 const BACKSLASH_BEFORE_ESCAPABLE = /\\(?=[!-/:-@[-`{-~]|\n|$)/g;
@@ -167,6 +172,12 @@ const tildeIndexesOf = (text: string, { before, after }: TextNeighbours): Set<nu
     return indexes;
 };
 
+const addRange = (indexes: Set<number>, start: number, end: number): void => {
+    for (let index = start; index < end; index++) {
+        indexes.add(index);
+    }
+};
+
 /** Whether the character is inside the text (not the empty string past its edge) and is whitespace that is no line ending. */
 const isSpaceInText = (char: string): boolean => char !== '' && isMarkdownWhitespace(char) && !LINE_ENDINGS.has(char);
 
@@ -179,15 +190,14 @@ const asteriskIndexesOf = (text: string, position: TextPosition): Set<number> =>
     for (const match of text.matchAll(ASTERISK_RUN)) {
         const start = match.index;
         const end = start + match[0].length;
+
         const isSurroundedBySpace = isSpaceInText(text.charAt(start - 1)) && isSpaceInText(text.charAt(end));
-        const startsBlock = position === 'lineStart' && BLANK_INDENT.test(text.slice(0, start));
+        const startsBlock = position === 'lineStart' && BLANK_INDENT.test(text.slice(TEXT_START, start));
         if (isSurroundedBySpace && !startsBlock) {
             continue;
         }
 
-        for (let index = start; index < end; index++) {
-            indexes.add(index);
-        }
+        addRange(indexes, start, end);
     }
 
     return indexes;
@@ -195,33 +205,36 @@ const asteriskIndexesOf = (text: string, position: TextPosition): Set<number> =>
 
 /**
  * The `` ` `` that a reader may take for syntax. A code span needs a later run of the same length, and an escaped one can
- * still close it, so only a run with no `` ` `` after it at all is left alone.
+ * still close it, so only a run with no `` ` `` after it at all is left alone. A run at the start of the text, where the
+ * Markdown before it could join it, and a code fence at the start of a line stay escaped.
  */
 const backtickIndexesOf = (text: string, position: TextPosition, { following }: TextNeighbours): Set<number> => {
     const indexes = new Set<number>();
     for (const match of text.matchAll(BACKTICK_RUN)) {
         const start = match.index;
         const end = start + match[0].length;
-        const isLast = !text.includes(BACKTICK, end) && !following.includes(BACKTICK);
-        const startsFence = position === 'lineStart' && BLANK_INDENT.test(text.slice(0, start));
-        if (start !== 0 && isLast && !startsFence) {
+
+        const isLastBacktick = !text.includes(BACKTICK, end) && !following.includes(BACKTICK);
+        const startsFence = position === 'lineStart' && BLANK_INDENT.test(text.slice(TEXT_START, start));
+        if (start !== TEXT_START && isLastBacktick && !startsFence) {
             continue;
         }
 
-        for (let index = start; index < end; index++) {
-            indexes.add(index);
-        }
+        addRange(indexes, start, end);
     }
 
     return indexes;
 };
 
-/** The `[` that a reader may open a link with, which needs a `]` after it; at the start of the text the Markdown before it may join it. */
+/**
+ * The `[` that a reader may open a link with, which needs a `]` after it, in the text or after it. One at the start of
+ * the text stays escaped, where the Markdown before it may join it.
+ */
 const bracketIndexesOf = (text: string, { following }: TextNeighbours): Set<number> => {
     const indexes = new Set<number>();
-    for (const match of text.matchAll(LINK_OPEN_BRACKET)) {
-        const hasClose = text.includes(LINK_CLOSE_BRACKET, match.index) || following.includes(LINK_CLOSE_BRACKET);
-        if (match.index === 0 || hasClose) {
+    for (const match of text.matchAll(OPEN_BRACKET)) {
+        const hasClose = text.includes(CLOSE_BRACKET, match.index) || following.includes(CLOSE_BRACKET);
+        if (match.index === TEXT_START || hasClose) {
             indexes.add(match.index);
         }
     }
@@ -269,11 +282,9 @@ export const escapeText = (
     neighbours: TextNeighbours,
 ): string => {
     const indexes = indexesOf(text, [...patternsOf(scope), BACKSLASH_BEFORE_ESCAPABLE]);
-    for (const index of tildeIndexesOf(text, neighbours)) {
-        indexes.add(index);
-    }
 
     const contextual = [
+        tildeIndexesOf(text, neighbours),
         asteriskIndexesOf(text, position),
         backtickIndexesOf(text, position, neighbours),
         bracketIndexesOf(text, neighbours),
