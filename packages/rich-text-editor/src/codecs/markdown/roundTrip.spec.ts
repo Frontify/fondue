@@ -813,7 +813,7 @@ const AUTOLINK_CASES: readonly RoundTripCase[] = [
     },
     {
         name: 'an email address after a semicolon',
-        markdown: String.raw`;\@example.com`,
+        markdown: ';@example.com',
         document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: ';@example.com' }] }] },
     },
     {
@@ -1330,7 +1330,7 @@ const LINK_TEXT_CASES: readonly RoundTripCase[] = [
     },
     {
         name: 'a link whose text holds the characters Markdown still reads inside it',
-        markdown: String.raw`[a\*b\]c\[d](https://example.com)`,
+        markdown: String.raw`[a*b\]c\[d](https://example.com)`,
         document: textDocument({ text: 'a*b]c[d', link: { href: 'https://example.com' } }),
     },
     {
@@ -1340,7 +1340,7 @@ const LINK_TEXT_CASES: readonly RoundTripCase[] = [
     },
     {
         name: 'a link whose text is an address with an asterisk',
-        markdown: String.raw`[http\://x.com/a\*b](u)`,
+        markdown: '[http://x.com/a*b](u)',
         document: textDocument({ text: 'http://x.com/a*b', link: { href: 'u' } }),
     },
     {
@@ -1475,7 +1475,7 @@ const NARROWED_ESCAPE_CASES: readonly RoundTripCase[] = [
     },
     {
         name: 'a backslash before punctuation',
-        markdown: String.raw`a\\\*b`,
+        markdown: String.raw`a\\*b`,
         document: textDocument({ text: String.raw`a\*b` }),
     },
     { name: 'a backslash at the end of the block', markdown: String.raw`a\\`, document: textDocument({ text: 'a\\' }) },
@@ -1507,10 +1507,10 @@ const NARROWED_ESCAPE_CASES: readonly RoundTripCase[] = [
     },
     { name: 'an asterisk between spaces', markdown: '5 * 3', document: textDocument({ text: '5 * 3' }) },
     { name: 'a run of asterisks between spaces', markdown: 'a ** b', document: textDocument({ text: 'a ** b' }) },
-    { name: 'an asterisk that starts a word', markdown: String.raw`a \*b`, document: textDocument({ text: 'a *b' }) },
-    { name: 'an asterisk that ends a word', markdown: String.raw`a\* b`, document: textDocument({ text: 'a* b' }) },
+    { name: 'an asterisk that starts a word', markdown: 'a *b', document: textDocument({ text: 'a *b' }) },
+    { name: 'an asterisk that ends a word', markdown: 'a* b', document: textDocument({ text: 'a* b' }) },
     { name: 'an asterisk that starts a line', markdown: String.raw`\* a`, document: textDocument({ text: '* a' }) },
-    { name: 'an asterisk that ends the text', markdown: String.raw`a \*`, document: textDocument({ text: 'a *' }) },
+    { name: 'an asterisk that ends the text', markdown: 'a *', document: textDocument({ text: 'a *' }) },
     {
         name: 'an asterisk between spaces before a bold run',
         markdown: 'a * **b**',
@@ -1563,6 +1563,50 @@ const NARROWED_ESCAPE_CASES: readonly RoundTripCase[] = [
         document: textDocument({ text: 'a[b', link: { href: 'u' } }),
     },
     { name: 'two slashes between spaces', markdown: 'a // b', document: textDocument({ text: 'a // b' }) },
+    { name: 'an opening bracket that starts the text', markdown: '[draft', document: textDocument({ text: '[draft' }) },
+    {
+        name: 'an opening bracket right after an inline code run',
+        markdown: '`x`[b',
+        document: textDocument({ text: 'x', code: true }, { text: '[b' }),
+    },
+    { name: 'a backtick that starts the text', markdown: '`foo', document: textDocument({ text: '`foo' }) },
+    {
+        name: 'a lone asterisk that ends the text after a word',
+        markdown: 'Terms apply*',
+        document: textDocument({ text: 'Terms apply*' }),
+    },
+    {
+        name: 'a lone asterisk that starts a word at the start of the text',
+        markdown: '*Terms',
+        document: textDocument({ text: '*Terms' }),
+    },
+    {
+        name: 'a lone run of two asterisks that starts the text',
+        markdown: '**a',
+        document: textDocument({ text: '**a' }),
+    },
+    {
+        name: 'a run of three asterisks that is a rule',
+        markdown: String.raw`\*\*\*`,
+        document: textDocument({ text: '***' }),
+    },
+    {
+        name: 'two asterisks that could make emphasis',
+        markdown: String.raw`a \*b c\*`,
+        document: textDocument({ text: 'a *b c*' }),
+    },
+    {
+        name: 'an asterisk that ends a word before a bold run',
+        markdown: String.raw`x\* **b**`,
+        document: textDocument({ text: 'x* ' }, { text: 'b', bold: true }),
+    },
+    { name: 'an at sign after an opening parenthesis', markdown: '(@ana)', document: textDocument({ text: '(@ana)' }) },
+    {
+        name: 'an at sign after an opening parenthesis before a dotted word',
+        markdown: 'Thanks (@ana.com)',
+        document: textDocument({ text: 'Thanks (@ana.com)' }),
+    },
+    { name: 'a short email address', markdown: String.raw`a\@b.com`, document: textDocument({ text: 'a@b.com' }) },
 ];
 
 describe('markdown round trip of text where only some characters need an escape', () => {

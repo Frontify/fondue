@@ -1928,7 +1928,7 @@ describe('serializeToMarkdown text inside a link', () => {
 
     it('still escapes what Markdown reads inside a link text', () => {
         expect(serializeToMarkdown(linkDocument('a*b_c]d[e|f~~g&copy;h'), OPTIONS).markdown).toBe(
-            String.raw`[a\*b_c\]d\[e|f\~\~g\&copy;h](https://example.com)`,
+            String.raw`[a*b_c\]d\[e|f\~\~g\&copy;h](https://example.com)`,
         );
     });
 
