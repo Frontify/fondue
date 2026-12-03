@@ -5,17 +5,10 @@
 import { type EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import {
-    defineContent,
-    defineInline,
-    definePlugin,
-    type RteBlockNode,
-    type RteInputRule,
-    type RtePlugin,
-} from '#/core';
+import { definePlugin, type RteBlockNode, type RteInputRule, type RtePlugin } from '#/core';
 import { defaultPlugins, typographyPlugin } from '#/plugins';
 
-import { destroyEditors, editorWith, paragraph, shipped, text } from './testEditor';
+import { destroyEditors, editorWith, paragraph, shipped, tagPlugin, text } from './testEditor';
 
 /**
  * Text input rules (`kind: 'text'`): typed text swapped for other text, which
@@ -32,19 +25,6 @@ const typed = (value: string, plugins: readonly RtePlugin[]): RteBlockNode[] | n
 
 const press = (view: EditorView, key: string): boolean =>
     view.someProp('handleKeyDown', (handle) => handle(view, new KeyboardEvent('keydown', { key }))) === true;
-
-/** An inline element of the spec's own, like a mention: the shipped one needs options. */
-const tagPlugin: RtePlugin = definePlugin({
-    id: 'tag',
-    content: defineContent({
-        inlines: {
-            tag: defineInline<{ name: string }>({
-                toHtml: ({ name }) => ({ tag: 'span', children: name }),
-                parse: [],
-            }),
-        },
-    }),
-});
 
 const withTypography = [
     ...defaultPlugins,

@@ -33,12 +33,31 @@ const canChoose = (api: EditorControlApi, option: TextStyleOption): boolean => {
     return api.blocks.canSetType(type, value);
 };
 
+/** The option the dropdown shows as chosen; null for a block that is no paragraph or text style, so none is. */
+const currentOptionOf = (
+    block: RteSelectionSnapshot['block'],
+    options: readonly TextStyleOption[],
+): TextStyleOption | null => {
+    if (isTextStyle(block)) {
+        if (options.includes(block.style)) {
+            return block.style;
+        }
+
+        // A stored style this editor does not offer still renders, but the dropdown shows it as a paragraph.
+        return PARAGRAPH;
+    }
+
+    if (block?.type === PARAGRAPH) {
+        return PARAGRAPH;
+    }
+
+    return null;
+};
+
 /** The style dropdown, controlled by the document: its value is derived from the selection on every render. */
 export const TextStyleSelect = ({ selection, api, options, label }: TextStyleSelectProps): ReactNode => {
     const translate = useTranslate();
-    const currentBlock = selection.block;
-    // A stored style this editor does not offer still renders, but the dropdown shows it as a paragraph.
-    const current = isTextStyle(currentBlock) && options.includes(currentBlock.style) ? currentBlock.style : PARAGRAPH;
+    const current = currentOptionOf(selection.block, options);
 
     const handleSelect = (selected: string | null): void => {
         if (selected === null) {
@@ -56,7 +75,7 @@ export const TextStyleSelect = ({ selection, api, options, label }: TextStyleSel
     return (
         // A Select fills its container, which in the toolbar's flex row is the whole width.
         <div className={styles.control}>
-            <Select value={current} onSelect={handleSelect} size="small" aria-label={label}>
+            <Select value={current} onSelect={handleSelect} size="small" placeholder={label} aria-label={label}>
                 {choosableOptions.map((option) => (
                     // Rows preview their style; the trigger keeps the plain label so the toolbar height stays fixed.
                     <Select.Item key={option} value={option} label={translate(labelOf(option))}>
