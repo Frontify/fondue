@@ -696,6 +696,18 @@ test('should render a 16:9 banner with rounded corners inside a rounded card', a
     );
 });
 
+test('should draw a subtle 1px line around the banner', async ({ mount, page }) => {
+    await mount(designCard(false));
+    const card = page.getByTestId(CARD_TEST_ID);
+    const banner = card.getByTestId('fondue-card-banner');
+
+    const boxShadow = await banner.evaluate((element: Element) => getComputedStyle(element, '::after').boxShadow);
+    const expectedColor = await resolveToken(card, '--color-line-subtle');
+    const borderWidth = await resolveToken(card, '--border-width-default', 'width');
+
+    expect(boxShadow).toBe(`${expectedColor} 0px 0px 0px ${borderWidth} inset`);
+});
+
 test('should keep the banner corners rounded on hover and when selected', async ({ mount, page }) => {
     const component = await mount(designCard(false));
     const card = page.getByTestId(CARD_TEST_ID);

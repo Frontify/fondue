@@ -66,6 +66,8 @@ Source: `src/stories/PluginExamples.stories.tsx`
 
 This story also gives the plugin an `edit` view, a component that draws the inline in the editor and shows a picker while it has no value. See `acmeEmbedPlugin` in the same file.
 
+An inline that only ever exists as a picker, and is never stored, goes under the plugin's `drafts` instead of its `content`.
+
 <Canvas of={PluginExamples.ConsumerInline} />
 
 ## Toolbar entries and hotkeys

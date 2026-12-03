@@ -35,6 +35,9 @@ import { warnUndeclaredKey, warnUnholdableBlock, warnUnknownContent, warnUnplain
  */
 export const VALUE_ATTR = 'value';
 
+/** Node-spec property set on a type that is only ever a draft: never handed to the host, whatever its value. */
+export const DRAFT_SPEC = 'rteDraft';
+
 // --- Content no mounted plugin knows ---
 //
 // Kept, not thrown and not dropped: a document written by an editor with more
@@ -400,8 +403,14 @@ const convertedBlocks = new WeakMap<PmNode, RteBlockNode>();
  */
 const engineNodeOf = new WeakMap<RteBlockNode, PmNode>();
 
-/** An inline still being made: not part of the document yet. */
-const isDraft = (node: PmNode): boolean => node.isInline && !node.isText && node.attrs[VALUE_ATTR] === null;
+/** An inline not part of the document: valueless while its view completes it, or of a type that is only ever a draft. */
+const isDraft = (node: PmNode): boolean => {
+    if (!node.isInline || node.isText) {
+        return false;
+    }
+
+    return node.attrs[VALUE_ATTR] === null || node.type.spec[DRAFT_SPEC] === true;
+};
 
 /** The engine document as the host's copy of it reads: drafts left out. Unchanged when there are none. */
 export const withoutDrafts = (node: PmNode): PmNode => {

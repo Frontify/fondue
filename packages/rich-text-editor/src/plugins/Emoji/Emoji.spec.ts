@@ -33,8 +33,9 @@ describe('the emoji plugin', () => {
         expect(inserted).toEqual(['emojiDraft']);
     });
 
-    it('reads nothing pasted as a draft', () => {
-        expect(emojiPlugin().content?.inlines?.emojiDraft?.parse).toEqual([]);
+    it('keeps its draft out of its content', () => {
+        expect(emojiPlugin().content).toBeUndefined();
+        expect(Object.keys(emojiPlugin().drafts ?? {})).toEqual(['emojiDraft']);
     });
 });
 
