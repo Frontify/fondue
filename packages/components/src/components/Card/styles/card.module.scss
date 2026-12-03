@@ -175,6 +175,15 @@ $thumbnail-gap: var(--spacing-small);
     pointer-events: none;
     @include transitions.transition-colors;
 
+    // A pseudo-element instead of a border, so the line paints over the images and keeps the aspect ratio.
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 var(--border-width-default) var(--color-line-subtle);
+    }
+
     &[data-drop-target='true'] {
         background-color: var(--color-primary-default);
     }
