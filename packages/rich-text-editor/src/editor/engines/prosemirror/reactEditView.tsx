@@ -96,7 +96,9 @@ export abstract class ReactEditView<TCurrent> implements Repaintable {
     protected abstract store(value: Record<string, unknown>): void;
     protected abstract drop(): void;
     /** Called with each new paint, before React renders it. */
-    protected painting(_next: Painted): void {}
+    protected painting(_next: Painted): void {
+        // Most views show a paint through their component alone; one whose own element shows it overrides this.
+    }
     /** Where the editable content sits in the document, for views that have some. */
     protected contentRange(): { from: number; to: number } | null {
         return null;
