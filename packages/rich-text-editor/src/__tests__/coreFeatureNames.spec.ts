@@ -19,10 +19,11 @@ const SKIPPED_FILE = /\.(spec|fixture)\./;
 const TSX_FILE = /\.tsx$/;
 const SHIPPED_PLUGIN_FILE = 'src/plugins/Table/helpers/isInTable.ts';
 const NAMES_DECLARED_BY_CORE = [PARAGRAPH];
+const CONTENT_FACTORY_NAME = /Content$/;
 
 type Hit = { path: string; line: number; name: string };
 
-/** The strings in the core layers and the codecs that equal a shipped feature name without naming the feature. */
+/** The strings and property names in the core layers and the codecs that equal a shipped feature name without naming the feature. */
 const NAMES_WITH_OTHER_MEANINGS: readonly (readonly [path: string, name: string])[] = [
     ['src/codecs/html/documentTree.ts', 'code'], // a content model kind
     ['src/codecs/html/toHtmlString.ts', 'link'], // an HTML element name
@@ -43,20 +44,38 @@ const NAMES_WITH_OTHER_MEANINGS: readonly (readonly [path: string, name: string]
 const isContent = (value: unknown): value is RteContent =>
     typeof value === 'object' && value !== null && 'kind' in value && value.kind === 'content';
 
+/** A content factory whose options all have defaults, such as `bulletListContent`. */
+const isContentFactory = (name: string, value: unknown): value is () => unknown =>
+    typeof value === 'function' && value.length === 0 && CONTENT_FACTORY_NAME.test(name);
+
+/** Every content the plugins entry exports, calling each content factory (`bulletListContent()`) with its defaults. */
+const shippedContent = (): RteContent[] => {
+    const contents: RteContent[] = [];
+    for (const [name, exported] of Object.entries(plugins)) {
+        let value: unknown = exported;
+        if (isContentFactory(name, exported)) {
+            value = exported();
+        }
+
+        if (isContent(value)) {
+            contents.push(value);
+        }
+    }
+
+    return contents;
+};
+
 const shippedFeatureNames = (): Set<string> => {
     const names = new Set<string>();
     for (const plugin of plugins.defaultPlugins) {
         names.add(plugin.id);
     }
 
-    for (const exported of Object.values(plugins)) {
-        if (!isContent(exported)) {
-            continue;
-        }
+    for (const content of shippedContent()) {
         for (const type of [
-            ...Object.keys(exported.blocks ?? {}),
-            ...Object.keys(exported.marks ?? {}),
-            ...Object.keys(exported.inlines ?? {}),
+            ...Object.keys(content.blocks ?? {}),
+            ...Object.keys(content.marks ?? {}),
+            ...Object.keys(content.inlines ?? {}),
         ]) {
             names.add(type);
         }
@@ -69,6 +88,32 @@ const shippedFeatureNames = (): Set<string> => {
     return names;
 };
 
+/** The text that can name a stored feature: a string, or a property read or destructured, since a mark is stored as a property of its text (`text.bold`). */
+const storedNameOf = (
+    node: ts.Node,
+): ts.StringLiteral | ts.NoSubstitutionTemplateLiteral | ts.Identifier | undefined => {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+        return node;
+    }
+
+    if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.name)) {
+        return node.name;
+    }
+
+    if (ts.isShorthandPropertyAssignment(node)) {
+        return node.name;
+    }
+
+    if (ts.isBindingElement(node)) {
+        const property = node.propertyName ?? node.name;
+        if (ts.isIdentifier(property)) {
+            return property;
+        }
+    }
+
+    return undefined;
+};
+
 const scanFile = (path: string, featureNames: ReadonlySet<string>): Hit[] => {
     const text = readFileSync(join(PACKAGE_ROOT, path), 'utf8');
     const kind = TSX_FILE.test(path) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
@@ -76,11 +121,10 @@ const scanFile = (path: string, featureNames: ReadonlySet<string>): Hit[] => {
     const hits: Hit[] = [];
 
     const visit = (node: ts.Node) => {
-        if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-            if (featureNames.has(node.text)) {
-                const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
-                hits.push({ path, line: line + 1, name: node.text });
-            }
+        const name = storedNameOf(node);
+        if (name !== undefined && featureNames.has(name.text)) {
+            const { line } = source.getLineAndCharacterOfPosition(name.getStart(source));
+            hits.push({ path, line: line + 1, name: name.text });
         }
 
         ts.forEachChild(node, visit);
