@@ -11,6 +11,8 @@ import { i4 } from '#/plugins'; // banned
 import { i5 } from '#/renderer'; // banned
 import { i6 } from '#/ui/ToolbarButton/ToolbarButton'; // banned
 
+import { i10 } from '../editor/port'; // banned
+
 import { i0 } from './model';
 
-export const all = [i0, i1, i2, i3, i4, i5, i6, i7, i8, i9];
+export const all = [i0, i1, i2, i3, i4, i5, i6, i7, i8, i9, i10];

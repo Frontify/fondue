@@ -387,7 +387,7 @@ export default defineConfig({
                                 message: 'The core may use React types, never an engine or a renderer.',
                             },
                             {
-                                group: [...OUTER_LAYERS, ...UI_LAYER, ...LOCALES_LAYER],
+                                group: [...OUTER_LAYERS, ...UI_LAYER, ...LOCALES_LAYER, '../**'],
                                 message: 'The core barrel gathers its own layers and the codecs, nothing further out.',
                             },
                         ],
