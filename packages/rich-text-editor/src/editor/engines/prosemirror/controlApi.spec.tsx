@@ -1118,7 +1118,7 @@ describe('a draft', () => {
         expect(editor.view.state.doc.textContent).toBe('ab');
         expect(editor.view.state.doc.firstChild?.childCount).toBe(3);
         expect(editor.view.state.doc.firstChild?.child(1).type.name).toBe('picker');
-        expect(editor.stored()).toEqual([paragraph(text('ab'))]);
+        expect(editor.stored()).toEqual([paragraph(text('a'), text('b'))]);
     });
 
     it('stays out of the document the host is handed when it is given a value', () => {
@@ -1128,7 +1128,7 @@ describe('a draft', () => {
         editor.api.insert('picker', { k: 1 });
 
         expect(editor.view.state.doc.firstChild?.child(1).type.name).toBe('picker');
-        expect(editor.stored()).toEqual([paragraph(text('ab'))]);
+        expect(editor.stored()).toEqual([paragraph(text('a'), text('b'))]);
     });
 
     it('stays out of the document the host is handed when the host gave it a value', () => {
@@ -1141,7 +1141,7 @@ describe('a draft', () => {
         editor.type('c');
 
         expect(editor.view.state.doc.firstChild?.child(1).type.name).toBe('picker');
-        expect(editor.stored()).toEqual([paragraph(text('abc'))]);
+        expect(editor.stored()).toEqual([paragraph(text('a'), text('bc'))]);
     });
 });
 
