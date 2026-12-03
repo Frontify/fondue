@@ -133,8 +133,16 @@ const DOM_GLOBALS = [
     'sessionStorage',
 ];
 
-const noDomGlobals = (layer: string) =>
-    DOM_GLOBALS.map((name) => ({ name, message: `${layer} runs in Node with no DOM, so it reads no browser global.` }));
+/** Bans the DOM globals, naming the layer as the message's subject (`The codecs`). */
+const noDomGlobals = (subject: string) =>
+    DOM_GLOBALS.map((name) => ({
+        name,
+        message: `${subject} runs in Node with no DOM, so it reads no browser global.`,
+    }));
+
+const CODECS_IMPORT_MESSAGE = 'The codecs import only the core layers below them (#/core/model, #/core/schema).';
+
+const CORE_ENGINE_MESSAGE = 'The core may use React types, never an engine or a renderer.';
 
 /** The codecs read and write the stored document: they import the model and the schema, and run no plugin. `up` is the relative path to `src/`. */
 const codecsRing = (up: string) => [
@@ -164,23 +172,13 @@ const codecsRing = (up: string) => [
         message: 'The codecs never import a renderer.',
     },
     {
-        group: [
-            '#/editor',
-            '#/editor/**',
-            '#/renderer',
-            '#/renderer/**',
-            '#/plugins',
-            '#/plugins/**',
-            '#/index',
-            ...UI_LAYER,
-            ...LOCALES_LAYER,
-        ],
-        message: 'The codecs import only the core layers below them (#/core/model, #/core/schema).',
+        group: [...OUTER_LAYERS.filter((alias) => alias !== '#/documentFormat'), ...UI_LAYER, ...LOCALES_LAYER],
+        message: CODECS_IMPORT_MESSAGE,
     },
     {
         group: aliasesExcept([...CORE_LOWER_LAYERS, ...CODECS_LAYER]),
         allowTypeImports: true,
-        message: 'The codecs import only the core layers below them (#/core/model, #/core/schema).',
+        message: CODECS_IMPORT_MESSAGE,
     },
     {
         group: SPEC_FIXTURES,
@@ -325,7 +323,7 @@ export default defineConfig({
                         patterns: [
                             {
                                 group: [...ENGINE_PACKAGES, 'react-dom', 'react-dom/**'],
-                                message: 'The core may use React types, never an engine or a renderer.',
+                                message: CORE_ENGINE_MESSAGE,
                             },
                             {
                                 group: [...aliasesExcept(['#/core', '#/core/**', ...CODECS_LAYER]), ...climbing('..')],
@@ -432,7 +430,7 @@ export default defineConfig({
                         patterns: [
                             {
                                 group: [...ENGINE_PACKAGES, 'react-dom', 'react-dom/**'],
-                                message: 'The core may use React types, never an engine or a renderer.',
+                                message: CORE_ENGINE_MESSAGE,
                             },
                             {
                                 group: [
