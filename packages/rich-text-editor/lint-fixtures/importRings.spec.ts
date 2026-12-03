@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * Proves the layer rings in `oxlint.config.ts`. `src/` here mirrors the
- * package's own layout with one fixture file per ring; every import a ring must
- * reject is marked `// banned`, every other import must pass. The fixtures are
+ * package's own layout with one fixture file per ring; every import or browser
+ * global a ring must reject is marked `// banned`, every other one must pass. The fixtures are
  * linted through `rings.oxlint.config.ts` next to this file, which is the package
  * config with the fixture folder un-ignored and type-aware rules off (the
  * fixtures import modules that don't exist).

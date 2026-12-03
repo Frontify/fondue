@@ -91,7 +91,7 @@ src/
 ├── ui/              Controls the shell and the plugins both draw with (ToolbarButton), and the translator. Imports at most core and locales.
 ├── locales/         The strings of the editor and its shipped plugins, one file per language. Imports nothing.
 ├── renderer/        Readonly view, drawn from each feature's content (`toHtml`).
-├── codecs/          The core's conversion layer and the `./codecs` entry: HTML (with the document tree the renderer draws from), plain text, Markdown and validation, without ProseMirror, React or the editor. Imports `model` and `schema`; only types from `plugin`.
+├── codecs/          The core's conversion layer and the `./codecs` entry: HTML (with the document tree the renderer draws from), plain text, Markdown and validation, without ProseMirror, React or the editor at runtime. Imports `model` and `schema`; only types from `plugin`, React and the public document types.
 ├── editor/          The editing shell.
 │   ├── RichTextEditor.tsx   The component a host mounts.
 │   ├── parseHtml.ts         Stored HTML to a document; with useEditorHandle, the only file that loads the engine.
@@ -101,7 +101,7 @@ src/
 │   ├── hooks/               State and DOM wiring; useEditorHandle loads the engine for the live editor.
 │   └── engines/prosemirror/ The only code that knows ProseMirror.
 ├── stories/         Storybook.
-├── __tests__/       Package-level specs: rendering, HTML parity, SSR, type derivation.
+├── __tests__/       Package-level specs: rendering, HTML parity, SSR, type derivation, and the layer guards.
 ├── documentFormat.ts  The closed document type for the shipped plugins.
 └── index.ts           The public API.
 ```
