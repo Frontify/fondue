@@ -473,7 +473,7 @@ const addDrafts = (draft: Draft, plugin: RtePlugin, content: ContentRegistry): v
 };
 
 /** The plugin's toolbar key: a shared id is a mistake the editor warns about, so the toolbar still keys each control apart. */
-const pluginKeyOf = (draft: Draft, plugin: RtePlugin): string => {
+const claimPluginKey = (draft: Draft, plugin: RtePlugin): string => {
     const occurrence = draft.seenIds.get(plugin.id) ?? 0;
     draft.seenIds.set(plugin.id, occurrence + 1);
 
@@ -498,7 +498,7 @@ const addHotkeys = (draft: Draft, plugin: RtePlugin): void => {
  * What a plugin adds beyond its content: hotkeys, toolbar, input rules, paste, commands, edit views, drafts.
  */
 const addEditing = (draft: Draft, plugin: RtePlugin, content: ContentRegistry): void => {
-    const pluginKey = pluginKeyOf(draft, plugin);
+    const pluginKey = claimPluginKey(draft, plugin);
     addHotkeys(draft, plugin);
     addToolbarEntries(draft, plugin, pluginKey);
     draft.inputRules.push(...(plugin.inputRules ?? []).map((rule) => inputRuleOf(plugin, rule)));
