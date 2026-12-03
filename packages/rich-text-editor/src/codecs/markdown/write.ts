@@ -758,6 +758,17 @@ const writtenTextNextTo = (segment: Segment | undefined): string => {
     return '';
 };
 
+/** The Markdown a segment writes, with its text not yet escaped. */
+const unescapedMarkdownOf = (segment: Segment): string => {
+    switch (segment.kind) {
+        case 'text':
+        case 'written':
+            return segment.text;
+        case 'break':
+            return HARD_BREAK;
+    }
+};
+
 type WriteTextSegmentParams = {
     segment: Extract<Segment, { kind: 'text' }>;
     segments: readonly Segment[];
@@ -778,6 +789,10 @@ const writeTextSegment = ({ segment, segments, index, atLineStart, lineMode }: W
     const neighbours: TextNeighbours = {
         before: writtenTextNextTo(previous),
         after: writtenTextNextTo(next),
+        following: segments
+            .slice(index + 1)
+            .map(unescapedMarkdownOf)
+            .join(''),
     };
 
     let text = escapeText(segment.text, position, segment.scope, neighbours);

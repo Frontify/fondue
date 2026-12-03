@@ -749,12 +749,12 @@ describe('markdown round trip of characters that Markdown classifies on its own 
 const LINK_LOOKALIKE_CASES: readonly RoundTripCase[] = [
     {
         name: 'a URL with a scheme',
-        markdown: 'see https\\:\\//example.com',
+        markdown: 'see https\\://example.com',
         document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'see https://example.com' }] }] },
     },
     {
         name: 'a URL with a scheme and no dot',
-        markdown: 'see http\\:\\//x',
+        markdown: 'see http\\://x',
         document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'see http://x' }] }] },
     },
     {
@@ -1335,12 +1335,12 @@ const LINK_TEXT_CASES: readonly RoundTripCase[] = [
     },
     {
         name: 'a link whose text ends an address with a closing bracket',
-        markdown: String.raw`see [http\:\//x.com/a\]](u)`,
+        markdown: String.raw`see [http\://x.com/a\]](u)`,
         document: textDocument({ text: 'see ' }, { text: 'http://x.com/a]', link: { href: 'u' } }),
     },
     {
         name: 'a link whose text is an address with an asterisk',
-        markdown: String.raw`[http\:\//x.com/a\*b](u)`,
+        markdown: String.raw`[http\://x.com/a\*b](u)`,
         document: textDocument({ text: 'http://x.com/a*b', link: { href: 'u' } }),
     },
     {
@@ -1440,7 +1440,7 @@ const NARROWED_ESCAPE_CASES: readonly RoundTripCase[] = [
     },
     {
         name: 'a web address in angle brackets typed as text',
-        markdown: String.raw`\<https\:\//a.com>`,
+        markdown: String.raw`\<https\://a.com>`,
         document: textDocument({ text: '<https://a.com>' }),
     },
     {
@@ -1467,7 +1467,7 @@ const NARROWED_ESCAPE_CASES: readonly RoundTripCase[] = [
         document: textDocument({ text: 'a | b' }, { type: 'break' }, { text: 'c | d' }),
     },
     { name: 'a closing bracket with no opening one', markdown: 'a ] b', document: textDocument({ text: 'a ] b' }) },
-    { name: 'an opening bracket', markdown: String.raw`a \[ b`, document: textDocument({ text: 'a [ b' }) },
+    { name: 'an opening bracket', markdown: 'a [ b', document: textDocument({ text: 'a [ b' }) },
     {
         name: 'a backslash before a letter',
         markdown: String.raw`C:\Users\x`,
@@ -1505,6 +1505,64 @@ const NARROWED_ESCAPE_CASES: readonly RoundTripCase[] = [
         markdown: 'a\\\n\\===',
         document: textDocument({ text: 'a' }, { type: 'break' }, { text: '===' }),
     },
+    { name: 'an asterisk between spaces', markdown: '5 * 3', document: textDocument({ text: '5 * 3' }) },
+    { name: 'a run of asterisks between spaces', markdown: 'a ** b', document: textDocument({ text: 'a ** b' }) },
+    { name: 'an asterisk that starts a word', markdown: String.raw`a \*b`, document: textDocument({ text: 'a *b' }) },
+    { name: 'an asterisk that ends a word', markdown: String.raw`a\* b`, document: textDocument({ text: 'a* b' }) },
+    { name: 'an asterisk that starts a line', markdown: String.raw`\* a`, document: textDocument({ text: '* a' }) },
+    { name: 'an asterisk that ends the text', markdown: String.raw`a \*`, document: textDocument({ text: 'a *' }) },
+    {
+        name: 'an asterisk between spaces before a bold run',
+        markdown: 'a * **b**',
+        document: textDocument({ text: 'a * ' }, { text: 'b', bold: true }),
+    },
+    { name: 'a backtick between spaces', markdown: 'a ` b', document: textDocument({ text: 'a ` b' }) },
+    {
+        name: 'two backticks that could make a code span',
+        markdown: 'a \\` b ` c',
+        document: textDocument({ text: 'a ` b ` c' }),
+    },
+    {
+        name: 'a run of backticks that could make a fence',
+        markdown: String.raw`\`\`\`x`,
+        document: textDocument({ text: '```x' }),
+    },
+    {
+        name: 'a backtick before an inline code run',
+        markdown: 'a \\` `x`',
+        document: textDocument({ text: 'a ` ' }, { text: 'x', code: true }),
+    },
+    {
+        name: 'a backtick after an inline code run',
+        markdown: '`x` ` b',
+        document: textDocument({ text: 'x', code: true }, { text: ' ` b' }),
+    },
+    {
+        name: 'a backtick that starts the text after an inline code run',
+        markdown: '`x`\\`b',
+        document: textDocument({ text: 'x', code: true }, { text: '`b' }),
+    },
+    {
+        name: 'a backtick in a link text',
+        markdown: '[a`b](u)',
+        document: textDocument({ text: 'a`b', link: { href: 'u' } }),
+    },
+    {
+        name: 'an opening bracket with a closing one after it',
+        markdown: String.raw`a \[b] c`,
+        document: textDocument({ text: 'a [b] c' }),
+    },
+    {
+        name: 'an opening bracket before a link',
+        markdown: String.raw`a \[ [x](u)`,
+        document: textDocument({ text: 'a [ ' }, { text: 'x', link: { href: 'u' } }),
+    },
+    {
+        name: 'an opening bracket in a link text',
+        markdown: String.raw`[a\[b](u)`,
+        document: textDocument({ text: 'a[b', link: { href: 'u' } }),
+    },
+    { name: 'two slashes between spaces', markdown: 'a // b', document: textDocument({ text: 'a // b' }) },
 ];
 
 describe('markdown round trip of text where only some characters need an escape', () => {
