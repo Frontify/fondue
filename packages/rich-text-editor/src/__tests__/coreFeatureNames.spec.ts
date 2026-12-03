@@ -24,17 +24,21 @@ type Hit = { path: string; line: number; name: string };
 
 /** The strings in the core layers and the codecs that equal a shipped feature name without naming the feature. */
 const NAMES_WITH_OTHER_MEANINGS: readonly (readonly [path: string, name: string])[] = [
+    ['src/codecs/html/documentTree.ts', 'code'], // a content model kind
     ['src/codecs/html/toHtmlString.ts', 'link'], // an HTML element name
     ['src/codecs/markdown/flanking.ts', 'break'], // a token kind
+    ['src/codecs/markdown/forms.ts', 'code'], // a content model kind
     ['src/codecs/markdown/inlineTokens.ts', 'break'], // a token kind
     ['src/codecs/markdown/markdownIt.ts', 'strikethrough'], // a markdown-it rule name
     ['src/codecs/markdown/markdownIt.ts', 'table'], // a markdown-it rule name
+    ['src/codecs/markdown/write/blocks.ts', 'code'], // a content model kind
     ['src/codecs/markdown/write/blocks.ts', 'tableCell'], // a Markdown table cell line mode
     ['src/codecs/markdown/write/inlines.ts', 'break'], // a token kind
     ['src/codecs/markdown/write/inlines.ts', 'tableCell'], // a Markdown table cell line mode
     ['src/core/plugin/plugin.ts', 'align'], // a toolbar group name
     ['src/core/plugin/plugin.ts', 'history'], // a toolbar group name
     ['src/core/plugin/plugin.ts', 'link'], // a toolbar group name
+    ['src/core/schema/definitions.ts', 'code'], // a content model kind
 ];
 
 const isContent = (value: unknown): value is RteContent =>
