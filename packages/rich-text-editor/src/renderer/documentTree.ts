@@ -13,6 +13,7 @@ import {
     blockAttributeStyle,
     blockHtml,
     blockValueOf,
+    codeTextOf,
     type ContentRegistry,
     directionOf,
     type HtmlAttributes,
@@ -240,6 +241,16 @@ const textBlockContent = (
     return content;
 };
 
+/** A block of code's content: its text as written, with no marks and no break held open. */
+const codeRuns = (block: RteBlockNode): DrawnNode[] => {
+    const text = codeTextOf(block.children);
+    if (text === '') {
+        return [];
+    }
+
+    return [text];
+};
+
 /** A child stored as a block (it has a type the plugins know, or children of its own) rather than an inline. */
 const isBlockLike = (node: unknown, registry: ContentRegistry): boolean => {
     const { type, children } = node as { type?: unknown; children?: unknown };
@@ -294,6 +305,8 @@ export const blockNode = (block: RteBlockNode, registry: ContentRegistry, option
         content = textBlockContent(inlines, registry, options);
         style = blockAttributeStyle(registry, stored);
         dir = directionOf(textOf(inlines));
+    } else if (definition.content === 'code') {
+        content = codeRuns(block);
     } else if (definition.content !== undefined) {
         content = ((block.children as RteBlockNode[] | undefined) ?? []).flatMap(
             (child) => childNode(child, block, registry, options) ?? [],

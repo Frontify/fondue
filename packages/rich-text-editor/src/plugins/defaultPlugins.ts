@@ -26,7 +26,8 @@ import { underlinePlugin } from './Underline';
  * The toolbar draws them by `toolbarGroup` in the fixed group order, list order within a group, ungrouped plugins last.
  * Pass a subset, or spread it into your own list to add more.
  * Left out because they need arguments, change how the editor behaves or add a control not every host offers:
- * `mentionPlugin`, `columnBreakPlugin`, `horizontalRulePlugin`, `blurOnBreakPlugin` and `typographyPlugin`.
+ * `mentionPlugin`, `columnBreakPlugin`, `horizontalRulePlugin`, `blurOnBreakPlugin`, `typographyPlugin` and
+ * `codeBlockPlugin`.
  */
 export const defaultPlugins: readonly RtePlugin[] = Object.freeze([
     historyPlugin(),

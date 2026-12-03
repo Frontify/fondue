@@ -16,7 +16,7 @@ import {
     UNKNOWN_WITH_EXTRA_KEYS,
     UNKNOWN_WITH_NULL_CHILD,
 } from '#/__tests__/fixtures/unknownInlines';
-import { type RteToolbarGroup } from '#/core';
+import { type RteDocumentOf, type RteToolbarGroup } from '#/core';
 import { deDE } from '#/locales/de-DE';
 
 // Driven through the package's public API, the way a host does: the props are
@@ -1740,6 +1740,47 @@ const ReadonlyOnMount = ({ editable }: ReadonlyOnMountProps): ReactNode => {
         />
     );
 };
+
+describe('the text style dropdown', () => {
+    const TEXT_STYLE_TRIGGER = '[aria-label="Text style"]';
+    // A consumer's own text block, which is neither a paragraph nor a text style.
+    const noteBlockPlugin = (): RtePlugin =>
+        definePlugin({
+            id: 'note',
+            content: defineContent({
+                blocks: {
+                    note: defineBlock({
+                        content: 'text',
+                        toHtml: () => ({ tag: 'p', attrs: { 'data-note': '' }, children: true }),
+                        parse: [{ tag: 'p[data-note]' }],
+                    }),
+                },
+            }),
+        });
+    const note = (text: string): RteDocumentOf => ({ version: 1, blocks: [{ type: 'note', children: [{ text }] }] });
+
+    it('shows Paragraph with the caret in a paragraph', () => {
+        const plugins = [textStylePlugin()];
+        const { container, ready } = mount(() => (
+            <RichTextEditor value={paragraph('text')} plugins={plugins} toolbarPlacement="top" />
+        ));
+        ready();
+        act(() => editableIn(container).focus());
+
+        expect(container.querySelector(TEXT_STYLE_TRIGGER)?.textContent).toBe('Paragraph');
+    });
+
+    it('shows its own name with the caret in a block of another text type', () => {
+        const plugins = [textStylePlugin(), noteBlockPlugin()];
+        const { container, ready } = mount(() => (
+            <RichTextEditor value={note('text')} plugins={plugins} toolbarPlacement="top" />
+        ));
+        ready();
+        act(() => editableIn(container).focus());
+
+        expect(container.querySelector(TEXT_STYLE_TRIGGER)?.textContent).toBe('Text style');
+    });
+});
 
 describe('a stored alignment', () => {
     it('keeps a stored alignment outside the six and gives it no style, while a stored left and end are styled', () => {
