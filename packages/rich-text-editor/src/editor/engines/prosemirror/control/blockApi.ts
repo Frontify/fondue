@@ -7,11 +7,11 @@ import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/core';
 
-import { keepCarriedAttrs } from '../schema/carriedAttrs';
 import { inlineFromEngine } from '../schema/documentConversion';
 import { isCodeType } from '../schema/nodeKinds';
 import { warnUnknownType } from '../schema/warnings';
 
+import { keepCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
 import { liftOutOfLists } from './lists';
 

@@ -28,9 +28,9 @@ import {
 } from '#/core';
 
 import { withInlinesAsText } from '../control/blockApi';
+import { keepCarriedAttrs, withCarriedAttrs } from '../control/carriedAttrs';
 import { deleteEmptyBlockBesideList, listKeys } from '../control/lists';
 import { undoStep } from '../control/undoTurn';
-import { keepCarriedAttrs, withCarriedAttrs } from '../schema/carriedAttrs';
 import { EXTRA_ATTR } from '../schema/documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from '../schema/grid';
 import { isCodeType } from '../schema/nodeKinds';

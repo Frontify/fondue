@@ -16,18 +16,10 @@ import {
     pastedWithoutExtras,
 } from './clipboard/clipboard';
 import { createControlApi } from './control/controlApi';
+import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOver, recordReport } from './hostRecord';
 import { keystrokePipeline } from './input/keystrokes';
-import { textDirectionPlugin } from './input/textDirection';
 import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
 import { copiedExtrasPlugin } from './schema/extraAttributes';
-import {
-    createHostRecord,
-    hostDocAction,
-    recordAgreed,
-    recordEcho,
-    recordHandOver,
-    recordReport,
-} from './schema/hostRecord';
 import { buildSchema } from './schema/schema';
 import { HOST_DOC } from './schema/transactionMeta';
 import { createMarkViews, createNodeViews } from './views/nodeViews';
@@ -35,6 +27,7 @@ import { type OpenEditors } from './views/openEditors';
 import { placeholderPlugin } from './views/placeholder';
 import { LiveViews } from './views/reactEditView';
 import { createSelectionRectReader } from './views/selectionRect';
+import { textDirectionPlugin } from './views/textDirection';
 import './engine.scss';
 
 /**

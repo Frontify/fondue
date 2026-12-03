@@ -4,7 +4,7 @@ import { type Attrs, type Node as PmNode, type NodeType as PmNodeType } from 'pr
 
 import { type PluginRegistry } from '#/core';
 
-import { EXTRA_ATTR } from './documentConversion';
+import { EXTRA_ATTR } from '../schema/documentConversion';
 
 /** Attributes for a block turned into `nodeType`: its carried ones (alignment) under `attributes`. */
 export const keepCarriedAttrs =

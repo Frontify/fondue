@@ -15,10 +15,10 @@ import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, type PluginRegistry } from '#/core';
 
-import { withCarriedAttrs } from '../schema/carriedAttrs';
 import { mapChildren } from '../schema/documentConversion';
 import { warnUnknownType } from '../schema/warnings';
 
+import { withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
 
 /**

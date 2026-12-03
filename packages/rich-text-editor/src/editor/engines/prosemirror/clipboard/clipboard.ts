@@ -14,10 +14,10 @@ import { type EditorControlApi, type Paste, type PasteHandler, type PasteSource 
 
 import { EXTRA_ATTR, mapExtras } from '../schema/documentConversion';
 import { isCodeType } from '../schema/nodeKinds';
-import { keepUnreadStructureApart } from '../schema/unreadStructure';
 
 import { tidyGoogleDocs } from './pasteGoogleDocs';
 import { tidyOffice } from './pasteOffice';
+import { keepUnreadStructureApart } from './unreadStructure';
 
 /** Put on what this editor copies, so a paste can tell it came from an editor like this one. */
 export const COPIED_FROM_EDITOR = 'data-rte-copy';

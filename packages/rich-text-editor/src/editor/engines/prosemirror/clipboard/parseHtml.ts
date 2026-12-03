@@ -6,7 +6,8 @@ import { type ParseHtmlDocument } from '#/editor/port';
 
 import { toRteDocument } from '../schema/documentConversion';
 import { buildSchema } from '../schema/schema';
-import { keepUnreadStructureApart } from '../schema/unreadStructure';
+
+import { keepUnreadStructureApart } from './unreadStructure';
 
 /**
  * Elements a `<br>` may end without ending a block: prosemirror-view's own
