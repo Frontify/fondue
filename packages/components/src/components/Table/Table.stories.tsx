@@ -456,7 +456,7 @@ export const PinnedColumns: Story = {
                         <Table.HeaderCell width="56px" sticky="start">
                             Select
                         </Table.HeaderCell>
-                        <Table.HeaderCell width="200px" sticky="start" stickyOffset="56px">
+                        <Table.HeaderCell width="200px" sticky="start">
                             Name
                         </Table.HeaderCell>
                         <Table.HeaderCell width="160px">Invited by</Table.HeaderCell>
@@ -474,7 +474,7 @@ export const PinnedColumns: Story = {
                             <Table.RowCell sticky="start">
                                 <Checkbox aria-label={`Select ${user.name}`} />
                             </Table.RowCell>
-                            <Table.RowCell sticky="start" stickyOffset="56px" truncate>
+                            <Table.RowCell sticky="start" truncate>
                                 {user.name}
                             </Table.RowCell>
                             <Table.RowCell>{user.invited}</Table.RowCell>
