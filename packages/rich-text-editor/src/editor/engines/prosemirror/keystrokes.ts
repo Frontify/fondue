@@ -46,6 +46,9 @@ import {
     withoutStateFlags,
 } from './ruleContext';
 
+/** Adds a new line inside a block of code, where a feature's line-break hotkey would add an inline. */
+const NEW_LINE_IN_CODE_KEY = 'Shift-Enter';
+
 /**
  * What happens when a key is pressed, as one ordered list of ProseMirror plugins.
  * Order is precedence: the first plugin to handle a key wins, so keep the list
@@ -93,7 +96,7 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
         ...autolinkOnEnter(registry, schema),
         // 3
         // A block of code holds a line break as text, so a feature's Shift-Enter break stays out of it.
-        keymap({ 'Shift-Enter': newlineInCode }),
+        keymap({ [NEW_LINE_IN_CODE_KEY]: newlineInCode }),
         keymap(featureHotkeys(registry.hotkeys, api)),
         characterHotkeys(registry.hotkeys, excludedMarks, api),
         // 4

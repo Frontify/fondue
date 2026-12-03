@@ -458,50 +458,68 @@ const createMarkApi = (
 
 type TextReplacement = { from: number; to: number; text: string };
 
+/** Whether the engine's set-type turns this block into `nodeType`; a block it leaves alone keeps its inline elements. */
+const turnsInto = (block: PmNode, parent: PmNode | null, index: number, nodeType: PmNodeType): boolean =>
+    block.type !== nodeType && parent !== null && parent.canReplaceWith(index, index + 1, nodeType);
+
 /**
- * Replaces inline elements with plain text in selected blocks that can change type.
+ * The plain text an inline element at `from` stands for, or null for what the engine converts itself:
+ * text, a line break, and a draft, which has no value to read and which the engine drops.
+ */
+const inlineTextAt = (child: PmNode, from: number, registry: PluginRegistry): TextReplacement | null => {
+    if (child.isText || child.type.spec.linebreakReplacement === true) {
+        return null;
+    }
+
+    const inline = inlineFromEngine(child);
+    if (inline === null) {
+        return null;
+    }
+
+    return { from, to: from + child.nodeSize, text: inlineNodeText(inline, registry) };
+};
+
+/** Each inline element in the block, with the plain text it stands for. */
+const inlineTextsIn = (block: PmNode, blockPos: number, registry: PluginRegistry): TextReplacement[] => {
+    const replacements: TextReplacement[] = [];
+    let from = blockPos + 1;
+    for (let index = 0; index < block.childCount; index++) {
+        const child = block.child(index);
+        const replacement = inlineTextAt(child, from, registry);
+        if (replacement !== null) {
+            replacements.push(replacement);
+        }
+        from += child.nodeSize;
+    }
+
+    return replacements;
+};
+
+/**
+ * Replaces the inline elements of the selected blocks that set-type turns into `nodeType` with their plain text,
+ * and removes those that give none.
  *
- * Removes elements that provide no text. ProseMirror converts line breaks
- * and removes unfinished inline elements during the block type change.
- *
- * @param nodeType - The target block type.
  * @returns A transaction whose mapped positions the caller uses to change the block type.
  */
 export const withInlinesAsText = (state: EditorState, registry: PluginRegistry, nodeType: PmNodeType): Transaction => {
-    const transaction = state.tr;
-    const replaced: TextReplacement[] = [];
+    const replacements: TextReplacement[] = [];
     for (const { $from, $to } of state.selection.ranges) {
         state.doc.nodesBetween($from.pos, $to.pos, (block, blockPos, parent, index) => {
             if (!block.isTextblock) {
                 return true;
             }
-            // Only the blocks the engine's set-type turns, so the others keep their inline elements.
-            if (block.type === nodeType || !parent?.canReplaceWith(index, index + 1, nodeType)) {
-                return false;
-            }
-            let offset = 0;
-            for (let childIndex = 0; childIndex < block.childCount; childIndex++) {
-                const child = block.child(childIndex);
-                const from = blockPos + 1 + offset;
-                offset += child.nodeSize;
-                if (child.isText || child.type.spec.linebreakReplacement === true) {
-                    continue;
-                }
-                const inline = inlineFromEngine(child);
-                // A draft has no value to read yet, and the engine drops it as it does any other it cannot keep.
-                if (inline === null) {
-                    continue;
-                }
-                const text = inlineNodeText(inline, registry);
-                replaced.push({ from, to: from + child.nodeSize, text });
+
+            if (turnsInto(block, parent, index, nodeType)) {
+                replacements.push(...inlineTextsIn(block, blockPos, registry));
             }
 
             return false;
         });
     }
 
+    const transaction = state.tr;
     // Last first, so an earlier position is not moved by a later change.
-    for (const { from, to, text } of replaced.reverse()) {
+    for (const { from, to, text } of replacements.reverse()) {
         if (text === '') {
             transaction.delete(from, to);
         } else {
