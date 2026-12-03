@@ -17,6 +17,7 @@ import {
     blockHtml,
     blockValueOf,
     type EditorControlApi,
+    holdsText,
     type PluginRegistry,
 } from '#/core';
 
@@ -112,8 +113,12 @@ class ReactBlockView extends ReactNodeView<Record<string, unknown>> {
         const container = wrapper('span');
         this.dom.append(container);
         if (definition.content !== undefined) {
-            // Inline content in a span, blocks in a div; neither adds a box.
-            this.contentDOM = wrapper(definition.content === 'text' ? 'span' : 'div');
+            // Text in a span, blocks in a div; neither adds a box.
+            let contentTag: 'span' | 'div' = 'div';
+            if (holdsText(definition.content)) {
+                contentTag = 'span';
+            }
+            this.contentDOM = wrapper(contentTag);
             this.dom.append(this.contentDOM);
         }
         this.start(container);

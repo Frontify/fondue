@@ -7,7 +7,9 @@ import { vi } from 'vitest';
 
 import {
     buildPluginRegistry,
+    defineBlock,
     defineContent,
+    defineInline,
     defineMark,
     definePlugin,
     type PasteHandler,
@@ -225,3 +227,31 @@ export const tokenPlugin = ({
         ],
         onPaste,
     });
+
+/** An inline element like a mention, which the shipped one needs options for. */
+export const tagPlugin: RtePlugin = definePlugin({
+    id: 'tag',
+    content: defineContent({
+        inlines: {
+            tag: defineInline<{ name: string }>({
+                toHtml: ({ name }) => ({ tag: 'span', children: name }),
+                parse: [],
+            }),
+        },
+    }),
+});
+
+/** A block of code typed with a fence of three backticks: the engine reads the `code` content, not which plugin declares it. */
+export const preformattedPlugin: RtePlugin = definePlugin({
+    id: 'preformatted',
+    content: defineContent({
+        blocks: {
+            preformatted: defineBlock({
+                content: 'code',
+                toHtml: () => ({ tag: 'pre', children: true }),
+                parse: [{ tag: 'pre' }],
+            }),
+        },
+    }),
+    inputRules: [{ kind: 'block', match: '``` ', block: 'preformatted' }],
+});

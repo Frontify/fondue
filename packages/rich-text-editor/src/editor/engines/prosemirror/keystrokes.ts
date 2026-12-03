@@ -28,10 +28,12 @@ import {
 } from '#/core';
 
 import { autolinkOnEnter, markPatternRule } from './autolink';
+import { withInlinesAsText } from './blockApi';
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { EXTRA_ATTR } from './documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from './grid';
 import { deleteEmptyBlockBesideList, listKeys } from './lists';
+import { isCodeType } from './nodeKinds';
 import {
     isInExcludedMark,
     type RuleContext,
@@ -45,6 +47,9 @@ import {
 } from './ruleContext';
 import { undoStep } from './undoTurn';
 
+/** Adds a new line inside a block of code, where a feature's line-break hotkey would add an inline. */
+const NEW_LINE_IN_CODE_KEY = 'Shift-Enter';
+
 /**
  * What happens when a key is pressed, as one ordered list of ProseMirror plugins.
  * Order is precedence: the first plugin to handle a key wins, so keep the list
@@ -55,7 +60,7 @@ import { undoStep } from './undoTurn';
  * 1. Undo / redo, and Backspace right after a typing rewrite (takes the rewrite back).
  * 2. Enter and Shift-Enter link the address before the caret once the key has acted;
  *    Backspace right after takes the link back.
- * 3. Feature hotkeys (Mod-b, ...). Before the list keys so a feature can take a
+ * 3. Shift-Enter in a block of code, then feature hotkeys (Mod-b, ...). Before the list keys so a feature can take a
  *    key lists would claim (`blurOnBreak` takes Enter).
  * 4. Grid keys, then list keys; each only when a grid or a list exists. Grid
  *    keys come first, so Tab in a list inside a slot moves to the next slot.
@@ -91,6 +96,8 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
         // 2
         ...autolinkOnEnter(registry, schema),
         // 3
+        // A block of code holds a line break as text, so a feature's Shift-Enter break stays out of it.
+        keymap({ [NEW_LINE_IN_CODE_KEY]: newlineInCode }),
         keymap(featureHotkeys(registry.hotkeys, api)),
         characterHotkeys(registry.hotkeys, excludedMarks, api),
         // 4
@@ -174,11 +181,13 @@ const isAtWordStart = (state: EditorState, from: number): boolean => {
     return WORD_BOUNDARY_BEFORE.test(before);
 };
 
+const isInCode = (state: EditorState, from: number): boolean => isCodeType(state.doc.resolve(from).parent.type);
+
 /**
  * Character hotkeys fire on the character being TYPED, not on the keys pressed
  * (on a Swiss Mac `@` is Option-G, which a keymap would read as `Alt-@`). They
  * only fire at a word start: `@` in `noah@frontify.com` is not a mention.
- * Text carrying a mark that opts out of rules (inline code) is typed as is.
+ * Text carrying a mark that opts out of rules (inline code), and text in a block of code, is typed as is.
  */
 const characterHotkeys = (
     hotkeys: PluginRegistry['hotkeys'],
@@ -200,6 +209,9 @@ const characterHotkeys = (
                     return false;
                 }
                 if (isInExcludedMark(view.state, excludedMarks, from)) {
+                    return false;
+                }
+                if (isInCode(view.state, from)) {
                     return false;
                 }
                 return runUntilHandled(handlers, api);
@@ -365,8 +377,14 @@ const blockRule = (rule: RuleOfKind<'block'>, { schema, registry }: RuleContext)
         if (!$start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), nodeType)) {
             return null;
         }
-        return state.tr
-            .delete(start, end)
+        let transaction = state.tr;
+        // A code block cannot hold an inline element, and the engine's set-type would drop it.
+        if (isCodeType(nodeType)) {
+            transaction = withInlinesAsText(state, registry, nodeType);
+        }
+
+        return transaction
+            .delete(transaction.mapping.map(start), transaction.mapping.map(end))
             .setBlockType(start, start, nodeType, keepCarriedAttrs(registry, nodeType, rule.attributes));
     });
 };

@@ -1,15 +1,17 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { setBlockType as pmSetBlockType } from 'prosemirror-commands';
-import { type NodeType, type Schema } from 'prosemirror-model';
+import { type Node as PmNode, type NodeType as PmNodeType, type Schema } from 'prosemirror-model';
 import { type EditorState, type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
-import { type EditorControlApi, type PluginRegistry } from '#/core';
+import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/core';
 
 import { keepCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
+import { inlineFromEngine } from './documentConversion';
 import { liftOutOfLists } from './lists';
+import { isCodeType } from './nodeKinds';
 import { warnUnknownType } from './warnings';
 
 /** Every text block the selection touches, with the given attributes applied. */
@@ -34,12 +36,86 @@ const applyToTextBlocks = (view: EditorView, dispatch: Dispatch, attributes: Rec
     view.focus();
 };
 
+type TextReplacement = { from: number; to: number; text: string };
+
+/** Whether the engine's set-type turns this block into `nodeType`; a block it leaves alone keeps its inline elements. */
+const turnsInto = (block: PmNode, parent: PmNode | null, index: number, nodeType: PmNodeType): boolean =>
+    block.type !== nodeType && parent !== null && parent.canReplaceWith(index, index + 1, nodeType);
+
+/**
+ * The plain text an inline element at `from` stands for, or null for what the engine converts itself:
+ * text, a line break, and a draft, which has no value to read and which the engine drops.
+ */
+const inlineTextAt = (child: PmNode, from: number, registry: PluginRegistry): TextReplacement | null => {
+    if (child.isText || child.type.spec.linebreakReplacement === true) {
+        return null;
+    }
+
+    const inline = inlineFromEngine(child);
+    if (inline === null) {
+        return null;
+    }
+
+    return { from, to: from + child.nodeSize, text: inlineNodeText(inline, registry) };
+};
+
+/** Each inline element in the block, with the plain text it stands for. */
+const inlineTextsIn = (block: PmNode, blockPos: number, registry: PluginRegistry): TextReplacement[] => {
+    const replacements: TextReplacement[] = [];
+    let from = blockPos + 1;
+    for (let index = 0; index < block.childCount; index++) {
+        const child = block.child(index);
+        const replacement = inlineTextAt(child, from, registry);
+        if (replacement !== null) {
+            replacements.push(replacement);
+        }
+        from += child.nodeSize;
+    }
+
+    return replacements;
+};
+
+/**
+ * Replaces the inline elements of the selected blocks that set-type turns into `nodeType` with their plain text,
+ * and removes those that give none.
+ *
+ * @returns A transaction whose mapped positions the caller uses to change the block type.
+ */
+export const withInlinesAsText = (state: EditorState, registry: PluginRegistry, nodeType: PmNodeType): Transaction => {
+    const replacements: TextReplacement[] = [];
+    for (const { $from, $to } of state.selection.ranges) {
+        state.doc.nodesBetween($from.pos, $to.pos, (block, blockPos, parent, index) => {
+            if (!block.isTextblock) {
+                return true;
+            }
+
+            if (turnsInto(block, parent, index, nodeType)) {
+                replacements.push(...inlineTextsIn(block, blockPos, registry));
+            }
+
+            return false;
+        });
+    }
+
+    const transaction = state.tr;
+    // Last first, so an earlier position is not moved by a later change.
+    for (const { from, to, text } of replacements.reverse()) {
+        if (text === '') {
+            transaction.delete(from, to);
+        } else {
+            transaction.replaceWith(from, to, state.schema.text(text));
+        }
+    }
+
+    return transaction;
+};
+
 /** The one transaction `setType` would dispatch, or null when it would change nothing. */
 const setTypeTransaction = (
     state: EditorState,
     registry: PluginRegistry,
     schema: Schema,
-    nodeType: NodeType,
+    nodeType: PmNodeType,
     value?: Record<string, unknown>,
 ): Transaction | null => {
     // A list item cannot hold the new type, so the blocks leave their lists
@@ -53,6 +129,14 @@ const setTypeTransaction = (
             combined.step(step);
         }
         current = current.apply(lift);
+    }
+
+    if (isCodeType(nodeType)) {
+        const written = withInlinesAsText(current, registry, nodeType);
+        for (const step of written.steps) {
+            combined.step(step);
+        }
+        current = current.apply(written);
     }
 
     // The engine's command only says whether the type can be set here;
