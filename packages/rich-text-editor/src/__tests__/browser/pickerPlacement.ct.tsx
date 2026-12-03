@@ -14,6 +14,9 @@ type Picker = { trigger: string; combobox: string };
 const MENTION: Picker = { trigger: '@j', combobox: 'Mention someone' };
 const EMOJI: Picker = { trigger: ':sm', combobox: 'Emoji shortcode' };
 
+/** Shorter than the 240px list, so neither side of the text has room for it. */
+const SHORT_VIEWPORT_HEIGHT = 220;
+
 /** The popup's surface, which is the list's parent. */
 const POPUP_OF_LISTBOX = '..';
 
@@ -71,6 +74,16 @@ test.describe('the mention list', () => {
             expectInsideViewport(page, await boxOf(popup));
         }).toPass();
     });
+
+    test('stays inside a viewport too short for it on either side', async ({ mount, page }) => {
+        await page.setViewportSize({ width: 800, height: SHORT_VIEWPORT_HEIGHT });
+        await mount(<PickerPlacementFrame edge="middle" />);
+        const { popup } = await openPicker(page, MENTION);
+
+        await expect(async () => {
+            expectInsideViewport(page, await boxOf(popup));
+        }).toPass();
+    });
 });
 
 test.describe('the emoji picker', () => {
@@ -89,6 +102,16 @@ test.describe('the emoji picker', () => {
 
     test('stays inside the viewport near the right edge', async ({ mount, page }) => {
         await mount(<PickerPlacementFrame edge="right" />);
+        const { popup } = await openPicker(page, EMOJI);
+
+        await expect(async () => {
+            expectInsideViewport(page, await boxOf(popup));
+        }).toPass();
+    });
+
+    test('stays inside a viewport too short for it on either side', async ({ mount, page }) => {
+        await page.setViewportSize({ width: 800, height: SHORT_VIEWPORT_HEIGHT });
+        await mount(<PickerPlacementFrame edge="middle" />);
         const { popup } = await openPicker(page, EMOJI);
 
         await expect(async () => {

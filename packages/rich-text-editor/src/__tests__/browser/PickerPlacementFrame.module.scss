@@ -15,3 +15,9 @@
     top: 0;
     right: 0;
 }
+
+.middle {
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+}
