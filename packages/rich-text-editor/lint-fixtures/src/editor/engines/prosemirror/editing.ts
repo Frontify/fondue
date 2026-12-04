@@ -21,6 +21,6 @@ import { i6 } from '../../../core'; // banned
 import { i5 } from '../../port'; // banned
 import { i4 } from '../../RichTextEditor'; // banned
 
-import { i0 } from './schema';
+import { i0 } from './schema/schema';
 
 export const all = [i0, i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12, i13, i14, i15, i16, i17, i18];

@@ -14,20 +14,20 @@ import {
     handlePasteIntoEmptyBlock,
     keepOfficeListStyles,
     pastedWithoutExtras,
-} from './clipboard';
-import { createControlApi } from './controlApi';
-import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './documentConversion';
-import { copiedExtrasPlugin } from './extraAttributes';
+} from './clipboard/clipboard';
+import { createControlApi } from './control/controlApi';
 import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOver, recordReport } from './hostRecord';
-import { keystrokePipeline } from './keystrokes';
-import { createMarkViews, createNodeViews } from './nodeViews';
-import { type OpenEditors } from './openEditors';
-import { placeholderPlugin } from './placeholder';
-import { LiveViews } from './reactEditView';
-import { buildSchema } from './schema';
-import { createSelectionRectReader } from './selectionRect';
-import { textDirectionPlugin } from './textDirection';
-import { HOST_DOC } from './transactionMeta';
+import { keystrokePipeline } from './input/keystrokes';
+import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
+import { copiedExtrasPlugin } from './schema/extraAttributes';
+import { buildSchema } from './schema/schema';
+import { HOST_DOC } from './schema/transactionMeta';
+import { createMarkViews, createNodeViews } from './views/nodeViews';
+import { type OpenEditors } from './views/openEditors';
+import { placeholderPlugin } from './views/placeholder';
+import { LiveViews } from './views/reactEditView';
+import { createSelectionRectReader } from './views/selectionRect';
+import { textDirectionPlugin } from './views/textDirection';
 import './engine.scss';
 
 /**
