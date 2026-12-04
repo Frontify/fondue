@@ -817,6 +817,13 @@ describe('a block laid out as a grid', () => {
         );
     });
 
+    it('rejects a role that is not a grid role, as an untyped plugin can pass', () => {
+        // The cast stands in for a JavaScript plugin, which no type checks
+        expect(() => gridOf({ ...shape, band: container({ parts: ['slot'] }, 'band' as GridRole) })).toThrow(
+            'Plugin "grid" makes "band" a band, which is not a grid role (grid, row, slot, headerSlot).',
+        );
+    });
+
     it('rejects a row or a slot placed anywhere but its grid or row', () => {
         expect(() => gridOf({ ...shape, plain: container({ blocks: ['slot'] }) })).toThrow(
             'Plugin "grid" puts "slot", a slot, in "plain", which is not a row.',

@@ -28,8 +28,8 @@ import {
 } from '#/core';
 
 import { autolinkOnEnter, markPatternRule } from './autolink';
+import { withInlinesAsText } from './blockApi';
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
-import { undoStep, withInlinesAsText } from './controlApi';
 import { EXTRA_ATTR } from './documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from './grid';
 import { deleteEmptyBlockBesideList, listKeys } from './lists';
@@ -45,6 +45,7 @@ import {
     unlessRangeHasExcludedMark,
     withoutStateFlags,
 } from './ruleContext';
+import { undoStep } from './undoTurn';
 
 /** Adds a new line inside a block of code, where a feature's line-break hotkey would add an inline. */
 const NEW_LINE_IN_CODE_KEY = 'Shift-Enter';
