@@ -11,6 +11,7 @@ import {
     IconIcon,
     IconImageStack,
     IconLightning,
+    IconPlayCircle,
     IconSpeechBubbleEmpty,
     IconStar,
     IconTarget,
@@ -137,6 +138,37 @@ const BannerDropTargetDemo = () => {
         </Card.Root>
     );
 };
+
+const BannerImageBackgroundColorDemo = () => (
+    <Card.Root href="#">
+        <Card.Banner>
+            <Card.BannerImage
+                src={LOGO_ICON_DATA_URI}
+                alt="Logo preview"
+                fit="contain"
+                padding="small"
+                backgroundColor="#1d3a5f"
+            />
+        </Card.Banner>
+
+        <Card.Title>[Logo on a dark background]</Card.Title>
+        <Card.Description>{'backgroundColor="#1d3a5f"'}</Card.Description>
+    </Card.Root>
+);
+
+const BannerOverlayIconDemo = () => (
+    <Card.Root href="#">
+        <Card.Banner>
+            <Card.BannerImage src="https://picsum.photos/seed/card-video/400/225" alt="" fit="cover" />
+            <Card.BannerIcon variant="overlay">
+                <IconPlayCircle />
+            </Card.BannerIcon>
+        </Card.Banner>
+
+        <Card.Title>[Video asset]</Card.Title>
+        <Card.Description>MOV · 1:12</Card.Description>
+    </Card.Root>
+);
 
 const LONG_DESCRIPTION =
     'Central home for all creative produced for the 2026 summer marketing campaign running June through August. ' +
@@ -350,7 +382,7 @@ export const BannerImageWithPadding: StoryObj<BannerImagePaddingControls> = {
         padding: {
             control: 'select',
             options: ['none', 'small', 'medium', 'large'],
-            description: 'Inner padding between the image and the banner edges (small 12px, medium 24px, large 32px).',
+            description: 'Inner padding between the image and the banner edges (small 16px, medium 24px, large 32px).',
         },
         fit: {
             control: 'inline-radio',
@@ -426,6 +458,17 @@ export const SmallBannerWithIcon: Story = {
 export const BannerDropTarget: Story = {
     decorators: singleCardDecorators,
     render: () => <BannerDropTargetDemo />,
+};
+
+export const BannerImageBackgroundColor: Story = {
+    decorators: singleCardDecorators,
+    render: () => <BannerImageBackgroundColorDemo />,
+};
+
+export const BannerOverlayIcon: Story = {
+    name: 'BannerIcon (overlay on an image)',
+    decorators: singleCardDecorators,
+    render: () => <BannerOverlayIconDemo />,
 };
 
 export const BannerDescription: StoryObj<BannerDescriptionDemoProps> = {

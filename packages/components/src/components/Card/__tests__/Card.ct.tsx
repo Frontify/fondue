@@ -124,6 +124,27 @@ test('should colour the selected checkbox border like its fill', async ({ mount,
     await expect(checkbox).toHaveCSS('border-top-color', expectedColor);
 });
 
+test('should pad a small padded banner image by 16px', async ({ mount }) => {
+    const wrapper = await mount(
+        <Card.Root data-test-id={CARD_TEST_ID}>
+            <Card.Banner>
+                <Card.BannerImage
+                    data-test-id="banner-image"
+                    src={TRANSPARENT_GIF}
+                    alt=""
+                    fit="contain"
+                    padding="small"
+                />
+            </Card.Banner>
+        </Card.Root>,
+    );
+    const image = wrapper.getByTestId('banner-image');
+
+    const expectedPadding = await resolveToken(image, '--spacing-medium', 'width');
+    expect(expectedPadding).toBe('16px');
+    expect(await image.evaluate((element) => getComputedStyle(element).paddingTop)).toBe(expectedPadding);
+});
+
 test('should apply inner padding to a padded banner image', async ({ mount }) => {
     const wrapper = await mount(
         <Card.Root data-test-id={CARD_TEST_ID}>
@@ -801,6 +822,59 @@ test('should size the banner icon to 48px and the thumbnail icon to 20px', async
     await expect(bannerIcon).toHaveCSS('height', '48px');
     await expect(thumbnailIcon).toHaveCSS('width', '20px');
     await expect(thumbnailIcon).toHaveCSS('height', '20px');
+});
+
+const videoCard = () => (
+    <RouterProvider navigate={() => {}} useHref={(path) => path}>
+        <div style={{ width: 320 }}>
+            <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Card">
+                <Card.Banner>
+                    <Card.BannerImage
+                        data-test-id="banner-image"
+                        src={TRANSPARENT_GIF}
+                        backgroundColor="rgb(29, 58, 95)"
+                    />
+                    <Card.BannerIcon data-test-id="overlay-icon" variant="overlay">
+                        <svg />
+                    </Card.BannerIcon>
+                </Card.Banner>
+                <Card.Title>Card title</Card.Title>
+            </Card.Root>
+        </div>
+    </RouterProvider>
+);
+
+test('should paint the background color behind the banner image', async ({ mount, page }) => {
+    await mount(videoCard());
+
+    await expect(page.getByTestId('banner-image')).toHaveCSS('background-color', 'rgb(29, 58, 95)');
+});
+
+test('should center a white 48px overlay icon with a shadow over the banner image', async ({ mount, page }) => {
+    await mount(videoCard());
+    const card = page.getByTestId(CARD_TEST_ID);
+    const banner = card.getByTestId('fondue-card-banner');
+    const overlayIcon = page.getByTestId('overlay-icon');
+    const svg = overlayIcon.locator('svg');
+
+    const bannerBox = await boxOf(banner);
+    const iconBox = await boxOf(svg);
+    expect(iconBox.x + iconBox.width / 2).toBeCloseTo(bannerBox.x + bannerBox.width / 2, 0);
+    expect(iconBox.y + iconBox.height / 2).toBeCloseTo(bannerBox.y + bannerBox.height / 2, 0);
+    await expect(svg).toHaveCSS('width', '48px');
+    await expect(overlayIcon).toHaveCSS('color', await resolveToken(card, '--color-neutral-00'));
+    await expect(svg).toHaveCSS(
+        'filter',
+        `drop-shadow(${await resolveToken(card, '--color-shadow-default')} 0px 3px 10px)`,
+    );
+});
+
+test('should keep the overlay icon white on hover', async ({ mount, page }) => {
+    await mount(videoCard());
+    const card = page.getByTestId(CARD_TEST_ID);
+    await card.hover();
+
+    await expect(page.getByTestId('overlay-icon')).toHaveCSS('color', await resolveToken(card, '--color-neutral-00'));
 });
 
 test('should keep the color passed to the icon on hover', async ({ mount, page }) => {

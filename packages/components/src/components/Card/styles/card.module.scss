@@ -215,10 +215,9 @@ $thumbnail-gap: var(--spacing-small);
         object-fit: contain;
     }
 
-    // Mapped by value to the design spec (small 12px, medium 24px, large 32px),
-    // not by token name (--spacing-medium is 16px).
+    // Mapped by value to the design spec (small 16px, medium 24px, large 32px), not by token name.
     &[data-padding='small'] {
-        padding: var(--spacing-small);
+        padding: var(--spacing-medium);
     }
 
     &[data-padding='medium'] {
@@ -279,6 +278,17 @@ $thumbnail-gap: var(--spacing-small);
         .root[data-interactive='true']:hover &,
         .root[data-interactive='true']:has([data-state='open']) & {
             color: var(--color-success-hover);
+        }
+    }
+
+    // White in every theme, because it sits on the image, not on a themed surface.
+    &[data-variant='overlay'] {
+        position: absolute;
+        inset: 0;
+        color: var(--color-neutral-00);
+
+        > svg {
+            filter: drop-shadow(0 3px 10px var(--color-shadow-default));
         }
     }
 }
