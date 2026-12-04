@@ -170,6 +170,52 @@ describe('Table sticky cells', () => {
         });
     });
 
+    it('should not observe the measured cells again when a row is added', async () => {
+        const observe = vi.spyOn(ResizeObserver.prototype, 'observe');
+        const row = (label: string) => (
+            <Table.Row key={label}>
+                <Table.RowCell sticky="start">{label}</Table.RowCell>
+                <Table.RowCell sticky="start">{`${label} name`}</Table.RowCell>
+            </Table.Row>
+        );
+        const table = (labels: string[]) => (
+            <Table.Root aria-label="Assets">
+                <Table.Body>{labels.map(row)}</Table.Body>
+            </Table.Root>
+        );
+        const stickyObserveCalls = () =>
+            observe.mock.calls.filter(([, options]) => options?.box === 'border-box').length;
+        const { getByText, rerender } = render(table(['First']));
+        const observedCalls = stickyObserveCalls();
+
+        rerender(table(['First', 'Second']));
+
+        await waitFor(() => {
+            expect(getByText('Second name').style.getPropertyValue(STICKY_OFFSET)).toBe('80px');
+        });
+        expect(observedCalls).toBe(2);
+        expect(stickyObserveCalls()).toBe(observedCalls);
+    });
+
+    it('should only write the offsets that changed', async () => {
+        const { getByText, rerender } = render(tableWithRow(<Table.RowCell sticky="start">First</Table.RowCell>));
+        const setProperty = vi.spyOn(getByText('First').style, 'setProperty');
+
+        rerender(
+            tableWithRow(
+                <>
+                    <Table.RowCell sticky="start">First</Table.RowCell>
+                    <Table.RowCell sticky="start">Second</Table.RowCell>
+                </>,
+            ),
+        );
+
+        await waitFor(() => {
+            expect(getByText('Second').style.getPropertyValue(STICKY_OFFSET)).toBe('80px');
+        });
+        expect(setProperty).not.toHaveBeenCalledWith(STICKY_OFFSET, '0px');
+    });
+
     it('should not pin cells by default', () => {
         const { getByText } = render(tableWithRow(<Table.RowCell>Logo</Table.RowCell>));
         const cell = getByText('Logo');
