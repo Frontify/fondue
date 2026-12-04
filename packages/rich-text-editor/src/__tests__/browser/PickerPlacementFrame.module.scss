@@ -1,0 +1,23 @@
+/* (c) Copyright Frontify Ltd., all rights reserved. */
+
+// A narrow editor pinned to a viewport corner, so a picker opened in it has little room on one side.
+.host {
+    position: fixed;
+    width: 160px;
+}
+
+.bottom {
+    bottom: 0;
+    left: 0;
+}
+
+.right {
+    top: 0;
+    right: 0;
+}
+
+.middle {
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+}

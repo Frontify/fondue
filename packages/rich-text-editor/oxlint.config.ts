@@ -225,6 +225,14 @@ const NO_GRID_LIBRARY = {
     message: 'Only grid.ts imports prosemirror-tables. Use what grid.ts exports instead.',
 };
 
+/** The positioning library is wrapped once, so one shared file reaches it and every picker uses that. */
+const NO_FLOATING_LIBRARY = {
+    group: ['@floating-ui/*'],
+    message: 'Only src/plugins/shared/components/AnchoredPopup.tsx imports floating-ui. Use AnchoredPopup instead.',
+};
+
+const ANCHORED_POPUP = 'src/plugins/shared/components/AnchoredPopup.tsx';
+
 export default defineConfig({
     extends: [reactConfig],
     options: {
@@ -284,14 +292,14 @@ export default defineConfig({
             files: ['src/**/*.{ts,tsx}'],
             excludeFiles: [`${ENGINE}/**/*.{ts,tsx}`],
             rules: {
-                'no-restricted-imports': ['error', { patterns: [NO_ENGINE] }],
+                'no-restricted-imports': ['error', { patterns: [NO_ENGINE, NO_FLOATING_LIBRARY] }],
             },
         },
         {
             files: ['src/**/*.{ts,tsx}'],
             excludeFiles: ['src/__tests__/rendering/serverRendering*.spec.tsx', `${ENGINE}/**/*.{ts,tsx}`],
             rules: {
-                'no-restricted-imports': ['error', { patterns: [NO_ENGINE, NO_SERVER_RENDER] }],
+                'no-restricted-imports': ['error', { patterns: [NO_ENGINE, NO_SERVER_RENDER, NO_FLOATING_LIBRARY] }],
             },
         },
         {
@@ -303,6 +311,7 @@ export default defineConfig({
                         patterns: [
                             NO_ENGINE,
                             NO_SERVER_RENDER,
+                            NO_FLOATING_LIBRARY,
                             {
                                 group: OUTER_LAYERS,
                                 message:
@@ -321,6 +330,7 @@ export default defineConfig({
                     'error',
                     {
                         patterns: [
+                            NO_FLOATING_LIBRARY,
                             {
                                 group: [...ENGINE_PACKAGES, 'react-dom', 'react-dom/**'],
                                 message: CORE_ENGINE_MESSAGE,
@@ -469,6 +479,7 @@ export default defineConfig({
                         patterns: [
                             NO_ENGINE,
                             NO_SERVER_RENDER,
+                            NO_FLOATING_LIBRARY,
                             {
                                 group: ['#/**', '../**', 'react', 'react/**'],
                                 message: 'The strings are data every layer reads, so they import no other layer.',
@@ -486,6 +497,7 @@ export default defineConfig({
                     {
                         patterns: [
                             NO_SERVER_RENDER,
+                            NO_FLOATING_LIBRARY,
                             {
                                 group: ['prosemirror-*'],
                                 message: 'The renderer never imports an engine.',
@@ -531,6 +543,7 @@ export default defineConfig({
                         patterns: [
                             NO_ENGINE,
                             NO_SERVER_RENDER,
+                            NO_FLOATING_LIBRARY,
                             CORE_ONLY,
                             noRelativeEscape('..', 'Plugins reach the core through #/core, never a relative path.'),
                         ],
@@ -543,12 +556,31 @@ export default defineConfig({
             rules: {
                 'no-restricted-imports': [
                     'error',
-                    { patterns: [NO_ENGINE, NO_SERVER_RENDER, CORE_ONLY, noSiblingPlugin('..')] },
+                    { patterns: [NO_ENGINE, NO_SERVER_RENDER, NO_FLOATING_LIBRARY, CORE_ONLY, noSiblingPlugin('..')] },
                 ],
             },
         },
         {
             files: ['src/plugins/*/*/**/*.{ts,tsx}'],
+            excludeFiles: [ANCHORED_POPUP],
+            rules: {
+                'no-restricted-imports': [
+                    'error',
+                    {
+                        patterns: [
+                            NO_ENGINE,
+                            NO_SERVER_RENDER,
+                            NO_FLOATING_LIBRARY,
+                            CORE_ONLY,
+                            noSiblingPlugin('../..'),
+                        ],
+                    },
+                ],
+            },
+        },
+        {
+            // The one file that wraps the positioning library.
+            files: [ANCHORED_POPUP],
             rules: {
                 'no-restricted-imports': [
                     'error',
@@ -566,6 +598,7 @@ export default defineConfig({
                         patterns: [
                             NO_SERVER_RENDER,
                             NO_ENGINE,
+                            NO_FLOATING_LIBRARY,
                             noEngineFromShell('.'),
                             SHELL_OUTER_LAYERS,
                             noRelativeEscape('..', SHELL_ESCAPE_MESSAGE),
@@ -584,6 +617,7 @@ export default defineConfig({
                         patterns: [
                             NO_SERVER_RENDER,
                             NO_ENGINE,
+                            NO_FLOATING_LIBRARY,
                             noEngineFromShell('.'),
                             SHELL_OUTER_LAYERS,
                             {
@@ -605,6 +639,7 @@ export default defineConfig({
                         patterns: [
                             NO_SERVER_RENDER,
                             NO_ENGINE,
+                            NO_FLOATING_LIBRARY,
                             noEngineFromShell('..'),
                             SHELL_OUTER_LAYERS,
                             noRelativeEscape('../..', SHELL_ESCAPE_MESSAGE),
@@ -623,6 +658,7 @@ export default defineConfig({
                         patterns: [
                             NO_SERVER_RENDER,
                             NO_ENGINE,
+                            NO_FLOATING_LIBRARY,
                             SHELL_OUTER_LAYERS,
                             noRelativeEscape('../..', SHELL_ESCAPE_MESSAGE),
                         ],
@@ -640,6 +676,7 @@ export default defineConfig({
                         patterns: [
                             NO_SERVER_RENDER,
                             NO_ENGINE,
+                            NO_FLOATING_LIBRARY,
                             engineBarrelOnly('.'),
                             SHELL_OUTER_LAYERS,
                             noRelativeEscape('..', SHELL_ESCAPE_MESSAGE),
@@ -653,7 +690,7 @@ export default defineConfig({
             rules: {
                 'no-restricted-imports': [
                     'error',
-                    { patterns: [NO_SERVER_RENDER, engineRing(false, '..'), NO_GRID_LIBRARY] },
+                    { patterns: [NO_SERVER_RENDER, NO_FLOATING_LIBRARY, engineRing(false, '..'), NO_GRID_LIBRARY] },
                 ],
             },
         },
@@ -663,27 +700,38 @@ export default defineConfig({
             rules: {
                 'no-restricted-imports': [
                     'error',
-                    { patterns: [NO_SERVER_RENDER, engineRing(false, '../..'), NO_GRID_LIBRARY] },
+                    {
+                        patterns: [NO_SERVER_RENDER, NO_FLOATING_LIBRARY, engineRing(false, '../..'), NO_GRID_LIBRARY],
+                    },
                 ],
             },
         },
         {
             files: [`${ENGINE}/schema/grid.ts`],
             rules: {
-                'no-restricted-imports': ['error', { patterns: [NO_SERVER_RENDER, engineRing(false, '../..')] }],
+                'no-restricted-imports': [
+                    'error',
+                    { patterns: [NO_SERVER_RENDER, NO_FLOATING_LIBRARY, engineRing(false, '../..')] },
+                ],
             },
         },
         {
             // The engine's test harness and specs build editors from the shipped plugins.
             files: [`${ENGINE}/*.spec.{ts,tsx}`],
             rules: {
-                'no-restricted-imports': ['error', { patterns: [NO_SERVER_RENDER, engineRing(true, '..')] }],
+                'no-restricted-imports': [
+                    'error',
+                    { patterns: [NO_SERVER_RENDER, NO_FLOATING_LIBRARY, engineRing(true, '..')] },
+                ],
             },
         },
         {
             files: [`${ENGINE}/testing/testEditor.ts`, `${ENGINE}/*/**/*.spec.{ts,tsx}`],
             rules: {
-                'no-restricted-imports': ['error', { patterns: [NO_SERVER_RENDER, engineRing(true, '../..')] }],
+                'no-restricted-imports': [
+                    'error',
+                    { patterns: [NO_SERVER_RENDER, NO_FLOATING_LIBRARY, engineRing(true, '../..')] },
+                ],
             },
         },
         {
@@ -695,6 +743,7 @@ export default defineConfig({
                         patterns: [
                             NO_SERVER_RENDER,
                             NO_ENGINE,
+                            NO_FLOATING_LIBRARY,
                             {
                                 group: ['#/**', './**', '../**', '!../index', '!../plugins', '!../codecs'],
                                 message:
