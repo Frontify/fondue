@@ -2,6 +2,7 @@
 
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Table } from '../Table';
@@ -83,9 +84,25 @@ describe('Table.Row', () => {
     });
 });
 
+const tableWithRow = (cells: ReactNode, header?: ReactNode) => (
+    <Table.Root aria-label="Assets">
+        {header}
+        <Table.Body>
+            <Table.Row>{cells}</Table.Row>
+        </Table.Body>
+    </Table.Root>
+);
+
 const renderPinnedTable = (hidden = false) =>
     render(
-        <Table.Root aria-label="Assets">
+        tableWithRow(
+            <>
+                <Table.RowCell sticky="start">Checkbox</Table.RowCell>
+                <Table.RowCell sticky="start">Logo</Table.RowCell>
+                <Table.RowCell colSpan={2}>Image, 1 MB</Table.RowCell>
+                <Table.RowCell sticky="end">Ada</Table.RowCell>
+                <Table.RowCell sticky="end">Menu</Table.RowCell>
+            </>,
             <Table.Header hidden={hidden}>
                 <Table.Row>
                     <Table.HeaderCell colSpan={6}>Details</Table.HeaderCell>
@@ -98,17 +115,8 @@ const renderPinnedTable = (hidden = false) =>
                     <Table.HeaderCell sticky="end">Owner</Table.HeaderCell>
                     <Table.HeaderCell sticky="end">Actions</Table.HeaderCell>
                 </Table.Row>
-            </Table.Header>
-            <Table.Body>
-                <Table.Row>
-                    <Table.RowCell sticky="start">Checkbox</Table.RowCell>
-                    <Table.RowCell sticky="start">Logo</Table.RowCell>
-                    <Table.RowCell colSpan={2}>Image, 1 MB</Table.RowCell>
-                    <Table.RowCell sticky="end">Ada</Table.RowCell>
-                    <Table.RowCell sticky="end">Menu</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
+            </Table.Header>,
+        ),
     );
 
 describe('Table sticky cells', () => {
@@ -148,20 +156,13 @@ describe('Table sticky cells', () => {
                 {label}
             </Table.RowCell>
         ));
-        const table = (rowCells: typeof cells) => (
-            <Table.Root aria-label="Assets">
-                <Table.Body>
-                    <Table.Row>{rowCells}</Table.Row>
-                </Table.Body>
-            </Table.Root>
-        );
-        const { getByText, rerender } = render(table(cells));
+        const { getByText, rerender } = render(tableWithRow(cells));
         const first = getByText('First');
         const second = getByText('Second');
 
         expect(second.style.getPropertyValue(STICKY_OFFSET)).toBe('80px');
 
-        rerender(table([...cells].reverse()));
+        rerender(tableWithRow([...cells].reverse()));
 
         await waitFor(() => {
             expect(second.style.getPropertyValue(STICKY_OFFSET)).toBe('0px');
@@ -170,15 +171,7 @@ describe('Table sticky cells', () => {
     });
 
     it('should not pin cells by default', () => {
-        const { getByText } = render(
-            <Table.Root aria-label="Assets">
-                <Table.Body>
-                    <Table.Row>
-                        <Table.RowCell>Logo</Table.RowCell>
-                    </Table.Row>
-                </Table.Body>
-            </Table.Root>,
-        );
+        const { getByText } = render(tableWithRow(<Table.RowCell>Logo</Table.RowCell>));
         const cell = getByText('Logo');
 
         expect(cell).not.toHaveAttribute('data-sticky');
