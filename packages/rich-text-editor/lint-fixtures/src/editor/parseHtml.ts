@@ -4,7 +4,7 @@ import { i6 } from 'prosemirror-model'; // banned
 
 import { i2 } from '#/core';
 import { i0 } from '#/editor/engines/prosemirror';
-import { i7 } from '#/editor/engines/prosemirror/clipboard'; // banned
+import { i7 } from '#/editor/engines/prosemirror/clipboard/clipboard'; // banned
 import { i1 } from '#/editor/port';
 import { i4 } from '#/plugins'; // banned
 
