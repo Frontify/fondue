@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { compile, compileString } from 'sass';
 import { describe, expect, it } from 'vitest';
 
-import { LOOK_PROPERTIES, lookVariableName, OWN_MARGIN_VARIABLES } from '#/core/schema';
+import { LOOK_PROPERTIES, OWN_MARGIN_VARIABLES } from '#/core/schema';
+import { lookVariableName } from '#/core/schema/look';
 
 import {
     BUTTON_HOVER_LOOK_FIELDS,

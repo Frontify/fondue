@@ -90,3 +90,10 @@ it('ships code outside content code when the editor is bundled', { timeout: 30_0
 
     expect(inputs.filter((path) => !CONTENT_CODE.test(path)).length).toBeGreaterThan(0);
 });
+
+// Proves the core editing layer check can reject, so it cannot pass after that layer moves
+it('ships the core editing layer when the editor is bundled', { timeout: 30_000 }, async () => {
+    const inputs = await bundleInputs(`export { RichTextEditor } from './src/index.ts';`);
+
+    expect(inputs.filter((path) => CORE_EDITING_LAYER.test(path)).length).toBeGreaterThan(0);
+});

@@ -1,10 +1,12 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { i10 } from 'prosemirror-model'; // banned
+import { i24 } from 'prosemirror-view/dist/index.js'; // banned
 import { i11 } from 'react'; // banned
 import { i21 } from 'react-dom'; // banned
 import { i12 } from 'react-dom/server'; // banned
 
+import { i23 } from '#/__tests__/fixtures/x'; // banned
 import { i3 } from '#/core'; // banned
 import { i22 } from '#/core/index'; // banned
 import { i1 } from '#/core/model';
@@ -22,9 +24,12 @@ import { i8 } from '#/plugins/Bold'; // banned
 import { i9 } from '#/renderer'; // banned
 import { i18 } from '#/ui/ToolbarButton/ToolbarButton'; // banned
 
+import { i25 } from '..'; // banned
 import { i20 } from '../core'; // banned
 
+import { i26 } from './../core'; // banned
 import { i0 } from './htmlSpec';
+import { i27 } from './markdown/starBreak.fixture'; // banned
 
 import type { i14 } from 'react';
 
@@ -52,4 +57,13 @@ export const all = [
     i20,
     i21,
     i22,
+    i23,
+    i24,
+    i25,
+    i26,
+    i27,
 ];
+
+export { i28 } from '#/plugins'; // banned
+export const later = () => import('#/plugins'); // banned
+export const title = document.title; // banned
