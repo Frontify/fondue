@@ -8,6 +8,7 @@ import {
     type BlockAttributeDefinition,
     type BlockDefinition,
     defineBlock,
+    GRID_ROLES,
     type GridRole,
     type InlineDefinition,
     type MarkDefinition,
@@ -177,6 +178,15 @@ const gridRuleOf = (role: GridRole): GridRule => {
     }
 };
 
+/** The rule of a block's role, if it has one. */
+const gridRuleOfBlock = (role: GridRole | undefined): GridRule | undefined => {
+    if (role === undefined) {
+        return undefined;
+    }
+
+    return gridRuleOf(role);
+};
+
 const childTypesOf = (content: BlockDefinition['content']): readonly string[] => {
     if (typeof content !== 'object') {
         return [];
@@ -207,14 +217,9 @@ const assertPlacement = (
     childRole: GridRole | undefined,
 ): void => {
     const role = definition.gridRole;
-    let parentRole: GridRole | undefined;
-    if (childRole !== undefined) {
-        parentRole = gridRuleOf(childRole).parentRole;
-    }
-    let partName: string | undefined;
-    if (role !== undefined) {
-        partName = gridRuleOf(role).partName;
-    }
+    const parentRole = gridRuleOfBlock(childRole)?.parentRole;
+    const partName = gridRuleOfBlock(role)?.partName;
+
     if (partName !== undefined && parentRole !== role) {
         throw new Error(`Plugin "${owner}" makes "${type}" a ${role}, but its part "${child}" is not a ${partName}.`);
     }
@@ -228,11 +233,7 @@ const assertPlacement = (
 /** Every row needs a grid, and every slot a row, that holds it. */
 const assertPlaced = (draft: ContentDraft, placed: ReadonlySet<string>): void => {
     for (const [type, definition] of draft.blocks) {
-        if (definition.gridRole === undefined) {
-            continue;
-        }
-
-        const { parentRole } = gridRuleOf(definition.gridRole);
+        const parentRole = gridRuleOfBlock(definition.gridRole)?.parentRole;
         if (parentRole !== undefined && !placed.has(type)) {
             const owner = draft.blockOwners.get(type) ?? type;
             throw new Error(
@@ -247,6 +248,15 @@ const assertPlaced = (draft: ContentDraft, placed: ReadonlySet<string>): void =>
  * rejected here, where the plugin can be named.
  */
 const assertGridShapes = (draft: ContentDraft): void => {
+    for (const [type, { gridRole }] of draft.blocks) {
+        // Only an untyped plugin gets here: every typed role is one of GRID_ROLES.
+        if (gridRole !== undefined && !GRID_ROLES.includes(gridRole)) {
+            throw new Error(
+                `Plugin "${draft.blockOwners.get(type) ?? type}" makes "${type}" a ${gridRole}, which is not a grid role (${GRID_ROLES.join(', ')}).`,
+            );
+        }
+    }
+
     const placed = new Set<string>();
     for (const [type, definition] of draft.blocks) {
         const block = { type, definition, owner: draft.blockOwners.get(type) ?? type };
@@ -256,7 +266,7 @@ const assertGridShapes = (draft: ContentDraft): void => {
         for (const child of childTypesOf(definition.content)) {
             const childRole = draft.blocks.get(child)?.gridRole;
             assertPlacement(block, child, childRole);
-            if (childRole !== undefined && gridRuleOf(childRole).parentRole !== undefined) {
+            if (gridRuleOfBlock(childRole)?.parentRole !== undefined) {
                 placed.add(child);
             }
         }
