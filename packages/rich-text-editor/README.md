@@ -86,12 +86,12 @@ Layers import inward only; `oxlint.config.ts` enforces it.
 
 ```
 src/
-├── core/            The contract: document types, RtePlugin, the registry. Imports nothing else.
+├── core/            The contract, in layers that import only the ones below: `model` (the stored document and its names), `schema` (what a document can hold and its HTML), `plugin` (what a plugin adds for editing, and the API it calls). The codecs (below) sit between `schema` and `plugin`, and the core barrel re-exports the parts the outer layers use. Imports nothing outside these and the codecs.
 ├── plugins/         One folder per feature (Bold, Link, List, …). Each imports only core, ui, locales and plugins/shared.
 ├── ui/              Controls the shell and the plugins both draw with (ToolbarButton), and the translator. Imports at most core and locales.
 ├── locales/         The strings of the editor and its shipped plugins, one file per language. Imports nothing.
 ├── renderer/        Readonly view, drawn from each feature's content (`toHtml`).
-├── codecs/          The `./codecs` entry: Markdown, HTML and plain text, without ProseMirror, React or the editor. Imports the core and the renderer's document tree.
+├── codecs/          The core's conversion layer and the `./codecs` entry: HTML (with the document tree the renderer draws from), plain text, Markdown and validation, without ProseMirror, React or the editor at runtime. Imports `model` and `schema`; only types from `plugin`, React and the public document types.
 ├── editor/          The editing shell.
 │   ├── RichTextEditor.tsx   The component a host mounts.
 │   ├── parseHtml.ts         Stored HTML to a document; with useEditorHandle, the only file that loads the engine.
@@ -101,7 +101,7 @@ src/
 │   ├── hooks/               State and DOM wiring; useEditorHandle loads the engine for the live editor.
 │   └── engines/prosemirror/ The only code that knows ProseMirror.
 ├── stories/         Storybook.
-├── __tests__/       Package-level specs: rendering, HTML parity, SSR, type derivation.
+├── __tests__/       Package-level specs: rendering, HTML parity, SSR, type derivation, and the layer guards.
 ├── documentFormat.ts  The closed document type for the shipped plugins.
 └── index.ts           The public API.
 ```

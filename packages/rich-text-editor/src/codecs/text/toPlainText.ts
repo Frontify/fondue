@@ -3,15 +3,9 @@
 // The document's words without formatting, read off its JSON alone. No DOM, no
 // engine, so it runs on a server beside the stored value.
 
-import {
-    buildContentRegistry,
-    type ContentRegistry,
-    inlineNodeText,
-    type RteBlockNode,
-    type RteContent,
-    type RteInlineNode,
-    type RtePlugin,
-} from '#/core';
+import { type RteBlockNode, type RteInlineNode } from '#/core/model';
+import { type RtePlugin } from '#/core/plugin';
+import { buildContentRegistry, type ContentRegistry, inlineNodeText, type RteContent } from '#/core/schema';
 import { type RteBlock, type RteDocument } from '#/documentFormat';
 
 /** A text block's runs as one line; an inline no plugin defines gives its children's text. */
