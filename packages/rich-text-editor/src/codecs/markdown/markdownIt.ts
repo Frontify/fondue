@@ -9,6 +9,10 @@ import { type MarkdownToken } from '#/core/schema';
 /** Whether a token opens a container, closes one, or stands alone. */
 export type TokenNesting = -1 | 0 | 1;
 
+export const OPENING = 1;
+export const CLOSING = -1;
+export const SELF_CLOSING = 0;
+
 /** A token with what the reader walks by: its nesting, and the tokens inside an `inline` one. */
 export type MarkdownTokenNode = MarkdownToken & {
     nesting: TokenNesting;
