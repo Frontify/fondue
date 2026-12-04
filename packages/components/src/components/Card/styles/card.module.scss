@@ -281,6 +281,17 @@ $thumbnail-gap: var(--spacing-small);
             color: var(--color-success-hover);
         }
     }
+
+    // White in every theme, because it sits on the image, not on a themed surface.
+    &[data-variant='overlay'] {
+        position: absolute;
+        inset: 0;
+        color: var(--color-neutral-00);
+
+        > svg {
+            filter: drop-shadow(0 3px 10px var(--color-shadow-default));
+        }
+    }
 }
 
 // Holds the checkbox and the description in one grid, so the description text starts after the checkbox.
