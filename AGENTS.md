@@ -10,27 +10,37 @@ packages/components/        @frontify/fondue-components
 packages/icons/             @frontify/fondue-icons
 packages/tokens/            @frontify/fondue-tokens
 packages/charts/            @frontify/fondue-charts
-packages/rich-text-editor/  @frontify/fondue-rich-text-editor, the new editor
-packages/rte/               @frontify/fondue-rte, the old editor
+packages/rich-text-editor/  @frontify/fondue-rich-text-editor
+packages/rte/               @frontify/fondue-rte, the legacy editor
 packages/sdk/               @frontify/fondue-sdk: Fondue's components, icons and tokens as data for agents and tools
-storybook-docs/             The Storybook that joins every package's Storybook
+storybook-docs/             The main Storybook for workspace stories and guides
 ```
+
+For work in `packages/rich-text-editor`, read the [editor's AGENTS.md](./packages/rich-text-editor/AGENTS.md).
 
 ## Commands
 
 ### Setup
 
-`pnpm i`, then `pnpm build`. Storybook needs the build first.
+Use the Node.js version in [`.nvmrc`](./.nvmrc) and the pnpm version in [`package.json`](./package.json). From the repo root, run `pnpm install` and then `pnpm build`.
+
+### Local development
+
+After the build, run `pnpm storybook` from the repo root to view the main Storybook at <http://localhost:6010>.
+
+For the legacy editor, run `pnpm dev` in `packages/rte` to rebuild the library as you edit. Run `pnpm storybook:ref` in that package for its Storybook at <http://localhost:6011>.
 
 ### Validation
 
-Run in the package you changed: `pnpm typecheck` and `pnpm lint`. From the root, the same scripts check every package.
+Run `pnpm typecheck` and `pnpm lint` in the package you changed. Run them from the repo root to check the workspace packages.
 
 ### Test
 
-Run `pnpm test` in the package you changed. The root has no test script.
+Run `pnpm test` in each changed package that defines a `test` script.
+
+If you change `packages/components` or `packages/rich-text-editor`, run browser tests in that package. Before the first run, run `pnpm install:playwright`. Then run `pnpm test:components:ci`. See the [editor's browser test guide](./packages/rich-text-editor/README.md#browser-tests).
 
 ## Rules
 
-1. **Mark a breaking change with `!`.** A change that removes, moves or renames public API is breaking. Put `!` after the prefix that CONTRIBUTING.md lists, in both the changeset description and the PR title: `feat(RichTextEditor)!: …`.
-2. **Say when a barrel is a package entry.** A barrel file (an `index.ts` that only re-exports) that a `package.json` `exports` path points at has this comment line: ``// The `<entry>` package entry: every export here is public API.``
+1. **Mark a breaking change with `!`.** A change that removes, moves, or renames public API is breaking. Put `!` before the colon in the changeset description and PR title, as in `feat(RichTextEditor)!: …`. See the [release prefixes](./CONTRIBUTING.md#releasing-packages).
+2. **Say when a barrel is a package entry.** Use `package.json` `exports` and the build configuration to find the source file for a public entry. If it is a barrel (`index.ts` that only re-exports), add this line: ``// The `<entry>` package entry: every export here is public API.``
