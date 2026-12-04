@@ -9,27 +9,28 @@ const TABLE_SELECTOR = 'table';
 const TABLE_PART_SELECTOR = 'table, thead, tbody, tfoot, tr, th, td';
 
 type MeasuredCell = [cell: HTMLTableCellElement, width: number];
+type CellOffsets = Map<HTMLTableCellElement, number>;
 
-const readOffsets = (table: HTMLTableElement, observer?: ResizeObserver) => {
-    const offsets = new Map<HTMLTableCellElement, number>();
+const updateOffsets = (table: HTMLTableElement, offsets: CellOffsets, observer?: ResizeObserver) => {
     const widths = new Map<string, number>();
+    offsets.clear();
 
     for (const row of table.rows) {
         const sides: { start: MeasuredCell[]; end: MeasuredCell[] } = { start: [], end: [] };
         const section = row.parentElement?.tagName;
-        let column = 0;
+        let columnEnd = 0;
 
         for (const cell of row.cells) {
             const side = cell.getAttribute(STICKY_ATTRIBUTE);
-            const firstColumn = column;
-            column += cell.colSpan;
+            const span = cell.colSpan;
+            columnEnd += span;
 
             if (side !== 'start' && side !== 'end') {
                 continue;
             }
 
             // A hidden header uses a separate layout from the body.
-            const range = `${section}:${firstColumn}:${column}`;
+            const range = `${section}:${columnEnd}:${span}`;
             let width = widths.get(range);
 
             if (width === undefined) {
@@ -41,7 +42,9 @@ const readOffsets = (table: HTMLTableElement, observer?: ResizeObserver) => {
             sides[side].push([cell, width]);
         }
 
-        for (const cells of [sides.start, sides.end.reverse()]) {
+        sides.end.reverse();
+
+        for (const cells of [sides.start, sides.end]) {
             let offset = 0;
 
             for (const [cell, width] of cells) {
@@ -51,10 +54,12 @@ const readOffsets = (table: HTMLTableElement, observer?: ResizeObserver) => {
         }
     }
 
-    return offsets;
+    for (const [cell, offset] of offsets) {
+        cell.style.setProperty(STICKY_OFFSET, `${offset}px`);
+    }
 };
 
-export const useStickyColumnOffsets = (tableRef: RefObject<HTMLTableElement | null>): void => {
+export const useStickyColumnOffsets = (tableRef: RefObject<HTMLTableElement | null>): void =>
     useLayoutEffect(() => {
         const table = tableRef.current;
 
@@ -62,17 +67,9 @@ export const useStickyColumnOffsets = (tableRef: RefObject<HTMLTableElement | nu
             return;
         }
 
-        let offsets = new Map<HTMLTableCellElement, number>();
+        const offsets = new Map<HTMLTableCellElement, number>();
+        const resizeObserver = new ResizeObserver(() => updateOffsets(table, offsets));
 
-        const update = (observer?: ResizeObserver) => {
-            offsets = readOffsets(table, observer);
-
-            for (const [cell, offset] of offsets) {
-                cell.style.setProperty(STICKY_OFFSET, `${offset}px`);
-            }
-        };
-
-        const resizeObserver = new ResizeObserver(() => update());
         const reset = () => {
             resizeObserver.disconnect();
 
@@ -81,16 +78,16 @@ export const useStickyColumnOffsets = (tableRef: RefObject<HTMLTableElement | nu
             }
         };
         const mutationObserver = new MutationObserver((records) => {
-            const columnsChanged = records.some(
-                ({ target }) =>
-                    target instanceof Element &&
-                    target.matches(TABLE_PART_SELECTOR) &&
-                    target.closest(TABLE_SELECTOR) === table,
-            );
+            for (const { target } of records) {
+                if (!(target instanceof Element) || !target.matches(TABLE_PART_SELECTOR)) {
+                    continue;
+                }
 
-            if (columnsChanged) {
-                reset();
-                update(resizeObserver);
+                if (target.closest(TABLE_SELECTOR) === table) {
+                    reset();
+                    updateOffsets(table, offsets, resizeObserver);
+                    return;
+                }
             }
         });
 
@@ -99,11 +96,10 @@ export const useStickyColumnOffsets = (tableRef: RefObject<HTMLTableElement | nu
             childList: true,
             subtree: true,
         });
-        update(resizeObserver);
+        updateOffsets(table, offsets, resizeObserver);
 
         return () => {
             mutationObserver.disconnect();
             reset();
         };
     }, [tableRef]);
-};
