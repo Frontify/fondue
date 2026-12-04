@@ -3,7 +3,7 @@
 // The commands plugins run and the selection they read — the only way plugin
 // code reaches the editor.
 
-import { type ReadingDirection } from './textDirection';
+import { type ReadingDirection } from '#/core/schema';
 
 /**
  * How a mark is carried by the selection. `'all'`: every counted text carries

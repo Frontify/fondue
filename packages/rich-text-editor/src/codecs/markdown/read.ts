@@ -3,9 +3,6 @@
 // Markdown as a document, built from the token stream alone, never through the editor's schema.
 
 import {
-    ANY_LIST,
-    type ContentModel,
-    type ContentRegistry,
     DOCUMENT_VERSION,
     emptyDocument,
     PARAGRAPH,
@@ -14,7 +11,8 @@ import {
     type RteInlineNode,
     type RteTextNode,
     type StoredMarkValue,
-} from '#/core';
+} from '#/core/model';
+import { ANY_LIST, type ContentModel, type ContentRegistry } from '#/core/schema';
 
 import { sameValue } from './canonical';
 import { EMPTY_BLOCK_ENTITY } from './emptyBlock';

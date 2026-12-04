@@ -4,7 +4,7 @@
 
 import MarkdownItParser, { type Env, type MarkdownIt, type Token } from 'markdown-it/browser';
 
-import { type MarkdownToken } from '#/core';
+import { type MarkdownToken } from '#/core/schema';
 
 /** Whether a token opens a container, closes one, or stands alone. */
 export type TokenNesting = -1 | 0 | 1;

@@ -4,18 +4,9 @@
 // plugin's block types and mark keys stay with the plugin declaring them.
 
 import { type RteDocumentOf } from './document';
-import { type BlockDefinition, defineBlock } from './plugin';
 
 /** The baseline block every editor has; the default for empty documents and Enter-key splits. */
 export const PARAGRAPH = 'paragraph';
-
-/** The paragraph, registered ahead of every plugin's blocks so it is treated like any other block. */
-export const paragraphBlock: BlockDefinition = defineBlock({
-    content: 'text',
-    toHtml: () => ({ tag: 'p', children: true }),
-    parse: [{ tag: 'p' }],
-    markdown: { read: [{ token: 'paragraph_open' }], write: () => ({ first: '', rest: '' }) },
-});
 
 /**
  * The document format's version, carried on every document. An editor shows a
@@ -37,19 +28,6 @@ export const newerVersionOf = (document: RteDocumentOf): number | null => {
  * What an inline element (a soft break, a mention) reads as in the text a typing rule matches.
  */
 export const INLINE_PLACEHOLDER = '\uFFFC';
-
-/**
- * The characters that may come right before a word starts, besides the start of a block, as the body of a
- * character class: whitespace, an opening bracket or a quote. Whether an inline element counts is for each
- * reader to say, as `INLINE_PLACEHOLDER` is not part of it.
- */
-export const WORD_START_CONTEXT = String.raw`\s([{<'"“‘`;
-
-/**
- * Inside a block's `content.blocks`, stands for every mounted list (a block with
- * `content: { items }`), so a list item can allow nesting without naming lists.
- */
-export const ANY_LIST = '@anyList';
 
 /** The document the editor starts from when it is given none: one empty paragraph. */
 export const emptyDocument = (): RteDocumentOf => ({

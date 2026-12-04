@@ -18,7 +18,7 @@ import {
     type MarkdownSuffixPattern,
     type MarkdownTextPattern,
     type MarkdownToken,
-} from '#/core';
+} from '#/core/schema';
 
 /** Replaces a node's Markdown form, by the name the node is stored under. */
 export type MarkdownOverrides = {

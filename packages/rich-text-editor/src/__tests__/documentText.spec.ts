@@ -7,7 +7,7 @@ import { defaultContent, defaultPlugins, mentionPlugin } from '../plugins';
 
 import { documentWith, UNKNOWN_INLINE_CASES, UNKNOWN_WITH_NULL_CHILD } from './fixtures/unknownInlines';
 
-// The document helpers against the shipped plugins; their rules are in `core/isEmpty.spec.ts` and `codecs/text/toPlainText.spec.ts`.
+// The document helpers against the shipped plugins; their rules are in `core/model/isEmpty.spec.ts` and `codecs/text/toPlainText.spec.ts`.
 
 const doc: RteDocument = {
     version: 1,

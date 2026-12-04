@@ -2,8 +2,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { blockAttributeStyle, buildContentRegistry } from './contentRegistry';
-import { defineContent, defineMark, definePlugin } from './plugin';
+import { blockAttributeStyle, buildContentRegistry, defineContent, defineMark } from '#/core/schema';
+
+import { definePlugin } from './plugin';
 import { buildPluginRegistry } from './registry';
 
 const UNKNOWN_MODIFIER_HOTKEY = 'Hyper-b';

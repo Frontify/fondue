@@ -2,18 +2,29 @@
 
 // Apart from the editing registry, so rendering, export and plain text never load hotkeys, toolbar or commands.
 
-import { type HtmlSpec, type StyleMap, withRootStyle } from './htmlSpec';
+import { PARAGRAPH } from '#/core/model';
+
 import {
     type BlockAttributeDefinition,
     type BlockDefinition,
+    defineBlock,
+    GRID_ROLES,
     type GridRole,
     type InlineDefinition,
     type MarkDefinition,
     type RteContent,
-    type RtePlugin,
+    type RtePluginSchema,
     typesOf,
-} from './plugin';
-import { PARAGRAPH, paragraphBlock } from './vocabulary';
+} from './definitions';
+import { type HtmlSpec, type StyleMap, withRootStyle } from './htmlSpec';
+
+/** The paragraph, registered ahead of every plugin's blocks so it is treated like any other block. */
+const paragraphBlock: BlockDefinition = defineBlock({
+    content: 'text',
+    toHtml: () => ({ tag: 'p', children: true }),
+    parse: [{ tag: 'p' }],
+    markdown: { read: [{ token: 'paragraph_open' }], write: () => ({ first: '', rest: '' }) },
+});
 
 /** What rendering, export and plain text read from plugins and contents. */
 export type ContentRegistry = {
@@ -35,17 +46,17 @@ export type ContentRegistry = {
 /** A bare content has no id, so errors name it by its first type. */
 const firstTypeOf = (content: RteContent): string => typesOf(content)[0] ?? 'content';
 
-/**
- * Throws when two plugins declare one type; the same definition twice is fine (two list plugins share their item).
- * @param kind - What the types are, such as `'block type'`, as the error message names them.
- */
-export const register = <TDefinition>(
-    kind: string,
-    target: Map<string, TDefinition>,
-    owners: Map<string, string>,
-    owner: string,
-    declared: Record<string, TDefinition> | undefined,
-): void => {
+type RegisterParams<TDefinition> = {
+    /** What the types are, such as `'block type'`, as the error message names them. */
+    kind: string;
+    target: Map<string, TDefinition>;
+    owners: Map<string, string>;
+    owner: string;
+    declared: Record<string, TDefinition> | undefined;
+};
+
+/** Throws when two plugins declare one type; the same definition twice is fine (two list plugins share their item). */
+export const register = <TDefinition>({ kind, target, owners, owner, declared }: RegisterParams<TDefinition>): void => {
     for (const [type, definition] of Object.entries(declared ?? {})) {
         const existing = target.get(type);
         if (existing !== undefined && existing !== definition) {
@@ -66,7 +77,7 @@ export const register = <TDefinition>(
 };
 
 /** The type requires an id, but a hand-built plugin can omit it. */
-const assertHasId = (plugin: RtePlugin): void => {
+const assertHasId = (plugin: RtePluginSchema): void => {
     if (typeof plugin.id === 'string' && plugin.id !== '') {
         return;
     }
@@ -122,10 +133,22 @@ const addContent = (draft: ContentDraft, content: RteContent | undefined, owner:
     }
     Object.assign(draft.contentProperties, content?.contentProperties);
 
-    register('block type', draft.blocks, draft.blockOwners, owner, content?.blocks);
-    register('inline type', draft.inlines, draft.inlineOwners, owner, content?.inlines);
-    register('mark type', draft.marks, draft.markOwners, owner, content?.marks);
-    register('block attribute', draft.blockAttributes, draft.attributeOwners, owner, content?.blockAttributes);
+    register({ kind: 'block type', target: draft.blocks, owners: draft.blockOwners, owner, declared: content?.blocks });
+    register({
+        kind: 'inline type',
+        target: draft.inlines,
+        owners: draft.inlineOwners,
+        owner,
+        declared: content?.inlines,
+    });
+    register({ kind: 'mark type', target: draft.marks, owners: draft.markOwners, owner, declared: content?.marks });
+    register({
+        kind: 'block attribute',
+        target: draft.blockAttributes,
+        owners: draft.attributeOwners,
+        owner,
+        declared: content?.blockAttributes,
+    });
     for (const [type, definition] of Object.entries(content?.blocks ?? {})) {
         if (typeof definition.content === 'object' && 'items' in definition.content) {
             draft.itemTypeByList.set(type, definition.content.items);
@@ -133,39 +156,35 @@ const addContent = (draft: ContentDraft, content: RteContent | undefined, owner:
     }
 };
 
-/** What each role holds. */
-const CONTENT_OF_ROLE: Record<GridRole, 'parts' | 'blocks'> = {
-    grid: 'parts',
-    row: 'parts',
-    slot: 'blocks',
-    headerSlot: 'blocks',
+type GridRule = {
+    /** What the role holds. */
+    holds: 'parts' | 'blocks';
+    /** The role a row or a slot must sit in, as one of its `{ parts }`. */
+    parentRole: GridRole | undefined;
+    /** What a grid's and a row's parts must be, as errors name them. */
+    partName: string | undefined;
 };
 
-/** The role a row or a slot must sit in, as one of its `{ parts }`. */
-const PARENT_ROLE: Partial<Record<GridRole, GridRole>> = {
-    row: 'grid',
-    slot: 'row',
-    headerSlot: 'row',
+const gridRuleOf = (role: GridRole): GridRule => {
+    switch (role) {
+        case 'grid':
+            return { holds: 'parts', parentRole: undefined, partName: 'row' };
+        case 'row':
+            return { holds: 'parts', parentRole: 'grid', partName: 'slot' };
+        case 'slot':
+            return { holds: 'blocks', parentRole: 'row', partName: undefined };
+        case 'headerSlot':
+            return { holds: 'blocks', parentRole: 'row', partName: undefined };
+    }
 };
 
-/** What a grid's and a row's parts must be, as errors name them. */
-const PART_NAME: Partial<Record<GridRole, string>> = {
-    grid: 'row',
-    row: 'slot',
-};
-
-const parentRoleOf = (role: GridRole | undefined): GridRole | undefined => {
+/** The rule of a block's role, if it has one. */
+const gridRuleOfBlock = (role: GridRole | undefined): GridRule | undefined => {
     if (role === undefined) {
         return undefined;
     }
-    return PARENT_ROLE[role];
-};
 
-const partNameOf = (role: GridRole | undefined): string | undefined => {
-    if (role === undefined) {
-        return undefined;
-    }
-    return PART_NAME[role];
+    return gridRuleOf(role);
 };
 
 const childTypesOf = (content: BlockDefinition['content']): readonly string[] => {
@@ -184,7 +203,7 @@ const childTypesOf = (content: BlockDefinition['content']): readonly string[] =>
 type GridBlock = { type: string; definition: BlockDefinition; owner: string };
 
 const assertGridContent = ({ type, definition, owner }: GridBlock, role: GridRole): void => {
-    const expected = CONTENT_OF_ROLE[role];
+    const expected = gridRuleOf(role).holds;
     const { content } = definition;
     if (typeof content !== 'object' || !(expected in content)) {
         throw new Error(`Plugin "${owner}" makes "${type}" a ${role}, whose content must be \`{ ${expected} }\`.`);
@@ -198,8 +217,9 @@ const assertPlacement = (
     childRole: GridRole | undefined,
 ): void => {
     const role = definition.gridRole;
-    const parentRole = parentRoleOf(childRole);
-    const partName = partNameOf(role);
+    const parentRole = gridRuleOfBlock(childRole)?.parentRole;
+    const partName = gridRuleOfBlock(role)?.partName;
+
     if (partName !== undefined && parentRole !== role) {
         throw new Error(`Plugin "${owner}" makes "${type}" a ${role}, but its part "${child}" is not a ${partName}.`);
     }
@@ -213,7 +233,7 @@ const assertPlacement = (
 /** Every row needs a grid, and every slot a row, that holds it. */
 const assertPlaced = (draft: ContentDraft, placed: ReadonlySet<string>): void => {
     for (const [type, definition] of draft.blocks) {
-        const parentRole = parentRoleOf(definition.gridRole);
+        const parentRole = gridRuleOfBlock(definition.gridRole)?.parentRole;
         if (parentRole !== undefined && !placed.has(type)) {
             const owner = draft.blockOwners.get(type) ?? type;
             throw new Error(
@@ -228,6 +248,15 @@ const assertPlaced = (draft: ContentDraft, placed: ReadonlySet<string>): void =>
  * rejected here, where the plugin can be named.
  */
 const assertGridShapes = (draft: ContentDraft): void => {
+    for (const [type, { gridRole }] of draft.blocks) {
+        // Only an untyped plugin gets here: every typed role is one of GRID_ROLES.
+        if (gridRole !== undefined && !GRID_ROLES.includes(gridRole)) {
+            throw new Error(
+                `Plugin "${draft.blockOwners.get(type) ?? type}" makes "${type}" a ${gridRole}, which is not a grid role (${GRID_ROLES.join(', ')}).`,
+            );
+        }
+    }
+
     const placed = new Set<string>();
     for (const [type, definition] of draft.blocks) {
         const block = { type, definition, owner: draft.blockOwners.get(type) ?? type };
@@ -237,7 +266,7 @@ const assertGridShapes = (draft: ContentDraft): void => {
         for (const child of childTypesOf(definition.content)) {
             const childRole = draft.blocks.get(child)?.gridRole;
             assertPlacement(block, child, childRole);
-            if (parentRoleOf(childRole) !== undefined) {
+            if (gridRuleOfBlock(childRole)?.parentRole !== undefined) {
                 placed.add(child);
             }
         }
@@ -246,7 +275,7 @@ const assertGridShapes = (draft: ContentDraft): void => {
 };
 
 /** Reads only each entry's content, never a plugin's editing parts. */
-export const buildContentRegistry = (entries: readonly (RtePlugin | RteContent)[]): ContentRegistry => {
+export const buildContentRegistry = (entries: readonly (RtePluginSchema | RteContent)[]): ContentRegistry => {
     const draft: ContentDraft = {
         blocks: new Map<string, BlockDefinition>([[PARAGRAPH, paragraphBlock]]),
         inlines: new Map(),

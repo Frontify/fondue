@@ -4,17 +4,23 @@
 
 import { type ReactNode } from 'react';
 
-import { EDITOR_SHORTCUTS, type EditorControlApi, type RteMarkState, type RteSelectionSnapshot } from './commands';
-import { buildContentRegistry, type ContentRegistry, register } from './contentRegistry';
-import { parseHotkey } from './hotkeys';
+import { PARAGRAPH } from '#/core/model';
 import {
     type BlockDefinition,
+    buildContentRegistry,
+    type ContentRegistry,
     holdsText,
-    type HotkeyHandler,
     onlyTypeOf,
+    register,
+    type RteContent,
+} from '#/core/schema';
+
+import { EDITOR_SHORTCUTS, type EditorControlApi, type RteMarkState, type RteSelectionSnapshot } from './commands';
+import { parseHotkey } from './hotkeys';
+import {
+    type HotkeyHandler,
     type PasteHandler,
     type RteBlockCommand,
-    type RteContent,
     type RteDelimiterRule,
     type RteEditView,
     type RteIcon,
@@ -25,7 +31,6 @@ import {
     type RteToolbarGroup,
     type ToolbarItemProps,
 } from './plugin';
-import { PARAGRAPH } from './vocabulary';
 
 /**
  * What a toolbar entry acts on: the type it toggles, by what that type is.
@@ -442,7 +447,13 @@ const addEditViews = (draft: Draft, plugin: RtePlugin): void => {
             );
         }
     }
-    register('edit view', draft.edits, draft.editOwners, plugin.id, plugin.edit);
+    register({
+        kind: 'edit view',
+        target: draft.edits,
+        owners: draft.editOwners,
+        owner: plugin.id,
+        declared: plugin.edit,
+    });
 };
 
 const addDrafts = (draft: Draft, plugin: RtePlugin, content: ContentRegistry): void => {
@@ -452,29 +463,43 @@ const addDrafts = (draft: Draft, plugin: RtePlugin, content: ContentRegistry): v
         }
     }
 
-    register('draft', draft.drafts, draft.draftOwners, plugin.id, plugin.drafts);
+    register({
+        kind: 'draft',
+        target: draft.drafts,
+        owners: draft.draftOwners,
+        owner: plugin.id,
+        declared: plugin.drafts,
+    });
 };
 
-/**
- * What a plugin adds beyond its content: hotkeys, toolbar, input rules, paste, commands, edit views, drafts.
- */
-const addEditing = (draft: Draft, plugin: RtePlugin, content: ContentRegistry): void => {
+/** The plugin's toolbar key: a shared id is a mistake the editor warns about, so the toolbar still keys each control apart. */
+const claimPluginKey = (draft: Draft, plugin: RtePlugin): string => {
     const occurrence = draft.seenIds.get(plugin.id) ?? 0;
+    draft.seenIds.set(plugin.id, occurrence + 1);
+
     if (occurrence > 0) {
         draft.duplicateIds.add(plugin.id);
+        return `${plugin.id}#${occurrence}`;
     }
-    draft.seenIds.set(plugin.id, occurrence + 1);
+
+    return plugin.id;
+};
+
+const addHotkeys = (draft: Draft, plugin: RtePlugin): void => {
     for (const [keys, hotkey] of Object.entries(plugin.hotkeys ?? {})) {
         assertKnownModifiers(keys);
         assertLabelled(plugin, hotkey.label, `a hotkey "${keys}"`);
         addHotkey(draft, keys, hotkey.run);
         draft.shortcuts.push({ owner: { kind: 'plugin', pluginId: plugin.id }, key: keys, label: hotkey.label });
     }
-    // A shared id is a mistake the editor warns about; the toolbar still keys each control apart.
-    let pluginKey = plugin.id;
-    if (occurrence > 0) {
-        pluginKey = `${plugin.id}#${occurrence}`;
-    }
+};
+
+/**
+ * What a plugin adds beyond its content: hotkeys, toolbar, input rules, paste, commands, edit views, drafts.
+ */
+const addEditing = (draft: Draft, plugin: RtePlugin, content: ContentRegistry): void => {
+    const pluginKey = claimPluginKey(draft, plugin);
+    addHotkeys(draft, plugin);
     addToolbarEntries(draft, plugin, pluginKey);
     draft.inputRules.push(...(plugin.inputRules ?? []).map((rule) => inputRuleOf(plugin, rule)));
     if (plugin.onPaste) {

@@ -4,8 +4,16 @@
 // so a quote inside a list item reads `  > text` without either knowing the other.
 
 import {
-    blockValueOf,
     codeTextOf,
+    PARAGRAPH,
+    type RteBlockNode,
+    type RteDocumentOf,
+    type RteInlineElementNode,
+    type RteInlineNode,
+    type RteTextNode,
+} from '#/core/model';
+import {
+    blockValueOf,
     type ContentRegistry,
     type GridRole,
     gridSpanOf,
@@ -14,13 +22,7 @@ import {
     type MarkdownInlineOutput,
     type MarkdownLinePrefix,
     type MarkdownMarkForm,
-    PARAGRAPH,
-    type RteBlockNode,
-    type RteDocumentOf,
-    type RteInlineElementNode,
-    type RteInlineNode,
-    type RteTextNode,
-} from '#/core';
+} from '#/core/schema';
 
 import { MAX_DEPTH, sameValue } from './canonical';
 import { EMPTY_BLOCK_ENTITY } from './emptyBlock';

@@ -2,18 +2,10 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { defineBlock, defineContent, defineInline, defineMark, type GridRole, gridSpanOf } from '#/core/schema';
+
 import { EDITOR_SHORTCUTS, type EditorControlApi, type RteSelectionSnapshot } from './commands';
-import {
-    defineBlock,
-    defineContent,
-    defineInline,
-    defineMark,
-    definePlugin,
-    type GridRole,
-    gridSpanOf,
-    type RteInputRule,
-    type RtePlugin,
-} from './plugin';
+import { definePlugin, type RteInputRule, type RtePlugin } from './plugin';
 import { buildPluginRegistry, ownTypeOf } from './registry';
 
 /**
@@ -822,6 +814,13 @@ describe('a block laid out as a grid', () => {
         ).toThrow('Plugin "grid" makes "outer" a grid, but its part "plain" is not a row.');
         expect(() => gridOf({ ...shape, band: container({ parts: ['slot', 'outer'] }, 'row') })).toThrow(
             'Plugin "grid" makes "band" a row, but its part "outer" is not a slot.',
+        );
+    });
+
+    it('rejects a role that is not a grid role, as an untyped plugin can pass', () => {
+        // The cast stands in for a JavaScript plugin, which no type checks
+        expect(() => gridOf({ ...shape, band: container({ parts: ['slot'] }, 'band' as GridRole) })).toThrow(
+            'Plugin "grid" makes "band" a band, which is not a grid role (grid, row, slot, headerSlot).',
         );
     });
 

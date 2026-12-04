@@ -1,7 +1,8 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { type RteInlineNode } from '#/core/model';
+
 import { type ContentRegistry } from './contentRegistry';
-import { type RteInlineNode } from './document';
 import { type HtmlSpec } from './htmlSpec';
 
 const childText = (child: HtmlSpec | string): string => {

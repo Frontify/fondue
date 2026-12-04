@@ -15,7 +15,7 @@ const MENTION_READ_VIEW = 'src/plugins/Mention/components/MentionLink.tsx';
 const RENDERER_ENTRY = `export { RichTextRenderer, serializeToHtml, toPlainText } from './src/index.ts';
 export { columnBreakContent } from './src/plugins/index.ts';`;
 const DEFAULT_CONTENT_FILE = 'src/plugins/defaultContent.ts';
-const EDITING_ONLY_CORE = /^src\/core\/(registry|hotkeys)\.ts$/;
+const CORE_EDITING_LAYER = /^src\/core\/plugin\//;
 
 const bundleInputs = async (exportLine: string): Promise<string[]> => {
     const result = await build({
@@ -56,12 +56,12 @@ it(
 );
 
 it(
-    'bundles the renderer, serializeToHtml and toPlainText without the editing registry',
+    'bundles the renderer, serializeToHtml and toPlainText without the core editing layer',
     { timeout: 30_000 },
     async () => {
         const inputs = await bundleInputs(RENDERER_ENTRY);
 
-        expect(inputs.filter((path) => EDITING_ONLY_CORE.test(path))).toEqual([]);
+        expect(inputs.filter((path) => CORE_EDITING_LAYER.test(path))).toEqual([]);
     },
 );
 
@@ -89,4 +89,11 @@ it('ships code outside content code when the editor is bundled', { timeout: 30_0
     const inputs = await bundleInputs(`export { RichTextEditor } from './src/index.ts';`);
 
     expect(inputs.filter((path) => !CONTENT_CODE.test(path)).length).toBeGreaterThan(0);
+});
+
+// Proves the core editing layer check can reject, so it cannot pass after that layer moves
+it('ships the core editing layer when the editor is bundled', { timeout: 30_000 }, async () => {
+    const inputs = await bundleInputs(`export { RichTextEditor } from './src/index.ts';`);
+
+    expect(inputs.filter((path) => CORE_EDITING_LAYER.test(path)).length).toBeGreaterThan(0);
 });

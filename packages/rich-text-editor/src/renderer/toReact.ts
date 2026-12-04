@@ -6,15 +6,17 @@
 
 import { createElement, type CSSProperties, type ReactNode } from 'react';
 
-import { type HtmlAttributes, type HtmlSpec, safeStyleEntries, type StyleMap } from '#/core';
-
-import { type DrawnNode } from './documentTree';
+import { type DrawnNode } from '#/codecs/html/documentTree';
+import { type HtmlAttributes, type HtmlSpec, safeStyleEntries, type StyleMap } from '#/core/schema';
 
 /** `text-align` → `textAlign`; custom properties (`--rte-columns`) stay as written. */
-const reactStyleName = (property: string): string =>
-    property.startsWith('--')
-        ? property
-        : property.replaceAll(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+const reactStyleName = (property: string): string => {
+    if (property.startsWith('--')) {
+        return property;
+    }
+
+    return property.replaceAll(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+};
 
 /** The declarations `cssText` would write, so both surfaces drop the same unsafe ones. */
 const toReactStyle = (style: StyleMap): CSSProperties =>
@@ -61,9 +63,13 @@ export const specToReact = (spec: HtmlSpec, content: ReactNode[], key?: number):
     } else if (typeof children === 'string') {
         inner = [children];
     } else if (children) {
-        inner = children.map((child, index) =>
-            typeof child === 'string' ? child : specToReact(child, content, index),
-        );
+        inner = children.map((child, index) => {
+            if (typeof child === 'string') {
+                return child;
+            }
+
+            return specToReact(child, content, index);
+        });
     }
     return createElement(spec.tag, { ...reactProps(spec.attrs), key }, ...inner);
 };
@@ -76,7 +82,11 @@ const nodeToReact = (node: DrawnNode, key: number): ReactNode => {
     if (node.kind === 'html') {
         return specToReact(node.spec, content, key);
     }
-    const style = node.style && Object.keys(node.style).length > 0 ? toReactStyle(node.style) : undefined;
+    let style: CSSProperties | undefined;
+    if (node.style && Object.keys(node.style).length > 0) {
+        style = toReactStyle(node.style);
+    }
+
     return createElement(node.component, { ...node.props, style, key }, ...content);
 };
 

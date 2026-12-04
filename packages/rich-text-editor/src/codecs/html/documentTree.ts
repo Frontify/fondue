@@ -9,23 +9,19 @@
 
 import { type ComponentType } from 'react';
 
+import { codeTextOf, type RteBlockNode, type RteDocumentOf, type RteInlineNode, type RteTextNode } from '#/core/model';
 import {
     blockAttributeStyle,
     blockHtml,
     blockValueOf,
-    codeTextOf,
     type ContentRegistry,
     directionOf,
     type HtmlAttributes,
     type HtmlSpec,
     type MarkDefinition,
-    type RteBlockNode,
-    type RteDocumentOf,
-    type RteInlineNode,
-    type RteTextNode,
     storedInlineChildren,
     type StyleMap,
-} from '#/core';
+} from '#/core/schema';
 
 import styles from './document.module.scss';
 
@@ -44,17 +40,21 @@ export type DrawnNode =
 
 type Options = { useComponents: boolean };
 
-/**
- * A node no plugin passed in defines — a plugin left out, or a document from
- * a newer version. Drawing what can be drawn beats losing the whole document,
- * so a block or inline draws its content, a mark is skipped and, in development, each is named once.
- */
 const warnedUnknown = new Set<string>();
+
+/**
+ * Names, once per kind and type and outside production, a node no plugin passed in defines: a plugin left out,
+ * or a document from a newer version. Drawing what can be drawn beats losing the whole document, so a block or
+ * inline still draws its content and a mark is skipped.
+ */
 const warnUnknownType = (kind: 'block' | 'inline' | 'mark', type: string): void => {
-    if (process.env.NODE_ENV === 'production' || warnedUnknown.has(`${kind}:${type}`)) {
+    const key = `${kind}:${type}`;
+
+    if (process.env.NODE_ENV === 'production' || warnedUnknown.has(key)) {
         return;
     }
-    warnedUnknown.add(`${kind}:${type}`);
+
+    warnedUnknown.add(key);
     console.warn(
         `[RichTextRenderer] Unknown ${kind} type "${type}" skipped. Did you forget to pass the plugin that defines it in \`plugins\`?`,
     );
@@ -65,7 +65,11 @@ const isCarried = (stored: unknown): boolean => stored !== undefined && stored !
 
 // --- Building blocks ---
 
-const html = (spec: HtmlSpec, content: DrawnNode[] = []): DrawnNode => ({ kind: 'html', spec, content });
+const html = (spec: HtmlSpec, content: DrawnNode[] = []): DrawnNode => ({
+    kind: 'html',
+    spec,
+    content,
+});
 
 /** The node drawn by its `render.component`, or null when components are off or it has none. */
 const component = <TProps>(
@@ -74,16 +78,20 @@ const component = <TProps>(
     content: DrawnNode[],
     options: Options,
     style?: StyleMap,
-): DrawnNode | null =>
-    options.useComponents && drawn
-        ? {
-              kind: 'component',
-              component: drawn as unknown as ComponentType<Record<string, unknown>>,
-              props,
-              style,
-              content,
-          }
-        : null;
+): DrawnNode | null => {
+    if (!options.useComponents || !drawn) {
+        return null;
+    }
+
+    return {
+        kind: 'component',
+        // Callers pass the props this component declares; the tree stores them loosely and only hands them back.
+        component: drawn as unknown as ComponentType<Record<string, unknown>>,
+        props,
+        style,
+        content,
+    };
+};
 
 /** An empty text block still takes up a line, as it does while editing. */
 const isEmpty = (inlines: readonly RteInlineNode[]): boolean =>
@@ -100,7 +108,14 @@ const textOf = (inlines: readonly RteInlineNode[]): string => {
 };
 
 /** A mark a text run carries: its type, its value as `toHtml` takes it, and its definition. */
-type CarriedMark = { type: string; value: Record<string, unknown>; definition: MarkDefinition };
+type CarriedMark = {
+    type: string;
+    value: Record<string, unknown>;
+    definition: MarkDefinition;
+};
+
+/** A carried mark whose drawn content is still being collected. */
+type OpenMark = CarriedMark & { content: DrawnNode[] };
 
 /** The registry's marks as a list, cached per registry rather than rebuilt per text run. */
 const markLists = new WeakMap<ContentRegistry, readonly [string, MarkDefinition][]>();
@@ -124,7 +139,11 @@ const carriedMarks = (text: RteTextNode, registry: ContentRegistry): CarriedMark
         .filter(([type]) => isCarried(text[type]))
         .map(([type, definition]) => {
             const stored = text[type];
-            return { type, value: stored === true ? {} : (stored as Record<string, unknown>), definition };
+            return {
+                type,
+                value: stored === true ? {} : (stored as Record<string, unknown>),
+                definition,
+            };
         });
 };
 
@@ -168,6 +187,36 @@ const inlineElement = (
     return component(definition.render?.component, { value }, [], options) ?? html(definition.toHtml(value));
 };
 
+/** How many of the open marks the run carries too, in the same order and with the same values. */
+const sharedMarkCount = (open: readonly OpenMark[], marks: readonly CarriedMark[]): number => {
+    let shared = 0;
+
+    for (const [index, mark] of marks.entries()) {
+        const opened = open[index];
+        if (opened === undefined || !sameMark(opened, mark)) {
+            break;
+        }
+        shared++;
+    }
+
+    return shared;
+};
+
+/** Draws each open mark beyond `keep` around what it collected, into the mark outside it or the root. */
+const closeMarks = (root: DrawnNode[], open: OpenMark[], keep: number, options: Options): void => {
+    while (open.length > keep) {
+        const mark = open.pop();
+        if (mark === undefined) {
+            break;
+        }
+
+        const drawn =
+            component(mark.definition.render?.component, { value: mark.value }, mark.content, options) ??
+            html(mark.definition.toHtml(mark.value), mark.content);
+        (open[open.length - 1]?.content ?? root).push(drawn);
+    }
+};
+
 /**
  * A text block's inlines, with each mark drawn once around the whole stretch of
  * neighbours sharing it, as the editor does — wrapping each run alone would
@@ -178,45 +227,26 @@ const inlineElement = (
  */
 const inlineNodes = (inlines: readonly RteInlineNode[], registry: ContentRegistry, options: Options): DrawnNode[] => {
     const root: DrawnNode[] = [];
-    const open: (CarriedMark & { content: DrawnNode[] })[] = [];
-    const close = (keep: number): void => {
-        while (open.length > keep) {
-            const mark = open.pop();
-            if (mark === undefined) {
-                break;
-            }
-            const drawn =
-                component(mark.definition.render?.component, { value: mark.value }, mark.content, options) ??
-                html(mark.definition.toHtml(mark.value), mark.content);
-            (open[open.length - 1]?.content ?? root).push(drawn);
-        }
-    };
+    const open: OpenMark[] = [];
 
     for (const inline of inlines) {
         if (inline.text === undefined) {
             const element = inlineElement(inline, registry, options);
             if (element !== null) {
-                close(0);
+                closeMarks(root, open, 0, options);
                 root.push(element);
             }
             continue;
         }
         const marks = carriedMarks(inline, registry);
-        let keep = 0;
-        while (
-            keep < open.length &&
-            keep < marks.length &&
-            sameMark(open[keep] as CarriedMark, marks[keep] as CarriedMark)
-        ) {
-            keep++;
-        }
-        close(keep);
+        const keep = sharedMarkCount(open, marks);
+        closeMarks(root, open, keep, options);
         for (const mark of marks.slice(keep)) {
             open.push({ ...mark, content: [] });
         }
         (open[open.length - 1]?.content ?? root).push(inline.text);
     }
-    close(0);
+    closeMarks(root, open, 0, options);
     return root;
 };
 
@@ -267,10 +297,18 @@ const unknownBlockNode = (block: RteBlockNode, registry: ContentRegistry, option
     if (children.length === 0) {
         return null;
     }
-    const content = children.every((child) => isBlockLike(child, registry))
-        ? (children as RteBlockNode[]).flatMap((child) => blockNode(child, registry, options) ?? [])
-        : inlineNodes(children as RteInlineNode[], registry, options);
-    return content.length === 0 ? null : html({ tag: 'div', children: true }, content);
+    let content: DrawnNode[];
+    if (children.every((child) => isBlockLike(child, registry))) {
+        content = (children as RteBlockNode[]).flatMap((child) => blockNode(child, registry, options) ?? []);
+    } else {
+        content = inlineNodes(children as RteInlineNode[], registry, options);
+    }
+
+    if (content.length === 0) {
+        return null;
+    }
+
+    return html({ tag: 'div', children: true }, content);
 };
 
 /** A block's child. A list holds only items, so a block no plugin defines stands in one as an item of its own. */

@@ -3,8 +3,7 @@
 // Whether a stored value has the shape of a document, read off its JSON alone.
 // No DOM, no engine, so it runs on a server beside the stored value.
 
-import { type RteDocumentOf } from './document';
-import { DOCUMENT_VERSION } from './vocabulary';
+import { DOCUMENT_VERSION, type RteDocumentOf } from '#/core/model';
 
 /** One structural problem in a stored value. */
 export type RteDocumentIssue = {
@@ -140,18 +139,12 @@ const validateBlocks = (blocks: unknown[], blocksPath: string, issues: RteDocume
     const clean = new WeakSet<object>();
 
     for (let next = pending.pop(); next !== undefined && issues.length < MAX_ISSUES; next = pending.pop()) {
-        switch (next.kind) {
-            case 'leave': {
-                onPath.delete(next.node);
-                if (issues.length === next.issueCount) {
-                    clean.add(next.node);
-                }
-                continue;
+        if (next.kind === 'leave') {
+            onPath.delete(next.node);
+            if (issues.length === next.issueCount) {
+                clean.add(next.node);
             }
-            case 'block':
-            case 'child': {
-                break;
-            }
+            continue;
         }
 
         const checked = enterNode({ node: next.node, path: next.path, kind: next.kind, onPath, clean }, issues);
