@@ -1,5 +1,36 @@
 # @frontify/fondue-rich-text-editor
 
+## 0.1.0-rc.5
+
+### Minor Changes
+
+- [#3166](https://github.com/Frontify/fondue/pull/3166) [`0761e96`](https://github.com/Frontify/fondue/commit/0761e96f93dfd75b3d4cf83eb2c1e2f4598d872a) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): a plugin can declare `drafts`, inline types that exist only while their view completes them and are never content. The emoji picker's draft is one, so writing Markdown no longer reports it as a loss.
+
+- [#3131](https://github.com/Frontify/fondue/pull/3131) [`54d41c8`](https://github.com/Frontify/fondue/commit/54d41c863dc60c918992004338babde704b40c35) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): add `codeBlockPlugin`, a code block that keeps its text as written, with an optional language, written as HTML `<pre><code class="language-ts">` and as a Markdown fence. It is not in `defaultPlugins`: add it to `plugins` to edit or read code blocks.
+
+### Patch Changes
+
+- [#3169](https://github.com/Frontify/fondue/pull/3169) [`d2c6db4`](https://github.com/Frontify/fondue/commit/d2c6db4ed7283f54dac050ded0d22ffb5341953d) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): escape `*`, `` ` ``, `[` and `@` in Markdown only where a reader would parse them
+
+  `serializeToMarkdown` no longer puts a backslash before every `*`, `` ` ``, `[` and `@`. These are now written as they are:
+
+  - a `*` that is alone in the block, or has spaces on both sides, unless it starts a bullet or a rule
+  - a `` ` `` with no `` ` `` after it, unless it starts a code fence or follows a code span
+  - a `[` with no `]` after it
+  - an `@` that does not follow a letter, a digit or a symbol an email address may hold
+
+  A character that starts the text right after a `\` keeps its backslash. An address typed as text now gets one backslash, `https\://`, instead of two. Stored Markdown that hosts show as raw text has fewer backslashes. The Markdown still reads back to the same document.
+
+- [#3160](https://github.com/Frontify/fondue/pull/3160) [`df3c330`](https://github.com/Frontify/fondue/commit/df3c330bf7c4b7d486c393210609aee3a5403f0d) Thanks [@jcosta33](https://github.com/jcosta33)! - refactor(RichTextEditor): split the core into model, schema, codecs and plugin layers
+
+  Each layer imports only the layers below it, so a page that only shows a document never loads editing code. Nothing changes for hosts or plugin authors: the exports and their types stay the same.
+
+- [#3173](https://github.com/Frontify/fondue/pull/3173) [`272676b`](https://github.com/Frontify/fondue/commit/272676b9e5125118a02cf80cb23c14feec1a15c1) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): open the mention list and the emoji picker above the typed text when there is no room below, and keep them inside the viewport at its right and left edges
+
+- [#3164](https://github.com/Frontify/fondue/pull/3164) [`a7a89be`](https://github.com/Frontify/fondue/commit/a7a89be90b7e8ac80e49f57f75d1f15e4eef1166) Thanks [@jcosta33](https://github.com/jcosta33)! - refactor(RichTextEditor): move naming, retry recovery and focus out of the editor component
+
+  The editor's own naming rule, its recovery after a crash, the focus a new editor takes, and its toolbar hotkeys each move into their own module. Nothing changes for hosts or plugin authors: the exports and their types stay the same.
+
 ## 0.1.0-rc.4
 
 ### Minor Changes
