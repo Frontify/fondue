@@ -707,16 +707,37 @@ const writtenTextNextTo = (segment: Segment | undefined): string => {
     return '';
 };
 
+/** The Markdown a segment writes, with its text not yet escaped. */
+const unescapedMarkdownOf = (segment: Segment): string => {
+    switch (segment.kind) {
+        case 'text':
+        case 'written':
+            return segment.text;
+        case 'break':
+            return HARD_BREAK;
+    }
+};
+
 type WriteTextSegmentParams = {
     segment: Extract<Segment, { kind: 'text' }>;
     segments: readonly Segment[];
     index: number;
+    preceding: string;
+    following: string;
     atLineStart: boolean;
     lineMode: LineMode;
 };
 
-/** A text segment escaped for where it sits: its line position, the written text beside it, and a table cell's pipes. */
-const writeTextSegment = ({ segment, segments, index, atLineStart, lineMode }: WriteTextSegmentParams): string => {
+/** A text segment escaped for where it sits: its line position, the written text beside it and in every other segment, and a table cell's pipes. */
+const writeTextSegment = ({
+    segment,
+    segments,
+    index,
+    preceding,
+    following,
+    atLineStart,
+    lineMode,
+}: WriteTextSegmentParams): string => {
     let position: TextPosition = 'inline';
     if (atLineStart) {
         position = 'lineStart';
@@ -727,6 +748,8 @@ const writeTextSegment = ({ segment, segments, index, atLineStart, lineMode }: W
     const neighbours: TextNeighbours = {
         before: writtenTextNextTo(previous),
         after: writtenTextNextTo(next),
+        preceding,
+        following,
     };
 
     let text = escapeText(segment.text, position, segment.scope, neighbours);
@@ -741,12 +764,25 @@ const writeTextSegment = ({ segment, segments, index, atLineStart, lineMode }: W
 };
 
 const writeSegments = (segments: readonly Segment[], lineMode: LineMode, state: WriteState): string => {
+    const unescaped = segments.map(unescapedMarkdownOf).join('');
+    let offset = 0;
     let written = '';
     let atLineStart = true;
     for (const [index, segment] of segments.entries()) {
+        const offsetBeforeSegment = offset;
+        offset += unescapedMarkdownOf(segment).length;
+
         switch (segment.kind) {
             case 'text':
-                written += writeTextSegment({ segment, segments, index, atLineStart, lineMode });
+                written += writeTextSegment({
+                    segment,
+                    segments,
+                    index,
+                    preceding: unescaped.slice(0, offsetBeforeSegment),
+                    following: unescaped.slice(offset),
+                    atLineStart,
+                    lineMode,
+                });
                 atLineStart = false;
                 break;
             case 'written':
