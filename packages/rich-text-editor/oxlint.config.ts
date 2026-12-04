@@ -196,7 +196,7 @@ const codecsRing = (up: string) => [
  * build editors from the shipped plugins (`#/plugins`), which the adapter itself
  * must never depend on.
  */
-const engineRing = (allowPluginBarrel: boolean) => ({
+const engineRing = (allowPluginBarrel: boolean, up: string) => ({
     group: [
         '#/editor',
         '#/editor/**',
@@ -211,10 +211,10 @@ const engineRing = (allowPluginBarrel: boolean) => ({
         ...LOCALES_LAYER,
         '#/index',
         '#/documentFormat',
-        '../**',
+        `${up}/**`,
     ],
     message:
-        'The engine adapter may import #/core and #/editor/port, nothing further out (codecs included) — and never by a relative path out of its folder.',
+        'The engine adapter may import #/core and #/editor/port, nothing further out (codecs included) — and never by a relative path out of the engine folder.',
 });
 
 const ENGINE = 'src/editor/engines/prosemirror';
@@ -289,7 +289,7 @@ export default defineConfig({
         },
         {
             files: ['src/**/*.{ts,tsx}'],
-            excludeFiles: ['src/__tests__/serverRendering*.spec.tsx', `${ENGINE}/**/*.{ts,tsx}`],
+            excludeFiles: ['src/__tests__/rendering/serverRendering*.spec.tsx', `${ENGINE}/**/*.{ts,tsx}`],
             rules: {
                 'no-restricted-imports': ['error', { patterns: [NO_ENGINE, NO_SERVER_RENDER] }],
             },
@@ -649,26 +649,41 @@ export default defineConfig({
             },
         },
         {
-            files: [`${ENGINE}/**/*.{ts,tsx}`],
-            excludeFiles: [`${ENGINE}/grid.ts`],
+            files: [`${ENGINE}/*.{ts,tsx}`],
             rules: {
                 'no-restricted-imports': [
                     'error',
-                    { patterns: [NO_SERVER_RENDER, engineRing(false), NO_GRID_LIBRARY] },
+                    { patterns: [NO_SERVER_RENDER, engineRing(false, '..'), NO_GRID_LIBRARY] },
                 ],
             },
         },
         {
-            files: [`${ENGINE}/grid.ts`],
+            files: [`${ENGINE}/*/**/*.{ts,tsx}`],
+            excludeFiles: [`${ENGINE}/schema/grid.ts`],
             rules: {
-                'no-restricted-imports': ['error', { patterns: [NO_SERVER_RENDER, engineRing(false)] }],
+                'no-restricted-imports': [
+                    'error',
+                    { patterns: [NO_SERVER_RENDER, engineRing(false, '../..'), NO_GRID_LIBRARY] },
+                ],
+            },
+        },
+        {
+            files: [`${ENGINE}/schema/grid.ts`],
+            rules: {
+                'no-restricted-imports': ['error', { patterns: [NO_SERVER_RENDER, engineRing(false, '../..')] }],
             },
         },
         {
             // The engine's test harness and specs build editors from the shipped plugins.
-            files: [`${ENGINE}/testEditor.ts`, `${ENGINE}/**/*.spec.{ts,tsx}`],
+            files: [`${ENGINE}/*.spec.{ts,tsx}`],
             rules: {
-                'no-restricted-imports': ['error', { patterns: [NO_SERVER_RENDER, engineRing(true)] }],
+                'no-restricted-imports': ['error', { patterns: [NO_SERVER_RENDER, engineRing(true, '..')] }],
+            },
+        },
+        {
+            files: [`${ENGINE}/testing/testEditor.ts`, `${ENGINE}/*/**/*.spec.{ts,tsx}`],
+            rules: {
+                'no-restricted-imports': ['error', { patterns: [NO_SERVER_RENDER, engineRing(true, '../..')] }],
             },
         },
         {

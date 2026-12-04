@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 // The names the document's markup and its stylesheets agree on. Stylesheets cannot import them, so
-// `__tests__/documentContract.spec.ts` fails when a stylesheet spells one differently.
+// `__tests__/document/documentContract.spec.ts` fails when a stylesheet spells one differently.
 
 /**
  * The custom properties through which the document hands out the space between blocks.
