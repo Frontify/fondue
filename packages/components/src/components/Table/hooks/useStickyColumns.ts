@@ -6,15 +6,52 @@ const STICKY_ATTRIBUTE = 'data-sticky';
 const COLUMN_SPAN_ATTRIBUTE = 'colspan';
 const STICKY_OFFSET = '--table-cell-sticky-offset';
 const TABLE_SELECTOR = 'table';
-const ROW_CONTAINER_SELECTOR = 'table, thead, tbody, tfoot, tr';
+const TABLE_PART_SELECTOR = 'table, thead, tbody, tfoot, tr, th, td';
 
-type ColumnWidth = {
-    cell: HTMLTableCellElement;
-    width: number;
-};
+type MeasuredCell = [cell: HTMLTableCellElement, width: number];
 
-type PinnedCell = Pick<ColumnWidth, 'cell'> & {
-    widthSource: ColumnWidth;
+const readOffsets = (table: HTMLTableElement, observer?: ResizeObserver) => {
+    const offsets = new Map<HTMLTableCellElement, number>();
+    const widths = new Map<string, number>();
+
+    for (const row of table.rows) {
+        const sides: { start: MeasuredCell[]; end: MeasuredCell[] } = { start: [], end: [] };
+        const section = row.parentElement?.tagName;
+        let column = 0;
+
+        for (const cell of row.cells) {
+            const side = cell.getAttribute(STICKY_ATTRIBUTE);
+            const firstColumn = column;
+            column += cell.colSpan;
+
+            if (side !== 'start' && side !== 'end') {
+                continue;
+            }
+
+            // A hidden header uses a separate layout from the body.
+            const range = `${section}:${firstColumn}:${column}`;
+            let width = widths.get(range);
+
+            if (width === undefined) {
+                observer?.observe(cell, { box: 'border-box' });
+                width = cell.getBoundingClientRect().width;
+                widths.set(range, width);
+            }
+
+            sides[side].push([cell, width]);
+        }
+
+        for (const cells of [sides.start, sides.end.reverse()]) {
+            let offset = 0;
+
+            for (const [cell, width] of cells) {
+                offsets.set(cell, offset);
+                offset += width;
+            }
+        }
+    }
+
+    return offsets;
 };
 
 export const useStickyColumnOffsets = (tableRef: RefObject<HTMLTableElement | null>): void => {
@@ -25,89 +62,35 @@ export const useStickyColumnOffsets = (tableRef: RefObject<HTMLTableElement | nu
             return;
         }
 
-        let pinnedGroups: PinnedCell[][] = [];
-        const widthSources = new Map<string, ColumnWidth>();
+        let offsets = new Map<HTMLTableCellElement, number>();
 
-        const updateOffsets = () => {
-            for (const source of widthSources.values()) {
-                source.width = source.cell.getBoundingClientRect().width;
-            }
+        const update = (observer?: ResizeObserver) => {
+            offsets = readOffsets(table, observer);
 
-            for (const cells of pinnedGroups) {
-                let offset = 0;
-
-                for (const { cell, widthSource } of cells) {
-                    cell.style.setProperty(STICKY_OFFSET, `${offset}px`);
-                    offset += widthSource.width;
-                }
+            for (const [cell, offset] of offsets) {
+                cell.style.setProperty(STICKY_OFFSET, `${offset}px`);
             }
         };
 
-        const resizeObserver = new ResizeObserver(updateOffsets);
-
-        const clearOffsets = () => {
-            for (const cells of pinnedGroups) {
-                for (const { cell } of cells) {
-                    cell.style.removeProperty(STICKY_OFFSET);
-                }
-            }
-        };
-
-        const updateCells = () => {
+        const resizeObserver = new ResizeObserver(() => update());
+        const reset = () => {
             resizeObserver.disconnect();
-            clearOffsets();
-            pinnedGroups = [];
-            widthSources.clear();
 
-            for (const row of table.rows) {
-                const sides: { start: PinnedCell[]; end: PinnedCell[] } = { start: [], end: [] };
-                const section = row.parentElement?.tagName;
-                let column = 0;
-
-                for (const cell of row.cells) {
-                    const side = cell.getAttribute(STICKY_ATTRIBUTE);
-                    const firstColumn = column;
-                    column += cell.colSpan;
-
-                    if (side !== 'start' && side !== 'end') {
-                        continue;
-                    }
-
-                    // A hidden header has its own layout, so keep width sources within each section type.
-                    const range = `${section}:${firstColumn}:${column}`;
-                    let widthSource = widthSources.get(range);
-
-                    if (!widthSource) {
-                        widthSource = { cell, width: 0 };
-                        widthSources.set(range, widthSource);
-                        resizeObserver.observe(cell, { box: 'border-box' });
-                    }
-
-                    sides[side].push({ cell, widthSource });
-                }
-
-                if (sides.start.length > 0 || sides.end.length > 0) {
-                    pinnedGroups.push(sides.start, sides.end.reverse());
-                }
+            for (const cell of offsets.keys()) {
+                cell.style.removeProperty(STICKY_OFFSET);
             }
-
-            updateOffsets();
         };
-
         const mutationObserver = new MutationObserver((records) => {
-            const columnsChanged = records.some(({ target, type }) => {
-                if (!(target instanceof Element) || target.closest(TABLE_SELECTOR) !== table) {
-                    return false;
-                }
-
-                return (
-                    (type === 'attributes' && target instanceof HTMLTableCellElement) ||
-                    (type === 'childList' && target.matches(ROW_CONTAINER_SELECTOR))
-                );
-            });
+            const columnsChanged = records.some(
+                ({ target }) =>
+                    target instanceof Element &&
+                    target.matches(TABLE_PART_SELECTOR) &&
+                    target.closest(TABLE_SELECTOR) === table,
+            );
 
             if (columnsChanged) {
-                updateCells();
+                reset();
+                update(resizeObserver);
             }
         });
 
@@ -116,12 +99,11 @@ export const useStickyColumnOffsets = (tableRef: RefObject<HTMLTableElement | nu
             childList: true,
             subtree: true,
         });
-        updateCells();
+        update(resizeObserver);
 
         return () => {
             mutationObserver.disconnect();
-            resizeObserver.disconnect();
-            clearOffsets();
+            reset();
         };
     }, [tableRef]);
 };
