@@ -2,12 +2,13 @@
 
 // Whether a text block's Markdown reads back as the inlines the document holds.
 
-import { INLINE_PLACEHOLDER, type RteInlineNode } from '#/core';
+import { INLINE_PLACEHOLDER, type RteInlineNode } from '#/core/model';
 
 import { canonicalOf, sameValue } from './canonical';
 import { isWhitespace } from './escape';
 import { INLINE_TOKEN, PARAGRAPH_CLOSE, PARAGRAPH_OPEN, type Tokenize } from './markdownIt';
-import { readInlines, type ReadContext } from './read';
+import { type ReadContext } from './read/context';
+import { readInlines } from './read/inlines';
 
 type Path = readonly number[];
 

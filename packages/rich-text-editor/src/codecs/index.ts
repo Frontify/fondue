@@ -1,9 +1,11 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 // The `@frontify/fondue-rich-text-editor/codecs` package entry: every export here is public API.
-// It imports no ProseMirror, React or editor code, so it runs in Node with no DOM.
+// It runs no ProseMirror, React or editor code (React only as types), so it runs in Node with no DOM.
 
-import { buildContentRegistry, emptyDocument, type RteBlockNode, type RteContent, type RtePlugin } from '#/core';
+import { emptyDocument, type RteBlockNode } from '#/core/model';
+import { type RtePlugin } from '#/core/plugin';
+import { buildContentRegistry, type RteContent } from '#/core/schema';
 import { type RteBlock, type RteDocument } from '#/documentFormat';
 
 import { buildForms, type MarkdownOverrides } from './markdown/forms';

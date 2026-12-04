@@ -3,8 +3,9 @@
 // The drawn tree as an HTML string, for export. Plain string building — no
 // React, no DOM — so it runs anywhere, a server included.
 
-import { attributeEntries, type HtmlSpec } from '#/core';
-import { type DrawnNode } from '#/renderer/documentTree';
+import { attributeEntries, type HtmlSpec } from '#/core/schema';
+
+import { type DrawnNode } from './documentTree';
 
 /** Elements HTML writes without a closing tag. */
 const VOID_ELEMENTS = new Set([
