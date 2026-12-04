@@ -681,12 +681,10 @@ test('should move the next pinned column when a pinned column changes width', as
     await wrapper.update(renderPinnedColumnsTable('120px'));
     await scroller.evaluate((element) => element.scrollTo({ left: 300 }));
 
-    await expect
-        .poll(async () => {
-            const nameBox = await cells.nth(1).boundingBox();
-            return nameBox?.x;
-        })
-        .toBeCloseTo((scrollerBox?.x ?? 0) + 120, 0);
+    await expect(cells.nth(1)).toHaveCSS('inset-inline-start', '120px');
+    const nameBox = await cells.nth(1).boundingBox();
+
+    expect(nameBox?.x).toBeCloseTo((scrollerBox?.x ?? 0) + 120, 0);
 });
 
 test('should draw the divider only next to the scrolling columns', async ({ mount }) => {
