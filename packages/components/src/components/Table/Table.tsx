@@ -8,7 +8,6 @@ import {
     useRef,
     useState,
     type AriaAttributes,
-    type ComponentProps,
     type CSSProperties,
     type KeyboardEvent,
     type MouseEvent,
@@ -26,11 +25,6 @@ import { LoadingCircle } from '../LoadingCircle/LoadingCircle';
 
 import styles from './styles/table.module.scss';
 import { handleKeyDown, shouldIgnoreRowClick, shouldIgnoreRowKeyDown } from './utils';
-
-type TablePassThroughProps<
-    Element extends 'table' | 'thead' | 'tbody' | 'tr' | 'th' | 'td',
-    OwnProps extends string,
-> = Omit<ComponentProps<Element>, 'ref' | 'className' | OwnProps>;
 
 type TableRootProps = {
     /**
@@ -69,8 +63,7 @@ type TableRootProps = {
     noBorder?: boolean;
     children: ReactNode;
 } & CommonAriaAttrs &
-    Pick<AriaAttributes, 'aria-multiselectable'> &
-    TablePassThroughProps<'table', 'children' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'>;
+    Pick<AriaAttributes, 'aria-multiselectable'>;
 
 export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(
     (
@@ -81,8 +74,6 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(
             stickyBackgroundColor,
             noBorder = false,
             children,
-            style,
-            onKeyDown,
             ...props
         },
         ref,
@@ -125,12 +116,10 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(
         return (
             // oxlint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions
             <table
-                {...props}
                 ref={tableRef}
                 className={styles.table}
                 style={
                     {
-                        ...style,
                         '--table-gutter': gutter,
                         '--table-sticky-background-color': stickyBackgroundColor,
                     } as CSSProperties
@@ -139,12 +128,8 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(
                 data-font-size={fontSize}
                 data-no-border={noBorder}
                 data-has-horizontal-overflow={hasHorizontalOverflow}
-                onKeyDown={(event) => {
-                    onKeyDown?.(event);
-                    if (!event.defaultPrevented) {
-                        handleKeyDown(event);
-                    }
-                }}
+                onKeyDown={handleKeyDown}
+                {...props}
             >
                 {children}
             </table>
@@ -179,13 +164,12 @@ type TableHeaderProps = {
     children: ReactNode;
     'aria-label'?: string;
     'aria-busy'?: boolean;
-} & TablePassThroughProps<'thead', 'children' | 'hidden' | 'aria-label' | 'aria-busy'>;
+};
 
 export const TableHeader = forwardRef<HTMLTableSectionElement, TableHeaderProps>(
-    ({ sticky = false, hidden = false, children, 'aria-label': ariaLabel, 'aria-busy': ariaBusy, ...props }, ref) => {
+    ({ sticky = false, hidden = false, children, 'aria-label': ariaLabel, 'aria-busy': ariaBusy }, ref) => {
         return (
             <thead
-                {...props}
                 ref={ref}
                 className={styles.header}
                 data-sticky={sticky}
@@ -259,7 +243,7 @@ type TableHeaderCellProps = {
      */
     onSortChange?: (direction: SortDirection) => void;
     children: ReactNode;
-} & TablePassThroughProps<'th', 'children' | 'scope' | 'colSpan' | 'width' | 'title' | 'aria-sort'>;
+};
 
 export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellProps>(
     (
@@ -276,8 +260,6 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
             loadingStateAriaLabel,
             onSortChange,
             children,
-            style,
-            ...props
         },
         ref,
     ) => {
@@ -313,9 +295,8 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
 
         return (
             <th
-                {...props}
                 ref={cellRef}
-                style={{ ...style, width }}
+                style={{ width }}
                 className={styles.headerCell}
                 scope={scope}
                 colSpan={colSpan}
@@ -383,13 +364,12 @@ type TableBodyProps = {
     lastColumnSticky?: boolean;
     children: ReactNode;
     'aria-busy'?: boolean;
-} & TablePassThroughProps<'tbody', 'children' | 'aria-busy'>;
+};
 
 export const TableBody = forwardRef<HTMLTableSectionElement, TableBodyProps>(
-    ({ firstColumnSticky = false, lastColumnSticky = false, children, 'aria-busy': ariaBusy, ...props }, ref) => {
+    ({ firstColumnSticky = false, lastColumnSticky = false, children, 'aria-busy': ariaBusy }, ref) => {
         return (
             <tbody
-                {...props}
                 ref={ref}
                 className={styles.body}
                 data-first-column-sticky={firstColumnSticky}
@@ -434,11 +414,22 @@ type TableRowProps = {
      * @default true
      */
     focusable?: boolean;
+    /**
+     * Whether the row is being dragged. Dims the row while a drag preview follows the pointer.
+     * @default false
+     */
+    dragging?: boolean;
+    /**
+     * Whether a dragged item would be dropped into this row, such as a folder.
+     * @default false
+     */
+    dropTarget?: boolean;
+    /**
+     * Draws a line on the edge where a dragged row would be inserted when reordering.
+     */
+    dropIndicator?: 'before' | 'after';
     'data-test-id'?: string;
-} & TablePassThroughProps<
-    'tr',
-    'children' | 'onClick' | 'tabIndex' | 'role' | 'aria-label' | 'aria-selected' | 'aria-disabled'
->;
+};
 
 export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
     (
@@ -446,12 +437,13 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
             disabled = false,
             selected = false,
             focusable = true,
+            dragging = false,
+            dropTarget = false,
+            dropIndicator,
             onClick,
-            onKeyDown,
             children,
             'aria-label': ariaLabel,
             'data-test-id': dataTestId,
-            ...props
         },
         ref,
     ) => {
@@ -472,8 +464,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
         };
 
         const handleKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
-            onKeyDown?.(event);
-            if (event.defaultPrevented || !isInteractive || shouldIgnoreRowKeyDown(event)) {
+            if (!isInteractive || shouldIgnoreRowKeyDown(event)) {
                 return;
             }
 
@@ -485,7 +476,6 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 
         return (
             <tr
-                {...props}
                 ref={ref}
                 className={styles.row}
                 tabIndex={focusable ? 0 : undefined}
@@ -493,11 +483,14 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
                 data-disabled={disabled}
                 data-interactive={isInteractive}
                 data-selected={!isInteractive ? selected : undefined}
+                data-dragging={dragging}
+                data-drop-target={dropTarget}
+                data-drop-indicator={dropIndicator}
                 aria-disabled={disabled}
                 aria-label={ariaLabel}
                 aria-selected={!isInteractive ? selected : undefined}
                 onClick={isInteractive ? handleClick : undefined}
-                onKeyDown={isInteractive || onKeyDown ? handleKeyDown : undefined}
+                onKeyDown={isInteractive ? handleKeyDown : undefined}
                 data-test-id={dataTestId}
             >
                 {children}
@@ -524,10 +517,10 @@ type TableRowCellProps = {
     align?: HorizontalAlignment;
     children: ReactNode;
     'aria-label'?: string;
-} & TablePassThroughProps<'td', 'children' | 'colSpan' | 'title' | 'aria-label'>;
+};
 
 export const TableRowCell = forwardRef<HTMLTableCellElement, TableRowCellProps>(
-    ({ colSpan, truncate, align = 'left', children, 'aria-label': ariaLabel, ...props }, ref): ReactElement => {
+    ({ colSpan, truncate, align = 'left', children, 'aria-label': ariaLabel }, ref): ReactElement => {
         const cellRef = useRef<HTMLTableCellElement>(null);
         useSyncRefs<HTMLTableCellElement>(cellRef, ref);
 
@@ -535,7 +528,6 @@ export const TableRowCell = forwardRef<HTMLTableCellElement, TableRowCellProps>(
 
         return (
             <td
-                {...props}
                 ref={cellRef}
                 className={styles.rowCell}
                 colSpan={colSpan}
