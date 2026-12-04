@@ -14,14 +14,6 @@ Follow the [repo rules](../../AGENTS.md).
 | `src/ui/`, `src/locales/` | Shared editing controls and built-in UI strings. |
 | `src/stories/`, `src/docs/`, `src/__tests__/` | Storybook examples and guides, and package-wide tests grouped by topic. |
 
-## Skills
-
-- [Architecture](./.agents/skills/rich-text-editor-architecture/SKILL.md) for layer boundaries and public contracts.
-- [Plugin authoring](./.agents/skills/rich-text-editor-plugin-authoring/SKILL.md) for plugin content, controls, and defaults.
-- [Document compatibility](./.agents/skills/rich-text-editor-document-compatibility/SKILL.md) for stored values, conversion, and paste.
-- [Editing interactions](./.agents/skills/rich-text-editor-editing-interactions/SKILL.md) for keyboard input, selection, focus, and host updates.
-- [Host styling](./.agents/skills/rich-text-editor-host-styling/SKILL.md) for appearance options, spacing, and text direction.
-
 ## Local development
 
 After the root build, run `pnpm storybook` in this package to preview the editor at <http://localhost:6012>. The [main Storybook](http://localhost:6010) also includes the editor's stories and guides when you run `pnpm storybook` from the repo root.
