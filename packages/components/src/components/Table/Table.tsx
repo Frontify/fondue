@@ -414,6 +414,20 @@ type TableRowProps = {
      * @default true
      */
     focusable?: boolean;
+    /**
+     * Whether the row is being dragged. Dims the row while a drag preview follows the pointer.
+     * @default false
+     */
+    dragging?: boolean;
+    /**
+     * Whether a dragged item would be dropped into this row, such as a folder.
+     * @default false
+     */
+    dropTarget?: boolean;
+    /**
+     * Draws a line on the edge where a dragged row would be inserted when reordering.
+     */
+    dropIndicator?: 'before' | 'after';
     'data-test-id'?: string;
 };
 
@@ -423,6 +437,9 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
             disabled = false,
             selected = false,
             focusable = true,
+            dragging = false,
+            dropTarget = false,
+            dropIndicator,
             onClick,
             children,
             'aria-label': ariaLabel,
@@ -466,6 +483,9 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
                 data-disabled={disabled}
                 data-interactive={isInteractive}
                 data-selected={!isInteractive ? selected : undefined}
+                data-dragging={dragging}
+                data-drop-target={dropTarget}
+                data-drop-indicator={dropIndicator}
                 aria-disabled={disabled}
                 aria-label={ariaLabel}
                 aria-selected={!isInteractive ? selected : undefined}

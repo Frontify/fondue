@@ -221,6 +221,24 @@
         pointer-events: none;
     }
 
+    &[data-dragging='true'] {
+        opacity: 0.4;
+    }
+
+    &[data-drop-target='true'] {
+        outline: 2px solid var(--color-highlight-default);
+        outline-offset: -2px;
+        z-index: 3;
+    }
+
+    &[data-drop-indicator='before'] .rowCell {
+        box-shadow: inset 0 2px 0 var(--color-highlight-default);
+    }
+
+    &[data-drop-indicator='after'] .rowCell {
+        box-shadow: inset 0 -2px 0 var(--color-highlight-default);
+    }
+
     &[data-interactive='true'] {
         cursor: pointer;
 

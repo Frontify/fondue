@@ -616,3 +616,34 @@ test('should repeat the hover highlight of an interactive row on sticky cells', 
     await row.locator('td').last().hover();
     await expect(row.locator('td').first()).toHaveCSS('background-image', dim);
 });
+
+test('should draw the drag and drop states of a row', async ({ mount }) => {
+    const wrapper = await mount(
+        <Table.Root aria-label="Assets">
+            <Table.Body>
+                <Table.Row data-test-id="dragged" dragging>
+                    <Table.RowCell>Logo</Table.RowCell>
+                </Table.Row>
+                <Table.Row data-test-id="folder" dropTarget>
+                    <Table.RowCell>Campaigns</Table.RowCell>
+                </Table.Row>
+                <Table.Row data-test-id="before" dropIndicator="before">
+                    <Table.RowCell>Icons</Table.RowCell>
+                </Table.Row>
+                <Table.Row data-test-id="after" dropIndicator="after">
+                    <Table.RowCell>Photos</Table.RowCell>
+                </Table.Row>
+                <Table.Row data-test-id="idle">
+                    <Table.RowCell>Videos</Table.RowCell>
+                </Table.Row>
+            </Table.Body>
+        </Table.Root>,
+    );
+
+    await expect(wrapper.getByTestId('dragged')).toHaveCSS('opacity', '0.4');
+    await expect(wrapper.getByTestId('folder')).toHaveCSS('outline-style', 'solid');
+    await expect(wrapper.getByTestId('before').locator('td')).toHaveCSS('box-shadow', /0px 2px 0px 0px inset/);
+    await expect(wrapper.getByTestId('after').locator('td')).toHaveCSS('box-shadow', /0px -2px 0px 0px inset/);
+    await expect(wrapper.getByTestId('idle')).toHaveCSS('opacity', '1');
+    await expect(wrapper.getByTestId('idle').locator('td')).toHaveCSS('box-shadow', 'none');
+});

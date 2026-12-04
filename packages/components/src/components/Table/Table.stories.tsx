@@ -801,6 +801,34 @@ export const Disabled: Story = {
     ),
 };
 
+export const DragAndDropStates: Story = {
+    render: ({ ...args }) => (
+        <Table.Root {...args}>
+            <Table.Header>
+                <Table.Row>
+                    <Table.HeaderCell>Name</Table.HeaderCell>
+                    <Table.HeaderCell>Invited by</Table.HeaderCell>
+                    <Table.HeaderCell>Last seen</Table.HeaderCell>
+                </Table.Row>
+            </Table.Header>
+            <Table.Body>
+                {TABLE_DATA.slice(0, 5).map((user, index) => (
+                    <Table.Row
+                        key={user.email}
+                        dragging={index === 0}
+                        dropTarget={index === 2}
+                        dropIndicator={index === 3 ? 'after' : undefined}
+                    >
+                        <Table.RowCell>{user.name}</Table.RowCell>
+                        <Table.RowCell>{user.invited}</Table.RowCell>
+                        <Table.RowCell>{user.lastSeen}</Table.RowCell>
+                    </Table.Row>
+                ))}
+            </Table.Body>
+        </Table.Root>
+    ),
+};
+
 export const WithCaption: Story = {
     render: ({ ...args }) => (
         <Table.Root {...args}>
