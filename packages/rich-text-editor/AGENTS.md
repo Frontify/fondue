@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Follow the [repo rules](../../AGENTS.md). Apply the [architecture skill](./.agents/skills/rich-text-editor-architecture/SKILL.md) when designing, changing, or reviewing layer boundaries, stored content, plugins, codecs, or public entries.
+Follow the [repo rules](../../AGENTS.md).
 
 ## Where things are
 
@@ -13,6 +13,14 @@ Follow the [repo rules](../../AGENTS.md). Apply the [architecture skill](./.agen
 | `src/renderer/`, `src/codecs/` | Read-only React rendering, format conversion, and document validation. |
 | `src/ui/`, `src/locales/` | Shared editing controls and built-in UI strings. |
 | `src/stories/`, `src/docs/`, `src/__tests__/` | Storybook examples and guides, and package-wide tests grouped by topic. |
+
+## Skills
+
+- [Architecture](./.agents/skills/rich-text-editor-architecture/SKILL.md) for layer boundaries and public contracts.
+- [Plugin authoring](./.agents/skills/rich-text-editor-plugin-authoring/SKILL.md) for plugin content, controls, and defaults.
+- [Document compatibility](./.agents/skills/rich-text-editor-document-compatibility/SKILL.md) for stored values, conversion, and paste.
+- [Editing interactions](./.agents/skills/rich-text-editor-editing-interactions/SKILL.md) for keyboard input, selection, focus, and host updates.
+- [Host styling](./.agents/skills/rich-text-editor-host-styling/SKILL.md) for appearance options, spacing, and text direction.
 
 ## Local development
 
