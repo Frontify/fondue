@@ -2,11 +2,13 @@
 
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Table } from '../Table';
 
 const STICKY_OFFSET = '--table-cell-sticky-offset';
+const HEADER_WIDTH = 56;
+const BODY_WIDTH = 80;
 
 const renderSelectableTable = (focusable?: boolean) =>
     render(
@@ -81,81 +83,66 @@ describe('Table.Row', () => {
     });
 });
 
+const renderPinnedTable = (hidden = false) =>
+    render(
+        <Table.Root aria-label="Assets">
+            <Table.Header hidden={hidden}>
+                <Table.Row>
+                    <Table.HeaderCell colSpan={6}>Details</Table.HeaderCell>
+                </Table.Row>
+                <Table.Row>
+                    <Table.HeaderCell sticky="start">Select</Table.HeaderCell>
+                    <Table.HeaderCell sticky="start">Name</Table.HeaderCell>
+                    <Table.HeaderCell>Type</Table.HeaderCell>
+                    <Table.HeaderCell>Size</Table.HeaderCell>
+                    <Table.HeaderCell sticky="end">Owner</Table.HeaderCell>
+                    <Table.HeaderCell sticky="end">Actions</Table.HeaderCell>
+                </Table.Row>
+            </Table.Header>
+            <Table.Body>
+                <Table.Row>
+                    <Table.RowCell sticky="start">Checkbox</Table.RowCell>
+                    <Table.RowCell sticky="start">Logo</Table.RowCell>
+                    <Table.RowCell colSpan={2}>Image, 1 MB</Table.RowCell>
+                    <Table.RowCell sticky="end">Ada</Table.RowCell>
+                    <Table.RowCell sticky="end">Menu</Table.RowCell>
+                </Table.Row>
+            </Table.Body>
+        </Table.Root>,
+    );
+
 describe('Table sticky cells', () => {
+    beforeEach(() => {
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+            if (this.tagName === 'TD') {
+                return new DOMRect(0, 0, BODY_WIDTH);
+            }
+
+            return new DOMRect(0, 0, HEADER_WIDTH);
+        });
+    });
+
     afterEach(() => {
         vi.restoreAllMocks();
     });
 
-    it('should offset each pinned column by the measured width of the pinned columns before it', () => {
-        const cellWidth = 56;
-        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, cellWidth));
-        const { getByRole, getByText } = render(
-            <Table.Root aria-label="Assets">
-                <Table.Header>
-                    <Table.Row>
-                        <Table.HeaderCell colSpan={6}>Details</Table.HeaderCell>
-                    </Table.Row>
-                    <Table.Row>
-                        <Table.HeaderCell sticky="start">Select</Table.HeaderCell>
-                        <Table.HeaderCell sticky="start">Name</Table.HeaderCell>
-                        <Table.HeaderCell>Type</Table.HeaderCell>
-                        <Table.HeaderCell>Size</Table.HeaderCell>
-                        <Table.HeaderCell sticky="end">Owner</Table.HeaderCell>
-                        <Table.HeaderCell sticky="end">Actions</Table.HeaderCell>
-                    </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                    <Table.Row>
-                        <Table.RowCell sticky="start">Checkbox</Table.RowCell>
-                        <Table.RowCell sticky="start">Logo</Table.RowCell>
-                        <Table.RowCell colSpan={2}>Image, 1 MB</Table.RowCell>
-                        <Table.RowCell sticky="end">Ada</Table.RowCell>
-                        <Table.RowCell sticky="end">Menu</Table.RowCell>
-                    </Table.Row>
-                </Table.Body>
-            </Table.Root>,
-        );
-        const rowCell = getByText('Logo');
+    it('should offset pinned cells in grouped headers and rows with spanning cells', () => {
+        const { getByRole, getByText } = renderPinnedTable();
 
-        expect(rowCell).toHaveAttribute('data-sticky', 'start');
-        expect(rowCell.style.getPropertyValue(STICKY_OFFSET)).toBe('56px');
+        expect(getByText('Logo')).toHaveAttribute('data-sticky', 'start');
+        expect(getByText('Logo').style.getPropertyValue(STICKY_OFFSET)).toBe('80px');
         expect(getByRole('columnheader', { name: 'Name' }).style.getPropertyValue(STICKY_OFFSET)).toBe('56px');
         expect(getByRole('columnheader', { name: 'Owner' }).style.getPropertyValue(STICKY_OFFSET)).toBe('56px');
-        expect(getByText('Ada').style.getPropertyValue(STICKY_OFFSET)).toBe('56px');
+        expect(getByText('Ada').style.getPropertyValue(STICKY_OFFSET)).toBe('80px');
         expect(getByText('Menu').style.getPropertyValue(STICKY_OFFSET)).toBe('0px');
     });
 
     it('should use the body cell widths when the header is hidden', () => {
-        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-            if (this.tagName === 'TD') {
-                return new DOMRect(0, 0, 80);
-            }
-
-            return new DOMRect(0, 0, 1);
-        });
-        const { getByText } = render(
-            <Table.Root aria-label="Assets">
-                <Table.Header hidden>
-                    <Table.Row>
-                        <Table.HeaderCell sticky="start">Select</Table.HeaderCell>
-                        <Table.HeaderCell sticky="start">Name</Table.HeaderCell>
-                    </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                    <Table.Row>
-                        <Table.RowCell sticky="start">Checkbox</Table.RowCell>
-                        <Table.RowCell sticky="start">Logo</Table.RowCell>
-                    </Table.Row>
-                </Table.Body>
-            </Table.Root>,
-        );
-
+        const { getByText } = renderPinnedTable(true);
         expect(getByText('Logo').style.getPropertyValue(STICKY_OFFSET)).toBe('80px');
     });
 
     it('should update offsets when keyed cells move without changing width', async () => {
-        const cellWidth = 80;
-        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, cellWidth));
         const cells = ['First', 'Second'].map((label) => (
             <Table.RowCell key={label} sticky="start">
                 {label}
