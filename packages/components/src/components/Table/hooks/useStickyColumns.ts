@@ -1,143 +1,127 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, type RefObject } from 'react';
 
-type StickySide = 'start' | 'end';
+const STICKY_ATTRIBUTE = 'data-sticky';
+const COLUMN_SPAN_ATTRIBUTE = 'colspan';
+const STICKY_OFFSET = '--table-cell-sticky-offset';
+const TABLE_SELECTOR = 'table';
+const ROW_CONTAINER_SELECTOR = 'table, thead, tbody, tfoot, tr';
 
-const offsetVariable = (columnIndex: number): string => `--table-sticky-offset-${columnIndex}`;
-
-export const StickyColumnsContext = createContext<() => void>(() => {});
-StickyColumnsContext.displayName = 'Table.StickyColumnsContext';
-
-const getColumnIndex = (cell: HTMLElement): number =>
-    Array.prototype.indexOf.call(cell.parentElement?.children ?? [], cell);
-
-// A visually hidden header has no column widths, so the first body row is measured instead.
-const getMeasuredRow = (table: HTMLTableElement): Element | null => {
-    const headerRow = table.querySelector(':scope > thead:not([data-hidden="true"]) > tr');
-    return headerRow ?? table.querySelector(':scope > tbody > tr');
+type ColumnWidth = {
+    cell: HTMLTableCellElement;
+    width: number;
 };
 
-const getStickyCells = (row: Element | null, side: StickySide): HTMLElement[] => {
-    if (!row) {
-        return [];
-    }
-    return Array.from(row.querySelectorAll<HTMLElement>(`:scope > [data-sticky="${side}"]`));
+type PinnedCell = Pick<ColumnWidth, 'cell'> & {
+    widthSource: ColumnWidth;
 };
 
-const writeOffsets = (cells: HTMLElement[], offsets: Map<string, string>): void => {
-    let offset = 0;
-    for (const cell of cells) {
-        offsets.set(offsetVariable(getColumnIndex(cell)), `${offset}px`);
-        offset += cell.getBoundingClientRect().width;
-    }
-};
-
-// Only the pinned cells of one row are observed, so the cost does not grow with the number of rows.
-export const useStickyColumnOffsets = (tableRef: RefObject<HTMLTableElement | null>): (() => void) => {
-    const updateRef = useRef<() => void>(() => {});
-    const frameRef = useRef<number | undefined>(undefined);
-
+export const useStickyColumnOffsets = (tableRef: RefObject<HTMLTableElement | null>): void => {
     useLayoutEffect(() => {
         const table = tableRef.current;
+
         if (!table) {
             return;
         }
 
-        let observedElements = new Set<Element>();
-        let writtenVariables = new Set<string>();
-        const observer = new ResizeObserver(() => update());
+        let pinnedGroups: PinnedCell[][] = [];
+        const widthSources = new Map<string, ColumnWidth>();
 
-        const update = () => {
-            const row = getMeasuredRow(table);
-            const startCells = getStickyCells(row, 'start');
-            const endCells = getStickyCells(row, 'end').reverse();
+        const updateOffsets = () => {
+            for (const source of widthSources.values()) {
+                source.width = source.cell.getBoundingClientRect().width;
+            }
 
-            const bodies = Array.from(table.querySelectorAll(':scope > tbody'));
-            const nextObservedElements = new Set<Element>([...bodies, ...startCells, ...endCells]);
-            for (const cell of observedElements) {
-                if (!nextObservedElements.has(cell)) {
-                    observer.unobserve(cell);
+            for (const cells of pinnedGroups) {
+                let offset = 0;
+
+                for (const { cell, widthSource } of cells) {
+                    cell.style.setProperty(STICKY_OFFSET, `${offset}px`);
+                    offset += widthSource.width;
                 }
             }
-            for (const cell of nextObservedElements) {
-                if (!observedElements.has(cell)) {
-                    observer.observe(cell);
-                }
-            }
-            observedElements = nextObservedElements;
-
-            const offsets = new Map<string, string>();
-            writeOffsets(startCells, offsets);
-            writeOffsets(endCells, offsets);
-
-            for (const variable of writtenVariables) {
-                if (!offsets.has(variable)) {
-                    table.style.removeProperty(variable);
-                }
-            }
-            for (const [variable, value] of offsets) {
-                table.style.setProperty(variable, value);
-            }
-            writtenVariables = new Set(offsets.keys());
         };
 
-        updateRef.current = update;
-        update();
+        const resizeObserver = new ResizeObserver(updateOffsets);
+
+        const clearOffsets = () => {
+            for (const cells of pinnedGroups) {
+                for (const { cell } of cells) {
+                    cell.style.removeProperty(STICKY_OFFSET);
+                }
+            }
+        };
+
+        const updateCells = () => {
+            resizeObserver.disconnect();
+            clearOffsets();
+            pinnedGroups = [];
+            widthSources.clear();
+
+            for (const row of table.rows) {
+                const sides: { start: PinnedCell[]; end: PinnedCell[] } = { start: [], end: [] };
+                const section = row.parentElement?.tagName;
+                let column = 0;
+
+                for (const cell of row.cells) {
+                    const side = cell.getAttribute(STICKY_ATTRIBUTE);
+                    const firstColumn = column;
+                    column += cell.colSpan;
+
+                    if (side !== 'start' && side !== 'end') {
+                        continue;
+                    }
+
+                    // A hidden header has its own layout, so keep width sources within each section type.
+                    const range = `${section}:${firstColumn}:${column}`;
+                    let widthSource = widthSources.get(range);
+
+                    if (!widthSource) {
+                        widthSource = { cell, width: 0 };
+                        widthSources.set(range, widthSource);
+                        resizeObserver.observe(cell, { box: 'border-box' });
+                    }
+
+                    sides[side].push({ cell, widthSource });
+                }
+
+                if (sides.start.length > 0 || sides.end.length > 0) {
+                    pinnedGroups.push(sides.start, sides.end.reverse());
+                }
+            }
+
+            updateOffsets();
+        };
+
+        const mutationObserver = new MutationObserver((records) => {
+            const columnsChanged = records.some(({ target, type }) => {
+                if (!(target instanceof Element) || target.closest(TABLE_SELECTOR) !== table) {
+                    return false;
+                }
+
+                return (
+                    (type === 'attributes' && target instanceof HTMLTableCellElement) ||
+                    (type === 'childList' && target.matches(ROW_CONTAINER_SELECTOR))
+                );
+            });
+
+            if (columnsChanged) {
+                updateCells();
+            }
+        });
+
+        mutationObserver.observe(table, {
+            attributeFilter: [STICKY_ATTRIBUTE, COLUMN_SPAN_ATTRIBUTE],
+            childList: true,
+            subtree: true,
+        });
+        updateCells();
 
         return () => {
-            observer.disconnect();
-            updateRef.current = () => {};
-            if (frameRef.current !== undefined) {
-                cancelAnimationFrame(frameRef.current);
-                frameRef.current = undefined;
-            }
+            mutationObserver.disconnect();
+            resizeObserver.disconnect();
+            clearOffsets();
         };
     }, [tableRef]);
-
-    return useCallback(() => {
-        if (frameRef.current !== undefined) {
-            return;
-        }
-        frameRef.current = requestAnimationFrame(() => {
-            frameRef.current = undefined;
-            updateRef.current();
-        });
-    }, []);
-};
-
-export const useStickyCell = (
-    cellRef: RefObject<HTMLTableCellElement | null>,
-    sticky: StickySide | undefined,
-): void => {
-    const scheduleUpdate = useContext(StickyColumnsContext);
-    const columnRef = useRef<string | undefined>(undefined);
-
-    useLayoutEffect(() => {
-        const cell = cellRef.current;
-        if (!cell) {
-            return;
-        }
-
-        const columnIndex = getColumnIndex(cell);
-        const column = sticky === undefined ? undefined : `${sticky}-${columnIndex}`;
-        if (column === columnRef.current) {
-            return;
-        }
-        columnRef.current = column;
-
-        if (sticky === undefined) {
-            cell.style.removeProperty('--table-cell-sticky-offset');
-        } else {
-            cell.style.setProperty('--table-cell-sticky-offset', `var(${offsetVariable(columnIndex)}, 0px)`);
-        }
-        scheduleUpdate();
-    });
-
-    useLayoutEffect(() => {
-        if (sticky === undefined) {
-            return;
-        }
-        return () => scheduleUpdate();
-    }, [sticky, scheduleUpdate]);
 };

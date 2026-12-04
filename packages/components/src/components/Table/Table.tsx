@@ -23,7 +23,7 @@ import { type CommonAriaAttrs } from '#/utilities/types';
 import { Box } from '../Box/Box';
 import { LoadingCircle } from '../LoadingCircle/LoadingCircle';
 
-import { StickyColumnsContext, useStickyCell, useStickyColumnOffsets } from './hooks/useStickyColumns';
+import { useStickyColumnOffsets } from './hooks/useStickyColumns';
 import styles from './styles/table.module.scss';
 import { handleKeyDown, shouldIgnoreRowClick, shouldIgnoreRowKeyDown } from './utils';
 
@@ -83,7 +83,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(
         const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
 
         useSyncRefs<HTMLTableElement>(tableRef, ref);
-        const scheduleStickyUpdate = useStickyColumnOffsets(tableRef);
+        useStickyColumnOffsets(tableRef);
 
         useEffect(() => {
             const table = tableRef.current;
@@ -116,27 +116,25 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(
         }, [children]);
 
         return (
-            <StickyColumnsContext.Provider value={scheduleStickyUpdate}>
-                {/* oxlint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions */}
-                <table
-                    ref={tableRef}
-                    className={styles.table}
-                    style={
-                        {
-                            '--table-gutter': gutter,
-                            '--table-sticky-background-color': stickyBackgroundColor,
-                        } as CSSProperties
-                    }
-                    data-layout={layout}
-                    data-font-size={fontSize}
-                    data-no-border={noBorder}
-                    data-has-horizontal-overflow={hasHorizontalOverflow}
-                    onKeyDown={handleKeyDown}
-                    {...props}
-                >
-                    {children}
-                </table>
-            </StickyColumnsContext.Provider>
+            // oxlint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions
+            <table
+                ref={tableRef}
+                className={styles.table}
+                style={
+                    {
+                        '--table-gutter': gutter,
+                        '--table-sticky-background-color': stickyBackgroundColor,
+                    } as CSSProperties
+                }
+                data-layout={layout}
+                data-font-size={fontSize}
+                data-no-border={noBorder}
+                data-has-horizontal-overflow={hasHorizontalOverflow}
+                onKeyDown={handleKeyDown}
+                {...props}
+            >
+                {children}
+            </table>
         );
     },
 );
@@ -195,7 +193,7 @@ type StickyCellProps = {
     /**
      * Pins the cell to the start or end edge when the table scrolls horizontally.
      * Set the same value on the header cell and the body cells of a column.
-     * Several columns can be pinned to the same edge: the table measures the pinned columns before each one.
+     * The table measures the pinned cells between each cell and its edge.
      */
     sticky?: 'start' | 'end';
 };
@@ -280,7 +278,6 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
         const { t } = useTranslation();
         const cellRef = useRef<HTMLTableCellElement>(null);
         useSyncRefs<HTMLTableCellElement>(cellRef, ref);
-        useStickyCell(cellRef, sticky);
         const textRef = useRef<HTMLSpanElement>(null);
 
         useTextTruncation(cellRef);
@@ -521,7 +518,6 @@ export const TableRowCell = forwardRef<HTMLTableCellElement, TableRowCellProps>(
     ({ colSpan, truncate, align = 'left', sticky, children, 'aria-label': ariaLabel }, ref): ReactElement => {
         const cellRef = useRef<HTMLTableCellElement>(null);
         useSyncRefs<HTMLTableCellElement>(cellRef, ref);
-        useStickyCell(cellRef, sticky);
 
         useTextTruncation(cellRef);
 
