@@ -15,13 +15,15 @@ import {
     keepOfficeListStyles,
     pastedWithoutExtras,
 } from './clipboard';
-import { createControlApi, type OpenEditors } from './controlApi';
+import { createControlApi } from './controlApi';
 import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './documentConversion';
 import { copiedExtrasPlugin } from './extraAttributes';
 import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOver, recordReport } from './hostRecord';
 import { keystrokePipeline } from './keystrokes';
-import { createMarkViews, createNodeViews, LiveViews } from './nodeViews';
+import { createMarkViews, createNodeViews } from './nodeViews';
+import { type OpenEditors } from './openEditors';
 import { placeholderPlugin } from './placeholder';
+import { LiveViews } from './reactEditView';
 import { buildSchema } from './schema';
 import { createSelectionRectReader } from './selectionRect';
 import { textDirectionPlugin } from './textDirection';
