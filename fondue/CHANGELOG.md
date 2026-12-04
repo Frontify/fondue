@@ -1,5 +1,19 @@
 # @frontify/fondue
 
+## 14.0.0-rc.6
+
+### Minor Changes
+
+- [#3131](https://github.com/Frontify/fondue/pull/3131) [`54d41c8`](https://github.com/Frontify/fondue/commit/54d41c863dc60c918992004338babde704b40c35) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): add `codeBlockPlugin`, a code block that keeps its text as written, with an optional language, written as HTML `<pre><code class="language-ts">` and as a Markdown fence. It is not in `defaultPlugins`: add it to `plugins` to edit or read code blocks.
+
+### Patch Changes
+
+- Updated dependencies [[`f281aec`](https://github.com/Frontify/fondue/commit/f281aeca55516deeda5ff4458571c7687fac7eb5), [`a461c81`](https://github.com/Frontify/fondue/commit/a461c81ddb23fe2b9025d53772e497e2104eb433), [`f281aec`](https://github.com/Frontify/fondue/commit/f281aeca55516deeda5ff4458571c7687fac7eb5), [`0761e96`](https://github.com/Frontify/fondue/commit/0761e96f93dfd75b3d4cf83eb2c1e2f4598d872a), [`d2c6db4`](https://github.com/Frontify/fondue/commit/d2c6db4ed7283f54dac050ded0d22ffb5341953d), [`54d41c8`](https://github.com/Frontify/fondue/commit/54d41c863dc60c918992004338babde704b40c35), [`df3c330`](https://github.com/Frontify/fondue/commit/df3c330bf7c4b7d486c393210609aee3a5403f0d), [`272676b`](https://github.com/Frontify/fondue/commit/272676b9e5125118a02cf80cb23c14feec1a15c1), [`a7a89be`](https://github.com/Frontify/fondue/commit/a7a89be90b7e8ac80e49f57f75d1f15e4eef1166)]:
+  - @frontify/fondue-components@37.0.0-rc.6
+  - @frontify/fondue-rich-text-editor@0.1.0-rc.5
+  - @frontify/fondue-sdk@1.0.0-rc.6
+  - @frontify/fondue-tokens@6.0.0-rc.1
+
 ## 14.0.0-rc.5
 
 ### Patch Changes
