@@ -382,7 +382,7 @@ export const BannerImageWithPadding: StoryObj<BannerImagePaddingControls> = {
         padding: {
             control: 'select',
             options: ['none', 'small', 'medium', 'large'],
-            description: 'Inner padding between the image and the banner edges (small 12px, medium 24px, large 32px).',
+            description: 'Inner padding between the image and the banner edges (small 16px, medium 24px, large 32px).',
         },
         fit: {
             control: 'inline-radio',

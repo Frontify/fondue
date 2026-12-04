@@ -124,6 +124,27 @@ test('should colour the selected checkbox border like its fill', async ({ mount,
     await expect(checkbox).toHaveCSS('border-top-color', expectedColor);
 });
 
+test('should pad a small padded banner image by 16px', async ({ mount }) => {
+    const wrapper = await mount(
+        <Card.Root data-test-id={CARD_TEST_ID}>
+            <Card.Banner>
+                <Card.BannerImage
+                    data-test-id="banner-image"
+                    src={TRANSPARENT_GIF}
+                    alt=""
+                    fit="contain"
+                    padding="small"
+                />
+            </Card.Banner>
+        </Card.Root>,
+    );
+    const image = wrapper.getByTestId('banner-image');
+
+    const expectedPadding = await resolveToken(image, '--spacing-medium', 'width');
+    expect(expectedPadding).toBe('16px');
+    expect(await image.evaluate((element) => getComputedStyle(element).paddingTop)).toBe(expectedPadding);
+});
+
 test('should apply inner padding to a padded banner image', async ({ mount }) => {
     const wrapper = await mount(
         <Card.Root data-test-id={CARD_TEST_ID}>

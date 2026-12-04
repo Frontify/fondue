@@ -25,7 +25,7 @@ export type CardBannerFit = 'cover' | 'contain';
  * inside the banner (e.g. logo or icon libraries).
  *
  * - `none` – no padding (default)
- * - `small` – 12px
+ * - `small` – 16px
  * - `medium` – 24px
  * - `large` – 32px
  */
