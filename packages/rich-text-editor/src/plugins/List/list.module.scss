@@ -1,54 +1,8 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-@use 'sass:list';
-@use 'sass:map';
-
 @use '../../styles/direction.module.scss';
 @use '../../styles/stack.module.scss';
-
-// The host's look of a level, `--rte-<list><level>-<field>` as `listLookProperties` in List.ts writes it, or Fondue's.
-@function level-look($list, $level, $field, $fallback) {
-    @return var(--rte-#{$list}#{$level}-#{$field}, #{$fallback});
-}
-
-// Read directly rather than inherited from the item, so a relative body size applies once.
-$body-color: var(--rte-body-color, currentcolor);
-$body-font-size: var(--rte-body-font-size, 1em);
-
-$slots: this, next, after-next;
-
-// The three looks repeat at any depth, counted across both list types: a list's items pass its next looks on as the nested list's own.
-// Items use their own `passed-` names, because a custom property cannot read its inherited value while setting it.
-// Fondue's levels differ only in their marker; `shared` holds the other fields.
-@mixin takes-levels {
-    @each $list, $look in $lists {
-        $markers: map.get($look, markers);
-        $shared: map.get($look, shared);
-
-        @each $slot in $slots {
-            $level: list.index($slots, $slot);
-            @each $field, $fondue in map.set($shared, marker, list.nth($markers, $level)) {
-                --_#{$list}-#{$slot}-#{$field}: var(
-                    --_#{$list}-passed-#{$slot}-#{$field},
-                    #{level-look($list, $level, $field, $fondue)}
-                );
-            }
-        }
-    }
-}
-
-@mixin hands-on-levels {
-    @each $list, $look in $lists {
-        $fields: list.join(marker, map.keys(map.get($look, shared)));
-
-        @each $slot in $slots {
-            $handed-on: list.nth($slots, list.index($slots, $slot) % list.length($slots) + 1);
-            @each $field in $fields {
-                --_#{$list}-passed-#{$slot}-#{$field}: var(--_#{$list}-#{$handed-on}-#{$field});
-            }
-        }
-    }
-}
+@use '../shared/listLevels' as levels;
 
 @mixin level-looks($list, $extra-room) {
     list-style-type: var(--_#{$list}-this-marker);
@@ -68,17 +22,6 @@ $slots: this, next, after-next;
     }
 }
 
-// Markers hang in the room each item keeps before its text, so it has to be
-// wide enough for the widest one: a marker wider than that room pokes out of
-// the document and is cut off by a host that clips its overflow. It is the
-// item's margin, not the list's padding: an outside marker sits outside the
-// item's border box, and an item that follows its own text indents on its own
-// start side.
-$bullet-indent: 1.5em;
-
-// No room past the marker's own, which keeps Fondue's look.
-$no-gap: 0;
-
 // A bullet's room is its indent alone; a numbered list adds room for its first number's extra digits.
 $no-extra-room: 0px;
 
@@ -89,48 +32,19 @@ $no-extra-room: 0px;
 // with clips, as one past 99 items always did. The property name and the
 // two-digit room are set from `EXTRA_DIGITS_PROPERTY` and `MARKER_DIGITS` in
 // List.ts.
-$numbered-indent: 2em;
 $numbered-extra-room: calc(var(--rte-list-extra-digits) * 1ch);
-
-$lists: (
-    'bullet-list': (
-        markers: (
-            disc,
-            circle,
-            square,
-        ),
-        shared: (
-            color: $body-color,
-            size: $body-font-size,
-            indent: $bullet-indent,
-            gap: $no-gap,
-        ),
-    ),
-    'numbered-list': (
-        markers: (
-            decimal,
-            lower-alpha,
-            lower-roman,
-        ),
-        shared: (
-            color: $body-color,
-            indent: $numbered-indent,
-            gap: $no-gap,
-        ),
-    ),
-);
 
 .bulletList {
     margin: 0;
     padding-inline-start: 0;
 
-    @include takes-levels;
+    @include levels.takes-levels;
     @include level-looks('bullet-list', $no-extra-room) {
         font-size: var(--_bullet-list-this-size);
     }
 
     > .item {
-        @include hands-on-levels;
+        @include levels.hands-on-levels;
     }
 }
 
@@ -140,13 +54,13 @@ $lists: (
     margin: 0;
     padding-inline-start: 0;
 
-    @include takes-levels;
+    @include levels.takes-levels;
     @include level-looks('numbered-list', $numbered-extra-room) {
-        font-size: $body-font-size;
+        font-size: levels.$body-font-size;
     }
 
     > .item {
-        @include hands-on-levels;
+        @include levels.hands-on-levels;
     }
 }
 

@@ -22,10 +22,13 @@ import { HostStylingPair } from './HostStylingPair';
 import { HostStylingSections } from './HostStylingSections';
 import {
     BODY_QUOTE_LINK_DOCUMENT,
+    BULLET_AROUND_ITEMS,
     BULLET_FIRST_ITEMS,
     BULLET_ITEMS,
     BUTTON_LINK_TEXT,
     BUTTON_LINKS_DOCUMENT,
+    CHECK_AROUND_ITEMS,
+    CHECK_NESTED_LISTS_DOCUMENT,
     GAP_DOCUMENT,
     GAP_ITEM_TEXT,
     H1_COLOR_VARIABLE,
@@ -35,6 +38,8 @@ import {
     LAST_QUOTE_TEXT,
     MIDDLE_QUOTE_TEXT,
     MIXED_LISTS_DOCUMENT,
+    NESTED_CHECK_ITEMS,
+    NESTED_CHECK_LISTS_DOCUMENT,
     NESTED_LISTS_DOCUMENT,
     NUMBERED_FIRST_ITEMS,
     NUMBERED_ITEMS,
@@ -1149,6 +1154,34 @@ const textOffsetOf = (surface: Locator, text: string): Promise<number> =>
         return range.getBoundingClientRect().left - list.getBoundingClientRect().left;
     });
 
+/** A check item as drawn: its list marker, its room, and where its checkbox starts, in px from the start edge of the surface's outermost check list. */
+type ComputedCheckItemLook = { marker: string; indent: string; gap: string; checkboxOffset: string };
+
+const checkItemLookOf = (surface: Locator, text: string): Promise<ComputedCheckItemLook> =>
+    surface.getByText(text, { exact: true }).evaluate((paragraph) => {
+        const item = paragraph.closest('li');
+        const checkbox = item?.querySelector('input[type=checkbox]');
+        const list = paragraph.closest('[data-test-id]')?.querySelector('[data-check-list]');
+        if (!item || !checkbox || !list) {
+            throw new Error('A check item outside a check list');
+        }
+        const style = getComputedStyle(item);
+        return {
+            marker: style.listStyleType,
+            indent: style.marginInlineStart,
+            gap: style.paddingInlineStart,
+            checkboxOffset: `${checkbox.getBoundingClientRect().left - list.getBoundingClientRect().left}px`,
+        };
+    });
+
+// Check items as drawn before check lists counted as list levels, in Chromium and WebKit.
+const CHECK_ITEM: ComputedCheckItemLook = { marker: 'none', indent: '0px', gap: '0px', checkboxOffset: '4px' };
+const CHECK_ITEM_LOOKS: Record<(typeof NESTED_CHECK_ITEMS)[number], ComputedCheckItemLook> = {
+    todo: CHECK_ITEM,
+    'nested done': { ...CHECK_ITEM, checkboxOffset: '36px' },
+    'deep todo': { ...CHECK_ITEM, checkboxOffset: '68px' },
+};
+
 test.describe('host styling of list markers', () => {
     test('keeps Fondue markers when the host sets none, in the renderer and the editor', async ({ mount }) => {
         const component = await mount(<HostLooksPair value={NESTED_LISTS_DOCUMENT} />);
@@ -1228,6 +1261,37 @@ test.describe('host styling of list markers', () => {
                 FONDUE_NUMBER_MARKERS[1],
                 THIRD_HOST_BULLET,
             ]);
+        }
+    });
+
+    test('counts a check list as a level of the lists around and inside it, in the renderer and the editor', async ({
+        mount,
+    }) => {
+        const component = await mount(<HostLooksPair value={CHECK_NESTED_LISTS_DOCUMENT} />);
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            expect(await markerLooksIn(section, CHECK_AROUND_ITEMS)).toEqual([
+                FONDUE_BULLET_MARKERS[1],
+                FONDUE_NUMBER_MARKERS[2],
+            ]);
+            expect(await markerLooksIn(section, BULLET_AROUND_ITEMS)).toEqual([
+                BULLET_MARKER,
+                FONDUE_BULLET_MARKERS[2],
+            ]);
+        }
+    });
+
+    test('keeps check lists nested in check lists as they look today, in the renderer and the editor', async ({
+        mount,
+    }) => {
+        const component = await mount(<HostLooksPair value={NESTED_CHECK_LISTS_DOCUMENT} />);
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            for (const text of NESTED_CHECK_ITEMS) {
+                expect(await checkItemLookOf(section, text)).toEqual(CHECK_ITEM_LOOKS[text]);
+            }
         }
     });
 
