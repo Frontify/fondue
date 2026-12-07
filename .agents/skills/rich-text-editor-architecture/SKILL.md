@@ -15,7 +15,7 @@ The document model is shared by live editing, read-only rendering, and conversio
 
 4. Keep a feature's decisions with that feature. Try the existing editing operations before adding a shared one. Share a rule only when more than one feature needs the same contract.
 
-5. Trace changes to a public contract through editing, rendering, and conversion. If a boundary moves, check that each public entry still exposes the intended behavior and that read-only bundles can still drop editing code. If a public API changes, recheck published examples and exported types.
+5. Trace changes to a public contract through editing, rendering, and conversion. If a boundary moves, check that each public entry still exposes the intended behavior and that read-only bundles can still drop editing code. If a public API changes, recheck published examples and exported types. The specs in `src/__tests__/architecture/` and the layer rules in `oxlint.config.ts` guard these boundaries: run them, and change them only with the boundary they guard.
 
     ```text
     read-only view → content definitions → document model

@@ -43,4 +43,4 @@ If you change `packages/components` or `packages/rich-text-editor`, run browser 
 ## Rules
 
 1. **Mark a breaking change with `!`.** A change that removes, moves, or renames public API is breaking. Put `!` before the colon in the changeset description and PR title, as in `feat(RichTextEditor)!: …`. See the [release prefixes](./CONTRIBUTING.md#releasing-packages).
-2. **Say when a barrel is a package entry.** Use `package.json` `exports` and the build configuration to find the source file for a public entry. If it is a barrel (`index.ts` that only re-exports), add this line: ``// The `<entry>` package entry: every export here is public API.``
+2. **Say when a barrel is a package entry.** When you create or edit the source file of a public entry, find it through `package.json` `exports` and the build configuration. If it is a barrel (`index.ts` that only re-exports), put this line under the copyright header: ``// The `<entry>` package entry: every export here is public API.``

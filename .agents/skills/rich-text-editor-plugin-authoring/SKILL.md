@@ -7,7 +7,7 @@ A plugin can define what the document stores and how users edit it. Decide what 
 
 ## Rules
 
-1. Pick the stored shape from the feature's meaning. A block carries structure, a mark applies to a text range, and an inline is an object inside text. Use a temporary draft for a picker that exists only while editing.
+1. Pick the stored shape from the feature's meaning. A block carries structure, a mark applies to a text range, and an inline is an object inside text. For a picker that exists only while editing, register a temporary draft under the plugin's `drafts` field. A draft never reaches stored content.
 
     ```text
     open picker → temporary draft

@@ -13,7 +13,7 @@ Stored HTML, clipboard markup, and Markdown can describe the same text with diff
 
 3. Change a feature's format mapping with its content definition. Preserve accepted older forms and keep one canonical form for writing. Exercise nesting, delimiters, whitespace, and escaping when those change the meaning.
 
-4. Compare the resulting document on a round trip. Check the written form too when callers rely on it. For a lossy format, verify the readable fallback and the reported loss. Check losses before replacing the source.
+4. Compare the resulting document on a round trip. Check the written form too when callers rely on it. For a lossy format, verify the readable fallback and the reported loss. Check losses before replacing the source. Markdown round trips live in `src/codecs/markdown/roundTrip.spec.ts`. Stored documents per feature live in `src/__tests__/goldens/`, checked by `formatRegression.spec.tsx`.
 
     ```text
     unsupported inline → readable text and one reported loss
