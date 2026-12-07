@@ -186,9 +186,9 @@ $focus-outline-reach: calc(2px + var(--border-width-default));
         }
     }
 
-    /** The float and zero height keep it out of the caret's way; the engine sets the text. */
+    /** A zero-height block spans the line, so it follows the block's text alignment and direction and takes no room from the caret's line. */
     .placeholder::before {
-        float: left;
+        display: block;
         height: 0;
         color: var(--color-secondary-default);
         pointer-events: none;

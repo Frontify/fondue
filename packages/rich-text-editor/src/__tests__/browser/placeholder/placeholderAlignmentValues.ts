@@ -1,0 +1,49 @@
+/* (c) Copyright Frontify Ltd., all rights reserved. */
+
+import { type RteDocument } from '../../../index';
+import { type AlignAttribute } from '../../../plugins/Align';
+
+// Shared by the frame and the tests. Apart from the frame component, because a component
+// test cannot import plain values from the file holding the components it mounts.
+
+export type BlockAlignment = NonNullable<AlignAttribute['align']>;
+
+export type HostTextAlign = 'center' | 'start' | 'end';
+
+export type AlignmentCase =
+    | { id: string; source: 'block'; alignment: BlockAlignment }
+    | { id: string; source: 'host'; alignment: HostTextAlign }
+    | { id: string; source: 'none' };
+
+/** Short, so the ink is a small block far from the opposite edge. */
+export const PLACEHOLDER_TEXT = 'Type';
+
+/** Wide, so a start, center and end placement are far apart. */
+export const FRAME_WIDTH = '400px';
+
+/** The frame's background, which the ink is told apart from. */
+export const FRAME_BACKGROUND = 'rgb(255, 255, 255)';
+
+export const ALIGNMENT_CASES: readonly AlignmentCase[] = [
+    { id: 'block-center', source: 'block', alignment: 'center' },
+    { id: 'block-start', source: 'block', alignment: 'start' },
+    { id: 'block-end', source: 'block', alignment: 'end' },
+    { id: 'block-left', source: 'block', alignment: 'left' },
+    { id: 'block-right', source: 'block', alignment: 'right' },
+    { id: 'host-center', source: 'host', alignment: 'center' },
+    { id: 'host-start', source: 'host', alignment: 'start' },
+    { id: 'host-end', source: 'host', alignment: 'end' },
+    { id: 'none', source: 'none' },
+];
+
+/** One empty paragraph that keeps the alignment of its host. */
+export const UNALIGNED_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [{ type: 'paragraph', children: [{ text: '' }] }],
+};
+
+/** One empty paragraph stored with `alignment`. */
+export const alignedDocument = (alignment: BlockAlignment): RteDocument => ({
+    version: 1,
+    blocks: [{ type: 'paragraph', align: alignment, children: [{ text: '' }] }],
+});
