@@ -18,10 +18,7 @@ $slots: this, next, after-next;
 
 // Markers hang in the room each item keeps before its text, so it has to be
 // wide enough for the widest one: a marker wider than that room pokes out of
-// the document and is cut off by a host that clips its overflow. It is the
-// item's margin, not the list's padding: an outside marker sits outside the
-// item's border box, and an item that follows its own text indents on its own
-// start side.
+// the document and is cut off by a host that clips its overflow.
 $bullet-indent: 1.5em;
 
 $numbered-indent: 2em;

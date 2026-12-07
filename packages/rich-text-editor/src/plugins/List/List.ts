@@ -223,7 +223,7 @@ export type BulletListLook = ListLook<BulletLevelLook>;
 export type NumberedListLook = ListLook<NumberedLevelLook>;
 
 /**
- * The name each field's variable ends in. `list.module.scss` reads the same names.
+ * The name each field's variable ends in. `plugins/shared/_listLevels.scss` reads the same names.
  */
 const NUMBERED_LOOK_FIELDS = {
     marker: 'marker',
