@@ -22,12 +22,11 @@ import { HostStylingPair } from './HostStylingPair';
 import { HostStylingSections } from './HostStylingSections';
 import {
     BODY_QUOTE_LINK_DOCUMENT,
-    BULLET_AROUND_ITEMS,
     BULLET_FIRST_ITEMS,
     BULLET_ITEMS,
     BUTTON_LINK_TEXT,
     BUTTON_LINKS_DOCUMENT,
-    CHECK_AROUND_ITEMS,
+    CHECK_AROUND_TEXT,
     CHECK_NESTED_LISTS_DOCUMENT,
     GAP_DOCUMENT,
     GAP_ITEM_TEXT,
@@ -36,6 +35,8 @@ import {
     HOST_RESET_CSS,
     HOST_SCOPED_CSS,
     LAST_QUOTE_TEXT,
+    LISTS_AROUND_CHECK_ITEMS,
+    LISTS_IN_CHECK_ITEMS,
     MIDDLE_QUOTE_TEXT,
     MIXED_LISTS_DOCUMENT,
     NESTED_CHECK_ITEMS,
@@ -990,6 +991,11 @@ const HOST_BULLET_LOOK: BulletListLook = [
     { marker: 'disc', indent: '10px' },
 ];
 const HOST_NUMBERED_LOOK: NumberedListLook = [{ marker: 'upper-roman', color: 'rgb(0, 0, 200)', indent: '40px' }];
+const HOST_NUMBERED_LEVELS_LOOK: NumberedListLook = [
+    { marker: 'upper-roman', color: 'rgb(0, 0, 200)', indent: '40px' },
+    { indent: '36px' },
+    { indent: '44px' },
+];
 
 // Browsers write a string in double quotes.
 const FIRST_HOST_BULLET: ComputedMarkerLook = {
@@ -1007,6 +1013,8 @@ const FIRST_HOST_NUMBER: ComputedMarkerLook = {
     indent: '40px',
 };
 const THIRD_HOST_BULLET: ComputedMarkerLook = { ...BULLET_MARKER, marker: 'disc', indent: '10px' };
+const SECOND_HOST_NUMBER: ComputedMarkerLook = { ...NUMBER_MARKER, marker: 'lower-alpha', indent: '36px' };
+const THIRD_HOST_NUMBER: ComputedMarkerLook = { ...NUMBER_MARKER, marker: 'lower-roman', indent: '44px' };
 
 const UNSET_BULLET_LEVEL: BulletLevelLook = {
     marker: UNSET_VARIABLE,
@@ -1157,8 +1165,8 @@ const textOffsetOf = (surface: Locator, text: string): Promise<number> =>
 /** A check item as drawn: its list marker, its room, and where its checkbox starts, in px from the start edge of the surface's outermost check list. */
 type ComputedCheckItemLook = { marker: string; indent: string; gap: string; checkboxOffset: string };
 
-const checkItemLookOf = (surface: Locator, text: string): Promise<ComputedCheckItemLook> =>
-    surface.getByText(text, { exact: true }).evaluate((paragraph) => {
+const checkItemLookOf = async (surface: Locator, text: string): Promise<ComputedCheckItemLook> => {
+    const look = await surface.getByText(text, { exact: true }).evaluate((paragraph) => {
         const item = paragraph.closest('li');
         const checkbox = item?.querySelector('input[type=checkbox]');
         const list = paragraph.closest('[data-test-id]')?.querySelector('[data-check-list]');
@@ -1173,13 +1181,26 @@ const checkItemLookOf = (surface: Locator, text: string): Promise<ComputedCheckI
             checkboxOffset: `${checkbox.getBoundingClientRect().left - list.getBoundingClientRect().left}px`,
         };
     });
+    return { ...look, checkboxOffset: roundedPx(look.checkboxOffset) };
+};
 
-// Check items as drawn before check lists counted as list levels, in Chromium and WebKit.
-const CHECK_ITEM: ComputedCheckItemLook = { marker: 'none', indent: '0px', gap: '0px', checkboxOffset: '4px' };
+/** Where the checkbox of an outermost check item starts, in px from the start edge of its list. */
+const CHECKBOX_START_PX = 4;
+
+/** How far each check list level moves its checkboxes towards the end edge, in px. */
+const CHECK_NESTING_STEP_PX = 32;
+
+// Fondue's check item looks at each depth, in Chromium and WebKit.
+const CHECK_ITEM: ComputedCheckItemLook = {
+    marker: 'none',
+    indent: '0px',
+    gap: '0px',
+    checkboxOffset: `${CHECKBOX_START_PX}px`,
+};
 const CHECK_ITEM_LOOKS: Record<(typeof NESTED_CHECK_ITEMS)[number], ComputedCheckItemLook> = {
     todo: CHECK_ITEM,
-    'nested done': { ...CHECK_ITEM, checkboxOffset: '36px' },
-    'deep todo': { ...CHECK_ITEM, checkboxOffset: '68px' },
+    'nested done': { ...CHECK_ITEM, checkboxOffset: `${CHECKBOX_START_PX + CHECK_NESTING_STEP_PX}px` },
+    'deep todo': { ...CHECK_ITEM, checkboxOffset: `${CHECKBOX_START_PX + 2 * CHECK_NESTING_STEP_PX}px` },
 };
 
 test.describe('host styling of list markers', () => {
@@ -1245,7 +1266,7 @@ test.describe('host styling of list markers', () => {
             <HostLooksPair
                 value={MIXED_LISTS_DOCUMENT}
                 bulletLook={HOST_BULLET_LOOK}
-                numberedLook={HOST_NUMBERED_LOOK}
+                numberedLook={HOST_NUMBERED_LEVELS_LOOK}
             />,
         );
 
@@ -1254,11 +1275,11 @@ test.describe('host styling of list markers', () => {
             expect(await markerLooksIn(section, NUMBERED_FIRST_ITEMS)).toEqual([
                 FIRST_HOST_NUMBER,
                 SECOND_HOST_BULLET,
-                FONDUE_NUMBER_MARKERS[2],
+                THIRD_HOST_NUMBER,
             ]);
             expect(await markerLooksIn(section, BULLET_FIRST_ITEMS)).toEqual([
                 FIRST_HOST_BULLET,
-                FONDUE_NUMBER_MARKERS[1],
+                SECOND_HOST_NUMBER,
                 THIRD_HOST_BULLET,
             ]);
         }
@@ -1271,20 +1292,40 @@ test.describe('host styling of list markers', () => {
 
         for (const surface of SURFACES) {
             const section = component.getByTestId(surface);
-            expect(await markerLooksIn(section, CHECK_AROUND_ITEMS)).toEqual([
+            expect(await markerLooksIn(section, LISTS_IN_CHECK_ITEMS)).toEqual([
                 FONDUE_BULLET_MARKERS[1],
                 FONDUE_NUMBER_MARKERS[2],
             ]);
-            expect(await markerLooksIn(section, BULLET_AROUND_ITEMS)).toEqual([
+            expect(await markerLooksIn(section, LISTS_AROUND_CHECK_ITEMS)).toEqual([
                 BULLET_MARKER,
                 FONDUE_BULLET_MARKERS[2],
             ]);
         }
     });
 
-    test('keeps check lists nested in check lists as they look today, in the renderer and the editor', async ({
+    test('applies the host look of its depth to lists around and inside a check list, and none to the check items', async ({
         mount,
     }) => {
+        const component = await mount(
+            <HostLooksPair
+                value={CHECK_NESTED_LISTS_DOCUMENT}
+                bulletLook={HOST_BULLET_LOOK}
+                numberedLook={HOST_NUMBERED_LEVELS_LOOK}
+            />,
+        );
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            expect(await markerLooksIn(section, LISTS_IN_CHECK_ITEMS)).toEqual([SECOND_HOST_BULLET, THIRD_HOST_NUMBER]);
+            expect(await markerLooksIn(section, LISTS_AROUND_CHECK_ITEMS)).toEqual([
+                FIRST_HOST_BULLET,
+                THIRD_HOST_BULLET,
+            ]);
+            expect(await checkItemLookOf(section, CHECK_AROUND_TEXT)).toEqual(CHECK_ITEM);
+        }
+    });
+
+    test('keeps the look of check lists nested in check lists, in the renderer and the editor', async ({ mount }) => {
         const component = await mount(<HostLooksPair value={NESTED_CHECK_LISTS_DOCUMENT} />);
 
         for (const surface of SURFACES) {

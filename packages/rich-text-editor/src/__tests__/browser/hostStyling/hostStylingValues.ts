@@ -357,6 +357,9 @@ export const MIXED_LISTS_DOCUMENT: RteDocument = {
 export const NUMBERED_FIRST_ITEMS = ['Number first 1', 'Number first 2', 'Number first 3'] as const;
 export const BULLET_FIRST_ITEMS = ['Bullet first 1', 'Bullet first 2', 'Bullet first 3'] as const;
 
+/** The text of the first check item of `CHECK_NESTED_LISTS_DOCUMENT`, which holds the other lists. */
+export const CHECK_AROUND_TEXT = 'Check around 1';
+
 /** A check list holding a bulleted list holding a numbered one, and a bulleted list holding a check list holding a bulleted one. */
 export const CHECK_NESTED_LISTS_DOCUMENT: RteDocument = {
     version: 1,
@@ -368,7 +371,7 @@ export const CHECK_NESTED_LISTS_DOCUMENT: RteDocument = {
                     type: 'checkItem',
                     checked: false,
                     children: [
-                        { type: 'paragraph', children: [{ text: 'Check around 1' }] },
+                        { type: 'paragraph', children: [{ text: CHECK_AROUND_TEXT }] },
                         {
                             type: 'bulletList',
                             children: [
@@ -432,9 +435,11 @@ export const CHECK_NESTED_LISTS_DOCUMENT: RteDocument = {
     ],
 };
 
-/** The bullet and numbered items of `CHECK_NESTED_LISTS_DOCUMENT`'s two lists, outermost first; check items have no marker. */
-export const CHECK_AROUND_ITEMS = ['Check around 2', 'Check around 3'] as const;
-export const BULLET_AROUND_ITEMS = ['Bullet around 1', 'Bullet around 3'] as const;
+/** The bullet and numbered items inside the check list of `CHECK_NESTED_LISTS_DOCUMENT`, outermost first. */
+export const LISTS_IN_CHECK_ITEMS = ['Check around 2', 'Check around 3'] as const;
+
+/** The bullet items around and inside the check list of `CHECK_NESTED_LISTS_DOCUMENT`'s second list, outermost first. */
+export const LISTS_AROUND_CHECK_ITEMS = ['Bullet around 1', 'Bullet around 3'] as const;
 
 /** Three check lists, each in an item of the one before. */
 export const NESTED_CHECK_LISTS_DOCUMENT: RteDocument = {
