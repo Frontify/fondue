@@ -227,7 +227,7 @@ test.describe('editor', () => {
         await expect(editable.locator('strong')).toHaveText('strong');
     });
 
-    test('keeps the text typed after italic when it closes a mark shortcut', async ({ mount, page }) => {
+    test('keeps the text typed after italic when one input closes a mark shortcut', async ({ mount, page }) => {
         const errors: Error[] = [];
         page.on('pageerror', (error) => errors.push(error));
         const component = await mount(<RichTextEditor />);
@@ -237,11 +237,12 @@ test.describe('editor', () => {
         await page.keyboard.press('ControlOrMeta+i');
         await page.keyboard.type('ital');
         await page.keyboard.press('ControlOrMeta+i');
-        await page.keyboard.type(' * and *');
+        // One input with several characters, as a browser reports batched typing, dictation or autocorrect.
+        await page.keyboard.insertText(' * and *');
 
         expect(errors).toEqual([]);
         await expect(editable).toHaveText('ital  and ');
-        await expect(editable.locator('em')).toHaveText(' and ');
+        await expect(editable.locator('em')).toHaveText(['ital', ' and ']);
     });
 
     test('links an address when a typed space replaces a selection', async ({ mount, page }) => {
