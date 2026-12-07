@@ -146,6 +146,15 @@ export const editorWith = (
                 }
             }
         },
+        /** Type `text` as one input, as a browser reports batched typing, dictation or autocorrect. */
+        typeInOneInput: (text: string): void => {
+            const { from, to } = view.state.selection;
+            const insert = () => view.state.tr.insertText(text, from, to);
+            const handled = view.someProp('handleTextInput', (handle) => handle(view, from, to, text, insert));
+            if (handled !== true) {
+                view.dispatch(insert());
+            }
+        },
         /** Paste HTML, as the engine reads a paste from the clipboard. */
         pasteHTML: (html: string): boolean => view.pasteHTML(html),
         /** Paste text (and HTML, when given) with a clipboard that holds them, as a paste event carries it. */

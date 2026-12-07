@@ -64,7 +64,7 @@ type MarkPatternMatcher = {
     markType: PmMarkType;
     pattern: RegExp;
     /** The range to mark and the mark, or null when the token is no match, already carries a mark, or the rule refuses it. */
-    find: (state: EditorState, match: RegExpMatchArray, start: number) => MarkRange | null;
+    find: (doc: PmNode, match: RegExpMatchArray, start: number) => MarkRange | null;
 };
 
 /**
@@ -82,7 +82,7 @@ const markPatternMatcher = (rule: RuleOfKind<'markPattern'>, context: RuleContex
     const token = new RegExp(`^(?:${rule.pattern.source})$`, flags);
     const pattern = new RegExp(String.raw`(?:^|[${TOKEN_OPENERS}])((?:${rule.pattern.source}))\s$`, flags);
 
-    const find = (state: EditorState, match: RegExpMatchArray, start: number): MarkRange | null => {
+    const find = (doc: PmNode, match: RegExpMatchArray, start: number): MarkRange | null => {
         // A token pattern may match across an inline element: only what follows the last one counts.
         const typed = match[1]?.split(INLINE_PLACEHOLDER).pop();
         if (!typed) {
@@ -98,7 +98,7 @@ const markPatternMatcher = (rule: RuleOfKind<'markPattern'>, context: RuleContex
         // The match is the token plus the terminator, and maybe the whitespace before the token.
         const from = start + (match[0].length - 1 - typed.length);
         const to = from + linked.length;
-        if ([markType, ...context.excludedMarks].some((type) => state.doc.rangeHasMark(from, to, type))) {
+        if ([markType, ...context.excludedMarks].some((type) => doc.rangeHasMark(from, to, type))) {
             return null;
         }
         const value = rule.value(linked);
@@ -121,16 +121,20 @@ export const markPatternRule = (rule: RuleOfKind<'markPattern'>, context: RuleCo
         return null;
     }
     const { markType, pattern, find } = matcher;
-    const handler: RuleHandler = (state, match, start, end) => {
-        const found = find(state, match, start);
+    const handler: RuleHandler = (state, match, start, end, text) => {
+        // The typed text, one character or several at once, is not in the document yet;
+        // after a composition it already is and `text` is empty.
+        const transaction = state.tr.insertText(text, start + match[0].length - text.length, end);
+        const found = find(transaction.doc, match, start);
         if (!found) {
             return null;
         }
-        // One space follows the token, whatever sits there now: nothing, the
-        // composed space, or the selection the typed space replaces.
-        return state.tr
+
+        const matchEnd = start + match[0].length;
+        // The match's last character, typed or composed whitespace, becomes one space.
+        return transaction
             .addMark(found.from, found.to, found.mark)
-            .replaceWith(start + match[0].length - 1, end, state.schema.text(' '))
+            .replaceWith(matchEnd - 1, matchEnd, state.schema.text(' '))
             .removeStoredMark(markType);
     };
     return toInputRule({ pattern, handler }, context);
@@ -170,7 +174,7 @@ const addressBeforeCaret = (
         if (!match) {
             continue;
         }
-        const found = find(state, match, $from.pos - (match[0].length - 1));
+        const found = find(state.doc, match, $from.pos - (match[0].length - 1));
         if (found) {
             return { ...found, text: state.doc.textBetween(found.from, found.to) };
         }

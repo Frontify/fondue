@@ -83,6 +83,24 @@ describe('typing a web address', () => {
         expect(stored).toEqual([paragraph(text('(see '), link('https://a.com/x'), text('). '))]);
     });
 
+    it('links the address when the browser reports it and the space in one input', () => {
+        const editor = editorWith(defaultPlugins, [paragraph(text('see '))]);
+        editor.caretAfter('see ');
+
+        editor.typeInOneInput('https://example.com ');
+
+        expect(editor.stored()).toEqual([paragraph(text('see '), link('https://example.com'), text(' '))]);
+    });
+
+    it('links the address when the last character and the space arrive in one input', () => {
+        const editor = editorWith(defaultPlugins, [paragraph(text('see https://example.co'))]);
+        editor.caretAfter('see https://example.co');
+
+        editor.typeInOneInput('m ');
+
+        expect(editor.stored()).toEqual([paragraph(text('see '), link('https://example.com'), text(' '))]);
+    });
+
     it('does not carry the link on into what is typed next', () => {
         const stored = typedIntoEmptyParagraph('https://example.com next');
 
