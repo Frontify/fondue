@@ -1,5 +1,19 @@
 # @frontify/fondue-components
 
+## 37.0.0-rc.6
+
+### Minor Changes
+
+- [#3174](https://github.com/Frontify/fondue/pull/3174) [`a461c81`](https://github.com/Frontify/fondue/commit/a461c81ddb23fe2b9025d53772e497e2104eb433) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Card): add `backgroundColor` to `Card.BannerImage` and an `overlay` variant to `Card.BannerIcon`. The overlay variant centers a white icon with a shadow on top of the banner image, for example a play icon on a video preview.
+
+  `Card.BannerImage` `padding="small"` is now 16px instead of 12px, to match the design for logo and icon previews.
+
+### Patch Changes
+
+- [#3167](https://github.com/Frontify/fondue/pull/3167) [`f281aec`](https://github.com/Frontify/fondue/commit/f281aeca55516deeda5ff4458571c7687fac7eb5) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Card): draw a 1px `line-subtle` border around `Card.Banner`.
+
+- [#3167](https://github.com/Frontify/fondue/pull/3167) [`f281aec`](https://github.com/Frontify/fondue/commit/f281aeca55516deeda5ff4458571c7687fac7eb5) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Card): add `tabIndex` for the overlay and `checkboxTabIndex` for the selection checkbox to `Card.Root`, so a parent widget such as a grid can manage the tab order.
+
 ## 37.0.0-rc.5
 
 ### Minor Changes

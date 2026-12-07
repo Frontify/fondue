@@ -1,5 +1,13 @@
 # @frontify/fondue-sdk
 
+## 1.0.0-rc.6
+
+### Patch Changes
+
+- Updated dependencies [[`f281aec`](https://github.com/Frontify/fondue/commit/f281aeca55516deeda5ff4458571c7687fac7eb5), [`a461c81`](https://github.com/Frontify/fondue/commit/a461c81ddb23fe2b9025d53772e497e2104eb433), [`f281aec`](https://github.com/Frontify/fondue/commit/f281aeca55516deeda5ff4458571c7687fac7eb5)]:
+    - @frontify/fondue-components@37.0.0-rc.6
+    - @frontify/fondue-tokens@6.0.0-rc.1
+
 ## 1.0.0-rc.5
 
 ### Patch Changes
