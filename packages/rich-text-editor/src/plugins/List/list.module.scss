@@ -17,22 +17,40 @@ $body-font-size: var(--rte-body-font-size, 1em);
 
 $slots: this, next, after-next;
 
-// The three looks repeat at any depth: a list's items pass its next looks on as the nested list's own.
+// The three looks repeat at any depth, counted across both list types: a list's items pass its next looks on as the nested list's own.
 // Items use their own `passed-` names, because a custom property cannot read its inherited value while setting it.
-// Fondue's levels differ only in their marker; `$shared` holds the other fields.
-@mixin level-looks($list, $markers, $shared, $extra-room) {
-    $fields: list.join(marker, map.keys($shared));
+// Fondue's levels differ only in their marker; `shared` holds the other fields.
+@mixin takes-levels {
+    @each $list, $look in $lists {
+        $markers: map.get($look, markers);
+        $shared: map.get($look, shared);
 
-    @each $slot in $slots {
-        $level: list.index($slots, $slot);
-        @each $field, $fondue in map.set($shared, marker, list.nth($markers, $level)) {
-            --_#{$list}-#{$slot}-#{$field}: var(
-                --_#{$list}-passed-#{$slot}-#{$field},
-                #{level-look($list, $level, $field, $fondue)}
-            );
+        @each $slot in $slots {
+            $level: list.index($slots, $slot);
+            @each $field, $fondue in map.set($shared, marker, list.nth($markers, $level)) {
+                --_#{$list}-#{$slot}-#{$field}: var(
+                    --_#{$list}-passed-#{$slot}-#{$field},
+                    #{level-look($list, $level, $field, $fondue)}
+                );
+            }
         }
     }
+}
 
+@mixin hands-on-levels {
+    @each $list, $look in $lists {
+        $fields: list.join(marker, map.keys(map.get($look, shared)));
+
+        @each $slot in $slots {
+            $handed-on: list.nth($slots, list.index($slots, $slot) % list.length($slots) + 1);
+            @each $field in $fields {
+                --_#{$list}-passed-#{$slot}-#{$field}: var(--_#{$list}-#{$handed-on}-#{$field});
+            }
+        }
+    }
+}
+
+@mixin level-looks($list, $extra-room) {
     list-style-type: var(--_#{$list}-this-marker);
 
     // Every item, including one the renderer wraps around a block no plugin defines.
@@ -42,13 +60,6 @@ $slots: this, next, after-next;
 
     > .item {
         padding-inline-start: var(--_#{$list}-this-gap);
-
-        @each $slot in $slots {
-            $handed-on: list.nth($slots, list.index($slots, $slot) % list.length($slots) + 1);
-            @each $field in $fields {
-                --_#{$list}-passed-#{$slot}-#{$field}: var(--_#{$list}-#{$handed-on}-#{$field});
-            }
-        }
     }
 
     > .item::marker {
@@ -71,25 +82,6 @@ $no-gap: 0;
 // A bullet's room is its indent alone; a numbered list adds room for its first number's extra digits.
 $no-extra-room: 0px;
 
-.bulletList {
-    margin: 0;
-    padding-inline-start: 0;
-
-    @include level-looks(
-        'bullet-list',
-        (disc, circle, square),
-        (
-            color: $body-color,
-            size: $body-font-size,
-            indent: $bullet-indent,
-            gap: $no-gap,
-        ),
-        $no-extra-room
-    ) {
-        font-size: var(--_bullet-list-this-size);
-    }
-}
-
 // Two digits and a full stop (`10.`) need more room than a bullet. A list
 // that starts at 100 or more sets how many digits its first number adds; it
 // is reset here so a list nested inside does not inherit it. The room fits
@@ -100,23 +92,61 @@ $no-extra-room: 0px;
 $numbered-indent: 2em;
 $numbered-extra-room: calc(var(--rte-list-extra-digits) * 1ch);
 
+$lists: (
+    'bullet-list': (
+        markers: (
+            disc,
+            circle,
+            square,
+        ),
+        shared: (
+            color: $body-color,
+            size: $body-font-size,
+            indent: $bullet-indent,
+            gap: $no-gap,
+        ),
+    ),
+    'numbered-list': (
+        markers: (
+            decimal,
+            lower-alpha,
+            lower-roman,
+        ),
+        shared: (
+            color: $body-color,
+            indent: $numbered-indent,
+            gap: $no-gap,
+        ),
+    ),
+);
+
+.bulletList {
+    margin: 0;
+    padding-inline-start: 0;
+
+    @include takes-levels;
+    @include level-looks('bullet-list', $no-extra-room) {
+        font-size: var(--_bullet-list-this-size);
+    }
+
+    > .item {
+        @include hands-on-levels;
+    }
+}
+
 .numberedList {
     --rte-list-extra-digits: 0;
 
     margin: 0;
     padding-inline-start: 0;
 
-    @include level-looks(
-        'numbered-list',
-        (decimal, lower-alpha, lower-roman),
-        (
-            color: $body-color,
-            indent: $numbered-indent,
-            gap: $no-gap,
-        ),
-        $numbered-extra-room
-    ) {
+    @include takes-levels;
+    @include level-looks('numbered-list', $numbered-extra-room) {
         font-size: $body-font-size;
+    }
+
+    > .item {
+        @include hands-on-levels;
     }
 }
 

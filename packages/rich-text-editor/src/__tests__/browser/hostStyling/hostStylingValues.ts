@@ -280,6 +280,83 @@ export const NESTED_LISTS_DOCUMENT: RteDocument = {
 export const BULLET_ITEMS = ['Bullet 1', 'Bullet 2', 'Bullet 3', 'Bullet 4', 'Bullet 5'] as const;
 export const NUMBERED_ITEMS = ['Number 1', 'Number 2', 'Number 3', 'Number 4'] as const;
 
+/** A numbered list holding a bulleted list holding a numbered one, and a bulleted list holding a numbered one holding a bulleted one. */
+export const MIXED_LISTS_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        {
+            type: 'numberedList',
+            children: [
+                {
+                    type: 'listItem',
+                    children: [
+                        { type: 'paragraph', children: [{ text: 'Number first 1' }] },
+                        {
+                            type: 'bulletList',
+                            children: [
+                                {
+                                    type: 'listItem',
+                                    children: [
+                                        { type: 'paragraph', children: [{ text: 'Number first 2' }] },
+                                        {
+                                            type: 'numberedList',
+                                            children: [
+                                                {
+                                                    type: 'listItem',
+                                                    children: [
+                                                        { type: 'paragraph', children: [{ text: 'Number first 3' }] },
+                                                    ],
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            type: 'bulletList',
+            children: [
+                {
+                    type: 'listItem',
+                    children: [
+                        { type: 'paragraph', children: [{ text: 'Bullet first 1' }] },
+                        {
+                            type: 'numberedList',
+                            children: [
+                                {
+                                    type: 'listItem',
+                                    children: [
+                                        { type: 'paragraph', children: [{ text: 'Bullet first 2' }] },
+                                        {
+                                            type: 'bulletList',
+                                            children: [
+                                                {
+                                                    type: 'listItem',
+                                                    children: [
+                                                        { type: 'paragraph', children: [{ text: 'Bullet first 3' }] },
+                                                    ],
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+};
+
+/** The item text at each depth of `MIXED_LISTS_DOCUMENT`'s two lists, outermost first. */
+export const NUMBERED_FIRST_ITEMS = ['Number first 1', 'Number first 2', 'Number first 3'] as const;
+export const BULLET_FIRST_ITEMS = ['Bullet first 1', 'Bullet first 2', 'Bullet first 3'] as const;
+
 /** An item's text in each direction: an item follows its own text, so a right-to-left one needs right-to-left text. */
 export const GAP_ITEM_TEXT = { ltr: 'Gap item', rtl: 'פריט רווח' } as const;
 

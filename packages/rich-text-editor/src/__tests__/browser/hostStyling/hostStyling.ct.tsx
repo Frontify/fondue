@@ -22,6 +22,7 @@ import { HostStylingPair } from './HostStylingPair';
 import { HostStylingSections } from './HostStylingSections';
 import {
     BODY_QUOTE_LINK_DOCUMENT,
+    BULLET_FIRST_ITEMS,
     BULLET_ITEMS,
     BUTTON_LINK_TEXT,
     BUTTON_LINKS_DOCUMENT,
@@ -33,7 +34,9 @@ import {
     HOST_SCOPED_CSS,
     LAST_QUOTE_TEXT,
     MIDDLE_QUOTE_TEXT,
+    MIXED_LISTS_DOCUMENT,
     NESTED_LISTS_DOCUMENT,
+    NUMBERED_FIRST_ITEMS,
     NUMBERED_ITEMS,
     PLAIN_LINK_TEXT,
     QUOTES_DOCUMENT,
@@ -983,6 +986,23 @@ const HOST_BULLET_LOOK: BulletListLook = [
 ];
 const HOST_NUMBERED_LOOK: NumberedListLook = [{ marker: 'upper-roman', color: 'rgb(0, 0, 200)', indent: '40px' }];
 
+// Browsers write a string in double quotes.
+const FIRST_HOST_BULLET: ComputedMarkerLook = {
+    marker: '"– "',
+    color: 'rgb(200, 0, 0)',
+    size: '20px',
+    indent: '30px',
+    gap: '8px',
+};
+const SECOND_HOST_BULLET: ComputedMarkerLook = { ...BULLET_MARKER, marker: 'square', color: 'rgb(0, 120, 0)' };
+const FIRST_HOST_NUMBER: ComputedMarkerLook = {
+    ...NUMBER_MARKER,
+    marker: 'upper-roman',
+    color: 'rgb(0, 0, 200)',
+    indent: '40px',
+};
+const THIRD_HOST_BULLET: ComputedMarkerLook = { ...BULLET_MARKER, marker: 'disc', indent: '10px' };
+
 const UNSET_BULLET_LEVEL: BulletLevelLook = {
     marker: UNSET_VARIABLE,
     color: UNSET_VARIABLE,
@@ -1148,36 +1168,65 @@ test.describe('host styling of list markers', () => {
                 numberedLook={HOST_NUMBERED_LOOK}
             />,
         );
-        // Browsers write a string in double quotes.
-        const firstBullet: ComputedMarkerLook = {
-            marker: '"– "',
-            color: 'rgb(200, 0, 0)',
-            size: '20px',
-            indent: '30px',
-            gap: '8px',
-        };
-        const secondBullet: ComputedMarkerLook = { ...BULLET_MARKER, marker: 'square', color: 'rgb(0, 120, 0)' };
-        const firstNumber: ComputedMarkerLook = {
-            ...NUMBER_MARKER,
-            marker: 'upper-roman',
-            color: 'rgb(0, 0, 200)',
-            indent: '40px',
-        };
 
         for (const surface of SURFACES) {
             const section = component.getByTestId(surface);
             expect(await markerLooksIn(section, BULLET_ITEMS)).toEqual([
-                firstBullet,
-                secondBullet,
-                { ...BULLET_MARKER, marker: 'disc', indent: '10px' },
-                firstBullet,
-                secondBullet,
+                FIRST_HOST_BULLET,
+                SECOND_HOST_BULLET,
+                THIRD_HOST_BULLET,
+                FIRST_HOST_BULLET,
+                SECOND_HOST_BULLET,
             ]);
             expect(await markerLooksIn(section, NUMBERED_ITEMS)).toEqual([
-                firstNumber,
+                FIRST_HOST_NUMBER,
                 FONDUE_NUMBER_MARKERS[1],
                 FONDUE_NUMBER_MARKERS[2],
-                firstNumber,
+                FIRST_HOST_NUMBER,
+            ]);
+        }
+    });
+
+    test('gives a list nested in the other kind the look of its depth, in the renderer and the editor', async ({
+        mount,
+    }) => {
+        const component = await mount(<HostLooksPair value={MIXED_LISTS_DOCUMENT} />);
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            expect(await markerLooksIn(section, NUMBERED_FIRST_ITEMS)).toEqual([
+                NUMBER_MARKER,
+                FONDUE_BULLET_MARKERS[1],
+                FONDUE_NUMBER_MARKERS[2],
+            ]);
+            expect(await markerLooksIn(section, BULLET_FIRST_ITEMS)).toEqual([
+                BULLET_MARKER,
+                FONDUE_NUMBER_MARKERS[1],
+                FONDUE_BULLET_MARKERS[2],
+            ]);
+        }
+    });
+
+    test('applies the host look of its depth to a list nested in the other kind', async ({ mount }) => {
+        const component = await mount(
+            <HostLooksPair
+                value={MIXED_LISTS_DOCUMENT}
+                bulletLook={HOST_BULLET_LOOK}
+                numberedLook={HOST_NUMBERED_LOOK}
+            />,
+        );
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            expect(await markerLooksIn(section, NUMBERED_FIRST_ITEMS)).toEqual([
+                FIRST_HOST_NUMBER,
+                SECOND_HOST_BULLET,
+                FONDUE_NUMBER_MARKERS[2],
+            ]);
+            expect(await markerLooksIn(section, BULLET_FIRST_ITEMS)).toEqual([
+                FIRST_HOST_BULLET,
+                FONDUE_NUMBER_MARKERS[1],
+                THIRD_HOST_BULLET,
             ]);
         }
     });
