@@ -117,6 +117,15 @@ export const editorWith = (
         view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to)));
     };
 
+    const typeInOneInput = (text: string): void => {
+        const { from, to } = view.state.selection;
+        const insert = () => view.state.tr.insertText(text, from, to);
+        const handled = view.someProp('handleTextInput', (handle) => handle(view, from, to, text, insert));
+        if (handled !== true) {
+            view.dispatch(insert());
+        }
+    };
+
     return {
         api,
         view,
@@ -138,23 +147,11 @@ export const editorWith = (
         /** Type character by character, through the engine's text-input handling as a keypress would. */
         type: (text: string): void => {
             for (const character of text) {
-                const { from, to } = view.state.selection;
-                const insert = () => view.state.tr.insertText(character, from, to);
-                const handled = view.someProp('handleTextInput', (handle) => handle(view, from, to, character, insert));
-                if (handled !== true) {
-                    view.dispatch(insert());
-                }
+                typeInOneInput(character);
             }
         },
         /** Type `text` as one input, as a browser reports batched typing, dictation or autocorrect. */
-        typeInOneInput: (text: string): void => {
-            const { from, to } = view.state.selection;
-            const insert = () => view.state.tr.insertText(text, from, to);
-            const handled = view.someProp('handleTextInput', (handle) => handle(view, from, to, text, insert));
-            if (handled !== true) {
-                view.dispatch(insert());
-            }
-        },
+        typeInOneInput,
         /** Paste HTML, as the engine reads a paste from the clipboard. */
         pasteHTML: (html: string): boolean => view.pasteHTML(html),
         /** Paste text (and HTML, when given) with a clipboard that holds them, as a paste event carries it. */

@@ -240,9 +240,10 @@ test.describe('editor', () => {
         // One input with several characters, as a browser reports batched typing, dictation or autocorrect.
         await page.keyboard.insertText(' * and *');
 
-        expect(errors).toEqual([]);
         await expect(editable).toHaveText('ital  and ');
-        await expect(editable.locator('em')).toHaveText(['ital', ' and ']);
+        expect(await editable.textContent()).toBe('ital  and ');
+        expect(await editable.locator('em').allTextContents()).toEqual(['ital', ' and ']);
+        expect(errors).toEqual([]);
     });
 
     test('links an address when a typed space replaces a selection', async ({ mount, page }) => {
