@@ -186,7 +186,7 @@ $focus-outline-reach: calc(2px + var(--border-width-default));
         }
     }
 
-    /** A full-width, zero-height float follows the block's text alignment and direction, and leaves the caret on the block's first line. */
+    /** Full width so the text follows the block's alignment and direction; zero height keeps the caret on the block's first line. */
     .placeholder::before {
         float: left;
         width: 100%;

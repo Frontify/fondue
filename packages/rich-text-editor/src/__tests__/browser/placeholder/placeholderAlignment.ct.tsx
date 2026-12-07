@@ -9,6 +9,9 @@ import {
     type AlignmentCase,
     alignedDocument,
     type BlockAlignment,
+    type Direction,
+    DIRECTIONS,
+    FRAME_BACKGROUND_CHANNEL,
     HOST_TEXT_INDENT,
     type HostTextAlign,
     UNALIGNED_DOCUMENT,
@@ -16,7 +19,6 @@ import {
 
 // The placeholder follows the block's text alignment and direction, and takes no room from the caret's line.
 
-const DIRECTIONS = ['ltr', 'rtl'] as const;
 const EDITABLE_BLOCK = '[contenteditable] p';
 
 /** How far the ink may sit from the edge it is aligned to, or from the middle, for glyph side bearings and rounding. */
@@ -28,18 +30,17 @@ const CARET_TOLERANCE_PX = 1;
 /** The summed colour channel difference from the background above which a pixel counts as ink. */
 const INK_CHANNEL_THRESHOLD = 48;
 
-type Direction = (typeof DIRECTIONS)[number];
+const RGBA_STRIDE = 4;
+
+const RGB_CHANNELS = 3;
 
 type Edge = 'left' | 'right' | 'center';
 
-type InkColumns = { left: number; right: number; width: number };
+type Edges = { left: number; right: number };
 
-type BlockPadding = { left: number; right: number };
+type InkColumns = Edges & { width: number };
 
 type Point = { x: number; y: number };
-
-/** The ink's gaps to the left and right edge of the block's content box, in CSS px. */
-type InkGaps = { left: number; right: number };
 
 const startEdgeOf = (direction: Direction): Edge => {
     switch (direction) {
@@ -108,7 +109,7 @@ const inkColumnsOf = async (block: Locator): Promise<InkColumns> => {
     const png = await block.screenshot({ scale: 'css' });
 
     return block.page().evaluate(
-        async ({ base64, threshold }) => {
+        async ({ base64, threshold, backgroundChannel, stride, channels }) => {
             const image = new Image();
             image.src = `data:image/png;base64,${base64}`;
             await image.decode();
@@ -123,39 +124,47 @@ const inkColumnsOf = async (block: Locator): Promise<InkColumns> => {
             context.drawImage(image, 0, 0);
 
             const { data } = context.getImageData(0, 0, image.width, image.height);
-            // The frame paints white, so a pixel is ink where it is darker than white by the threshold.
-            const channelsOfWhite = 255 * 3;
+            const channelsOfBackground = backgroundChannel * channels;
             let left = image.width;
-            let right = -1;
+            let right = 0;
+            let found = false;
 
             for (let y = 0; y < image.height; y++) {
                 for (let x = 0; x < image.width; x++) {
-                    const offset = (y * image.width + x) * 4;
+                    const offset = (y * image.width + x) * stride;
                     const sum = (data[offset] ?? 0) + (data[offset + 1] ?? 0) + (data[offset + 2] ?? 0);
-                    if (channelsOfWhite - sum > threshold) {
+                    if (channelsOfBackground - sum > threshold) {
+                        found = true;
                         left = Math.min(left, x);
                         right = Math.max(right, x);
                     }
                 }
             }
 
-            if (right === -1) {
+            if (!found) {
                 throw new Error('No ink in the block');
             }
 
             return { left, right, width: image.width };
         },
-        { base64: png.toString('base64'), threshold: INK_CHANNEL_THRESHOLD },
+        {
+            base64: png.toString('base64'),
+            threshold: INK_CHANNEL_THRESHOLD,
+            backgroundChannel: FRAME_BACKGROUND_CHANNEL,
+            stride: RGBA_STRIDE,
+            channels: RGB_CHANNELS,
+        },
     );
 };
 
-const paddingOf = (block: Locator): Promise<BlockPadding> =>
+const paddingOf = (block: Locator): Promise<Edges> =>
     block.evaluate((element) => {
         const { paddingLeft, paddingRight } = getComputedStyle(element);
         return { left: Number.parseFloat(paddingLeft), right: Number.parseFloat(paddingRight) };
     });
 
-const inkGapsOf = async (block: Locator): Promise<InkGaps> => {
+/** The ink's gaps to the left and right edge of the block's content box, in CSS px. */
+const inkGapsOf = async (block: Locator): Promise<Edges> => {
     const ink = await inkColumnsOf(block);
     const padding = await paddingOf(block);
 
@@ -191,7 +200,7 @@ const expectCaretsMatch = async (withPlaceholder: Locator, withoutPlaceholder: L
     expect(Math.abs(caretWith.y - caretWithout.y)).toBeLessThanOrEqual(CARET_TOLERANCE_PX);
 };
 
-const expectInkAt = (gaps: InkGaps, edge: Edge) => {
+const expectInkAt = (gaps: Edges, edge: Edge) => {
     switch (edge) {
         case 'left':
             expect(Math.abs(gaps.left)).toBeLessThanOrEqual(INK_TOLERANCE_PX);
@@ -228,7 +237,7 @@ for (const direction of DIRECTIONS) {
             });
         }
 
-        test("keeps the caret on the host's text indent", async ({ mount }) => {
+        test('leaves the caret where it is without a placeholder under a host text indent', async ({ mount }) => {
             const component = await mount(
                 <PlaceholderAlignmentFrame
                     value={UNALIGNED_DOCUMENT}
