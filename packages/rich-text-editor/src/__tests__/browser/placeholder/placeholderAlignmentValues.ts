@@ -21,6 +21,9 @@ export const PLACEHOLDER_TEXT = 'Type';
 /** Wide, so a start, center and end placement are far apart. */
 export const FRAME_WIDTH = '400px';
 
+/** A host's first-line indent, which the caret's line keeps whether or not a placeholder shows. */
+export const HOST_TEXT_INDENT = '2em';
+
 /** The frame's background, which the ink is told apart from. */
 export const FRAME_BACKGROUND = 'rgb(255, 255, 255)';
 

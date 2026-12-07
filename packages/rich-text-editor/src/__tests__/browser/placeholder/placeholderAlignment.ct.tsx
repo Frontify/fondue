@@ -9,6 +9,7 @@ import {
     type AlignmentCase,
     alignedDocument,
     type BlockAlignment,
+    HOST_TEXT_INDENT,
     type HostTextAlign,
     UNALIGNED_DOCUMENT,
 } from './placeholderAlignmentValues';
@@ -179,6 +180,17 @@ const caretOf = (block: Locator): Promise<Point> =>
         return { x: caretBox.left - blockBox.left, y: caretBox.top - blockBox.top };
     });
 
+const expectCaretsMatch = async (withPlaceholder: Locator, withoutPlaceholder: Locator) => {
+    await withPlaceholder.click();
+    const caretWith = await caretOf(withPlaceholder);
+
+    await withoutPlaceholder.click();
+    const caretWithout = await caretOf(withoutPlaceholder);
+
+    expect(Math.abs(caretWith.x - caretWithout.x)).toBeLessThanOrEqual(CARET_TOLERANCE_PX);
+    expect(Math.abs(caretWith.y - caretWithout.y)).toBeLessThanOrEqual(CARET_TOLERANCE_PX);
+};
+
 const expectInkAt = (gaps: InkGaps, edge: Edge) => {
     switch (edge) {
         case 'left':
@@ -212,15 +224,22 @@ for (const direction of DIRECTIONS) {
                 const withPlaceholder = component.getByTestId('with-placeholder').locator(EDITABLE_BLOCK);
                 const withoutPlaceholder = component.getByTestId('without-placeholder').locator(EDITABLE_BLOCK);
 
-                await withPlaceholder.click();
-                const caretWith = await caretOf(withPlaceholder);
-
-                await withoutPlaceholder.click();
-                const caretWithout = await caretOf(withoutPlaceholder);
-
-                expect(Math.abs(caretWith.x - caretWithout.x)).toBeLessThanOrEqual(CARET_TOLERANCE_PX);
-                expect(Math.abs(caretWith.y - caretWithout.y)).toBeLessThanOrEqual(CARET_TOLERANCE_PX);
+                await expectCaretsMatch(withPlaceholder, withoutPlaceholder);
             });
         }
+
+        test("keeps the caret on the host's text indent", async ({ mount }) => {
+            const component = await mount(
+                <PlaceholderAlignmentFrame
+                    value={UNALIGNED_DOCUMENT}
+                    direction={direction}
+                    hostTextIndent={HOST_TEXT_INDENT}
+                />,
+            );
+            const withPlaceholder = component.getByTestId('with-placeholder').locator(EDITABLE_BLOCK);
+            const withoutPlaceholder = component.getByTestId('without-placeholder').locator(EDITABLE_BLOCK);
+
+            await expectCaretsMatch(withPlaceholder, withoutPlaceholder);
+        });
     });
 }

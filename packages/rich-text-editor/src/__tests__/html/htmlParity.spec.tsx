@@ -91,7 +91,10 @@ const doc: RteDocumentWith<{ block: { type: 'columnBreak' } }> = {
 };
 
 /** The React path, rendered into the test DOM. */
-const drawnWithReact = (value: Parameters<typeof documentTree>[0], withPlugins: readonly RtePlugin[] = plugins): string => {
+const drawnWithReact = (
+    value: Parameters<typeof documentTree>[0],
+    withPlugins: readonly RtePlugin[] = plugins,
+): string => {
     const container = window.document.createElement('div');
     const root = createRoot(container);
     act(() => {
