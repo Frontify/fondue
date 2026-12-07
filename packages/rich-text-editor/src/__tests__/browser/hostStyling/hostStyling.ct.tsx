@@ -27,6 +27,7 @@ import {
     BUTTON_LINK_TEXT,
     BUTTON_LINKS_DOCUMENT,
     CHECK_AROUND_TEXT,
+    CHECK_IN_BULLET_TEXT,
     CHECK_NESTED_LISTS_DOCUMENT,
     GAP_DOCUMENT,
     GAP_ITEM_TEXT,
@@ -1322,6 +1323,12 @@ test.describe('host styling of list markers', () => {
                 THIRD_HOST_BULLET,
             ]);
             expect(await checkItemLookOf(section, CHECK_AROUND_TEXT)).toEqual(CHECK_ITEM);
+            // Its checkbox offset is measured from another list, so only its own room is compared.
+            expect(await checkItemLookOf(section, CHECK_IN_BULLET_TEXT)).toMatchObject({
+                marker: CHECK_ITEM.marker,
+                indent: CHECK_ITEM.indent,
+                gap: CHECK_ITEM.gap,
+            });
         }
     });
 

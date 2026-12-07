@@ -360,6 +360,9 @@ export const BULLET_FIRST_ITEMS = ['Bullet first 1', 'Bullet first 2', 'Bullet f
 /** The text of the first check item of `CHECK_NESTED_LISTS_DOCUMENT`, which holds the other lists. */
 export const CHECK_AROUND_TEXT = 'Check around 1';
 
+/** The check item nested in the bulleted list of CHECK_NESTED_LISTS_DOCUMENT. */
+export const CHECK_IN_BULLET_TEXT = 'Bullet around 2';
+
 /** A check list holding a bulleted list holding a numbered one, and a bulleted list holding a check list holding a bulleted one. */
 export const CHECK_NESTED_LISTS_DOCUMENT: RteDocument = {
     version: 1,
@@ -412,7 +415,7 @@ export const CHECK_NESTED_LISTS_DOCUMENT: RteDocument = {
                                     type: 'checkItem',
                                     checked: false,
                                     children: [
-                                        { type: 'paragraph', children: [{ text: 'Bullet around 2' }] },
+                                        { type: 'paragraph', children: [{ text: CHECK_IN_BULLET_TEXT }] },
                                         {
                                             type: 'bulletList',
                                             children: [
