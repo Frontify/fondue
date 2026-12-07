@@ -48,6 +48,15 @@ const typed = (value: string, plugins: readonly RtePlugin[] = defaultPlugins): R
     return editor.stored();
 };
 
+const typeInOneInput = (view: EditorView, chunk: string): void => {
+    const { from, to } = view.state.selection;
+    const insert = () => view.state.tr.insertText(chunk, from, to);
+    const handled = view.someProp('handleTextInput', (handle) => handle(view, from, to, chunk, insert));
+    if (handled !== true) {
+        view.dispatch(insert());
+    }
+};
+
 const press = (view: EditorView, key: string, init: KeyboardEventInit = {}): boolean => {
     const event = new KeyboardEvent('keydown', { key, ...init });
     // happy-dom answers `getModifierState('AltGraph')` with `altKey`; browsers answer with `modifierAltGraph`.
@@ -79,6 +88,18 @@ describe('typing a mark shortcut', () => {
 
     it('turns *text* italic', () => {
         expect(typed('an *aside*')).toEqual([paragraph(text('an '), text('aside', { italic: true }))]);
+    });
+
+    it('turns *text* italic when the browser reports the typed characters in one input', () => {
+        const editor = editorWith(defaultPlugins, [paragraph(text('ital', { italic: true }))]);
+        editor.caretAfter('ital');
+        editor.view.dispatch(editor.view.state.tr.setStoredMarks([]));
+
+        typeInOneInput(editor.view, ' * and *');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('ital', { italic: true }), text(' '), text(' and ', { italic: true })),
+        ]);
     });
 
     it('turns __text__ bold and _text_ italic', () => {

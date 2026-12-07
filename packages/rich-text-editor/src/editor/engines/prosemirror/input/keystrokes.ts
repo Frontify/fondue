@@ -330,7 +330,7 @@ const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | n
     }
     const pattern = new RegExp(`(?:^|${before})${escaped}([^${firstChar}]+)${escaped}$`);
 
-    const handler: RuleHandler = (state, match, start, end) => {
+    const handler: RuleHandler = (state, match, start, end, text) => {
         const content = match[1];
         if (!content) {
             return null;
@@ -338,24 +338,26 @@ const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | n
         if (rule.wordBounded === true && isGluedAfter(state, end)) {
             return null;
         }
-        // The match may include that preceding character. Derive every position
-        // from `start`: the closing delimiter's last character is still to come
-        // while typing, but already in the document after a composition.
+        // The typed text, one character or several at once, is not in the document yet;
+        // after a composition it already is and `text` is empty.
+        const transaction = state.tr.insertText(text, start + match[0].length - text.length, end);
+        const matchEnd = start + match[0].length;
+        // The match may include the character before the opening delimiter.
         const leading = match[0].length - (delimiter.length * 2 + content.length);
         const from = start + leading;
         const contentFrom = from + delimiter.length;
         const contentTo = contentFrom + content.length;
         // Content may carry an excluded mark; the delimiters the rule deletes may not.
         if (
-            touchesExcludedMark(state, context.excludedMarks, from, contentFrom) ||
-            touchesExcludedMark(state, context.excludedMarks, contentTo, end)
+            touchesExcludedMark(transaction.doc, context.excludedMarks, from, contentFrom) ||
+            touchesExcludedMark(transaction.doc, context.excludedMarks, contentTo, matchEnd)
         ) {
             return null;
         }
         // Only the delimiters go, closing first so the opening one's position
         // holds: the content stays as it is, inline elements and marks included.
-        return state.tr
-            .delete(contentTo, end)
+        return transaction
+            .delete(contentTo, matchEnd)
             .delete(from, contentFrom)
             .addMark(from, contentTo - delimiter.length, markType.create())
             .removeStoredMark(markType);
