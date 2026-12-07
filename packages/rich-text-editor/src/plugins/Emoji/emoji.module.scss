@@ -45,11 +45,12 @@
 }
 
 /**
- * The suggestions' surface, fixed under the query — the component places it.
- * Drawn like Fondue's floating surfaces, and above the page's content.
+ * The suggestions' surface; the popup it sits in places it under the query, or above
+ * it when there is no room below. Drawn like Fondue's floating surfaces, and above the page's content.
  */
 .popup {
-    position: fixed;
+    display: flex;
+    flex-direction: column;
     z-index: 1;
     box-sizing: border-box;
     padding: var(--spacing-xx-small);
@@ -63,6 +64,7 @@
 
 .list {
     min-width: 180px;
+    min-height: 0;
     max-height: 240px;
     margin: 0;
     padding: 0;

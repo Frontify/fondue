@@ -2,10 +2,10 @@
 
 import { IconPeople, IconPerson, IconTarget } from '@frontify/fondue-icons';
 import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import { type Translate, useTranslate } from '#/ui/translation';
 
+import { AnchoredPopup } from '../../shared/components/AnchoredPopup';
 import { isCompositionKey } from '../../shared/helpers/keys';
 import { storedKind } from '../helpers/display';
 import { isSafeImageSrc } from '../helpers/image';
@@ -18,9 +18,6 @@ import { type MentionItem, type MentionItems } from '../types';
 const SEARCHING_DELAY_MS = 300;
 
 const AVATAR_ICON_SIZE = 12;
-
-/** The gap between the query and the list under it. */
-const LIST_OFFSET = 4;
 
 const avatarPicture = (person: MentionItem): ReactElement => {
     if (isSafeImageSrc(person.image)) {
@@ -264,41 +261,6 @@ const MentionPopupBody = ({
     }
 };
 
-/** Viewport position under the query, kept in step with scrolling and resizing. */
-const useListPosition = (
-    anchorRef: { current: HTMLElement | null },
-    open: boolean,
-): { left: number; top: number } | null => {
-    const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-        const place = (): void => {
-            const box = anchorRef.current?.getBoundingClientRect();
-            if (box) {
-                setPosition((previous) =>
-                    previous?.left === box.left && previous.top === box.bottom + LIST_OFFSET
-                        ? previous
-                        : { left: box.left, top: box.bottom + LIST_OFFSET },
-                );
-            }
-        };
-        // Next frame: the one the list first appears in.
-        const frame = requestAnimationFrame(place);
-        window.addEventListener('scroll', place, { capture: true, passive: true });
-        window.addEventListener('resize', place, { passive: true });
-        return () => {
-            cancelAnimationFrame(frame);
-            window.removeEventListener('scroll', place, true);
-            window.removeEventListener('resize', place);
-        };
-    }, [anchorRef, open]);
-
-    return open ? position : null;
-};
-
 type MentionDraftProps = {
     trigger: string;
     items: MentionItems;
@@ -347,8 +309,7 @@ export const MentionDraft = ({
     const people = peopleOf(outcome);
     const phase = phaseOf({ outcome, lookup, slow });
     const open = isOpen(phase, query);
-    const position = useListPosition(draftRef, open);
-    const listboxShown = open && position !== null && (phase === 'list' || phase === 'failed');
+    const listboxShown = open && (phase === 'list' || phase === 'failed');
 
     // Tagged with its query so a new query resets the highlight to the top without an effect.
     const [highlighted, setHighlighted] = useState({ query, index: 0 });
@@ -445,25 +406,22 @@ export const MentionDraft = ({
             <span role="status" className={styles.visuallyHidden}>
                 {statusOf(phase, people, translate)}
             </span>
-            {open && position !== null
-                ? createPortal(
-                      <div className={styles.popup} style={{ left: position.left, top: position.top }}>
-                          <MentionPopupBody
-                              phase={phase}
-                              people={people}
-                              trigger={trigger}
-                              listId={listId}
-                              retryId={retryId}
-                              activeIndex={activeIndex}
-                              optionId={optionId}
-                              onRetry={retry}
-                              onPick={(person) => finish(() => onChoose(person))}
-                              onHighlight={highlight}
-                          />
-                      </div>,
-                      draftRef.current?.ownerDocument.body ?? document.body,
-                  )
-                : null}
+            {open ? (
+                <AnchoredPopup anchorRef={draftRef} className={styles.popup}>
+                    <MentionPopupBody
+                        phase={phase}
+                        people={people}
+                        trigger={trigger}
+                        listId={listId}
+                        retryId={retryId}
+                        activeIndex={activeIndex}
+                        optionId={optionId}
+                        onRetry={retry}
+                        onPick={(person) => finish(() => onChoose(person))}
+                        onHighlight={highlight}
+                    />
+                </AnchoredPopup>
+            ) : null}
         </span>
     );
 };

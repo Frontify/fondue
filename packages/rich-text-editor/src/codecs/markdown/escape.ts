@@ -3,6 +3,7 @@
 // What the writer escapes in text so that reading it back gives the same text.
 
 import { MARKDOWN_ENTITY_START, MAX_ORDINAL_DIGITS } from './markdownEscape';
+import { isMarkdownWhitespace } from './markdownIt';
 
 /** Where in a line the text sits: the start also escapes what would begin a block. */
 export type TextPosition = 'lineStart' | 'inline';
@@ -10,14 +11,47 @@ export type TextPosition = 'lineStart' | 'inline';
 /** Whether the text is a link's text, where Markdown reads no other link, so it needs no escape that only stops one. */
 export type TextScope = 'text' | 'linkText';
 
-/** The Markdown written right before and after the text, where a `~` beside it joins a run of them. */
-export type TextNeighbours = { before: string; after: string };
+/**
+ * The Markdown written around the text: `before` and `after` are the pieces right beside it, where a `~` joins a run
+ * of them. `preceding` and `following` are all the Markdown before and after the text, with the text that comes
+ * earlier or later not yet escaped.
+ */
+export type TextNeighbours = { before: string; after: string; preceding: string; following: string };
 
-/** The characters Markdown reads anywhere in a line: `* ` [`, and `_` outside a word. */
-const ESCAPED_CHARACTERS = /[*`[]/g;
+/** A run of `*`, which a reader opens or closes emphasis with, or reads as a bullet or a rule at the start of a line. */
+const ASTERISK_RUN = /\*+/g;
+
+/** A run of `` ` ``, which a reader opens a code span with when a run of the same length follows, or a code fence at the start of a line. */
+const BACKTICK_RUN = /`+/g;
+
+const ASTERISK = '*';
+
+const BACKTICK = '`';
+
+/** A `` ` `` or `\` that ends the Markdown before the text, which a run of `` ` `` at the start of the text would join or be escaped by. */
+const BACKTICK_OR_BACKSLASH_AT_END = /[`\\]$/;
+
+const BACKSLASH_AT_END = /\\$/;
+
+const SPACE_OR_TAB = new Set([' ', '\t']);
+
+/** The shortest run of `` ` `` or `*` that is a code fence or a thematic break at the start of a line. */
+const BLOCK_RUN_LENGTH = 3;
+
+/** A `[`. */
+const OPEN_BRACKET = /\[/g;
+
+const TEXT_START = 0;
+
+/** Only spaces and tabs, which is all that may come before a bullet, a rule or a fence at the start of a line. */
+const BLANK_INDENT = /^[ \t]*$/;
+
+const LINE_ENDINGS = new Set(['\n', '\r']);
+
+const CLOSE_BRACKET = ']';
 
 /** A `]` closes the label of a link, which only a link's text has open. */
-const LABEL_CLOSE = /]/g;
+const LABEL_CLOSE = new RegExp(`\\${CLOSE_BRACKET}`, 'g');
 
 /** A `\` before ASCII punctuation, a line break or the end of the text, where it escapes or breaks the line. */
 const BACKSLASH_BEFORE_ESCAPABLE = /\\(?=[!-/:-@[-`{-~]|\n|$)/g;
@@ -28,8 +62,10 @@ const TILDE_NEXT_TO_TILDE = /~(?=~)|(?<=~)~/g;
 /** A URI scheme as CommonMark reads it in an autolink: a letter, then 1 to 31 letters, digits, `+`, `.` or `-`. */
 const URI_SCHEME = '[a-zA-Z][a-zA-Z0-9+.-]{1,31}';
 
-/** The local part of an email address as CommonMark reads it in an autolink. */
-const EMAIL_LOCAL_PART = String.raw`[a-zA-Z0-9.!#$%&'*+/=?^_\`{|}~-]+`;
+/** A character of the local part of an email address as CommonMark reads it in an autolink. */
+const EMAIL_LOCAL_CHARACTER = String.raw`[a-zA-Z0-9.!#$%&'*+/=?^_\`{|}~-]`;
+
+const EMAIL_LOCAL_PART = `${EMAIL_LOCAL_CHARACTER}+`;
 
 /** A `<` right before a URI scheme and `:`, or an email's local part and `@`, where a reader may open an autolink. */
 const AUTOLINK_START = new RegExp(`<(?=${URI_SCHEME}:|${EMAIL_LOCAL_PART}@)`, 'g');
@@ -59,14 +95,14 @@ const LINE_START_ORDINAL = new RegExp(String.raw`^([ \t]*\d{1,${MAX_ORDINAL_DIGI
 /** A run of `#` that ends a single line after a space, or is all of it, which an ATX heading reads as its closing run. */
 const CLOSING_HASHES = /(^|[ \t])(#+)(?=[ \t]*$)/;
 
-/** A `:` or `/` before a `/`, which makes `scheme://` and `//` an address a reader links. */
-const SCHEME_SEPARATOR = /[:/](?=\/)/g;
+/** The `:` of `://`, which makes `scheme://` an address a reader links; a `//` alone is never linked. */
+const SCHEME_SEPARATOR = /:(?=\/\/)/g;
 
 /** The `.` after `www` in any case, which starts an address a reader links. */
 const WWW_DOT = /(?<=www)\./gi;
 
-/** An `@` that is not at the start of a line or right after whitespace, where a reader may link an email address. */
-const EMAIL_AT = /(?<!^|\s)@/g;
+/** An `@` right after a character of an email's local part, the only place a reader links an email address. */
+const EMAIL_AT = new RegExp(`(?<=${EMAIL_LOCAL_CHARACTER})@`, 'g');
 
 /** A run of non-whitespace, which is as far as a reader's autolink reaches. */
 const WORD = /\S+/gu;
@@ -83,12 +119,7 @@ const BACKSLASH_SECOND_GROUP = String.raw`$1\$2`;
 const BACKSLASH_MATCH = String.raw`\$&`;
 
 /** Each pattern matches only the character to escape, so a match's index is where a backslash goes. */
-const EVERYWHERE_PATTERNS: readonly RegExp[] = [
-    ESCAPED_CHARACTERS,
-    UNDERSCORE_OUTSIDE_WORD,
-    AUTOLINK_START,
-    MARKDOWN_ENTITY_START,
-];
+const EVERYWHERE_PATTERNS: readonly RegExp[] = [UNDERSCORE_OUTSIDE_WORD, AUTOLINK_START, MARKDOWN_ENTITY_START];
 
 const ADDRESS_PATTERNS: readonly RegExp[] = [SCHEME_SEPARATOR, WWW_DOT, EMAIL_AT];
 
@@ -155,6 +186,118 @@ const tildeIndexesOf = (text: string, { before, after }: TextNeighbours): Set<nu
     return indexes;
 };
 
+const addRange = (indexes: Set<number>, start: number, end: number): void => {
+    for (let index = start; index < end; index++) {
+        indexes.add(index);
+    }
+};
+
+/** Whether the character is inside the text (not the empty string past its edge) and is whitespace that is no line ending. */
+const isSpaceInText = (char: string): boolean => char !== '' && isMarkdownWhitespace(char) && !LINE_ENDINGS.has(char);
+
+/** Where a run of one character sits in the text: its first index and the index right after its last. */
+type CharacterRun = { start: number; end: number };
+
+/** Whether a run at the start of the text follows Markdown that ends in a character that would escape or join it. */
+const followsEscaper = ({ start }: CharacterRun, preceding: string, endPattern: RegExp): boolean =>
+    start === TEXT_START && endPattern.test(preceding);
+
+/** Whether a `*` appears in the Markdown written around the run, which could pair with it into emphasis. */
+const hasOtherAsterisk = (
+    text: string,
+    { start, end }: CharacterRun,
+    { preceding, following }: TextNeighbours,
+): boolean =>
+    preceding.includes(ASTERISK) ||
+    following.includes(ASTERISK) ||
+    text.slice(TEXT_START, start).includes(ASTERISK) ||
+    text.slice(end).includes(ASTERISK);
+
+/** Whether the run, at the start of a line, is a bullet (followed by a space, a tab or nothing) or a thematic break. */
+const isBlockMarker = (text: string, { start, end }: CharacterRun, position: TextPosition): boolean => {
+    if (position !== 'lineStart' || !BLANK_INDENT.test(text.slice(TEXT_START, start))) {
+        return false;
+    }
+
+    const next = text.charAt(end);
+
+    return next === '' || SPACE_OR_TAB.has(next) || end - start >= BLOCK_RUN_LENGTH;
+};
+
+/**
+ * The `*` that a reader may take for syntax. A run stays plain when no other `*` is written around it, as a lone run
+ * cannot pair into emphasis, or when whitespace on both sides inside the text keeps it from flanking. A run that
+ * starts a bullet or a thematic break at the start of a line, or follows a `\` that would escape it, is always escaped.
+ */
+const asteriskIndexesOf = (text: string, position: TextPosition, neighbours: TextNeighbours): Set<number> => {
+    const indexes = new Set<number>();
+    for (const match of text.matchAll(ASTERISK_RUN)) {
+        const run: CharacterRun = { start: match.index, end: match.index + match[0].length };
+
+        const isSurroundedBySpace = isSpaceInText(text.charAt(run.start - 1)) && isSpaceInText(text.charAt(run.end));
+        const isLone = !hasOtherAsterisk(text, run, neighbours);
+        const startsAfterBackslash = followsEscaper(run, neighbours.preceding, BACKSLASH_AT_END);
+        const isBlock = isBlockMarker(text, run, position);
+
+        if ((isSurroundedBySpace || isLone) && !startsAfterBackslash && !isBlock) {
+            continue;
+        }
+
+        addRange(indexes, run.start, run.end);
+    }
+
+    return indexes;
+};
+
+/**
+ * The `` ` `` that a reader may take for syntax. A code span needs a later run of the same length, and an escaped one can
+ * still close it, so only a run with no `` ` `` after it at all is left alone. A run still escapes when it starts the
+ * text and the Markdown before it ends in a `` ` `` or `\` that would join it, or when it is a code fence at the start
+ * of a line.
+ */
+const backtickIndexesOf = (text: string, position: TextPosition, neighbours: TextNeighbours): Set<number> => {
+    const { preceding, following } = neighbours;
+    const indexes = new Set<number>();
+    for (const match of text.matchAll(BACKTICK_RUN)) {
+        const run: CharacterRun = { start: match.index, end: match.index + match[0].length };
+
+        const isLastBacktick = !text.includes(BACKTICK, run.end) && !following.includes(BACKTICK);
+        const startsAfterEscaper = followsEscaper(run, preceding, BACKTICK_OR_BACKSLASH_AT_END);
+        const startsFence =
+            position === 'lineStart' &&
+            run.end - run.start >= BLOCK_RUN_LENGTH &&
+            BLANK_INDENT.test(text.slice(TEXT_START, run.start));
+
+        if (isLastBacktick && !startsAfterEscaper && !startsFence) {
+            continue;
+        }
+
+        addRange(indexes, run.start, run.end);
+    }
+
+    return indexes;
+};
+
+/**
+ * The `[` that a reader may open a link with, which needs a `]` after it, in the text or after it. One at the start of
+ * the text still escapes when the Markdown before it ends in a `\`, which would escape it.
+ */
+const bracketIndexesOf = (text: string, { preceding, following }: TextNeighbours): Set<number> => {
+    const indexes = new Set<number>();
+    for (const match of text.matchAll(OPEN_BRACKET)) {
+        const run: CharacterRun = { start: match.index, end: match.index + match[0].length };
+
+        const hasClose = text.includes(CLOSE_BRACKET, run.start) || following.includes(CLOSE_BRACKET);
+        const startsAfterBackslash = followsEscaper(run, preceding, BACKSLASH_AT_END);
+
+        if (hasClose || startsAfterBackslash) {
+            indexes.add(match.index);
+        }
+    }
+
+    return indexes;
+};
+
 const escapeAt = (text: string, indexes: ReadonlySet<number>): string => {
     let escaped = '';
     for (let index = 0; index < text.length; index++) {
@@ -195,8 +338,18 @@ export const escapeText = (
     neighbours: TextNeighbours,
 ): string => {
     const indexes = indexesOf(text, [...patternsOf(scope), BACKSLASH_BEFORE_ESCAPABLE]);
-    for (const index of tildeIndexesOf(text, neighbours)) {
-        indexes.add(index);
+
+    const contextual = [
+        tildeIndexesOf(text, neighbours),
+        asteriskIndexesOf(text, position, neighbours),
+        backtickIndexesOf(text, position, neighbours),
+        bracketIndexesOf(text, neighbours),
+    ];
+
+    for (const added of contextual) {
+        for (const index of added) {
+            indexes.add(index);
+        }
     }
 
     if (scope === 'linkText') {

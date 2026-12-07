@@ -25,7 +25,7 @@ export type CardBannerFit = 'cover' | 'contain';
  * inside the banner (e.g. logo or icon libraries).
  *
  * - `none` – no padding (default)
- * - `small` – 12px
+ * - `small` – 16px
  * - `medium` – 24px
  * - `large` – 32px
  */
@@ -104,6 +104,10 @@ export type CardBannerImageProps = {
      * @default 'none'
      */
     padding?: CardBannerImagePadding;
+    /**
+     * A color painted behind the image, for example the preview background color of a logo or icon.
+     */
+    backgroundColor?: string;
 };
 
 export const CardBannerImage = (
@@ -113,6 +117,7 @@ export const CardBannerImage = (
         alt = '',
         fit = 'cover',
         padding = 'none',
+        backgroundColor,
     }: CardBannerImageProps,
     ref: ForwardedRef<HTMLImageElement>,
 ) => {
@@ -125,17 +130,19 @@ export const CardBannerImage = (
             data-padding={padding}
             src={src}
             alt={alt}
+            style={backgroundColor ? { backgroundColor } : undefined}
         />
     );
 };
 CardBannerImage.displayName = 'Card.BannerImage';
 
-export type CardBannerIconVariant = 'default' | 'primary' | 'warning' | 'error' | 'success';
+export type CardBannerIconVariant = 'default' | 'primary' | 'warning' | 'error' | 'success' | 'overlay';
 
 export type CardBannerIconProps = {
     'data-test-id'?: string;
     /**
-     * The color variant of the icon.
+     * The color variant of the icon. `overlay` centers a white icon with a shadow on top of a
+     * `Card.BannerImage`, for example a play icon on a video preview.
      * @default 'default'
      */
     variant?: CardBannerIconVariant;
