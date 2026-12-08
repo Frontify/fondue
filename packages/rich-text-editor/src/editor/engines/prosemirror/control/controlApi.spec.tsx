@@ -917,7 +917,7 @@ describe('blocks.split', () => {
         expect(splits).toEqual([true]);
     });
 
-    it('carries the alignment over to both blocks as Enter does', () => {
+    it('keeps the alignment on both blocks', () => {
         const { editor, splits } = splitting([{ type: 'paragraph', align: 'center', children: [{ text: 'one' }] }]);
         editor.caretAfter('one');
 
