@@ -1,8 +1,15 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { setBlockType as pmSetBlockType } from 'prosemirror-commands';
+import {
+    chainCommands,
+    createParagraphNear,
+    liftEmptyBlock,
+    newlineInCode,
+    setBlockType as pmSetBlockType,
+    splitBlock,
+} from 'prosemirror-commands';
 import { type Node as PmNode, type NodeType as PmNodeType, type Schema } from 'prosemirror-model';
-import { type EditorState, type Transaction } from 'prosemirror-state';
+import { type Command, type EditorState, type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/core';
@@ -11,7 +18,7 @@ import { inlineFromEngine } from '../schema/documentConversion';
 import { isCodeType } from '../schema/nodeKinds';
 import { warnUnknownType } from '../schema/warnings';
 
-import { keepCarriedAttrs } from './carriedAttrs';
+import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
 import { liftOutOfLists } from './lists';
 
@@ -162,6 +169,40 @@ const setTypeTransaction = (
 };
 
 /**
+ * Enter's split outside a list and outside a block of code: split the text block at the selection (a range deleted
+ * first), keeping the attributes every text block carries, which the engine's split drops on the paragraph after a
+ * block's end and on the empty block above a heading's start.
+ */
+export const splitKeepingCarriedAttrs =
+    (registry: PluginRegistry): Command =>
+    (state, dispatch) => {
+        // Over a range the text that stays is the block the range ends in, so that block decides.
+        const source = state.selection.$to.parent;
+        const split: Command = (splitState, splitDispatch) => {
+            if (!splitDispatch) {
+                return splitBlock(splitState);
+            }
+            return splitBlock(splitState, (transaction) => {
+                const { $from } = transaction.selection;
+                const below = $from.parent;
+                const above = transaction.doc.resolve($from.before()).nodeBefore;
+                const belowAttrs = withCarriedAttrs(registry, below, source);
+                if (belowAttrs) {
+                    transaction.setNodeMarkup($from.before(), undefined, belowAttrs);
+                }
+                if (above?.isTextblock) {
+                    const aboveAttrs = withCarriedAttrs(registry, above, source);
+                    if (aboveAttrs) {
+                        transaction.setNodeMarkup($from.before() - above.nodeSize, undefined, aboveAttrs);
+                    }
+                }
+                splitDispatch(transaction);
+            });
+        };
+        return chainCommands(createParagraphNear, liftEmptyBlock, split)(state, dispatch);
+    };
+
+/**
  * Block types and the attributes on them. Which block the selection is in is
  * not here: features read that off the selection snapshot.
  */
@@ -195,6 +236,20 @@ export const createBlockApi = (
             }
 
             return setTypeTransaction(getView().state, registry, schema, nodeType, value) !== null;
+        },
+        split() {
+            const view = getView();
+            if (newlineInCode(view.state)) {
+                // Enter adds a line in a block of code rather than splitting it.
+                return false;
+            }
+
+            const split = splitKeepingCarriedAttrs(registry)(view.state, dispatch);
+            if (split) {
+                view.focus();
+            }
+
+            return split;
         },
         updateAttributes(attributes) {
             applyToTextBlocks(getView(), dispatch, attributes);

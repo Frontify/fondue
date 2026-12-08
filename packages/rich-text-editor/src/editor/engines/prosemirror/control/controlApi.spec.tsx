@@ -4,6 +4,7 @@
 
 import { undo } from 'prosemirror-history';
 import { NodeSelection, TextSelection } from 'prosemirror-state';
+import { type EditorView } from 'prosemirror-view';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -12,6 +13,7 @@ import {
     defineInline,
     defineMark,
     definePlugin,
+    isApplePlatform,
     PARAGRAPH,
     type RteBlockNode,
     type RteInlineNode,
@@ -857,6 +859,85 @@ describe('blocks.canSetType and setType in a parent that cannot hold the type', 
 
         expect(editor.view.state.doc.eq(doc)).toBe(true);
         expect(editor.stored()).toBeNull();
+    });
+});
+
+/** Shift-Enter is the code block's newline key and runs before feature hotkeys, so it cannot show the code case. */
+const SPLIT_KEY = 'Mod-Shift-Enter';
+
+const splitOnKeyPlugin = (onSplit: (split: boolean) => void): RtePlugin =>
+    definePlugin({
+        id: 'split-on-key',
+        hotkeys: {
+            [SPLIT_KEY]: {
+                label: 'Split block',
+                run: (api) => {
+                    const split = api.blocks.split();
+                    onSplit(split);
+                    return split;
+                },
+            },
+        },
+    });
+
+const pressSplitKey = (view: EditorView): void => {
+    const apple = isApplePlatform();
+    const event = new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, metaKey: apple, ctrlKey: !apple });
+    view.someProp('handleKeyDown', (handle) => handle(view, event));
+};
+
+describe('blocks.split', () => {
+    const splitting = (blocks: Parameters<typeof editorWith>[1]) => {
+        const splits: boolean[] = [];
+        const editor = editorWith(
+            [...defaultPlugins, preformattedPlugin, splitOnKeyPlugin((split) => splits.push(split))],
+            blocks,
+        );
+
+        return { editor, splits };
+    };
+
+    it('splits a paragraph at the caret', () => {
+        const { editor, splits } = splitting([paragraph(text('onetwo'))]);
+        editor.caretAfter('one');
+
+        pressSplitKey(editor.view);
+
+        expect(editor.stored()).toEqual([paragraph(text('one')), paragraph(text('two'))]);
+        expect(splits).toEqual([true]);
+    });
+
+    it('deletes a selected range before it splits', () => {
+        const { editor, splits } = splitting([paragraph(text('abc'))]);
+        editor.select('b');
+
+        pressSplitKey(editor.view);
+
+        expect(editor.stored()).toEqual([paragraph(text('a')), paragraph(text('c'))]);
+        expect(splits).toEqual([true]);
+    });
+
+    it('carries the alignment over to both blocks as Enter does', () => {
+        const { editor, splits } = splitting([{ type: 'paragraph', align: 'center', children: [{ text: 'one' }] }]);
+        editor.caretAfter('one');
+
+        pressSplitKey(editor.view);
+
+        expect(editor.stored()).toEqual([
+            { type: 'paragraph', align: 'center', children: [{ text: 'one' }] },
+            { type: 'paragraph', align: 'center', children: [] },
+        ]);
+        expect(splits).toEqual([true]);
+    });
+
+    it('returns false and leaves a block of code unchanged', () => {
+        const { editor, splits } = splitting([{ type: 'preformatted', children: [{ text: 'ab' }] }]);
+        editor.caretAfter('a');
+
+        pressSplitKey(editor.view);
+
+        expect(editor.stored()).toBeNull();
+        expect(splits).toEqual([false]);
     });
 });
 
