@@ -256,6 +256,86 @@ describe('Card Component', () => {
         expect(screen.getByTestId(CARD_TEST_ID).dataset.interactive).toBe('true');
     });
 
+    it('should render a checkbox and no overlay when onSelect is provided without href', () => {
+        render(
+            <Card.Root onSelect={() => {}}>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        expect(screen.getByRole('button', { name: 'Select' })).toBeInTheDocument();
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it('should call onSelect on the checkbox when onSelect is provided without href', async () => {
+        const handleSelect = vi.fn();
+        render(
+            <Card.Root onSelect={handleSelect}>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Select' }));
+        expect(handleSelect).toHaveBeenCalledOnce();
+    });
+
+    it('should not call onSelect when the surface of an unselected card without href is clicked', async () => {
+        const handleSelect = vi.fn();
+        render(
+            <Card.Root data-test-id={CARD_TEST_ID} onSelect={handleSelect}>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        await userEvent.click(screen.getByTestId(CARD_TEST_ID));
+        expect(handleSelect).not.toHaveBeenCalled();
+    });
+
+    it('should set data-interactive to false when selectable without href and not selected', () => {
+        render(
+            <Card.Root data-test-id={CARD_TEST_ID} onSelect={() => {}}>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        expect(screen.getByTestId(CARD_TEST_ID).dataset.interactive).toBe('false');
+    });
+
+    it('should set data-interactive to true when selected without href', () => {
+        render(
+            <Card.Root data-test-id={CARD_TEST_ID} onSelect={() => {}} selected>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        expect(screen.getByTestId(CARD_TEST_ID).dataset.interactive).toBe('true');
+    });
+
+    it('should call onSelect on the button overlay when a card without href is selected', async () => {
+        const handleSelect = vi.fn();
+        render(
+            <Card.Root onSelect={handleSelect} selected aria-label="Card">
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Card' }));
+        expect(handleSelect).toHaveBeenCalledOnce();
+    });
+
+    it('should describe the checkbox with the card title when no overlay names the card', () => {
+        render(
+            <Card.Root onSelect={() => {}}>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        expect(screen.getByRole('button', { name: 'Select' })).toHaveAccessibleDescription(CARD_TITLE_TEXT);
+    });
+
+    it('should not describe the checkbox with the card title when an overlay names the card', () => {
+        renderWithRouter(
+            <Card.Root href="/page" onSelect={() => {}}>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        expect(screen.getByRole('button', { name: 'Select' })).not.toHaveAccessibleDescription();
+    });
+
     it('should call onSelect when button overlay is activated via Enter key', async () => {
         const handleSelect = vi.fn();
         renderWithRouter(

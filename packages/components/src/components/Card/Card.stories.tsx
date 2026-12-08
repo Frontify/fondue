@@ -857,6 +857,43 @@ export const LinkOnly: Story = {
     ),
 };
 
+const SelectableWithoutLinkDemo = () => {
+    const [selected, setSelected] = useState(false);
+
+    return (
+        <Card.Root selected={selected} onSelect={() => setSelected((s) => !s)}>
+            <Card.Banner>
+                <Card.BannerIcon>
+                    <IconFolder />
+                </Card.BannerIcon>
+            </Card.Banner>
+
+            <Card.Title>[Deleted folder]</Card.Title>
+            <Card.Description>Can be selected, not opened</Card.Description>
+
+            <Card.Action>
+                <Card.ActionButton aria-label="More actions">
+                    <IconDotsVertical size={16} />
+                </Card.ActionButton>
+            </Card.Action>
+        </Card.Root>
+    );
+};
+
+export const SelectableWithoutLink: Story = {
+    decorators: singleCardDecorators,
+    parameters: {
+        docs: {
+            description: {
+                story:
+                    'Without `href`, `onSelect` gives a card that can be selected but not opened. The checkbox shows ' +
+                    'on hover. The surface does nothing until the card is selected, then it deselects.',
+            },
+        },
+    },
+    render: () => <SelectableWithoutLinkDemo />,
+};
+
 export const NonInteractive: Story = {
     decorators: singleCardDecorators,
     render: () => (
