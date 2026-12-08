@@ -280,6 +280,216 @@ export const NESTED_LISTS_DOCUMENT: RteDocument = {
 export const BULLET_ITEMS = ['Bullet 1', 'Bullet 2', 'Bullet 3', 'Bullet 4', 'Bullet 5'] as const;
 export const NUMBERED_ITEMS = ['Number 1', 'Number 2', 'Number 3', 'Number 4'] as const;
 
+/** A numbered list holding a bulleted list holding a numbered one, and a bulleted list holding a numbered one holding a bulleted one. */
+export const MIXED_LISTS_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        {
+            type: 'numberedList',
+            children: [
+                {
+                    type: 'listItem',
+                    children: [
+                        { type: 'paragraph', children: [{ text: 'Number first 1' }] },
+                        {
+                            type: 'bulletList',
+                            children: [
+                                {
+                                    type: 'listItem',
+                                    children: [
+                                        { type: 'paragraph', children: [{ text: 'Number first 2' }] },
+                                        {
+                                            type: 'numberedList',
+                                            children: [
+                                                {
+                                                    type: 'listItem',
+                                                    children: [
+                                                        { type: 'paragraph', children: [{ text: 'Number first 3' }] },
+                                                    ],
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            type: 'bulletList',
+            children: [
+                {
+                    type: 'listItem',
+                    children: [
+                        { type: 'paragraph', children: [{ text: 'Bullet first 1' }] },
+                        {
+                            type: 'numberedList',
+                            children: [
+                                {
+                                    type: 'listItem',
+                                    children: [
+                                        { type: 'paragraph', children: [{ text: 'Bullet first 2' }] },
+                                        {
+                                            type: 'bulletList',
+                                            children: [
+                                                {
+                                                    type: 'listItem',
+                                                    children: [
+                                                        { type: 'paragraph', children: [{ text: 'Bullet first 3' }] },
+                                                    ],
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+};
+
+/** The item text at each depth of `MIXED_LISTS_DOCUMENT`'s two lists, outermost first. */
+export const NUMBERED_FIRST_ITEMS = ['Number first 1', 'Number first 2', 'Number first 3'] as const;
+export const BULLET_FIRST_ITEMS = ['Bullet first 1', 'Bullet first 2', 'Bullet first 3'] as const;
+
+/** The text of the first check item of `CHECK_NESTED_LISTS_DOCUMENT`, which holds the other lists. */
+export const CHECK_AROUND_TEXT = 'Check around 1';
+
+/** The check item nested in the bulleted list of CHECK_NESTED_LISTS_DOCUMENT. */
+export const CHECK_IN_BULLET_TEXT = 'Bullet around 2';
+
+/** A check list holding a bulleted list holding a numbered one, and a bulleted list holding a check list holding a bulleted one. */
+export const CHECK_NESTED_LISTS_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        {
+            type: 'checkList',
+            children: [
+                {
+                    type: 'checkItem',
+                    checked: false,
+                    children: [
+                        { type: 'paragraph', children: [{ text: CHECK_AROUND_TEXT }] },
+                        {
+                            type: 'bulletList',
+                            children: [
+                                {
+                                    type: 'listItem',
+                                    children: [
+                                        { type: 'paragraph', children: [{ text: 'Check around 2' }] },
+                                        {
+                                            type: 'numberedList',
+                                            children: [
+                                                {
+                                                    type: 'listItem',
+                                                    children: [
+                                                        { type: 'paragraph', children: [{ text: 'Check around 3' }] },
+                                                    ],
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            type: 'bulletList',
+            children: [
+                {
+                    type: 'listItem',
+                    children: [
+                        { type: 'paragraph', children: [{ text: 'Bullet around 1' }] },
+                        {
+                            type: 'checkList',
+                            children: [
+                                {
+                                    type: 'checkItem',
+                                    checked: false,
+                                    children: [
+                                        { type: 'paragraph', children: [{ text: CHECK_IN_BULLET_TEXT }] },
+                                        {
+                                            type: 'bulletList',
+                                            children: [
+                                                {
+                                                    type: 'listItem',
+                                                    children: [
+                                                        { type: 'paragraph', children: [{ text: 'Bullet around 3' }] },
+                                                    ],
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+};
+
+/** The bullet and numbered items inside the check list of `CHECK_NESTED_LISTS_DOCUMENT`, outermost first. */
+export const LISTS_IN_CHECK_ITEMS = ['Check around 2', 'Check around 3'] as const;
+
+/** The bullet items around and inside the check list of `CHECK_NESTED_LISTS_DOCUMENT`'s second list, outermost first. */
+export const LISTS_AROUND_CHECK_ITEMS = ['Bullet around 1', 'Bullet around 3'] as const;
+
+/** Three check lists, each in an item of the one before. */
+export const NESTED_CHECK_LISTS_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        {
+            type: 'checkList',
+            children: [
+                {
+                    type: 'checkItem',
+                    checked: false,
+                    children: [
+                        { type: 'paragraph', children: [{ text: 'todo' }] },
+                        {
+                            type: 'checkList',
+                            children: [
+                                {
+                                    type: 'checkItem',
+                                    checked: true,
+                                    children: [
+                                        { type: 'paragraph', children: [{ text: 'nested done' }] },
+                                        {
+                                            type: 'checkList',
+                                            children: [
+                                                {
+                                                    type: 'checkItem',
+                                                    checked: false,
+                                                    children: [
+                                                        { type: 'paragraph', children: [{ text: 'deep todo' }] },
+                                                    ],
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+};
+
+/** The item text at each depth of `NESTED_CHECK_LISTS_DOCUMENT`, outermost first. */
+export const NESTED_CHECK_ITEMS = ['todo', 'nested done', 'deep todo'] as const;
+
 /** An item's text in each direction: an item follows its own text, so a right-to-left one needs right-to-left text. */
 export const GAP_ITEM_TEXT = { ltr: 'Gap item', rtl: 'פריט רווח' } as const;
 

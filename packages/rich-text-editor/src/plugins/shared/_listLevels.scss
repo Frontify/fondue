@@ -1,0 +1,88 @@
+/* (c) Copyright Frontify Ltd., all rights reserved. */
+
+/** The look of a list's depth, counted across every list kind; the `$lists` looks are per type, the mixins hand the levels on. */
+
+@use 'sass:list';
+@use 'sass:map';
+
+// The host's look of a level, `--rte-<list><level>-<field>`, or Fondue's.
+@function level-look($list, $level, $field, $fallback) {
+    @return var(--rte-#{$list}#{$level}-#{$field}, #{$fallback});
+}
+
+// Read directly rather than inherited from the item, so a relative body size applies once.
+$body-color: var(--rte-body-color, currentcolor);
+$body-font-size: var(--rte-body-font-size, 1em);
+
+$slots: this, next, after-next;
+
+// Markers hang in the room each item keeps before its text, so it has to be
+// wide enough for the widest one: a marker wider than that room pokes out of
+// the document and is cut off by a host that clips its overflow.
+$bullet-indent: 1.5em;
+
+$numbered-indent: 2em;
+
+// No room past the marker's own, which keeps Fondue's look.
+$no-gap: 0;
+
+$lists: (
+    'bullet-list': (
+        markers: (
+            disc,
+            circle,
+            square,
+        ),
+        shared: (
+            color: $body-color,
+            size: $body-font-size,
+            indent: $bullet-indent,
+            gap: $no-gap,
+        ),
+    ),
+    'numbered-list': (
+        markers: (
+            decimal,
+            lower-alpha,
+            lower-roman,
+        ),
+        shared: (
+            color: $body-color,
+            indent: $numbered-indent,
+            gap: $no-gap,
+        ),
+    ),
+);
+
+// The three looks repeat at any depth, counted across every list kind, check lists included: a list's items pass its next looks on as the nested list's own.
+// Items use their own `passed-` names, because a custom property cannot read its inherited value while setting it.
+// Fondue's levels differ only in their marker; `shared` holds the other fields.
+@mixin takes-levels {
+    @each $list, $look in $lists {
+        $markers: map.get($look, markers);
+        $shared: map.get($look, shared);
+
+        @each $slot in $slots {
+            $level: list.index($slots, $slot);
+            @each $field, $fondue in map.set($shared, marker, list.nth($markers, $level)) {
+                --_#{$list}-#{$slot}-#{$field}: var(
+                    --_#{$list}-passed-#{$slot}-#{$field},
+                    #{level-look($list, $level, $field, $fondue)}
+                );
+            }
+        }
+    }
+}
+
+@mixin hands-on-levels {
+    @each $list, $look in $lists {
+        $fields: list.join(marker, map.keys(map.get($look, shared)));
+
+        @each $slot in $slots {
+            $handed-on: list.nth($slots, list.index($slots, $slot) % list.length($slots) + 1);
+            @each $field in $fields {
+                --_#{$list}-passed-#{$slot}-#{$field}: var(--_#{$list}-#{$handed-on}-#{$field});
+            }
+        }
+    }
+}
