@@ -81,6 +81,18 @@ describe('typing a mark shortcut', () => {
         expect(typed('an *aside*')).toEqual([paragraph(text('an '), text('aside', { italic: true }))]);
     });
 
+    it('turns *text* italic when the browser reports the typed characters in one input', () => {
+        const editor = editorWith(defaultPlugins, [paragraph(text('ital', { italic: true }))]);
+        editor.caretAfter('ital');
+        editor.view.dispatch(editor.view.state.tr.setStoredMarks([]));
+
+        editor.typeInOneInput(' * and *');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('ital', { italic: true }), text(' '), text(' and ', { italic: true })),
+        ]);
+    });
+
     it('turns __text__ bold and _text_ italic', () => {
         expect(typed('__bold__ and _aside_')).toEqual([
             paragraph(text('bold', { bold: true }), text(' and '), text('aside', { italic: true })),

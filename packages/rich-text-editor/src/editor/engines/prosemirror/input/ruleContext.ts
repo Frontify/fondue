@@ -1,17 +1,12 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { InputRule } from 'prosemirror-inputrules';
-import { type MarkType as PmMarkType, type Schema } from 'prosemirror-model';
-import { type EditorState, type Transaction } from 'prosemirror-state';
+import { type MarkType as PmMarkType, type Node as PmNode, type Schema } from 'prosemirror-model';
+import { type EditorState } from 'prosemirror-state';
 
 import { type PluginRegistry, type RteInputRule } from '#/core';
 
-export type RuleHandler = (
-    state: EditorState,
-    match: RegExpMatchArray,
-    start: number,
-    end: number,
-) => Transaction | null;
+export type RuleHandler = Exclude<ConstructorParameters<typeof InputRule>[1], string>;
 
 type RulePattern = { pattern: RegExp; handler: RuleHandler };
 
@@ -40,20 +35,16 @@ export const isInExcludedMark = (state: EditorState, excluded: readonly PmMarkTy
 /**
  * Whether text a rule would delete or replace carries a mark that opts out: a non-inclusive mark such as code ends at the caret, but a match may still reach back into it.
  */
-export const touchesExcludedMark = (
-    state: EditorState,
-    excluded: readonly PmMarkType[],
-    from: number,
-    to: number,
-): boolean => excluded.some((markType) => state.doc.rangeHasMark(from, to, markType));
+export const touchesExcludedMark = (doc: PmNode, excluded: readonly PmMarkType[], from: number, to: number): boolean =>
+    excluded.some((markType) => doc.rangeHasMark(from, to, markType));
 
 const unlessInExcludedMark =
     (excluded: readonly PmMarkType[], handler: RuleHandler): RuleHandler =>
-    (state, match, start, end) => {
+    (state, match, start, end, text) => {
         if (isInExcludedMark(state, excluded, end)) {
             return null;
         }
-        return handler(state, match, start, end);
+        return handler(state, match, start, end, text);
     };
 
 /**
@@ -61,11 +52,11 @@ const unlessInExcludedMark =
  */
 export const unlessRangeHasExcludedMark =
     (excluded: readonly PmMarkType[], handler: RuleHandler): RuleHandler =>
-    (state, match, start, end) => {
-        if (touchesExcludedMark(state, excluded, start, end)) {
+    (state, match, start, end, text) => {
+        if (touchesExcludedMark(state.doc, excluded, start, end)) {
             return null;
         }
-        return handler(state, match, start, end);
+        return handler(state, match, start, end, text);
     };
 
 export const withoutStateFlags = (pattern: RegExp): string => pattern.flags.replaceAll(/[gy]/g, '');
