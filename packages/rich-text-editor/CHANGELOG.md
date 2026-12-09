@@ -1,5 +1,25 @@
 # @frontify/fondue-rich-text-editor
 
+## 0.1.0-rc.6
+
+### Minor Changes
+
+- [#3184](https://github.com/Frontify/fondue/pull/3184) [`f11729e`](https://github.com/Frontify/fondue/commit/f11729ef50f6cc886c5aac4a730c7af078cd2625) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): add `api.blocks.split()`, which splits the text block at the selection as Enter does outside a list, keeping its alignment, and returns false where Enter would not split. A host whose Enter submits can bind Shift-Enter to a new paragraph: `hotkeys: { 'Shift-Enter': { label, run: (api) => api.lists.split() || api.blocks.split() } }`.
+
+### Patch Changes
+
+- [#3182](https://github.com/Frontify/fondue/pull/3182) [`c7f0846`](https://github.com/Frontify/fondue/commit/c7f08463a2ec5b7d5df9da83897269d5620d4c6e) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): give a list nested in the other list type the look of its depth
+
+  A bulleted list inside a numbered list, or the other way round, used to start again at its first level's marker and indent. Lists now count their depth across both types, and each type keeps its own look for each level. A list nested in a list of its own type looks as before. A check list counts as a level too.
+
+- [#3180](https://github.com/Frontify/fondue/pull/3180) [`b67dff1`](https://github.com/Frontify/fondue/commit/b67dff18be70fe3a1b209526309f05b00b7baea2) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): show the placeholder at the empty block's text alignment
+
+  The placeholder now follows the block's computed `text-align`, whether the block's own alignment sets it or the host's container does, in left-to-right and right-to-left. In a right-to-left editor with no alignment, it now sits at the start (right) instead of the left. The caret does not move.
+
+- [#3181](https://github.com/Frontify/fondue/pull/3181) [`efd835f`](https://github.com/Frontify/fondue/commit/efd835f03d2bc338a81dd4eb14fbc1ecc8bf6a85) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): keep the typed text when a mark shortcut such as `*text*` or a typed web address closes in input the browser reports as several characters at once
+
+  Typing ` * and *` right after italic text that was toggled off threw an error and lost the typed text. A web address and its space arriving in one input did the same.
+
 ## 0.1.0-rc.5
 
 ### Minor Changes

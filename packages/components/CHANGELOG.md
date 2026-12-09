@@ -1,5 +1,13 @@
 # @frontify/fondue-components
 
+## 37.0.0-rc.7
+
+### Patch Changes
+
+- [#3177](https://github.com/Frontify/fondue/pull/3177) [`777411d`](https://github.com/Frontify/fondue/commit/777411df2aa8e6b8bb3fda2f9c419a303db218c9) Thanks [@peter-tudosa](https://github.com/peter-tudosa)! - fix(TextInput): keep the success and error icons at full size in narrow inputs
+
+  The status icon could shrink below 16px when the input was narrow or had slots, because it was the only shrinkable item next to the full-width input.
+
 ## 37.0.0-rc.6
 
 ### Minor Changes
