@@ -1,14 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import {
-    baseKeymap,
-    chainCommands,
-    createParagraphNear,
-    liftEmptyBlock,
-    newlineInCode,
-    setBlockType,
-    splitBlock,
-} from 'prosemirror-commands';
+import { baseKeymap, chainCommands, newlineInCode, setBlockType } from 'prosemirror-commands';
 import { history, redo } from 'prosemirror-history';
 import { InputRule, inputRules, undoInputRule } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
@@ -27,8 +19,8 @@ import {
     WORD_START_CONTEXT,
 } from '#/core';
 
-import { withInlinesAsText } from '../control/blockApi';
-import { keepCarriedAttrs, withCarriedAttrs } from '../control/carriedAttrs';
+import { splitKeepingCarriedAttrs, withInlinesAsText } from '../control/blockApi';
+import { keepCarriedAttrs } from '../control/carriedAttrs';
 import { deleteEmptyBlockBesideList, listKeys } from '../control/lists';
 import { undoStep } from '../control/undoTurn';
 import { EXTRA_ATTR } from '../schema/documentConversion';
@@ -113,7 +105,7 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
                 deleteEmptyBlockBesideList(registry.itemTypeByList, 'backward'),
             ),
             Delete: deleteEmptyBlockBesideList(registry.itemTypeByList, 'forward'),
-            Enter: splitKeepingCarriedAttrs(registry),
+            Enter: chainCommands(newlineInCode, splitKeepingCarriedAttrs(registry)),
         }),
         keymap(baseKeymap),
     ].map(ignoringTextEntryKeys);
@@ -549,36 +541,6 @@ const runEndTextRule = (rule: RuleOfKind<'text'>, context: RuleContext): InputRu
 };
 
 // Baseline
-
-/** The engine's split drops alignment on the paragraph after a block's end and on the empty block above a heading's start. */
-const splitKeepingCarriedAttrs =
-    (registry: PluginRegistry): Command =>
-    (state, dispatch) => {
-        // Over a range the text that stays is the block the range ends in, so that block decides.
-        const source = state.selection.$to.parent;
-        const split: Command = (splitState, splitDispatch) => {
-            if (!splitDispatch) {
-                return splitBlock(splitState);
-            }
-            return splitBlock(splitState, (transaction) => {
-                const { $from } = transaction.selection;
-                const below = $from.parent;
-                const above = transaction.doc.resolve($from.before()).nodeBefore;
-                const belowAttrs = withCarriedAttrs(registry, below, source);
-                if (belowAttrs) {
-                    transaction.setNodeMarkup($from.before(), undefined, belowAttrs);
-                }
-                if (above?.isTextblock) {
-                    const aboveAttrs = withCarriedAttrs(registry, above, source);
-                    if (aboveAttrs) {
-                        transaction.setNodeMarkup($from.before() - above.nodeSize, undefined, aboveAttrs);
-                    }
-                }
-                splitDispatch(transaction);
-            });
-        };
-        return chainCommands(newlineInCode, createParagraphNear, liftEmptyBlock, split)(state, dispatch);
-    };
 
 /**
  * Backspace in an emptied block at the very top that is not the default block

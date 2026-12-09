@@ -135,6 +135,10 @@ export type EditorControlApi = {
         setType(type: string, value?: Record<string, unknown>): void;
         /** Whether `setType` with these arguments would change the document: false where the selected blocks' parents cannot hold the type, and where they already are it. */
         canSetType(type: string, value?: Record<string, unknown>): boolean;
+        /**
+         * Split the text block at the selection in two, a range deleted first, keeping the attributes every text block carries (alignment) — Enter outside a list. Returns false in a block of code, where Enter adds a line instead, and where there is no block to split.
+         */
+        split(): boolean;
         /** Set attributes on every block the selection touches — how alignment is applied. */
         updateAttributes(attributes: Record<string, unknown>): void;
         /** Reset every `blockAttributes` attribute (alignment) to its default across the selection. */
