@@ -23,6 +23,7 @@ import { type CommonAriaAttrs } from '#/utilities/types';
 import { Box } from '../Box/Box';
 import { LoadingCircle } from '../LoadingCircle/LoadingCircle';
 
+import { useStickyColumnOffsets } from './hooks/useStickyColumns';
 import styles from './styles/table.module.scss';
 import { handleKeyDown, shouldIgnoreRowClick, shouldIgnoreRowKeyDown } from './utils';
 
@@ -82,6 +83,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(
         const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
 
         useSyncRefs<HTMLTableElement>(tableRef, ref);
+        useStickyColumnOffsets(tableRef);
 
         useEffect(() => {
             const table = tableRef.current;
@@ -187,6 +189,15 @@ TableHeader.displayName = 'Table.Header';
 type SortDirection = 'ascending' | 'descending' | undefined;
 type HorizontalAlignment = 'left' | 'center' | 'right';
 
+type StickyCellProps = {
+    /**
+     * Pins the cell to the start or end edge when the table scrolls horizontally.
+     * Set the same value on the header cell and the body cells of a column.
+     * The table measures the pinned cells between each cell and its edge.
+     */
+    sticky?: 'start' | 'end';
+};
+
 type TableHeaderCellProps = {
     /**
      * Scope of the column
@@ -243,7 +254,7 @@ type TableHeaderCellProps = {
      */
     onSortChange?: (direction: SortDirection) => void;
     children: ReactNode;
-};
+} & StickyCellProps;
 
 export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellProps>(
     (
@@ -259,6 +270,7 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
             state = 'idle',
             loadingStateAriaLabel,
             onSortChange,
+            sticky,
             children,
         },
         ref,
@@ -298,6 +310,7 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
                 ref={cellRef}
                 style={{ width }}
                 className={styles.headerCell}
+                data-sticky={sticky}
                 scope={scope}
                 colSpan={colSpan}
                 data-align={align}
@@ -355,11 +368,13 @@ type TableBodyProps = {
     /**
      * Whether the first column should stick to the left when scrolling horizontally
      * @default false
+     * @deprecated Set `sticky="start"` on the header cell and the body cells of the first column instead.
      */
     firstColumnSticky?: boolean;
     /**
      * Whether the last column should stick to the right when scrolling horizontally
      * @default false
+     * @deprecated Set `sticky="end"` on the header cell and the body cells of the last column instead.
      */
     lastColumnSticky?: boolean;
     children: ReactNode;
@@ -497,10 +512,10 @@ type TableRowCellProps = {
     align?: HorizontalAlignment;
     children: ReactNode;
     'aria-label'?: string;
-};
+} & StickyCellProps;
 
 export const TableRowCell = forwardRef<HTMLTableCellElement, TableRowCellProps>(
-    ({ colSpan, truncate, align = 'left', children, 'aria-label': ariaLabel }, ref): ReactElement => {
+    ({ colSpan, truncate, align = 'left', sticky, children, 'aria-label': ariaLabel }, ref): ReactElement => {
         const cellRef = useRef<HTMLTableCellElement>(null);
         useSyncRefs<HTMLTableCellElement>(cellRef, ref);
 
@@ -510,6 +525,7 @@ export const TableRowCell = forwardRef<HTMLTableCellElement, TableRowCellProps>(
             <td
                 ref={cellRef}
                 className={styles.rowCell}
+                data-sticky={sticky}
                 colSpan={colSpan}
                 data-align={align}
                 data-truncate={truncate}

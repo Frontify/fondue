@@ -53,6 +53,38 @@
         }
     }
 
+    .headerCell,
+    .rowCell {
+        &[data-sticky='start'],
+        &[data-sticky='end'] {
+            @each $prop, $value in $sticky-base {
+                #{$prop}: $value;
+            }
+        }
+
+        &[data-sticky='start'] {
+            inset-inline-start: var(--table-cell-sticky-offset, 0px);
+        }
+
+        &[data-sticky='end'] {
+            inset-inline-end: var(--table-cell-sticky-offset, 0px);
+        }
+    }
+
+    // The divider goes on the pinned column closest to the scrolling ones.
+    &[data-has-horizontal-overflow='true'] {
+        .headerCell,
+        .rowCell {
+            &[data-sticky='start']:not(:has(+ [data-sticky='start'])) {
+                border-inline-end: 1px solid var(--color-line-subtle);
+            }
+
+            &[data-sticky='end']:not([data-sticky='end'] + *) {
+                border-inline-start: 1px solid var(--color-line-subtle);
+            }
+        }
+    }
+
     &[data-font-size='small'] {
         font-size: var(--typography-font-size-x-small);
     }
