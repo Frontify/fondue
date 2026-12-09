@@ -103,25 +103,37 @@ type CardRootInteractiveProps = {
     checkboxTabIndex?: number;
 };
 
+type CardRootSelectionProps = {
+    /**
+     * Selection callback for the card's checkbox.
+     * Also fires on the card surface when the card is selected.
+     *
+     * Works without `href`, for an item that can be selected but not opened: the card
+     * shows the checkbox, and its surface does nothing until the card is selected.
+     */
+    onSelect: MouseEventHandler<HTMLElement>;
+    /**
+     * Whether the card is in a selected state.
+     * @default false
+     */
+    selected?: boolean;
+};
+
 export type CardRootProps = CardRootBaseProps &
     (
-        | (CardRootInteractiveProps & {
-              /**
-               * Selection callback for the card's checkbox.
-               * Also fires on the card surface when the card is selected.
-               */
-              onSelect: MouseEventHandler<HTMLElement>;
-              /**
-               * Whether the card is in a selected state.
-               * @default false
-               */
-              selected?: boolean;
-          })
+        | (CardRootInteractiveProps & CardRootSelectionProps)
         | (CardRootInteractiveProps & {
               onSelect?: never;
               selected?: never;
               checkboxTabIndex?: never;
           })
+        | (Pick<CardRootInteractiveProps, 'aria-label' | 'aria-describedby' | 'tabIndex' | 'checkboxTabIndex'> &
+              CardRootSelectionProps & {
+                  href?: never;
+                  onNavigate?: never;
+                  target?: never;
+                  rel?: never;
+              })
         | {
               href?: never;
               onNavigate?: never;
@@ -162,7 +174,6 @@ export const CardRoot = (
     const resolvedHref = href ? resolveHref(href) : '';
 
     const isSelectable = !!onSelect;
-    const isClickable = !!href;
     const generatedTitleId = useId();
     const titleId = `${generatedTitleId}-title`;
     const bannerDescriptionId = `${generatedTitleId}-banner-description`;
@@ -210,8 +221,8 @@ export const CardRoot = (
         [ariaDescribedby, hasBannerDescription ? bannerDescriptionId : undefined].filter(Boolean).join(' ') ||
         undefined;
     const selection = useMemo(
-        () => (href && onSelect ? { selected, onSelect, tabIndex: checkboxTabIndex } : undefined),
-        [href, selected, onSelect, checkboxTabIndex],
+        () => (onSelect ? { selected, onSelect, tabIndex: checkboxTabIndex } : undefined),
+        [selected, onSelect, checkboxTabIndex],
     );
     const contextValue = useMemo(
         () => ({ titleId, bannerDescriptionId, hasOverlay, selection, registerBanner, registerBannerDescription }),
@@ -239,7 +250,7 @@ export const CardRoot = (
             className={[styles.root, className].filter(Boolean).join(' ')}
             data-test-id={dataTestId}
             lang={lang}
-            data-interactive={isClickable}
+            data-interactive={hasOverlay}
             data-selectable={isSelectable}
             data-selected={isSelectable && selected}
             data-actions-visibility={actionsVisibility}
