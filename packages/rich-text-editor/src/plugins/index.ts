@@ -73,5 +73,6 @@ export {
     type TextStyleName,
     type TextStylePluginOptions,
     type TextStyleLook,
+    type QuoteLook,
 } from './TextStyle';
 export { type TypographyGroup, type TypographyPluginOptions } from './Typography';
