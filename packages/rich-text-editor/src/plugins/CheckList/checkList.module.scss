@@ -16,12 +16,37 @@
 // and the text in two more (the content's place in the label, and the content itself).
 $first-text-blocks: '> .label > p:first-child', '> * > .label > * > * > p:first-child';
 
+// An alignment's `justify-content`: physical values follow the box, and `direction` flips `flex-end` for a right to left item.
+$alignments: (
+    'center': center,
+    'end': flex-end,
+    'left': left,
+    'right': right,
+);
+
 .item {
     display: flex;
     align-items: baseline;
     gap: var(--spacing-x-small);
 
     @include direction.follows-text($first-text-blocks);
+
+    @each $first-block in $first-text-blocks {
+        @each $alignment, $justify-content in $alignments {
+            // The label shrinks to its text so the box sits right before the first line, as in the legacy editor. Only for a
+            // lone paragraph: a wider block after it would widen the label and part the box from the text again.
+            // Browsers write the style with a space after the colon, React's server render without one.
+            &:has(#{$first-block}:last-child:is([style*='text-align: #{$alignment}'], [style*='text-align:#{$alignment}'])) {
+                justify-content: $justify-content;
+
+                > .label,
+                > * > .label {
+                    flex: 0 1 auto;
+                }
+            }
+        }
+    }
+
     @include levels.hands-on-levels;
 }
 
