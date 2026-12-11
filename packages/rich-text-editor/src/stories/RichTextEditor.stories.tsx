@@ -531,9 +531,7 @@ export const TextDirection: Story = {
                                     children: [
                                         {
                                             type: 'listItem',
-                                            children: [
-                                                { type: 'paragraph', children: [{ text: 'A nested English item' }] },
-                                            ],
+                                            children: [{ type: 'paragraph', children: [{ text: 'A nested English item' }] }],
                                         },
                                     ],
                                 },

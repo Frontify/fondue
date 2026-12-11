@@ -390,22 +390,24 @@ const BASELINE_LOOKS: Record<LookedBlock, ComputedLook> = {
     heading1: { ...FONDUE_LOOKS.heading1, 'margin-top': HEADING_GAP, 'margin-bottom': '0px' },
 };
 
-const QUOTE_BOX = { 'margin-left': '0px', 'padding-left': '12px', 'border-left': '2px solid rgb(17, 17, 16)' };
+const QUOTE_BAR = 'solid rgb(17, 17, 16)';
+
+const QUOTE_BOX = { 'margin-left': '0px', 'padding-left': '12px', 'border-left': `2px ${QUOTE_BAR}` };
 
 type QuoteBox = typeof QUOTE_BOX;
 
 /** What a quote draws when its look turns the bar and the space before the text off: the bar keeps its style and colour, at no width. */
 const QUOTE_BOX_WITHOUT_BAR: QuoteBox = {
-    'margin-left': '0px',
+    ...QUOTE_BOX,
     'padding-left': '0px',
-    'border-left': '0px solid rgb(17, 17, 16)',
+    'border-left': `0px ${QUOTE_BAR}`,
 };
 
 /** What a quote draws under `QUOTE_WITH_OWN_BAR`: the bar at its width, the space at its own size. */
 const QUOTE_BOX_WITH_OWN_BAR: QuoteBox = {
-    'margin-left': '0px',
+    ...QUOTE_BOX,
     'padding-left': '9px',
-    'border-left': '5px solid rgb(17, 17, 16)',
+    'border-left': `5px ${QUOTE_BAR}`,
 };
 
 const expectQuoteBox = async (quote: Locator, box: QuoteBox): Promise<void> => {
