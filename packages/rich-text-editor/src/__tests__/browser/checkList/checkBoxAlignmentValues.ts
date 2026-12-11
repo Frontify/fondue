@@ -16,7 +16,7 @@ export const DIRECTIONS = ['ltr', 'rtl'] as const;
 
 export type Direction = (typeof DIRECTIONS)[number];
 
-export const SURFACES = ['editor', 'renderer'] as const;
+export const SURFACES = ['editor', 'renderer', 'server'] as const;
 
 export type Surface = (typeof SURFACES)[number];
 

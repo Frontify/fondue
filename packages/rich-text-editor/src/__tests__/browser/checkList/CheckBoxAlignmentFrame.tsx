@@ -2,6 +2,8 @@
 
 // Mounted by checkBoxAlignment.ct.tsx.
 
+import { renderToStaticMarkup } from 'react-dom/server';
+
 import { RichTextEditor, RichTextRenderer, type RteDocument } from '../../../index';
 import { defaultPlugins } from '../../../plugins';
 
@@ -20,6 +22,14 @@ export const CheckBoxAlignmentFrame = ({ value, direction }: CheckBoxAlignmentFr
         </section>
         <section dir={direction} style={{ width: FRAME_WIDTH }} data-test-id="renderer">
             <RichTextRenderer value={value} plugins={defaultPlugins} />
+        </section>
+        <section dir={direction} style={{ width: FRAME_WIDTH }} data-test-id="server">
+            <div
+                // oxlint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- the markup is React's own server render, which the test measures as served
+                dangerouslySetInnerHTML={{
+                    __html: renderToStaticMarkup(<RichTextRenderer value={value} plugins={defaultPlugins} />),
+                }}
+            />
         </section>
     </>
 );
