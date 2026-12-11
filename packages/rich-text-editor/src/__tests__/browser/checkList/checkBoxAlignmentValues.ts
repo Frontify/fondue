@@ -23,7 +23,7 @@ export type Surface = (typeof SURFACES)[number];
 /** Wide, so a start, center and end placement are far apart. */
 export const FRAME_WIDTH = '400px';
 
-/** A word in each direction's script: the item follows the direction of its text, not of the host. */
+/** Text in each direction's script: the editor gives a paragraph `dir=auto`, so Latin text would turn an item in a right to left host left to right. */
 type Words = { short: string; letter: string; long: string };
 
 const WORDS: Record<Direction, Words> = {

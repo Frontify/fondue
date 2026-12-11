@@ -11,6 +11,7 @@ import {
     type ItemAlignment,
     nestedItemDocument,
     shortItemDocument,
+    type Surface,
     SURFACES,
     wrappingItemDocument,
 } from './checkBoxAlignmentValues';
@@ -122,6 +123,16 @@ const measurementOf = (surface: Locator): Promise<Measurement> =>
         { checkbox: CHECKBOX, paragraph: PARAGRAPH, roundingTolerance: ROUNDING_TOLERANCE_PX },
     );
 
+type MeasuredItemParams = { component: Locator; surface: Surface };
+
+/** Waits for the item's checkbox to show, then measures it. */
+const measuredItem = async ({ component, surface }: MeasuredItemParams): Promise<Measurement> => {
+    const surfaceLocator = component.getByTestId(surface);
+    await expect(surfaceLocator.locator(CHECKBOX).first()).toBeVisible();
+
+    return measurementOf(surfaceLocator);
+};
+
 /** The space between the checkbox and the text, on the side of the text the checkbox is on. */
 const gapOf = ({ box, firstLine }: Measurement, direction: Direction): number => {
     switch (direction) {
@@ -196,7 +207,7 @@ for (const direction of DIRECTIONS) {
                             direction={direction}
                         />,
                     );
-                    const measurement = await measurementOf(component.getByTestId(surface));
+                    const measurement = await measuredItem({ component, surface });
 
                     expectBoxRightBeforeFirstLine(measurement, direction);
                     expectBoxOnFirstLine(measurement);
@@ -206,11 +217,13 @@ for (const direction of DIRECTIONS) {
         }
 
         for (const surface of SURFACES) {
-            test(`sits right before the first line of wrapped centred text in the ${surface}`, async ({ mount }) => {
+            test(`keeps the box right before the first line when centred one-letter words wrap in the ${surface}`, async ({
+                mount,
+            }) => {
                 const component = await mount(
                     <CheckBoxAlignmentFrame value={wrappingItemDocument('center', direction)} direction={direction} />,
                 );
-                const measurement = await measurementOf(component.getByTestId(surface));
+                const measurement = await measuredItem({ component, surface });
 
                 expectBoxRightBeforeFirstLine(measurement, direction);
                 expectBoxOnFirstLine(measurement);
@@ -224,7 +237,7 @@ for (const direction of DIRECTIONS) {
                 const component = await mount(
                     <CheckBoxAlignmentFrame value={nestedItemDocument('center', direction)} direction={direction} />,
                 );
-                const measurement = await measurementOf(component.getByTestId(surface));
+                const measurement = await measuredItem({ component, surface });
 
                 expectBoxAtStartEdge(measurement, direction);
                 expectFirstLineCentredInLabel(measurement);
