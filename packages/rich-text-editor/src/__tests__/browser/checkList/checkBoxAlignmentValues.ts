@@ -24,11 +24,11 @@ export type Surface = (typeof SURFACES)[number];
 export const FRAME_WIDTH = '400px';
 
 /** A word in each direction's script: the item follows the direction of its text, not of the host. */
-type Words = { short: string; letter: string };
+type Words = { short: string; letter: string; long: string };
 
 const WORDS: Record<Direction, Words> = {
-    ltr: { short: 'Task', letter: 'a' },
-    rtl: { short: 'مهمة', letter: 'م' },
+    ltr: { short: 'Task', letter: 'a', long: 'Another task nested inside the item' },
+    rtl: { short: 'مهمة', letter: 'م', long: 'مهمة أخرى متداخلة داخل هذا العنصر' },
 };
 
 /** Enough one-letter words to wrap onto several lines at `FRAME_WIDTH`, and short enough that the first line leaves little slack. */
@@ -74,3 +74,36 @@ export const wrappingItemDocument = (alignment: ItemAlignment, direction: Direct
         alignment,
         text: Array.from({ length: WRAPPING_WORD_COUNT }, () => WORDS[direction].letter).join(' '),
     });
+
+/** One unchecked item holding a short paragraph stored with `alignment`, then a nested list whose item holds a paragraph wider than it, on one line. */
+export const nestedItemDocument = (alignment: ItemAlignment, direction: Direction): RteDocument => ({
+    version: 1,
+    blocks: [
+        {
+            type: 'checkList',
+            children: [
+                {
+                    type: 'checkItem',
+                    checked: false,
+                    children: [
+                        {
+                            type: 'paragraph',
+                            align: storedAlignmentOf(alignment),
+                            children: [{ text: WORDS[direction].short }],
+                        },
+                        {
+                            type: 'checkList',
+                            children: [
+                                {
+                                    type: 'checkItem',
+                                    checked: false,
+                                    children: [{ type: 'paragraph', children: [{ text: WORDS[direction].long }] }],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+});

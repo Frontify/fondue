@@ -9,6 +9,7 @@ import {
     type Direction,
     DIRECTIONS,
     type ItemAlignment,
+    nestedItemDocument,
     shortItemDocument,
     SURFACES,
     wrappingItemDocument,
@@ -33,7 +34,7 @@ type Edge = 'left' | 'right' | 'center';
 
 type Rect = { left: number; right: number; top: number; bottom: number };
 
-type Measurement = { box: Rect; firstLine: Rect; frame: Rect };
+type Measurement = { box: Rect; firstLine: Rect; frame: Rect; label: Rect };
 
 type MeasurementOptions = { checkbox: string; paragraph: string; roundingTolerance: number };
 
@@ -71,7 +72,7 @@ const edgeOf = (alignment: ItemAlignment, direction: Direction): Edge => {
     }
 };
 
-/** The checkbox, and the first line of the paragraph's text, which a Range alone gives the box of. */
+/** The checkbox, the label next to it, and the first line of the paragraph's text, which a Range alone gives the box of. */
 const measurementOf = (surface: Locator): Promise<Measurement> =>
     surface.evaluate(
         (frame, options: MeasurementOptions) => {
@@ -79,6 +80,12 @@ const measurementOf = (surface: Locator): Promise<Measurement> =>
             const paragraph = frame.querySelector(options.paragraph);
             if (!checkbox || !paragraph) {
                 throw new Error('A check item with no checkbox or no paragraph');
+            }
+
+            // The label is the checkbox's next sibling in the readonly item and in the editor's wrapper alike.
+            const label = checkbox.nextElementSibling;
+            if (!label) {
+                throw new Error('A checkbox with no label after it');
             }
 
             const firstTextNode = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT).nextNode();
@@ -109,6 +116,7 @@ const measurementOf = (surface: Locator): Promise<Measurement> =>
                 box: rectOf(checkbox.getBoundingClientRect()),
                 firstLine: rectOf(firstLine),
                 frame: rectOf(frame.getBoundingClientRect()),
+                label: rectOf(label.getBoundingClientRect()),
             };
         },
         { checkbox: CHECKBOX, paragraph: PARAGRAPH, roundingTolerance: ROUNDING_TOLERANCE_PX },
@@ -155,6 +163,24 @@ const expectGroupAt = ({ box, firstLine, frame }: Measurement, edge: Edge) => {
     }
 };
 
+const expectBoxAtStartEdge = ({ box, frame }: Measurement, direction: Direction) => {
+    switch (direction) {
+        case 'ltr':
+            expect(Math.abs(box.left - frame.left)).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
+            break;
+        case 'rtl':
+            expect(Math.abs(frame.right - box.right)).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
+            break;
+    }
+};
+
+const expectFirstLineCentredInLabel = ({ firstLine, label }: Measurement) => {
+    const firstLineMiddle = (firstLine.left + firstLine.right) / 2;
+    const labelMiddle = (label.left + label.right) / 2;
+
+    expect(Math.abs(firstLineMiddle - labelMiddle)).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
+};
+
 for (const direction of DIRECTIONS) {
     test.describe(`the checkbox of a check item in a ${direction} host`, () => {
         for (const alignment of ALIGNMENTS) {
@@ -188,6 +214,20 @@ for (const direction of DIRECTIONS) {
 
                 expectBoxRightBeforeFirstLine(measurement, direction);
                 expectBoxOnFirstLine(measurement);
+            });
+        }
+
+        for (const surface of SURFACES) {
+            test(`keeps the box at the ${startEdgeOf(direction)} edge when the item holds a nested list in the ${surface}`, async ({
+                mount,
+            }) => {
+                const component = await mount(
+                    <CheckBoxAlignmentFrame value={nestedItemDocument('center', direction)} direction={direction} />,
+                );
+                const measurement = await measurementOf(component.getByTestId(surface));
+
+                expectBoxAtStartEdge(measurement, direction);
+                expectFirstLineCentredInLabel(measurement);
             });
         }
     });

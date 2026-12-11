@@ -33,9 +33,10 @@ $alignments: (
 
     @each $first-block in $first-text-blocks {
         @each $alignment, $justify-content in $alignments {
-            // The label shrinks to its text so the box sits right before the first line, as in the legacy editor.
+            // The label shrinks to its text so the box sits right before the first line, as in the legacy editor. Only for a
+            // lone paragraph: a wider block after it would widen the label and part the box from the text again.
             // Browsers write the style with a space after the colon, React's server render without one.
-            &:has(#{$first-block}:is([style*='text-align: #{$alignment}'], [style*='text-align:#{$alignment}'])) {
+            &:has(#{$first-block}:last-child:is([style*='text-align: #{$alignment}'], [style*='text-align:#{$alignment}'])) {
                 justify-content: $justify-content;
 
                 > .label,
