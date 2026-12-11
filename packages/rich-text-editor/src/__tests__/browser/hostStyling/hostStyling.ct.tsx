@@ -401,6 +401,13 @@ const QUOTE_BOX_WITHOUT_BAR: QuoteBox = {
     'border-left': '0px solid rgb(17, 17, 16)',
 };
 
+/** What a quote draws under `QUOTE_WITH_OWN_BAR`: the bar at its width, the space at its own size. */
+const QUOTE_BOX_WITH_OWN_BAR: QuoteBox = {
+    'margin-left': '0px',
+    'padding-left': '9px',
+    'border-left': '5px solid rgb(17, 17, 16)',
+};
+
 const expectQuoteBox = async (quote: Locator, box: QuoteBox): Promise<void> => {
     for (const [property, value] of Object.entries(box)) {
         await expect(quote).toHaveCSS(property, value);
@@ -541,6 +548,9 @@ const QUOTE_MARGINS = { marginTop: '24px', marginBottom: '12px' } satisfies Text
 /** A quote look that turns off the bar and the space before the text, as legacy quotes drew. */
 const QUOTE_WITHOUT_BAR = { borderInlineStartWidth: '0', paddingInlineStart: '0' } satisfies QuoteLook;
 
+/** A quote look with a bar and a space of their own, each a value no other field and no fallback uses. */
+const QUOTE_WITH_OWN_BAR = { borderInlineStartWidth: '5px', paddingInlineStart: '9px' } satisfies QuoteLook;
+
 const UNSET_LINK_LOOK: TextLinkLook = {
     fontFamily: UNSET_VARIABLE,
     fontSize: UNSET_VARIABLE,
@@ -623,6 +633,16 @@ test.describe('host styling of body text, quotes and links', () => {
 
         for (const surface of SURFACES) {
             await expectQuoteBox(component.getByTestId(surface).locator('blockquote'), QUOTE_BOX_WITHOUT_BAR);
+        }
+    });
+
+    test('draws the bar width and the space a quote look sets, each from its own field, in the renderer and the editor', async ({
+        mount,
+    }) => {
+        const component = await mount(<HostLooksPair quote={QUOTE_WITH_OWN_BAR} />);
+
+        for (const surface of SURFACES) {
+            await expectQuoteBox(component.getByTestId(surface).locator('blockquote'), QUOTE_BOX_WITH_OWN_BAR);
         }
     });
 
