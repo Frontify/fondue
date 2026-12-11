@@ -1533,7 +1533,7 @@ const LOOKS_DEFAULT: TextStyleLook = {
     imageTitle: { color: 'rgb(20, 60, 120)' },
     imageCaption: { fontSize: '11px' },
     body: { fontSize: '16px', lineHeight: '1.7', color: 'rgb(40, 40, 60)' },
-    quote: { fontStyle: 'italic', color: 'rgb(90, 50, 110)' },
+    quote: { fontStyle: 'italic', color: 'rgb(90, 50, 110)', borderInlineStartWidth: '0', paddingInlineStart: '0' },
 };
 
 const LINK_LOOK_DEFAULT: TextLinkLook = { fontWeight: '600', color: 'rgb(190, 40, 90)' };
@@ -1568,6 +1568,7 @@ const LOOKS_LEGEND_LINES = [
     `Keys, one per text style: ${LOOKS_TEXT_STYLE_KEYS.join(', ')}.`,
     'Keys for the rest: body (plain paragraphs and list items), quote.',
     `Fields: ${LOOKS_FIELDS.join(', ')}.`,
+    'quote also takes borderInlineStartWidth and paddingInlineStart: the width of the bar where its lines start, and the space after it.',
     'linkPlugin({ look: { text } }) takes the same fields but textDecoration, marginTop and marginBottom.',
     'It also takes a box: paddingTop, paddingBottom, paddingInlineStart, paddingInlineEnd, backgroundColor, borderColor, borderWidth, borderStyle, borderRadius.',
     "A key or field left out keeps Fondue's look.",

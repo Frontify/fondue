@@ -42,6 +42,15 @@ describe('the text style plugin looks', () => {
         });
     });
 
+    it('sets a custom property for the bar and the space at the start of a quote', () => {
+        const plugin = textStylePlugin({ look: { quote: { borderInlineStartWidth: '0', paddingInlineStart: '0' } } });
+
+        expect(plugin.content?.contentProperties).toEqual({
+            '--rte-quote-border-inline-start-width': '0',
+            '--rte-quote-padding-inline-start': '0',
+        });
+    });
+
     it('carries the body look of a plugin that offers no styles, and adds nothing else', () => {
         const plugin = textStylePlugin({ styles: [], look: { body: { fontSize: '16px' } } });
 
@@ -89,6 +98,12 @@ describe('the text style content', () => {
     it('refuses a value that could break out of its declaration', () => {
         expect(() => textStyleContent({ look: { quote: { color: 'red; display: none' } } })).toThrow(
             /"color".*"quote"/,
+        );
+    });
+
+    it('refuses a bar width that could break out of its declaration', () => {
+        expect(() => textStyleContent({ look: { quote: { borderInlineStartWidth: '1px; display: none' } } })).toThrow(
+            /"borderInlineStartWidth".*"quote"/,
         );
     });
 });

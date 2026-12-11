@@ -10,6 +10,7 @@ import {
     type ButtonLook,
     type NumberedLevelLook,
     type NumberedListLook,
+    type QuoteLook,
     type TextLinkLook,
     type TextLook,
     type TextStyleName,
@@ -389,10 +390,28 @@ const BASELINE_LOOKS: Record<LookedBlock, ComputedLook> = {
     heading1: { ...FONDUE_LOOKS.heading1, 'margin-top': HEADING_GAP, 'margin-bottom': '0px' },
 };
 
-const QUOTE_BOX = { 'margin-left': '0px', 'padding-left': '12px', 'border-left': '2px solid rgb(17, 17, 16)' };
+const QUOTE_BAR = 'solid rgb(17, 17, 16)';
 
-const expectQuoteBox = async (quote: Locator): Promise<void> => {
-    for (const [property, value] of Object.entries(QUOTE_BOX)) {
+const QUOTE_BOX = { 'margin-left': '0px', 'padding-left': '12px', 'border-left': `2px ${QUOTE_BAR}` };
+
+type QuoteBox = typeof QUOTE_BOX;
+
+/** What a quote draws when its look turns the bar and the space before the text off: the bar keeps its style and colour, at no width. */
+const QUOTE_BOX_WITHOUT_BAR: QuoteBox = {
+    ...QUOTE_BOX,
+    'padding-left': '0px',
+    'border-left': `0px ${QUOTE_BAR}`,
+};
+
+/** What a quote draws under `QUOTE_WITH_OWN_BAR`: the bar at its width, the space at its own size. */
+const QUOTE_BOX_WITH_OWN_BAR: QuoteBox = {
+    ...QUOTE_BOX,
+    'padding-left': '9px',
+    'border-left': `5px ${QUOTE_BAR}`,
+};
+
+const expectQuoteBox = async (quote: Locator, box: QuoteBox): Promise<void> => {
+    for (const [property, value] of Object.entries(box)) {
         await expect(quote).toHaveCSS(property, value);
     }
 };
@@ -528,6 +547,12 @@ const HOST_LINK_COMPUTED_LOOK: ComputedLook = {
 /** Margins for a quote, which the document must not trim when the quote is last. */
 const QUOTE_MARGINS = { marginTop: '24px', marginBottom: '12px' } satisfies TextLook;
 
+/** A quote look that turns off the bar and the space before the text, as legacy quotes drew. */
+const QUOTE_WITHOUT_BAR = { borderInlineStartWidth: '0', paddingInlineStart: '0' } satisfies QuoteLook;
+
+/** A quote look with a bar and a space of their own, each a value no other field and no fallback uses. */
+const QUOTE_WITH_OWN_BAR = { borderInlineStartWidth: '5px', paddingInlineStart: '9px' } satisfies QuoteLook;
+
 const UNSET_LINK_LOOK: TextLinkLook = {
     fontFamily: UNSET_VARIABLE,
     fontSize: UNSET_VARIABLE,
@@ -546,7 +571,7 @@ test.describe('host styling of body text, quotes and links', () => {
         for (const surface of SURFACES) {
             const section = component.getByTestId(surface);
             expect(await looksOfBlocksIn(section)).toEqual(BASELINE_LOOKS);
-            await expectQuoteBox(section.locator('blockquote'));
+            await expectQuoteBox(section.locator('blockquote'), QUOTE_BOX);
             await expect(section.getByRole('link', { name: LOOKED_TEXTS.link, exact: true })).toHaveCSS(
                 'text-underline-offset',
                 LINK_UNDERLINE_OFFSET,
@@ -599,7 +624,27 @@ test.describe('host styling of body text, quotes and links', () => {
         for (const surface of SURFACES) {
             const section = component.getByTestId(surface);
             expect(await looksOfBlocksIn(section)).toEqual(expected);
-            await expectQuoteBox(section.locator('blockquote'));
+            await expectQuoteBox(section.locator('blockquote'), QUOTE_BOX);
+        }
+    });
+
+    test('draws no bar and no indent on a quote whose look sets both to 0, in the renderer and the editor', async ({
+        mount,
+    }) => {
+        const component = await mount(<HostLooksPair quote={QUOTE_WITHOUT_BAR} />);
+
+        for (const surface of SURFACES) {
+            await expectQuoteBox(component.getByTestId(surface).locator('blockquote'), QUOTE_BOX_WITHOUT_BAR);
+        }
+    });
+
+    test('draws the bar width and the space a quote look sets, each from its own field, in the renderer and the editor', async ({
+        mount,
+    }) => {
+        const component = await mount(<HostLooksPair quote={QUOTE_WITH_OWN_BAR} />);
+
+        for (const surface of SURFACES) {
+            await expectQuoteBox(component.getByTestId(surface).locator('blockquote'), QUOTE_BOX_WITH_OWN_BAR);
         }
     });
 

@@ -19,6 +19,7 @@ import {
     type NumberedListLook,
     numberedListPlugin,
     quoteContent,
+    type QuoteLook,
     quotePlugin,
     type TextLinkLook,
     type TextLook,
@@ -30,7 +31,7 @@ import { BODY_QUOTE_LINK_DOCUMENT } from './hostStylingValues';
 
 export type HostLooksPairProps = {
     body?: TextLook;
-    quote?: TextLook;
+    quote?: QuoteLook;
     link?: TextLinkLook;
     buttons?: Partial<Record<LinkAppearance, ButtonLook>>;
     bulletLook?: BulletListLook;
