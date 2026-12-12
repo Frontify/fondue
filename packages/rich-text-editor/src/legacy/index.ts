@@ -8,5 +8,4 @@ export type {
     LegacyRichTextPath,
     LegacyRichTextReviewCode,
     LegacyRichTextUnsupportedCode,
-    OpenRichTextDocument,
 } from './types';

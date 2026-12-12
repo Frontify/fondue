@@ -1,14 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type RteBlock, type RteDocument } from '../documentFormat';
-import { type parseHtml } from '../editor/parseHtml';
+import { type RteBlockNode } from '#/core/model';
+import { type RteBlock, type RteDocument, type RteText } from '#/documentFormat';
 
-export { type RteDocument };
+export { type RteDocument, type RteText };
 
 type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
 type TextStyleBlock = Extract<RteBlock, { type: 'textStyle' }>;
 type OfficialInline = ParagraphBlock['children'][number];
-export type RteText = Extract<OfficialInline, { text: string }>;
 export type Alignment = NonNullable<ParagraphBlock['align']>;
 export type TextStyleName = TextStyleBlock['style'];
 type ListBlock = Extract<RteBlock, { type: 'bulletList' }>;
@@ -27,7 +26,7 @@ export type NewFormatBlockType =
     | TableRowBlock['type']
     | TableRowBlock['children'][number]['type'];
 
-export type OpenRichTextDocument = ReturnType<typeof parseHtml>;
+type OpenRichTextDocument = RteDocument<RteBlockNode>;
 export type OpenBlock = OpenRichTextDocument['blocks'][number];
 export type OpenInline = NonNullable<OpenBlock['children']>[number];
 
