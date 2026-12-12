@@ -2,8 +2,9 @@
 
 import { parseLegacyColor } from './color';
 import { type CopyBudget, chargeCopyBudget, copyValue, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
-import { isSafeHref, readSearchResultLink } from './link';
+import { LINK_KEY, deleteUnsafeAddresses } from './link';
 import {
+    type ConvertLegacyRichTextOptions,
     type LegacyElement,
     type LegacyRichTextPath,
     type LegacyRichTextReviewCode,
@@ -12,13 +13,10 @@ import {
     type LinkValue,
     type OpenBlock,
     type OpenInline,
-    type ResolveMention,
 } from './types';
 import {
-    LEGACY_CHOSEN_LINK_KEY,
     LEGACY_COLOR_KEY,
     LEGACY_TEXT_STYLE_KEY,
-    LEGACY_URL_KEY,
     LINE_BREAK,
     TEXT_MARK_KEYS,
     isReservedType,
@@ -33,7 +31,7 @@ export type MappingContext = {
     diagnostics: LegacyRichTextReviewDiagnostic[];
     copyBudget: CopyBudget;
     reservedTypePath?: LegacyRichTextPath;
-    resolveMention?: ResolveMention;
+    resolveMention: ConvertLegacyRichTextOptions['resolveMention'];
 };
 export type TextLeafOptions = {
     path: LegacyRichTextPath;
@@ -48,9 +46,6 @@ type PendingDescendant = { node: unknown; path: LegacyRichTextPath };
 const TYPE_KEY = 'type';
 const CHILDREN_KEY = 'children';
 const FONT_COLOR_KEY = 'fontColor';
-const LINK_KEY = 'link';
-const HREF_KEY = 'href';
-const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
 // Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
 const RESERVED_TEXT_KEYS = [TYPE_KEY, CHILDREN_KEY, FONT_COLOR_KEY, LINK_KEY, ...TEXT_MARK_KEYS];
 
@@ -103,49 +98,6 @@ const noteReservedType = (element: LegacyElement, path: LegacyRichTextPath, cont
     if (context.reservedTypePath === undefined) {
         context.reservedTypePath = findReservedType(element, path);
     }
-};
-
-const readLinkHref = (link: object): unknown => Reflect.get(link, HREF_KEY);
-
-// Keys whose object value holds an address: the legacy chosen link, and the new format's link of a text.
-const NESTED_ADDRESS_READERS = [
-    { key: LEGACY_CHOSEN_LINK_KEY, readAddress: readSearchResultLink },
-    { key: LINK_KEY, readAddress: readLinkHref },
-];
-
-const hasUnsafeNestedAddress = (node: object, key: string, readAddress: (value: object) => unknown): boolean => {
-    if (!Object.keys(node).includes(key)) {
-        return false;
-    }
-
-    const value: unknown = Reflect.get(node, key);
-    if (typeof value !== 'object' || value === null) {
-        return false;
-    }
-
-    const address = readAddress(value);
-
-    return address !== undefined && !isSafeHref(address);
-};
-
-const deleteUnsafeAddresses = (node: object): boolean => {
-    let hasDeleted = false;
-
-    for (const key of ADDRESS_KEYS) {
-        if (Object.keys(node).includes(key) && !isSafeHref(Reflect.get(node, key))) {
-            Reflect.deleteProperty(node, key);
-            hasDeleted = true;
-        }
-    }
-
-    for (const { key, readAddress } of NESTED_ADDRESS_READERS) {
-        if (hasUnsafeNestedAddress(node, key, readAddress)) {
-            Reflect.deleteProperty(node, key);
-            hasDeleted = true;
-        }
-    }
-
-    return hasDeleted;
 };
 
 // A kept-whole element is shown as it is, so an address a link would have dropped must not survive in it.
@@ -271,7 +223,7 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
     }
 
     if (link !== undefined) {
-        entries.push({ key: 'link', value: link });
+        entries.push({ key: LINK_KEY, value: link });
     }
 
     if (leaf[LEGACY_TEXT_STYLE_KEY] === blockStyle) {
