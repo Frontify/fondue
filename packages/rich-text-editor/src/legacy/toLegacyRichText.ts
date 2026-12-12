@@ -56,6 +56,7 @@ import {
     LEGACY_CATEGORY_KEY,
     LEGACY_CHECKBOX_ITEM_TYPE,
     LEGACY_CHECKED_KEY,
+    LEGACY_CHILDREN_KEY,
     LEGACY_CHOSEN_LINK_KEY,
     LEGACY_COLOR_KEY,
     LEGACY_ID_KEY,
@@ -71,6 +72,7 @@ import {
     LEGACY_SAME_LINE_TYPES,
     LEGACY_TARGET_KEY,
     LEGACY_TEXT_STYLE_KEY,
+    LEGACY_TYPE_KEY,
     LEGACY_URL_KEY,
     LEGACY_VALUE_KEY,
     LINE_BREAK,
@@ -416,7 +418,7 @@ const createLegacyElement = (
     }
 
     // children is added again so it is the last key of the written node.
-    Reflect.deleteProperty(element, 'children');
+    Reflect.deleteProperty(element, LEGACY_CHILDREN_KEY);
     element.children = children;
 
     return element;
@@ -459,19 +461,20 @@ const writeClosestBlock = (block: StoredNode, options: BlockOptions): LegacyElem
 };
 
 const isLegacyLinkElement = (node: object): boolean => {
-    const type: unknown = Reflect.get(node, 'type');
+    const type: unknown = Reflect.get(node, LEGACY_TYPE_KEY);
 
     return type === LEGACY_LINK_TYPE || type === LEGACY_BUTTON_TYPE;
 };
 
 const hasLegacyAddressType = (node: object): boolean => {
-    return LEGACY_ADDRESS_TYPES.has(Reflect.get(node, 'type'));
+    return LEGACY_ADDRESS_TYPES.has(Reflect.get(node, LEGACY_TYPE_KEY));
 };
 
 const hasSafeAddresses = (node: object): boolean => {
     for (const key of ADDRESS_KEYS) {
         const value: unknown = Reflect.get(node, key);
-        if (typeof value === 'string' && value !== '' && !isSafeHref(value)) {
+        // As in the reader, an address that is not a string is unsafe: a serializer prints it as its string form.
+        if (value !== undefined && value !== '' && !isSafeHref(value)) {
             return false;
         }
     }
@@ -581,7 +584,7 @@ const copyFrameKeys = (frame: CopyFrame, state: CopyState, options: CopyFrameOpt
         const container = createContainer(value);
         setOwn(frame.target, key, container);
 
-        const isChildList = !frame.isChildList && key === 'children' && Array.isArray(value);
+        const isChildList = !frame.isChildList && key === LEGACY_CHILDREN_KEY && Array.isArray(value);
         state.pending.push({ source: value, target: container, path: readValuePath(frame, key), isChildList });
     }
 
@@ -664,7 +667,7 @@ const writeWhole = (node: StoredNode, depth: number, options: WholeOptions): Leg
 
     const element: LegacyElement = { type, children: [] };
     // children is removed so it takes the position it has in the stored node.
-    Reflect.deleteProperty(element, 'children');
+    Reflect.deleteProperty(element, LEGACY_CHILDREN_KEY);
     for (const key of Object.keys(checked.copy)) {
         setOwn(element, key, Reflect.get(checked.copy, key));
     }

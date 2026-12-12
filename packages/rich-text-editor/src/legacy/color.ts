@@ -9,7 +9,7 @@ const COLOR_FORMATS: ColorFormat[] = [
     { pattern: /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/, hasAlphaGroup: false },
     { pattern: /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/, hasAlphaGroup: false },
     {
-        pattern: /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d+(?:\.\d+)?|\.\d+)\s*\)$/,
+        pattern: /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*([\d.]+)\s*\)$/,
         hasAlphaGroup: true,
     },
 ];
@@ -22,6 +22,7 @@ const ALPHA_GROUP = 4;
 const SHORT_ALPHA_DECIMALS = 2;
 const LONG_ALPHA_DECIMALS = 3;
 const MAX_ALPHA_BYTE = 255;
+const ALPHA_PATTERN = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
 
 const matchesFormat = (input: string, format: ColorFormat): boolean => {
     const match = format.pattern.exec(input);
@@ -37,7 +38,9 @@ const matchesFormat = (input: string, format: ColorFormat): boolean => {
     }
 
     if (format.hasAlphaGroup) {
-        return Number(match[ALPHA_GROUP]) <= MAX_ALPHA;
+        const alpha = match[ALPHA_GROUP] ?? '';
+
+        return ALPHA_PATTERN.test(alpha) && Number(alpha) <= MAX_ALPHA;
     }
 
     return true;

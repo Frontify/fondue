@@ -5,10 +5,10 @@ import { LEGACY_CHOSEN_LINK_KEY, LEGACY_URL_KEY } from './vocabulary';
 
 const NEW_TAB_TARGET = '_blank';
 const SAME_TAB_TARGET = '_self';
-const NEW_TAB_TARGETS = [NEW_TAB_TARGET, '_new'];
+const NEW_TAB_TARGETS = new Set<string>([NEW_TAB_TARGET, '_new']);
 const MAX_HREF_LENGTH = 2048;
-const ALLOWED_SCHEMES = ['http', 'https', 'mailto', 'tel'];
-const CREDENTIAL_SCHEMES = ['http', 'https'];
+const ALLOWED_SCHEMES = new Set<string>(['http', 'https', 'mailto', 'tel']);
+const CREDENTIAL_SCHEMES = new Set<string>(['http', 'https']);
 const SCHEME_PATTERN = /^([^/?#:]*):/;
 const NETWORK_PATH_PATTERN = /^[/\\]{2,}([^/\\?#]*)/;
 const AUTHORITY_PATTERN = /^[^:]*:[/\\]*([^/\\?#]*)/;
@@ -19,6 +19,8 @@ const EDGE_SPACES_PATTERN = /^ +|(?<! ) +$/g;
 const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F-\u009F]/;
 // A browser never needs these raw in an address, and they can end the attribute or tag a link is written into.
 const MARKUP_CHARACTER_PATTERN = /["<>]/;
+// Legacy button HTML prints the address unescaped, where a character reference would decode into another address.
+const CHARACTER_REFERENCE_PATTERN = /&(?:#|[A-Za-z][A-Za-z0-9]*;)/;
 
 /** What a link of the new format carries, in the shape both directions work with. */
 export type LinkParts = Pick<LinkValue, 'href'> & { openInNewTab: boolean; appearance: LinkAppearance | undefined };
@@ -62,7 +64,7 @@ export const createLinkValue = (parts: LinkParts): LinkValue => {
 
 /** Reads a legacy `target`: `_blank` and `_new` open a new tab, every other value and a missing one the same tab. */
 export const readsAsNewTab = (target: unknown): boolean => {
-    return typeof target === 'string' && NEW_TAB_TARGETS.includes(target);
+    return typeof target === 'string' && NEW_TAB_TARGETS.has(target);
 };
 
 /** Whether a legacy `target` is one legacy serializers print safely: the new tab or the same tab. */
@@ -114,13 +116,13 @@ const isCredentialFree = (authority: RegExpExecArray | null): boolean => {
     return !authority[1]!.includes(CREDENTIALS_SEPARATOR);
 };
 
-/** Accepts a non-empty relative reference or an http, https, mailto or tel link, without control characters, `"`, `<`, `>` or credentials. */
+/** Accepts a non-empty relative reference or an http, https, mailto or tel link, without control characters, `"`, `<`, `>`, HTML character references or credentials. */
 export const isSafeHref = (href: unknown): href is string => {
     if (typeof href !== 'string' || href === '' || href.length > MAX_HREF_LENGTH || hasControlCharacter(href)) {
         return false;
     }
 
-    if (MARKUP_CHARACTER_PATTERN.test(href)) {
+    if (MARKUP_CHARACTER_PATTERN.test(href) || CHARACTER_REFERENCE_PATTERN.test(href)) {
         return false;
     }
 
@@ -136,11 +138,11 @@ export const isSafeHref = (href: unknown): href is string => {
         return isCredentialFree(NETWORK_PATH_PATTERN.exec(reference));
     }
 
-    if (!ALLOWED_SCHEMES.includes(scheme)) {
+    if (!ALLOWED_SCHEMES.has(scheme)) {
         return false;
     }
 
-    if (CREDENTIAL_SCHEMES.includes(scheme)) {
+    if (CREDENTIAL_SCHEMES.has(scheme)) {
         return isCredentialFree(AUTHORITY_PATTERN.exec(reference));
     }
 
