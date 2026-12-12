@@ -118,7 +118,7 @@ export {
     type ToLegacyPlainTextResult,
     type ToLegacyRichTextOptions,
     type ToLegacyRichTextResult,
-} from './codecs/legacy';
+} from './legacy';
 
 // --- Plugin authoring ---
 
