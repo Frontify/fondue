@@ -1,0 +1,4 @@
+{"rule": "write-column-break", "description": "write a column break after an empty legacy list as the break the reader reads on it",
+"document": [{"type": "ul", "breakAfterColumn": "active", "children": []}, {"type": "columnBreak"}],
+"columns": 2,
+"written": [{"type": "ul", "breakAfterColumn": "active", "children": []}]}

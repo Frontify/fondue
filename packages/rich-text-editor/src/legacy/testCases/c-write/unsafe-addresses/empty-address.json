@@ -1,0 +1,4 @@
+{"rule": "write-unsafe-address", "description": "write the text of an unknown block whose address is an empty string",
+"document": [{"type": "embed", "url": "", "children": []}],
+"written": [{"type": "p", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}

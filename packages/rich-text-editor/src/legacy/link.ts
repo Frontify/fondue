@@ -194,8 +194,7 @@ export const readSearchResultLink = (chosenLink: object): unknown => {
 
 export const LINK_KEY = 'link';
 const HREF_KEY = 'href';
-/** The keys that hold an address on any stored node, legacy or new, so each must be a safe link wherever it sits. */
-export const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
+const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
 const LINK_VALUE_KEYS: ReadonlySet<string> = new Set([HREF_KEY, 'openInNewTab', 'appearance']);
 
 const readLinkHref = (link: object): unknown => Reflect.get(link, HREF_KEY);
@@ -219,6 +218,35 @@ const hasUnsafeNestedAddress = (node: object, key: string, readAddress: (value: 
     const address = readAddress(value);
 
     return address !== undefined && !isSafeHref(address);
+};
+
+/** Reads every address the node holds directly, from the same keys `deleteUnsafeAddresses` checks. */
+export const readAddresses = (node: object): unknown[] => {
+    const addresses: unknown[] = [];
+
+    for (const key of ADDRESS_KEYS) {
+        if (Object.keys(node).includes(key)) {
+            addresses.push(Reflect.get(node, key));
+        }
+    }
+
+    for (const { key, readAddress } of NESTED_ADDRESS_READERS) {
+        if (!Object.keys(node).includes(key)) {
+            continue;
+        }
+
+        const value: unknown = Reflect.get(node, key);
+        if (typeof value !== 'object' || value === null) {
+            continue;
+        }
+
+        const address = readAddress(value);
+        if (address !== undefined) {
+            addresses.push(address);
+        }
+    }
+
+    return addresses;
 };
 
 /** Deletes every unsafe address the node holds directly, and says whether it deleted one. */
