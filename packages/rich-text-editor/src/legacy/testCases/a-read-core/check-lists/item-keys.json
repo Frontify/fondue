@@ -1,0 +1,4 @@
+{"rule": "read-check-item-keys", "description": "put the alignment of a check item on its paragraph and keep its other unknown keys on the item",
+"legacy": [{"type": "checkbox-item", "align": "center", "note": "ipsum", "children": [{"text": "Lorem"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "note": "ipsum", "children": [{"type": "paragraph", "align": "center", "children": [{"text": "Lorem"}]}]}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0]}]}

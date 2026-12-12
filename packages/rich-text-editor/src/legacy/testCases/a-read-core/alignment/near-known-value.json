@@ -1,0 +1,6 @@
+{"rule": "read-align-unreadable", "description": "keep an alignment that differs from a known one only in case, or is empty, and review it",
+"legacy": [{"type": "p", "align": "Left", "children": [{"text": "Lorem"}]},
+    {"type": "p", "align": "", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "align": "Left", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "align": "", "children": [{"text": "ipsum"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0]}, {"code": "unknown-property", "path": [1]}]}

@@ -1,0 +1,4 @@
+{"rule": "read-own-keys-only", "description": "keep the keys constructor and toString as plain own data and review them",
+"legacy": [{"type": "p", "constructor": "ipsum", "children": [{"text": "Lorem", "toString": "dolor"}]}],
+"document": [{"type": "paragraph", "constructor": "ipsum", "children": [{"text": "Lorem", "toString": "dolor"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0]}, {"code": "unknown-property", "path": [0, 0]}]}

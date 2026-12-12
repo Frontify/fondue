@@ -1,0 +1,8 @@
+{"rule": "read-leaf-text-style", "description": "drop a leaf text style equal to its block and keep any other as an undeclared key",
+"legacy": [{"type": "heading1", "children": [{"text": "Lorem", "textStyle": "heading1"}]},
+    {"type": "p", "children": [{"text": "ipsum", "textStyle": "heading1"}]}],
+"document": [{"type": "textStyle", "style": "heading1", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "children": [{"text": "ipsum", "textStyle": "heading1"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [1, 0]}],
+"written": [{"type": "heading1", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum", "textStyle": "heading1"}]}]}

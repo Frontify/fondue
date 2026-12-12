@@ -1,0 +1,3 @@
+{"rule": "read-reserved-code-block", "description": "refuse a legacy code block as a reserved type",
+"legacy": [{"type": "codeBlock", "children": [{"text": "Lorem"}]}],
+"outcome": "unsupported", "diagnostics": [{"code": "reserved-type", "path": [0]}]}

@@ -1,0 +1,7 @@
+{"rule": "read-block-text-style", "description": "convert heading and image caption blocks to text styles and write them back unchanged",
+"legacy": [{"type": "heading1", "children": [{"text": "Lorem"}]},
+    {"type": "imageCaption", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "textStyle", "style": "heading1", "children": [{"text": "Lorem"}]},
+    {"type": "textStyle", "style": "imageCaption", "children": [{"text": "ipsum"}]}],
+"written": [{"type": "heading1", "children": [{"text": "Lorem"}]},
+    {"type": "imageCaption", "children": [{"text": "ipsum"}]}]}
