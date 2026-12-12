@@ -4,14 +4,11 @@
 
 import {
     type ConvertLegacyRichTextResult,
-    type DeclaredRichTextContent,
     type LegacyRichTextDiagnostic,
     type LegacyRichTextTree,
     type MentionLookup,
-    type OpenRichTextDocument,
     type ResolveMention,
     type ToLegacyPlainTextResult,
-    type UncoveredContent,
 } from './types';
 
 const UNRESOLVED_MENTION: MentionLookup = { status: 'unresolved' };
@@ -24,7 +21,6 @@ const RULE_IDS_BY_TAG = {
     'b-read-inline': ['read-link-anchor', 'read-link-target', 'read-link-chosen-link', 'code-link-conflict', 'read-link-chosen-link-unreadable', 'read-link-chosen-link-falsy', 'read-link-chosen-link-address-not-string', 'code-link-unsafe', 'read-link-safe-href', 'read-link-extra-key', 'read-link-unmappable-content', 'read-link-child-element', 'read-link-line-feed', 'read-inline-other-type', 'read-button-link', 'read-button-defaults', 'code-button-style-unknown', 'read-button-kept-whole', 'read-mention-inline', 'read-mention-kind', 'read-mention-resolved', 'code-mention-unresolved', 'read-mention-value-known', 'read-mention-extra-key', 'read-mention-unusable', 'plain-text-lines', 'plain-text-inline', 'plain-text-mention', 'plain-text-value-kinds', 'plain-text-no-limits', 'plain-text-skip-non-nodes', 'read-kept-whole-unsafe-address'],
     'c-write': ['code-lost-document', 'write-outcome', 'write-one-diagnostic-per-path', 'code-lost-block', 'code-lost-inline', 'code-lost-mark', 'code-lost-property', 'code-lost-alignment', 'write-child-not-node', 'write-block-paragraph-quote', 'write-text-style', 'write-lost-block-horizontal-rule', 'write-lost-block-code-block', 'write-unknown-whole', 'write-unknown-closest', 'write-empty-leaf-padding', 'write-marks', 'write-color', 'write-break', 'write-leaves-normalised', 'write-link', 'write-link-whole-target', 'write-link-run', 'write-link-closest', 'write-mention', 'write-mention-closest', 'write-list', 'write-list-item-quote-or-style', 'write-list-closest', 'write-check-flatten', 'write-check-indent', 'write-check-checked', 'write-check-adjacent', 'write-check-closest', 'write-check-paragraph-key', 'write-column-break', 'write-column-break-inactive', 'write-column-break-orphan', 'write-column-break-check-list', 'write-break-node-keys', 'write-column-break-kept-inactive', 'write-align-passthrough', 'write-undeclared-keys', 'write-unsafe-address', 'write-limit-exceeded'],
     'd-proof': ['proof-hostile-inputs', 'proof-deterministic', 'proof-diagnostics-code-and-path', 'proof-round-trip', 'proof-exact-validates', 'proof-review-paths-diagnosed', 'proof-direct-json-mapping', 'proof-vocabulary-exhaustive', 'proof-census-coverage'],
-    'e-coverage': ['coverage-names', 'coverage-paragraph-built-in', 'coverage-undeclared-block-once', 'coverage-block-attributes', 'coverage-children-shape'],
 } as const;
 
 type RuleId = (typeof RULE_IDS_BY_TAG)[keyof typeof RULE_IDS_BY_TAG][number];
@@ -48,17 +44,10 @@ type WriteSide = {
     written: unknown[] | null;
     writeDiagnostics?: LegacyRichTextDiagnostic<string>[];
 };
-/** What `findUncoveredContent` reports for `document` against the `declared` content. */
-type CoverageSide = {
-    document: OpenRichTextDocument['blocks'];
-    declared: DeclaredRichTextContent;
-    uncovered: UncoveredContent[];
-};
-type RowFile = { rule: RuleId; description: string } & (ReadSide | WriteSide | (ReadSide & WriteSide) | CoverageSide);
+type RowFile = { rule: RuleId; description: string } & (ReadSide | WriteSide | (ReadSide & WriteSide));
 export type TestCaseRow = { id: string } & RowFile;
 export type ReadRow = TestCaseRow & ReadSide;
 export type WriteRow = TestCaseRow & WriteSide;
-export type CoverageRow = TestCaseRow & CoverageSide;
 type ExpectedRead = { outcome: ConvertOutcome; document: unknown; diagnostics: unknown[] };
 type ExpectedWrite =
     | { outcome: 'exact' | 'lossy'; value: unknown[]; diagnostics: unknown[] }

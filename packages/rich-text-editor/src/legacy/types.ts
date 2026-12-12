@@ -5,7 +5,7 @@ import { type parseHtml } from '../editor/parseHtml';
 
 export { type RteDocument };
 
-export type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
+type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
 type TextStyleBlock = Extract<RteBlock, { type: 'textStyle' }>;
 type OfficialInline = ParagraphBlock['children'][number];
 export type RteText = Extract<OfficialInline, { text: string }>;
@@ -136,31 +136,3 @@ export type ToLegacyPlainTextOptions = {
 };
 
 export type ToLegacyPlainTextResult = { status: 'text'; text: string } | { status: 'no-legacy-tree' };
-
-/** Child indexes from the document's `blocks` array. */
-export type RichTextDocumentPath = readonly number[];
-
-/**
- * A block type an editor holds: whether its children are text (runs and inlines) or blocks,
- * and the attributes it stores (the keys of its Fondue `defaults`).
- */
-export type DeclaredRichTextBlock = { holds: 'text' | 'blocks'; attributes: readonly string[] };
-
-/** The names an editor's plugins declare, as Fondue stores them: the keys of `content.blocks`, `marks`, `inlines` and `blockAttributes`. */
-export type DeclaredRichTextContent = {
-    /** Keyed by block type. The paragraph is built into the editor and needs no entry. */
-    blocks: Readonly<Record<string, DeclaredRichTextBlock>>;
-    marks: readonly string[];
-    inlines: readonly string[];
-    /** Attributes every block that holds text carries; a block that holds blocks gets only its own. */
-    blockAttributes: readonly string[];
-};
-
-/**
- * Content an editor cannot hold. A mark's path is its text run's; an attribute's path is its block's.
- * Any child of a block that holds text, other than a text run, is checked as an inline.
- */
-export type UncoveredContent =
-    | { kind: 'block' | 'inline' | 'mark' | 'attribute'; name: string; path: RichTextDocumentPath }
-    /** A text run inside a block that holds blocks. */
-    | { kind: 'text'; path: RichTextDocumentPath };

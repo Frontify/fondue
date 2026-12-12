@@ -2,4 +2,4 @@
 "@frontify/fondue-rich-text-editor": minor
 ---
 
-feat(RichTextEditor): add `findUncoveredContent`, which lists each piece of a converted document that an editor's declared blocks, marks, inlines and block attributes cannot hold, with its path.
+feat(RichTextEditor): add `findUncoveredContent(document, { plugins })`, which lists each block, inline, mark, block attribute and misplaced text run of a document that the given plugins cannot hold, with its path.

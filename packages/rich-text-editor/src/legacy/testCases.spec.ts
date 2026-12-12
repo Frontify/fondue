@@ -3,9 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
-import { findUncoveredContent } from './findUncoveredContent';
 import {
-    type CoverageRow,
     type ReadRow,
     type WriteRow,
     readRows,
@@ -64,10 +62,6 @@ const expectWriteSide = ({ written, writeDiagnostics = [], ...row }: WriteRow): 
     });
 };
 
-const expectCoverageSide = ({ document, declared, uncovered }: CoverageRow): void => {
-    expect(findUncoveredContent({ version: 1, blocks: document }, declared)).toStrictEqual(uncovered);
-};
-
 describe('legacy rich text test case rows', () => {
     for (const row of readRows()) {
         it(`should ${row.description} (${row.id})`, () => {
@@ -77,10 +71,6 @@ describe('legacy rich text test case rows', () => {
 
             if ('written' in row) {
                 expectWriteSide(row);
-            }
-
-            if ('declared' in row) {
-                expectCoverageSide(row);
             }
         });
     }
