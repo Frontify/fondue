@@ -14,6 +14,20 @@ import { type MarkdownReadLoss, type ReadContext, readDocument } from './markdow
 import { type MarkdownLoss, writeDocument } from './markdown/write';
 
 export { serializeToHtml } from './html/serializeToHtml';
+export {
+    convertLegacyRichText,
+    toLegacyRichText,
+    type ConvertLegacyRichTextResult,
+    type LegacyRichTextDiagnostic,
+    type LegacyRichTextInvalidCode,
+    type LegacyRichTextLostCode,
+    type LegacyRichTextPath,
+    type LegacyRichTextReviewCode,
+    type LegacyRichTextTree,
+    type LegacyRichTextUnsupportedCode,
+    type ToLegacyRichTextOptions,
+    type ToLegacyRichTextResult,
+} from './legacy';
 export { toPlainText } from './text/toPlainText';
 export type { MarkdownLoss, MarkdownOverrides, MarkdownReadLoss };
 
