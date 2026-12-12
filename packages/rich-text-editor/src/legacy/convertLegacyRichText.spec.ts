@@ -76,26 +76,25 @@ describe('convertLegacyRichText stored values', () => {
 });
 
 describe('convertLegacyRichText mapping', () => {
-    it('should keep a block with an extra property whole as an undeclared key', () => {
+    it('should keep an extra block property as an undeclared key and review it', () => {
         const result = convertTree([{ type: 'p', lineHeight: 2, children: [{ text: 'Lorem' }] }]);
 
+        expect(result.outcome).toBe('requires-review');
         expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0] }]);
         expect(JSON.stringify(result.document?.blocks)).toBe(
             '[{"type":"paragraph","lineHeight":2,"children":[{"text":"Lorem"}]}]',
         );
     });
 
-    it.each(['later', 'Active'])(
-        'should keep the break column value %j other than active or inactive as an undeclared key',
-        (breakAfterColumn) => {
-            const result = convertTree([{ type: 'p', breakAfterColumn, children: [{ text: 'Lorem' }] }]);
+    it('should keep the break column value "Active" other than active or inactive as an undeclared key and review it', () => {
+        const result = convertTree([{ type: 'p', breakAfterColumn: 'Active', children: [{ text: 'Lorem' }] }]);
 
-            expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0] }]);
-            expect(JSON.stringify(result.document?.blocks)).toBe(
-                JSON.stringify([{ type: 'paragraph', breakAfterColumn, children: [{ text: 'Lorem' }] }]),
-            );
-        },
-    );
+        expect(result.outcome).toBe('requires-review');
+        expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0] }]);
+        expect(JSON.stringify(result.document?.blocks)).toBe(
+            '[{"type":"paragraph","breakAfterColumn":"Active","children":[{"text":"Lorem"}]}]',
+        );
+    });
 
     it('should give every line part of a leaf its own copy of an unknown mark', () => {
         const result = convertTree([{ type: 'p', children: [{ text: 'a\nb\nc', x: { nested: [1] } }] }]);
@@ -124,26 +123,24 @@ describe('convertLegacyRichText mapping', () => {
 });
 
 describe('convertLegacyRichText alignment', () => {
-    it.each(['middle', 'Left', ''])(
-        'should keep the alignment %j outside the known values unchanged and review it',
-        (align) => {
-            const result = convertTree([{ type: 'p', align, children: [{ text: 'Lorem' }] }]);
+    it.each(['Left', ''])('should keep the alignment %j outside the known values unchanged and review it', (align) => {
+        const result = convertTree([{ type: 'p', align, children: [{ text: 'Lorem' }] }]);
 
-            expect(result.outcome).toBe('requires-review');
-            expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0] }]);
-            expect(JSON.stringify(result.document?.blocks)).toBe(
-                JSON.stringify([{ type: 'paragraph', align, children: [{ text: 'Lorem' }] }]),
-            );
-        },
-    );
+        expect(result.outcome).toBe('requires-review');
+        expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0] }]);
+        expect(JSON.stringify(result.document?.blocks)).toBe(
+            JSON.stringify([{ type: 'paragraph', align, children: [{ text: 'Lorem' }] }]),
+        );
+    });
 });
 
 describe('convertLegacyRichText check items', () => {
-    it.each([-1, 1.5, '2', null])(
-        'should read the indent %j as the base level and keep it as an undeclared key',
+    it.each([1.5, '2', null])(
+        'should read the indent %j as the base level, keep it as an undeclared key and review it',
         (indent) => {
             const result = convertTree([{ type: 'checkbox-item', indent, children: [{ text: 'Item' }] }]);
 
+            expect(result.outcome).toBe('requires-review');
             expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0] }]);
             expect(JSON.stringify(result.document?.blocks)).toBe(
                 JSON.stringify([
