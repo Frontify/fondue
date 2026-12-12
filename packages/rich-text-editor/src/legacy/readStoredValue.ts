@@ -2,7 +2,7 @@
 
 import { exceedsDocumentBytes, exceedsJsonNesting } from './limits';
 
-const EMPTY_STORED_VALUES = ['', 'null', '<br />'];
+const EMPTY_STORED_VALUES = new Set<string>(['', 'null', '<br />']);
 
 type ParsedStoredValue =
     | { kind: 'empty' }
@@ -15,7 +15,7 @@ type StoredValue = Exclude<ParsedStoredValue, { kind: 'nested-too-deep' }> | { k
 
 /** Parses the stored string at any size, but never one nested deeper than a legacy tree can be. */
 export const parseStoredValue = (value: string | null | undefined): ParsedStoredValue => {
-    if (value === null || value === undefined || EMPTY_STORED_VALUES.includes(value)) {
+    if (value === null || value === undefined || EMPTY_STORED_VALUES.has(value)) {
         return { kind: 'empty' };
     }
 

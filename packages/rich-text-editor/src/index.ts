@@ -113,7 +113,6 @@ export {
     type LegacyRichTextUnsupportedCode,
     type MentionLookup,
     type MentionText,
-    type OpenRichTextDocument,
     type ResolveMention,
     type ToLegacyPlainTextOptions,
     type ToLegacyPlainTextResult,
