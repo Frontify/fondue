@@ -197,7 +197,7 @@ describe('isSafeHref with hostile input', () => {
         expect(isSafeHref('https://example.com/path?next=a@b#c@d')).toBe(true);
     });
 
-    it('should refuse an address that HTML character references would turn into another one', () => {
+    it('should refuse an address whose decoded form has an unsafe scheme', () => {
         expect(isSafeHref('&#106;avascript:alert(1)')).toBe(false);
         expect(isSafeHref('&#x6A;avascript:alert(1)')).toBe(false);
         expect(isSafeHref('javascript&colon;alert(1)')).toBe(false);
@@ -225,6 +225,7 @@ describe('isSafeHref with hostile input', () => {
     it('should keep an ampersand in a query string', () => {
         expect(isSafeHref('https://x.test/?a=1&b=2')).toBe(true);
         expect(isSafeHref('/path?q=a&copy=1')).toBe(true);
+        expect(isSafeHref('https://x.test/?a=1&amp;b=2')).toBe(true);
     });
 });
 
