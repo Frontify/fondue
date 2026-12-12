@@ -32,6 +32,7 @@ type ReadSide = {
     diagnostics?: unknown[];
     /** What the host's mention lookup answers, by mention id; an id not listed is unresolved. */
     mentions?: Partial<Record<string, MentionLookup>>;
+    /** What `toLegacyPlainText` gives; left out when the row does not check it. */
     plainText?: ToLegacyPlainTextResult;
 };
 /** What the writer gives for `storedDocument`, or else for `document`; `written` is null for no tree. */

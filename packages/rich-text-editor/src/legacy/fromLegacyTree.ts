@@ -247,16 +247,19 @@ const isEmptyList = (entry: BlockEntry, element: WholeCandidate): boolean => {
     return entry.kind === 'list' && element.children.length === 0;
 };
 
+const readsAsWhole = (entry: BlockEntry | undefined, element: WholeCandidate): boolean => {
+    return entry === undefined || isEmptyList(entry, element);
+};
+
 /** Whether the reader keeps an element at this position whole, rather than mapping it to a block. */
 export const isKeptWholeAt = (element: WholeCandidate, position: LegacyBlockPosition): boolean => {
     switch (position) {
         case 'topLevel':
-            return element.type !== LEGACY_CHECKBOX_ITEM_TYPE && readBlockEntry(element, position) === undefined;
-        case 'nested': {
-            const entry = readBlockEntry(element, position);
-
-            return entry === undefined || isEmptyList(entry, element);
-        }
+            return (
+                element.type !== LEGACY_CHECKBOX_ITEM_TYPE && readsAsWhole(readBlockEntry(element, position), element)
+            );
+        case 'nested':
+            return readsAsWhole(readBlockEntry(element, position), element);
         case 'listChild':
             return element.type !== LEGACY_LIST_ITEM_TYPE;
     }

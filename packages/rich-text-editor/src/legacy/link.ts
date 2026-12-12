@@ -8,7 +8,7 @@ export const HREF_KEY = 'href';
 /** The keys that hold an address on any stored node, legacy or new, so each must be a safe link wherever it sits. */
 export const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
 
-const LINK_VALUE_KEYS = ['href', 'openInNewTab', 'appearance'];
+const LINK_VALUE_KEYS: ReadonlySet<string> = new Set([HREF_KEY, 'openInNewTab', 'appearance']);
 const NEW_TAB_TARGET = '_blank';
 const SAME_TAB_TARGET = '_self';
 const NEW_TAB_TARGETS = [NEW_TAB_TARGET, '_new'];
@@ -163,7 +163,7 @@ export const readLinkValue = (value: unknown): LinkReading => {
         return { status: 'unwritable' };
     }
 
-    const href: unknown = Reflect.get(value, 'href');
+    const href: unknown = Reflect.get(value, HREF_KEY);
     if (!isSafeHref(href)) {
         return { status: 'unwritable' };
     }
@@ -172,7 +172,7 @@ export const readLinkValue = (value: unknown): LinkReading => {
     const appearance: unknown = Reflect.get(value, 'appearance');
     const buttonAppearance = readButtonAppearance(appearance);
     const parts: LinkParts = { href, openInNewTab: openInNewTab === true, appearance: buttonAppearance };
-    const hasUndeclaredKey = Object.keys(value).some((key) => !LINK_VALUE_KEYS.includes(key));
+    const hasUndeclaredKey = Object.keys(value).some((key) => !LINK_VALUE_KEYS.has(key));
     const hasUnknownTab = openInNewTab !== undefined && openInNewTab !== true;
     const hasUnknownAppearance = appearance !== undefined && buttonAppearance === undefined;
     if (hasUndeclaredKey || hasUnknownTab || hasUnknownAppearance) {
