@@ -33,6 +33,7 @@ import {
     LEGACY_BULLET_LIST_TYPE,
     LEGACY_CHECKBOX_ITEM_TYPE,
     LEGACY_CHECKED_KEY,
+    LEGACY_CHILDREN_KEY,
     LEGACY_INDENT_KEY,
     LEGACY_LIST_ITEM_PARAGRAPH_TYPE,
     LEGACY_LIST_ITEM_TYPE,
@@ -40,6 +41,7 @@ import {
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
     LEGACY_SAME_LINE_TYPES,
+    LEGACY_TYPE_KEY,
     TEXT_STYLE_NAME_LIST,
 } from './vocabulary';
 
@@ -74,12 +76,19 @@ type UndeclaredPropertiesOptions = {
 
 type CheckItem = { node: OpenNode; children: OpenBlock[]; indent: number; breaksColumn: boolean };
 type CheckListFrame = { items: OpenBlock[]; itemChildren: OpenBlock[]; indent: number };
+type CheckPlacementOptions = {
+    frames: CheckListFrame[];
+    item: CheckItem;
+    path: LegacyRichTextPath;
+    context: MappingContext;
+};
+type CheckItemPlacement = 'placed' | 'limit-exceeded';
 type CheckRunMapping = { status: 'mapped'; blocks: OpenBlock[]; nextIndex: number } | { status: 'limit-exceeded' };
 type TopLevelMapping = { status: 'mapped'; blocks: OpenBlock[] } | { status: 'limit-exceeded' };
 type ListItemChild = { kind: 'inline' } | { kind: 'element'; element: LegacyElement };
 type ColumnBreakReading = 'starts-column' | 'no-break' | 'unread';
 
-const BLOCK_KEYS = ['type', 'children'];
+const BLOCK_KEYS = [LEGACY_TYPE_KEY, LEGACY_CHILDREN_KEY];
 
 // Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
 const RESERVED_BLOCK_KEYS = ['style', 'start'];
@@ -232,7 +241,7 @@ const readListItemChild = (node: LegacyNode): ListItemChild => {
 
 const readBlockEntry = (element: LegacyElement, position: BlockPosition): BlockEntry | undefined => {
     const entry = BLOCK_ENTRIES.get(element.type);
-    if (entry === undefined || !entry.positions.includes(position)) {
+    if (!entry?.positions.includes(position)) {
         return undefined;
     }
 
@@ -397,6 +406,48 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
     return { node, children, indent, breaksColumn: columnBreak === 'starts-column' };
 };
 
+const openCheckList = (blocks: OpenBlock[], options: CheckPlacementOptions): void => {
+    const { frames, item, path, context } = options;
+    const items: OpenBlock[] = [item.node];
+    blocks.push({ type: 'checkList', children: items });
+    frames.push({ items, itemChildren: item.children, indent: item.indent });
+
+    if (item.indent > BASE_CHECK_INDENT) {
+        report(context, 'indent-jump', path);
+    }
+};
+
+const nestCheckItem = (options: CheckPlacementOptions): CheckItemPlacement => {
+    const { frames, item, path, context } = options;
+
+    while (frames.length >= 2 && frames[frames.length - 2]!.indent >= item.indent) {
+        frames.pop();
+    }
+
+    const frame = frames[frames.length - 1]!;
+    if (frame.indent >= item.indent) {
+        frame.items.push(item.node);
+        frame.itemChildren = item.children;
+        frame.indent = item.indent;
+
+        return 'placed';
+    }
+
+    const items: OpenBlock[] = [item.node];
+    frame.itemChildren.push({ type: 'checkList', children: items });
+
+    if (item.indent - frame.indent > MAX_INDENT_STEP) {
+        report(context, 'indent-jump', path);
+    }
+
+    frames.push({ items, itemChildren: item.children, indent: item.indent });
+    if (frames.length > MAX_DEPTH) {
+        return 'limit-exceeded';
+    }
+
+    return 'placed';
+};
+
 const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: MappingContext): CheckRunMapping => {
     const blocks: OpenBlock[] = [];
     const frames: CheckListFrame[] = [];
@@ -411,36 +462,15 @@ const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: Mapp
         const path = [index];
         const item = buildCheckItem(element, path, context);
 
+        const placement: CheckPlacementOptions = { frames, item, path, context };
         if (frames.length === 0) {
-            const items: OpenBlock[] = [item.node];
-            blocks.push({ type: 'checkList', children: items });
-            frames.push({ items, itemChildren: item.children, indent: item.indent });
-
-            if (item.indent > BASE_CHECK_INDENT) {
-                report(context, 'indent-jump', path);
-            }
+            openCheckList(blocks, placement);
         } else {
-            while (frames.length >= 2 && frames[frames.length - 2]!.indent >= item.indent) {
-                frames.pop();
-            }
-
-            const frame = frames[frames.length - 1]!;
-            if (frame.indent >= item.indent) {
-                frame.items.push(item.node);
-                frame.itemChildren = item.children;
-                frame.indent = item.indent;
-            } else {
-                const items: OpenBlock[] = [item.node];
-                frame.itemChildren.push({ type: 'checkList', children: items });
-
-                if (item.indent - frame.indent > MAX_INDENT_STEP) {
-                    report(context, 'indent-jump', path);
-                }
-
-                frames.push({ items, itemChildren: item.children, indent: item.indent });
-                if (frames.length > MAX_DEPTH) {
+            switch (nestCheckItem(placement)) {
+                case 'placed':
+                    break;
+                case 'limit-exceeded':
                     return { status: 'limit-exceeded' };
-                }
             }
         }
 

@@ -10,8 +10,8 @@ export const MAX_COPIED_VALUES = 1_000_000;
 const MAX_JSON_NESTING = 2 * MAX_DEPTH + 1;
 const STRING_QUOTE = '"';
 const STRING_ESCAPE = '\\';
-const JSON_OPENERS = ['[', '{'];
-const JSON_CLOSERS = [']', '}'];
+const JSON_OPENERS = new Set<string>(['[', '{']);
+const JSON_CLOSERS = new Set<string>([']', '}']);
 
 /** Every UTF-16 unit takes at least one UTF-8 byte, so only a value that fits by length needs encoding. */
 export const exceedsDocumentBytes = (value: string): boolean => {
@@ -43,12 +43,12 @@ export const exceedsJsonNesting = (value: string): boolean => {
 
         if (character === STRING_QUOTE) {
             inString = true;
-        } else if (JSON_OPENERS.includes(character)) {
+        } else if (JSON_OPENERS.has(character)) {
             depth += 1;
             if (depth > MAX_JSON_NESTING) {
                 return true;
             }
-        } else if (JSON_CLOSERS.includes(character)) {
+        } else if (JSON_CLOSERS.has(character)) {
             depth -= 1;
         }
     }

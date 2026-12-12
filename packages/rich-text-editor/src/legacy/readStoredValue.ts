@@ -2,7 +2,7 @@
 
 import { exceedsDocumentBytes, exceedsJsonNesting } from './limits';
 
-const EMPTY_STORED_VALUES = ['', 'null', '<br />'];
+const EMPTY_STORED_VALUES = new Set<string>(['', 'null', '<br />']);
 
 type StoredValue =
     | { kind: 'empty' }
@@ -15,7 +15,7 @@ type ParsedStoredValue = Exclude<StoredValue, { kind: 'oversized' }>;
 
 /** Parses the stored string at any size. */
 const parseStoredValue = (value: string | null | undefined): ParsedStoredValue => {
-    if (value === null || value === undefined || EMPTY_STORED_VALUES.includes(value)) {
+    if (value === null || value === undefined || EMPTY_STORED_VALUES.has(value)) {
         return { kind: 'empty' };
     }
 

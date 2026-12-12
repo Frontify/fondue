@@ -106,7 +106,6 @@ export {
     type LegacyRichTextPath,
     type LegacyRichTextReviewCode,
     type LegacyRichTextUnsupportedCode,
-    type OpenRichTextDocument,
 } from './legacy';
 
 // --- Plugin authoring ---

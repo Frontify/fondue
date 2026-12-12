@@ -24,6 +24,8 @@ export const LEGACY_SAME_LINE_TYPES = [
     LEGACY_EMOJI_TYPE,
 ];
 
+export const LEGACY_TYPE_KEY = 'type';
+export const LEGACY_CHILDREN_KEY = 'children';
 export const LEGACY_ALIGN_KEY = 'align';
 export const LEGACY_INDENT_KEY = 'indent';
 export const LEGACY_CHECKED_KEY = 'checked';
