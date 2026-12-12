@@ -471,7 +471,8 @@ const hasLegacyAddressType = (node: object): boolean => {
 const hasSafeAddresses = (node: object): boolean => {
     for (const key of ADDRESS_KEYS) {
         const value: unknown = Reflect.get(node, key);
-        if (typeof value === 'string' && value !== '' && !isSafeHref(value)) {
+        // As in the reader, an address that is not a string is unsafe: a serializer prints it as its string form.
+        if (value !== undefined && value !== '' && !isSafeHref(value)) {
             return false;
         }
     }
