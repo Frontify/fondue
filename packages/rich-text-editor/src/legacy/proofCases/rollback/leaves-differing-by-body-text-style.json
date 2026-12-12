@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "two runs that differ only by the body text style",
+"stored": [{"type": "p", "align": "left", "children": [{"text": "Lorem ", "textStyle": "p"}, {"text": "ipsum"}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": []}

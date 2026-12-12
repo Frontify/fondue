@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a centred paragraph",
+"stored": [{"type": "p", "align": "center", "children": [{"text": "Centred", "textStyle": "p"}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": []}

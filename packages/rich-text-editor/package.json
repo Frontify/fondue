@@ -81,6 +81,7 @@
     "devDependencies": {
         "@axe-core/playwright": "^4.14.0",
         "@frontify/fondue-components": "workspace:*",
+        "@frontify/fondue-rte": "workspace:*",
         "@frontify/fondue-icons": "workspace:*",
         "@frontify/fondue-tokens": "workspace:*",
         "@frontify/oxfmt-config": "^0.0.2",
@@ -90,6 +91,7 @@
         "@storybook/addon-a11y": "^10.6.8",
         "@storybook/addon-docs": "^10.6.8",
         "@storybook/react-vite": "^10.6.8",
+        "@testing-library/react": "^16.3.3",
         "@tony.ganchev/eslint-plugin-header": "^3.4.4",
         "@types/node": "^24.19.2",
         "@types/react": "^18.3.31",

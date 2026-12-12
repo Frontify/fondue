@@ -7,6 +7,7 @@ on:
       # Workspace packages the editor builds against, and the install it runs on.
       - packages/components/**
       - packages/icons/**
+      - packages/rte/**
       - packages/tokens/**
       - .github/actions/build-packages/**
       - .github/actions/setup/**
@@ -65,6 +66,9 @@ jobs:
           icons: "true"
           components: "true"
 
+      - name: Build legacy Fondue RTE for the legacy Slate rollback proof
+        run: pnpm build:rte
+
       - name: Typecheck code
         run: pnpm --stream --filter {packages/rich-text-editor} typecheck
 
@@ -88,6 +92,9 @@ jobs:
         with:
           icons: "true"
           components: "true"
+
+      - name: Build legacy Fondue RTE for the legacy Slate rollback proof
+        run: pnpm build:rte
 
       - name: Unit tests
         run: pnpm --stream --filter {packages/rich-text-editor} test

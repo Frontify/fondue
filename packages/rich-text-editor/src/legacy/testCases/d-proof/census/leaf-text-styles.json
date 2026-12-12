@@ -1,0 +1,46 @@
+{
+    "rule": "proof-census-coverage",
+    "description": "cover the census leaf text styles: drop each leaf text style equal to its block and merge the paragraph leaves it leaves alike",
+    "legacy": [
+        { "type": "heading2", "children": [{ "text": "Lorem", "textStyle": "heading2" }] },
+        { "type": "heading3", "children": [{ "text": "ipsum", "textStyle": "heading3" }] },
+        { "type": "heading4", "children": [{ "text": "dolor", "textStyle": "heading4" }] },
+        { "type": "custom1", "children": [{ "text": "sit", "textStyle": "custom1" }] },
+        { "type": "custom2", "children": [{ "text": "amet", "textStyle": "custom2" }] },
+        { "type": "custom3", "children": [{ "text": "elit", "textStyle": "custom3" }] },
+        { "type": "imageCaption", "children": [{ "text": "sed", "textStyle": "imageCaption" }] },
+        { "type": "imageTitle", "children": [{ "text": "do", "textStyle": "imageTitle" }] },
+        { "type": "quote", "children": [{ "text": "eiusmod", "textStyle": "quote" }] },
+        {
+            "type": "p",
+            "children": [
+                { "text": "tempor ", "textStyle": "p" },
+                { "text": "incididunt", "textStyle": "p" }
+            ]
+        }
+    ],
+    "document": [
+        { "type": "textStyle", "style": "heading2", "children": [{ "text": "Lorem" }] },
+        { "type": "textStyle", "style": "heading3", "children": [{ "text": "ipsum" }] },
+        { "type": "textStyle", "style": "heading4", "children": [{ "text": "dolor" }] },
+        { "type": "textStyle", "style": "custom1", "children": [{ "text": "sit" }] },
+        { "type": "textStyle", "style": "custom2", "children": [{ "text": "amet" }] },
+        { "type": "textStyle", "style": "custom3", "children": [{ "text": "elit" }] },
+        { "type": "textStyle", "style": "imageCaption", "children": [{ "text": "sed" }] },
+        { "type": "textStyle", "style": "imageTitle", "children": [{ "text": "do" }] },
+        { "type": "quote", "children": [{ "text": "eiusmod" }] },
+        { "type": "paragraph", "children": [{ "text": "tempor incididunt" }] }
+    ],
+    "written": [
+        { "type": "heading2", "children": [{ "text": "Lorem" }] },
+        { "type": "heading3", "children": [{ "text": "ipsum" }] },
+        { "type": "heading4", "children": [{ "text": "dolor" }] },
+        { "type": "custom1", "children": [{ "text": "sit" }] },
+        { "type": "custom2", "children": [{ "text": "amet" }] },
+        { "type": "custom3", "children": [{ "text": "elit" }] },
+        { "type": "imageCaption", "children": [{ "text": "sed" }] },
+        { "type": "imageTitle", "children": [{ "text": "do" }] },
+        { "type": "quote", "children": [{ "text": "eiusmod" }] },
+        { "type": "p", "children": [{ "text": "tempor incididunt" }] }
+    ]
+}

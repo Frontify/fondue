@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a paragraph with another text style",
+"stored": [{"type": "p", "align": "left", "children": [{"text": "Pasted heading", "textStyle": "heading1"}]}],
+"convertOutcome": "requires-review", "toLegacyOutcome": "exact", "mentionedUserIds": []}

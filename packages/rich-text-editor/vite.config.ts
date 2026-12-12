@@ -105,6 +105,8 @@ export default defineConfig({
      */
     test: {
         environment: 'node',
+        // The legacy editor, which only the legacy Slate rollback proof loads, imports emoji JSON without an import attribute, which Node refuses.
+        server: { deps: { inline: ['@frontify/fondue-rte', '@udecode/plate-emoji'] } },
         css: { include: [CSS_MODULE_SUFFIX], modules: { classNameStrategy: 'scoped' } },
         exclude: [...configDefaults.exclude, 'src/__tests__/architecture/typeDerivation.spec.ts', 'lint-fixtures/src/**'],
     },

@@ -1,0 +1,4 @@
+{"rule": "proof-census-coverage", "description": "cover the census marked leaves with the paragraph text style: keep each mark and drop the paragraph text style",
+"legacy": [{"type": "p", "children": [{"text": "Lorem ", "bold": true, "textStyle": "p"}, {"text": "ipsum ", "italic": true, "textStyle": "p"}, {"text": "dolor ", "bold": true, "italic": true, "textStyle": "p"}, {"text": "sit", "code": true, "textStyle": "p"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem ", "bold": true}, {"text": "ipsum ", "italic": true}, {"text": "dolor ", "bold": true, "italic": true}, {"text": "sit", "code": true}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem ", "bold": true}, {"text": "ipsum ", "italic": true}, {"text": "dolor ", "bold": true, "italic": true}, {"text": "sit", "code": true}]}]}

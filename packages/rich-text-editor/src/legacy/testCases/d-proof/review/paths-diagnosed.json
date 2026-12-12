@@ -1,0 +1,6 @@
+{"rule": "proof-review-paths-diagnosed", "description": "report the unknown block and the undeclared key of a review document at their paths",
+"legacy": [{"type": "callout", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum", "highlight": "yellow"}]}],
+"document": [{"type": "callout", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "children": [{"text": "ipsum", "highlight": "yellow"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [0]}, {"code": "unknown-property", "path": [1, 0]}]}
