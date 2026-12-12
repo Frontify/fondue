@@ -1,6 +1,6 @@
 {
     "rule": "proof-census-coverage",
-    "description": "cover the census button styles primary, secondary and tertiary: read three buttons in text and write them back unchanged",
+    "description": "cover the census button styles primary, secondary and tertiary: read three buttons in text and write them back with no target",
     "legacy": [
         {
             "type": "p",
@@ -63,7 +63,6 @@
                 {
                     "type": "button",
                     "url": "https://example.com/one",
-                    "target": "_blank",
                     "buttonStyle": "primary",
                     "children": [{ "text": "one" }]
                 },
@@ -71,7 +70,6 @@
                 {
                     "type": "button",
                     "url": "https://example.com/two",
-                    "target": "_blank",
                     "buttonStyle": "secondary",
                     "children": [{ "text": "two" }]
                 },
@@ -79,7 +77,6 @@
                 {
                     "type": "button",
                     "url": "https://example.com/three",
-                    "target": "_blank",
                     "buttonStyle": "tertiary",
                     "children": [{ "text": "three" }]
                 },

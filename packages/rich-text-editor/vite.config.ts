@@ -101,11 +101,13 @@ export default defineConfig({
      * Excluded: `__tests__/architecture/typeDerivation.spec.ts` (asserts at compile time, `tsgo --noEmit`
      * runs it) and `lint-fixtures/src/` (lint input, not tests).
      *
+     * The legacy editor (`@frontify/fondue-rte`), which only the rollback proof renders, and its emoji
+     * dependency import emoji JSON without an import attribute, which Node refuses, so Vitest inlines them.
+     *
      * CSS modules compile in tests, so markup carries the shipped class names.
      */
     test: {
         environment: 'node',
-        // The legacy editor, which only the legacy Slate rollback proof loads, imports emoji JSON without an import attribute, which Node refuses.
         server: { deps: { inline: ['@frontify/fondue-rte', '@udecode/plate-emoji'] } },
         css: { include: [CSS_MODULE_SUFFIX], modules: { classNameStrategy: 'scoped' } },
         exclude: [...configDefaults.exclude, 'src/__tests__/architecture/typeDerivation.spec.ts', 'lint-fixtures/src/**'],

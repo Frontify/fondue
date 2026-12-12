@@ -85,10 +85,10 @@ export const writeAnchorTarget = (openInNewTab: boolean): string | undefined => 
     return undefined;
 };
 
-/** Writes the legacy `target` of a button, which readers take as a new tab when it is missing. */
-export const writeButtonTarget = (openInNewTab: boolean): string => {
+/** Writes the legacy `target` of a button: the legacy editor stores none for a new tab, which readers and the published page take as a new tab. */
+export const writeButtonTarget = (openInNewTab: boolean): string | undefined => {
     if (openInNewTab) {
-        return NEW_TAB_TARGET;
+        return undefined;
     }
 
     return SAME_TAB_TARGET;

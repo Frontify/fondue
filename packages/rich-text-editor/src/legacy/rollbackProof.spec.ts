@@ -28,7 +28,6 @@ import { describe, expect, it, type Mock, vi } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isLegacyText } from './legacyNode';
-import { type ProofCaseFile, readProofCases } from './proofCases';
 import { toLegacyRichText } from './toLegacyRichText';
 import {
     type ConvertLegacyRichTextResult,
@@ -39,6 +38,13 @@ import {
     type ToLegacyRichTextResult,
 } from './types';
 import { LINE_BREAK } from './vocabulary';
+
+const PROOF_CASE_PATH_PATTERN = /^\.\/(proofCases\/.+)\.json$/;
+
+// The rule list lives outside this repository, so the ids of the proof rules are copied here.
+const PROOF_RULE_IDS = ['proof-rollback-legacy-editor', 'proof-editor-probe-same-line-types'] as const;
+
+type ProofCaseFile = { rule: (typeof PROOF_RULE_IDS)[number]; description: string };
 
 type Mentionable = { id: string; name: string };
 
@@ -74,6 +80,22 @@ const LEAF_SPLIT_CASE_ID = 'proofCases/rollback/leaves-differing-by-body-text-st
 // Convert merges the leaves of that case, and the server joins leaves with a space, so its plain text loses one space.
 const LEAF_SPLIT_ORIGINAL_PLAIN_TEXT = 'Lorem  ipsum';
 const LEAF_SPLIT_ROLLBACK_PLAIN_TEXT = 'Lorem ipsum';
+
+/** Gives each case the id of its path and checks that its rule is one of the proof rule ids. */
+const readProofCases = <TFile extends ProofCaseFile>(files: Record<string, TFile>): ({ id: string } & TFile)[] => {
+    return Object.entries(files).map(([path, file]) => {
+        const id = PROOF_CASE_PATH_PATTERN.exec(path)?.[1];
+        if (id === undefined) {
+            throw new Error(`Proof case path ${path} does not match`);
+        }
+
+        if (!PROOF_RULE_IDS.includes(file.rule)) {
+            throw new Error(`Proof case ${id}: the rule ${file.rule} is not one of the proof rule ids`);
+        }
+
+        return { id, ...file };
+    });
+};
 
 // The corpus files are this suite's own data, so a file that differs from its type fails the assertions that read it.
 const ROLLBACK_FILES = readProofCases(

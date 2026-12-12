@@ -15,7 +15,7 @@ import {
 const PARAGRAPH_TYPE: ParagraphBlock['type'] = 'paragraph';
 const BUILT_IN_PARAGRAPH: DeclaredRichTextBlock = { holds: 'text', attributes: [] };
 const TEXT_KEY = 'text';
-const STRUCTURE_KEYS = ['type', 'children'];
+const STRUCTURE_KEYS = new Set(['type', 'children']);
 
 const readDeclaredBlock = (type: string, declared: DeclaredRichTextContent): DeclaredRichTextBlock | undefined => {
     if (Object.prototype.hasOwnProperty.call(declared.blocks, type)) {
@@ -30,7 +30,7 @@ const readDeclaredBlock = (type: string, declared: DeclaredRichTextContent): Dec
 };
 
 const isAttributeCovered = (key: string, entry: DeclaredRichTextBlock, declared: DeclaredRichTextContent): boolean => {
-    if (STRUCTURE_KEYS.includes(key) || entry.attributes.includes(key)) {
+    if (STRUCTURE_KEYS.has(key) || entry.attributes.includes(key)) {
         return true;
     }
 
