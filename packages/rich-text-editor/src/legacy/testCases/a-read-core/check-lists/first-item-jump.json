@@ -1,0 +1,4 @@
+{"rule": "code-indent-jump", "description": "count a first item indented deeper than the base as a jump",
+"legacy": [{"type": "checkbox-item", "indent": 3, "children": [{"text": "Lorem"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "indent-jump", "path": [0]}]}

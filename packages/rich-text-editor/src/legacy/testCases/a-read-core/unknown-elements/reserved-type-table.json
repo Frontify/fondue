@@ -1,0 +1,3 @@
+{"rule": "code-reserved-type", "description": "refuse a table element kept whole under a type the new format declares",
+"legacy": [{"type": "table", "children": []}],
+"outcome": "unsupported", "diagnostics": [{"code": "reserved-type", "path": [0]}]}

@@ -1,0 +1,7 @@
+{"rule": "read-column-break-inactive", "description": "keep an inactive column break on a paragraph without a column break, and write it back unchanged",
+"legacy": [{"type": "p", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"written": [{"type": "p", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}]}

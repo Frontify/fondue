@@ -1,0 +1,3 @@
+{"rule": "read-color-hex", "description": "read an opaque rgba colour and a translucent hex colour as lowercase hex font colours",
+"legacy": [{"type": "p", "children": [{"text": "Lorem", "color": "rgba(51, 102, 153, 1)"}, {"text": "ipsum", "color": "#336699CC"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "fontColor": {"color": "#336699"}}, {"text": "ipsum", "fontColor": {"color": "#336699cc"}}]}]}

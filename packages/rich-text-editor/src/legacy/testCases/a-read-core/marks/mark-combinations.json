@@ -1,0 +1,4 @@
+{"rule": "read-mark-kept", "description": "keep marks combined on one leaf or alone, also beside the body text style, and write them back",
+"legacy": [{"type": "p", "children": [{"text": "Lorem", "bold": true, "italic": true}, {"text": "ipsum", "strikethrough": true}, {"text": "dolor", "underline": true}, {"text": "sit", "bold": true, "italic": true, "textStyle": "p"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "bold": true, "italic": true}, {"text": "ipsum", "strikethrough": true}, {"text": "dolor", "underline": true}, {"text": "sit", "bold": true, "italic": true}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem", "bold": true, "italic": true}, {"text": "ipsum", "strikethrough": true}, {"text": "dolor", "underline": true}, {"text": "sit", "bold": true, "italic": true}]}]}

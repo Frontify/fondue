@@ -1,0 +1,4 @@
+{"rule": "code-invalid-node", "description": "refuse a column layout of arrays at its first array",
+"legacy": [[{"type": "p", "children": [{"text": "Lorem"}]}],
+    [{"type": "p", "children": [{"text": "ipsum"}]}]],
+"outcome": "invalid", "diagnostics": [{"code": "invalid-node", "path": [0]}]}

@@ -1,0 +1,4 @@
+{"rule": "code-color-unparsed", "description": "drop a colour that cannot be read and review it",
+"legacy": [{"type": "p", "children": [{"text": "Lorem", "color": "red"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "color-unparsed", "path": [0, 0]}]}

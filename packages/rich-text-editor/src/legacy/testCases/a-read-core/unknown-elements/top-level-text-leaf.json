@@ -1,0 +1,4 @@
+{"rule": "read-stray-text-leaf", "description": "wrap a text leaf at the top level in a paragraph and review it",
+"legacy": [{"text": "Lorem"}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [0]}]}

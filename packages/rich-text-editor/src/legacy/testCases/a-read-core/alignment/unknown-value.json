@@ -1,0 +1,6 @@
+{"rule": "read-align-unreadable", "description": "keep an alignment outside the six, drop one that is not a string, and review both",
+"legacy": [{"type": "p", "align": "middle", "children": [{"text": "Lorem"}]},
+    {"type": "p", "align": 1, "children": [{"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "align": "middle", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0]}, {"code": "unknown-property", "path": [1]}]}
