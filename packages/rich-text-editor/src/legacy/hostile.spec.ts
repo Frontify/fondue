@@ -12,6 +12,7 @@ const OVER_LIMIT_MEBIBYTES = 6;
 const NESTING_SIZE = 25_000;
 const PLAIN_TEXT_NESTING = 200;
 const NODES_OVER_LIMIT = 60_000;
+const MAX_HREF_LENGTH = 2048;
 const TEXT_LENGTH_OVER_LIMIT = 1_000_001;
 const SCALE_FACTOR = 4;
 /** Linear work gives a ratio of about SCALE_FACTOR, quadratic work about its square. */
@@ -201,6 +202,24 @@ describe('isSafeHref with hostile input', () => {
         expect(isSafeHref('&#x6A;avascript:alert(1)')).toBe(false);
         expect(isSafeHref('javascript&colon;alert(1)')).toBe(false);
         expect(isSafeHref('java&Tab;script:alert(1)')).toBe(false);
+    });
+
+    it('should refuse an address longer than the length cap and keep one at the cap', () => {
+        const prefix = 'https://x.test/';
+
+        expect(isSafeHref(prefix + 'a'.repeat(MAX_HREF_LENGTH - prefix.length))).toBe(true);
+        expect(isSafeHref(prefix + 'a'.repeat(MAX_HREF_LENGTH - prefix.length + 1))).toBe(false);
+    });
+
+    it('should refuse credentials in a network path and keep one without', () => {
+        expect(isSafeHref('//user@evil.test')).toBe(false);
+        expect(isSafeHref('\\\\user@evil.test')).toBe(false);
+        expect(isSafeHref('//cdn.test/a')).toBe(true);
+    });
+
+    it('should read an address after the spaces around it', () => {
+        expect(isSafeHref(' https://ok.test ')).toBe(true);
+        expect(isSafeHref(' //user@evil.test')).toBe(false);
     });
 
     it('should keep an ampersand in a query string', () => {
