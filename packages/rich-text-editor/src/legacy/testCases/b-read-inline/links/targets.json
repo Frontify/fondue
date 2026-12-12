@@ -1,0 +1,3 @@
+{"rule": "read-link-target", "description": "read the targets _new and _blank as a new tab and the target _top as the same tab",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "target": "_new", "children": [{"text": "Lorem"}]}, {"type": "a", "url": "/page", "target": "_top", "children": [{"text": "ipsum"}]}, {"type": "a", "url": "/page", "target": "_blank", "children": [{"text": "dolor"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page", "openInNewTab": true}}, {"text": "ipsum", "link": {"href": "/page"}}, {"text": "dolor", "link": {"href": "/page", "openInNewTab": true}}]}]}

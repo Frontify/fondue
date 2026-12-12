@@ -4,19 +4,23 @@ import { exceedsDocumentBytes, exceedsJsonNesting } from './limits';
 
 const EMPTY_STORED_VALUES = ['', 'null', '<br />'];
 
-type StoredValue =
+type ParsedStoredValue =
     | { kind: 'empty' }
-    | { kind: 'oversized' }
+    | { kind: 'nested-too-deep' }
     | { kind: 'legacyTree'; tree: unknown[] }
     | { kind: 'html' }
     | { kind: 'invalid' };
 
-type ParsedStoredValue = Exclude<StoredValue, { kind: 'oversized' }>;
+type StoredValue = Exclude<ParsedStoredValue, { kind: 'nested-too-deep' }> | { kind: 'oversized' };
 
-/** Parses the stored string at any size. */
-const parseStoredValue = (value: string | null | undefined): ParsedStoredValue => {
+/** Parses the stored string at any size, but never one nested deeper than a legacy tree can be. */
+export const parseStoredValue = (value: string | null | undefined): ParsedStoredValue => {
     if (value === null || value === undefined || EMPTY_STORED_VALUES.includes(value)) {
         return { kind: 'empty' };
+    }
+
+    if (exceedsJsonNesting(value)) {
+        return { kind: 'nested-too-deep' };
     }
 
     let parsed: unknown;
@@ -43,9 +47,14 @@ const parseStoredValue = (value: string | null | undefined): ParsedStoredValue =
 
 /** Parses the stored string once, so the rest of the converter only switches on the kind. */
 export const readStoredValue = (value: string | null | undefined): StoredValue => {
-    if (typeof value === 'string' && (exceedsDocumentBytes(value) || exceedsJsonNesting(value))) {
+    if (typeof value === 'string' && exceedsDocumentBytes(value)) {
         return { kind: 'oversized' };
     }
 
-    return parseStoredValue(value);
+    const parsed = parseStoredValue(value);
+    if (parsed.kind === 'nested-too-deep') {
+        return { kind: 'oversized' };
+    }
+
+    return parsed;
 };

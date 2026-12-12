@@ -1,0 +1,4 @@
+{"rule": "code-link-conflict", "description": "prefer the chosen link of an anchor and review the conflict",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "https://example.com/ignored", "target": "_self", "chosenLink": {"searchResult": {"link": "/document/42"}, "openInNewTab": true}, "children": [{"text": "Lorem"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/document/42", "openInNewTab": true}}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "link-conflict", "path": [0, 0]}]}

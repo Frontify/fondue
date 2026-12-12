@@ -3,7 +3,12 @@
 import { fromLegacyTree } from './fromLegacyTree';
 import { inspectLegacyTree } from './inspectLegacyTree';
 import { readStoredValue } from './readStoredValue';
-import { type ConvertLegacyRichTextResult, type LegacyRichTextPath, type RteDocument } from './types';
+import {
+    type ConvertLegacyRichTextOptions,
+    type ConvertLegacyRichTextResult,
+    type LegacyRichTextPath,
+    type RteDocument,
+} from './types';
 
 type RefusedResult = Extract<ConvertLegacyRichTextResult, { document: null }>;
 type Refusal = {
@@ -34,7 +39,10 @@ const refuse = (refusal: Refusal, path: LegacyRichTextPath): RefusedResult => {
  *     save(result.document);
  * }
  */
-export const convertLegacyRichText = (value: string | null | undefined): ConvertLegacyRichTextResult => {
+export const convertLegacyRichText = (
+    value: string | null | undefined,
+    options: ConvertLegacyRichTextOptions = {},
+): ConvertLegacyRichTextResult => {
     const stored = readStoredValue(value);
 
     switch (stored.kind) {
@@ -60,7 +68,7 @@ export const convertLegacyRichText = (value: string | null | undefined): Convert
             break;
     }
 
-    const mapping = fromLegacyTree(inspection.tree);
+    const mapping = fromLegacyTree(inspection.tree, { resolveMention: options.resolveMention });
     switch (mapping.status) {
         case 'limit-exceeded':
             return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);

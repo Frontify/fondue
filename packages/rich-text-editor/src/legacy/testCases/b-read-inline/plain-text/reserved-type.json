@@ -1,0 +1,4 @@
+{"rule": "plain-text-no-limits", "description": "read the text of a value with a reserved new-format element type",
+"legacy": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "bulletList", "children": [{"text": "ipsum"}]}],
+"outcome": "unsupported", "diagnostics": [{"code": "reserved-type", "path": [0]}], "plainText": {"status": "text", "text": "Lorem\nipsum"}}

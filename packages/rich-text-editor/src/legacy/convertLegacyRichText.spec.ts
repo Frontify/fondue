@@ -132,37 +132,6 @@ describe('convertLegacyRichText prototype keys', () => {
     });
 });
 
-describe('convertLegacyRichText inline elements', () => {
-    it('should keep an anchor whole and review it', () => {
-        const anchor = { type: 'a', url: 'https://example.com', children: [{ text: 'Docs' }] };
-        const result = convertTree([{ type: 'p', children: [anchor] }]);
-
-        expect(result.outcome).toBe('requires-review');
-        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [anchor] }]);
-    });
-
-    it('should keep a button whole and review it', () => {
-        const button = { type: 'button', url: 'https://example.com', children: [{ text: 'Docs' }] };
-        const result = convertTree([{ type: 'p', children: [button] }]);
-
-        expect(result.outcome).toBe('requires-review');
-        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [button] }]);
-    });
-
-    it('should refuse a mention as a type the new format declares', () => {
-        const mention = { type: 'mention', id: '7', category: 'user', value: 'Ada', children: [{ text: '' }] };
-        const result = convertTree([{ type: 'p', children: [mention] }]);
-
-        expect(result).toEqual({
-            outcome: 'unsupported',
-            document: null,
-            diagnostics: [{ code: 'reserved-type', path: [0, 0] }],
-        });
-    });
-});
-
 describe('convertLegacyRichText diagnostics', () => {
     it.each(treeRows)('should keep text, urls and ids of the row $id out of its diagnostics', (row) => {
         const diagnostics = JSON.stringify(convertLegacyRichText(toStoredValue(row)).diagnostics);

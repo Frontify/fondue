@@ -1,0 +1,3 @@
+{"rule": "read-button-link", "description": "convert a secondary button to a link with an appearance",
+"legacy": [{"type": "p", "children": [{"text": "Lorem "}, {"type": "button", "url": "https://example.com/start", "target": "_blank", "buttonStyle": "secondary", "children": [{"text": "ipsum"}]}, {"text": ""}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem "}, {"text": "ipsum", "link": {"href": "https://example.com/start", "appearance": "secondary", "openInNewTab": true}}]}]}

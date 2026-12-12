@@ -1,0 +1,5 @@
+{"rule": "read-link-chosen-link-address-not-string", "description": "report a link conflict when the chosen link address is not a string and keep the url",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/a", "target": "_self", "chosenLink": {"searchResult": {"link": 5}}, "children": [{"text": "Page"}]}]}],
+"outcome": "requires-review",
+"document": [{"type": "paragraph", "children": [{"text": "Page", "link": {"href": "/a"}}]}],
+"diagnostics": [{"code": "link-conflict", "path": [0, 0]}]}

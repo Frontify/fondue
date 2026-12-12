@@ -1,0 +1,4 @@
+{"rule": "read-mention-extra-key", "description": "convert a mention with an extra property and report it without copying it",
+"legacy": [{"type": "p", "children": [{"type": "mention", "category": "group", "id": "group-1", "extra": {"a": 1}, "children": [{"text": ""}]}]}],
+"document": [{"type": "paragraph", "children": [{"type": "mention", "id": "group-1", "username": "", "name": "", "kind": "group"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0, 0]}, {"code": "mention-unresolved", "path": [0, 0]}]}

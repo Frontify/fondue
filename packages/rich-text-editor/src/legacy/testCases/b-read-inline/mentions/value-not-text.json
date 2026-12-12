@@ -1,0 +1,5 @@
+{"rule": "read-mention-value-known", "description": "accept a text mention value without copying it and report one that is not text",
+"legacy": [{"type": "p", "children": [{"type": "mention", "value": "Lorem", "category": "user", "id": "user-1", "children": [{"text": ""}]}, {"type": "mention", "value": 5, "category": "user", "id": "user-2", "children": [{"text": ""}]}]}],
+"mentions": {"user-1": {"status": "resolved", "username": "@ada", "name": "Ada"}, "user-2": {"status": "resolved", "username": "@grace", "name": "Grace"}},
+"document": [{"type": "paragraph", "children": [{"type": "mention", "id": "user-1", "username": "@ada", "name": "Ada"}, {"type": "mention", "id": "user-2", "username": "@grace", "name": "Grace"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0, 1]}]}

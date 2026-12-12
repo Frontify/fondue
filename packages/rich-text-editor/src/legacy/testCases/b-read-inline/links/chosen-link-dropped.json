@@ -1,0 +1,4 @@
+{"rule": "read-link-chosen-link", "description": "review the chosen link of an anchor that agrees with its url and of a button, which the new format cannot keep",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "target": "_self", "chosenLink": {"searchResult": {"link": "/page"}, "openInNewTab": false}, "children": [{"text": "Lorem"}]}, {"text": " "}, {"type": "button", "url": "/go", "buttonStyle": "primary", "chosenLink": {"searchResult": {"link": "/elsewhere"}}, "children": [{"text": "ipsum"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page"}}, {"text": " "}, {"text": "ipsum", "link": {"href": "/go", "appearance": "primary", "openInNewTab": true}}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0, 0]}, {"code": "unknown-property", "path": [0, 2]}]}

@@ -1,0 +1,4 @@
+{"rule": "code-button-style-unknown", "description": "drop an unknown button style and review it",
+"legacy": [{"type": "p", "children": [{"type": "button", "url": "https://example.com/more", "target": "_self", "buttonStyle": "ghost", "children": [{"text": "Lorem"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "https://example.com/more"}}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "button-style-unknown", "path": [0, 0]}]}

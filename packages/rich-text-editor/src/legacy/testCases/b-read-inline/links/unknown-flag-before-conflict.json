@@ -1,0 +1,4 @@
+{"rule": "read-link-chosen-link-unreadable", "description": "review an unknown chosen link flag and not a link conflict when both apply",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "target": "_self", "chosenLink": {"searchResult": {"link": "/page"}, "openInNewTab": 1}, "children": [{"text": "Lorem"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page", "openInNewTab": true}}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0, 0]}]}
