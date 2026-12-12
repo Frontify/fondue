@@ -4,6 +4,7 @@ import { fromLegacyTree } from './fromLegacyTree';
 import { inspectLegacyTree } from './inspectLegacyTree';
 import { readStoredValue } from './readStoredValue';
 import {
+    DOCUMENT_VERSION,
     type ConvertLegacyRichTextOptions,
     type ConvertLegacyRichTextResult,
     type LegacyRichTextPath,
@@ -47,7 +48,7 @@ export const convertLegacyRichText = (
 
     switch (stored.kind) {
         case 'empty':
-            return { outcome: 'exact', document: { version: 1, blocks: [] }, diagnostics: [] };
+            return { outcome: 'exact', document: { version: DOCUMENT_VERSION, blocks: [] }, diagnostics: [] };
         case 'oversized':
             return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);
         case 'html':
@@ -82,12 +83,12 @@ export const convertLegacyRichText = (
     const [firstDiagnostic, ...otherDiagnostics] = diagnostics;
     if (firstDiagnostic === undefined) {
         // No diagnostic means every block and mark written is one the closed document declares.
-        return { outcome: 'exact', document: { version: 1, blocks } as RteDocument, diagnostics: [] };
+        return { outcome: 'exact', document: { version: DOCUMENT_VERSION, blocks } as RteDocument, diagnostics: [] };
     }
 
     return {
         outcome: 'requires-review',
-        document: { version: 1, blocks },
+        document: { version: DOCUMENT_VERSION, blocks },
         diagnostics: [firstDiagnostic, ...otherDiagnostics],
     };
 };
