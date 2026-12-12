@@ -195,6 +195,18 @@ describe('isSafeHref with hostile input', () => {
         expect(isSafeHref('https:/\\user@example.com')).toBe(false);
         expect(isSafeHref('https://example.com/path?next=a@b#c@d')).toBe(true);
     });
+
+    it('should refuse an address that HTML character references would turn into another one', () => {
+        expect(isSafeHref('&#106;avascript:alert(1)')).toBe(false);
+        expect(isSafeHref('&#x6A;avascript:alert(1)')).toBe(false);
+        expect(isSafeHref('javascript&colon;alert(1)')).toBe(false);
+        expect(isSafeHref('java&Tab;script:alert(1)')).toBe(false);
+    });
+
+    it('should keep an ampersand in a query string', () => {
+        expect(isSafeHref('https://x.test/?a=1&b=2')).toBe(true);
+        expect(isSafeHref('/path?q=a&copy=1')).toBe(true);
+    });
 });
 
 describe('toLegacyPlainText with hostile input', () => {

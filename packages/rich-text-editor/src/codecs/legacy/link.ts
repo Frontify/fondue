@@ -18,6 +18,8 @@ const EDGE_SPACES_PATTERN = /^ +|(?<! ) +$/g;
 const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F-\u009F]/;
 // A browser never needs these raw in an address, and they can end the attribute or tag a link is written into.
 const MARKUP_CHARACTER_PATTERN = /["<>]/;
+// Legacy button HTML prints the address unescaped, where a character reference would decode into another address.
+const CHARACTER_REFERENCE_PATTERN = /&(?:#|[A-Za-z][A-Za-z0-9]*;)/;
 
 type LinkParts = Pick<LinkValue, 'href'> & { openInNewTab: boolean; appearance: LinkAppearance | undefined };
 
@@ -88,13 +90,13 @@ const isCredentialFree = (authority: RegExpExecArray | null): boolean => {
     return !authority[1]!.includes(CREDENTIALS_SEPARATOR);
 };
 
-/** Accepts a non-empty relative reference or an http, https, mailto or tel link, without control characters, `"`, `<`, `>` or credentials. */
+/** Accepts a non-empty relative reference or an http, https, mailto or tel link, without control characters, `"`, `<`, `>`, HTML character references or credentials. */
 export const isSafeHref = (href: unknown): href is string => {
     if (typeof href !== 'string' || href === '' || href.length > MAX_HREF_LENGTH || hasControlCharacter(href)) {
         return false;
     }
 
-    if (MARKUP_CHARACTER_PATTERN.test(href)) {
+    if (MARKUP_CHARACTER_PATTERN.test(href) || CHARACTER_REFERENCE_PATTERN.test(href)) {
         return false;
     }
 
