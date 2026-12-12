@@ -19,6 +19,13 @@ type CheckListBlock = Extract<RteBlock, { type: 'checkList' }>;
 type TableBlock = Extract<RteBlock, { type: 'table' }>;
 type TableRowBlock = TableBlock['children'][number];
 
+type KeysOf<TUnion> = TUnion extends unknown ? keyof TUnion : never;
+
+/** Every key a node of the new format declares: on its blocks, the blocks nested in lists and its inlines. */
+export type NewFormatNodeKey = KeysOf<
+    RteBlock | ListBlock['children'][number] | CheckListBlock['children'][number] | OfficialInline
+>;
+
 /** Every inline type of the new format that is not a text run. */
 export type NewFormatInlineType = Extract<OfficialInline, { type: string }>['type'];
 

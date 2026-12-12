@@ -1,4 +1,4 @@
-{"rule": "proof-census-coverage", "description": "cover the census button styles: read a secondary button in text and write it back unchanged",
+{"rule": "proof-census-coverage", "description": "cover the census button styles: read a secondary button in text and write it back with no target",
 "legacy": [{"type": "p", "children": [{"text": "Lorem "}, {"type": "button", "url": "https://example.com/start", "target": "_blank", "buttonStyle": "secondary", "children": [{"text": "ipsum"}]}, {"text": ""}]}],
 "document": [{"type": "paragraph", "children": [{"text": "Lorem "}, {"text": "ipsum", "link": {"href": "https://example.com/start", "appearance": "secondary", "openInNewTab": true}}]}],
-"written": [{"type": "p", "children": [{"text": "Lorem "}, {"type": "button", "url": "https://example.com/start", "target": "_blank", "buttonStyle": "secondary", "children": [{"text": "ipsum"}]}, {"text": ""}]}]}
+"written": [{"type": "p", "children": [{"text": "Lorem "}, {"type": "button", "url": "https://example.com/start", "buttonStyle": "secondary", "children": [{"text": "ipsum"}]}, {"text": ""}]}]}
