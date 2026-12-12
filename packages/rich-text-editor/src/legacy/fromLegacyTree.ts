@@ -266,10 +266,26 @@ export const isKeptWholeAt = (element: WholeCandidate, position: LegacyBlockPosi
                 element.type !== LEGACY_CHECKBOX_ITEM_TYPE && readsAsWhole(readBlockEntry(element, position), element)
             );
         case 'nested':
+            // The reader takes a same-line type in a list item as inline content of a paragraph.
+            if (LEGACY_SAME_LINE_TYPES.includes(element.type)) {
+                return false;
+            }
+
             return readsAsWhole(readBlockEntry(element, position), element);
         case 'listChild':
             return element.type !== LEGACY_LIST_ITEM_TYPE;
     }
+};
+
+/** Whether the reader reads the column break of an element it keeps whole at this position: only an empty list at the top level. */
+export const readsColumnBreakWhenKeptWhole = (element: WholeCandidate, position: LegacyBlockPosition): boolean => {
+    if (position !== 'topLevel') {
+        return false;
+    }
+
+    const entry = readBlockEntry(element, position);
+
+    return entry !== undefined && isEmptyList(entry, element);
 };
 
 const mapBlock = (entry: BlockEntry, element: LegacyElement, options: BlockOptions): OpenNode => {

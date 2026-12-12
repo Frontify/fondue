@@ -10,21 +10,21 @@ import {
     isDeepEqual,
     setOwn,
 } from './copyValue';
-import { type LegacyBlockPosition, isKeptWholeAt } from './fromLegacyTree';
+import { type LegacyBlockPosition, isKeptWholeAt, readsColumnBreakWhenKeptWhole } from './fromLegacyTree';
 import { inspectLegacyTree } from './inspectLegacyTree';
 import { isLegacyElement } from './legacyNode';
 import { exceedsDocumentBytes, MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
 import {
-    ADDRESS_KEYS,
     type LinkParts,
+    deleteUnsafeAddresses,
     isSafeHref,
     isSafeTarget,
     readLinkValue,
-    readSearchResultLink,
     writeAnchorTarget,
     writeButtonTarget,
 } from './link';
 import { isInlineKeptWhole } from './mapLegacyInline';
+import { findReservedType } from './mapLegacyText';
 import {
     type LegacyElement,
     type LegacyNode,
@@ -57,7 +57,6 @@ import {
     LEGACY_CHECKBOX_ITEM_TYPE,
     LEGACY_CHECKED_KEY,
     LEGACY_CHILDREN_KEY,
-    LEGACY_CHOSEN_LINK_KEY,
     LEGACY_COLOR_KEY,
     LEGACY_ID_KEY,
     LEGACY_INDENT_KEY,
@@ -84,7 +83,6 @@ import {
     RESERVED_BLOCK_KEYS,
     RESERVED_CHECK_ITEM_KEYS,
     TEXT_MARK_KEYS,
-    isReservedType,
     isSuperscriptBesideSubscript,
     isTextStyleName,
     readMentionKind,
@@ -471,29 +469,12 @@ const hasLegacyAddressType = (node: object): boolean => {
 };
 
 const hasSafeAddresses = (node: object): boolean => {
-    for (const key of ADDRESS_KEYS) {
-        const value: unknown = Reflect.get(node, key);
-        // As in the reader, an address that is not a string is unsafe: a serializer prints it as its string form.
-        if (value !== undefined && value !== '' && !isSafeHref(value)) {
-            return false;
-        }
-    }
-
-    if (isLegacyLinkElement(node) && !isSafeHref(Reflect.get(node, LEGACY_URL_KEY))) {
+    // The reader deletes every address it would not keep, so a node it deletes one from would read back changed.
+    if (deleteUnsafeAddresses({ ...node })) {
         return false;
     }
 
-    const chosenLink: unknown = Reflect.get(node, LEGACY_CHOSEN_LINK_KEY);
-    if (typeof chosenLink !== 'object' || chosenLink === null) {
-        return true;
-    }
-
-    const searchResultLink = readSearchResultLink(chosenLink);
-    if (searchResultLink === undefined || searchResultLink === '') {
-        return true;
-    }
-
-    return isSafeHref(searchResultLink);
+    return !isLegacyLinkElement(node) || isSafeHref(Reflect.get(node, LEGACY_URL_KEY));
 };
 
 // The reader leaves an inactive break on the block, so it is written back unless the block gets a break of its own.
@@ -632,12 +613,7 @@ const copyWithSafeAddresses = (
 const writeWhole = (node: StoredNode, depth: number, options: WholeOptions): LegacyElement | null => {
     const { type, children } = node;
     // A text key makes the legacy reader take the node for a leaf and drop its type and children.
-    if (
-        typeof type !== 'string' ||
-        isReservedType(type) ||
-        !Array.isArray(children) ||
-        Object.keys(node).includes('text')
-    ) {
+    if (typeof type !== 'string' || !Array.isArray(children) || Object.keys(node).includes('text')) {
         return null;
     }
 
@@ -648,6 +624,11 @@ const writeWhole = (node: StoredNode, depth: number, options: WholeOptions): Leg
 
     // The reader measures depth from the document, so the node must fit below the legacy depth it is written at.
     if (inspectLegacyTree([node], depth - 1).status !== 'valid') {
+        return null;
+    }
+
+    // The reader refuses a reserved type at any depth of a node kept whole; the depth check above bounds this walk.
+    if (findReservedType(node, options.path) !== undefined) {
         return null;
     }
 
@@ -875,8 +856,19 @@ const readInlineItems = (children: StoredChild[], context: ToLegacyContext, bloc
     return items;
 };
 
+// As in the reader, the order of the keys on a leaf does not tell two leaves apart.
+const haveSameMarks = (first: PropertyEntry[], second: PropertyEntry[]): boolean => {
+    if (first.length !== second.length) {
+        return false;
+    }
+
+    return first.every((entry) => {
+        return second.some((other) => other.key === entry.key && isDeepEqual(other.value, entry.value));
+    });
+};
+
 const haveSameFormatting = (first: TextItem, second: TextItem): boolean => {
-    return isDeepEqual(first.marks, second.marks) && isDeepEqual(first.link, second.link);
+    return haveSameMarks(first.marks, second.marks) && isDeepEqual(first.link, second.link);
 };
 
 const mergeAdjacentText = (items: InlineItem[]): InlineItem[] => {
@@ -1095,9 +1087,20 @@ const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElemen
         return writeClosestBlock(block, options);
     }
 
-    // The reader reads no column break on a block it keeps whole, so an active one that follows is lost.
-    if (columnBreak?.value === ACTIVE_COLUMN_BREAK) {
+    // The reader reads no column break on most blocks it keeps whole, so an active one that follows is lost.
+    const readsBreak = readsColumnBreakWhenKeptWhole(whole, position);
+    if (!readsBreak && columnBreak?.value === ACTIVE_COLUMN_BREAK) {
         report(context, 'lost-block', columnBreak.path);
+    }
+
+    // The reader would turn a stored active break into a column break the document does not have.
+    if (
+        readsBreak &&
+        columnBreak === undefined &&
+        Reflect.get(whole, LEGACY_BREAK_AFTER_COLUMN_KEY) === ACTIVE_COLUMN_BREAK
+    ) {
+        Reflect.deleteProperty(whole, LEGACY_BREAK_AFTER_COLUMN_KEY);
+        report(context, 'lost-property', path);
     }
 
     // The stored break stays as the reader kept it, and only a column break that follows overwrites it.

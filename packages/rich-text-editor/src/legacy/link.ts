@@ -194,8 +194,7 @@ export const readSearchResultLink = (chosenLink: object): unknown => {
 
 export const LINK_KEY = 'link';
 const HREF_KEY = 'href';
-/** The keys that hold an address on any stored node, legacy or new, so each must be a safe link wherever it sits. */
-export const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
+const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
 const LINK_VALUE_KEYS: ReadonlySet<string> = new Set([HREF_KEY, 'openInNewTab', 'appearance']);
 
 const readLinkHref = (link: object): unknown => Reflect.get(link, HREF_KEY);
