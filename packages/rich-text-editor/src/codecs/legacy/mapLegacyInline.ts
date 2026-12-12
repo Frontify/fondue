@@ -50,9 +50,21 @@ type LinkReading =
 type LinkDecision = { status: 'link' } | { status: 'kept-whole'; diagnostics: LegacyRichTextReviewDiagnostic[] };
 type EditorView = { url: unknown; target: unknown; searchResultLink: unknown; chosenOpenInNewTab: unknown };
 
-const LINK_KEYS = [LEGACY_TYPE_KEY, LEGACY_CHILDREN_KEY, LEGACY_URL_KEY, LEGACY_TARGET_KEY, LEGACY_CHOSEN_LINK_KEY];
-const BUTTON_KEYS = [...LINK_KEYS, LEGACY_BUTTON_STYLE_KEY];
-const LEGACY_MENTION_KEYS = [LEGACY_TYPE_KEY, LEGACY_CHILDREN_KEY, LEGACY_VALUE_KEY, LEGACY_ID_KEY, LEGACY_CATEGORY_KEY];
+const LINK_KEYS = new Set<string>([
+    LEGACY_TYPE_KEY,
+    LEGACY_CHILDREN_KEY,
+    LEGACY_URL_KEY,
+    LEGACY_TARGET_KEY,
+    LEGACY_CHOSEN_LINK_KEY,
+]);
+const BUTTON_KEYS = new Set<string>([...LINK_KEYS, LEGACY_BUTTON_STYLE_KEY]);
+const LEGACY_MENTION_KEYS = new Set<string>([
+    LEGACY_TYPE_KEY,
+    LEGACY_CHILDREN_KEY,
+    LEGACY_VALUE_KEY,
+    LEGACY_ID_KEY,
+    LEGACY_CATEGORY_KEY,
+]);
 
 const DEFAULT_BUTTON_APPEARANCE: LinkAppearance = 'primary';
 
@@ -156,7 +168,7 @@ const readButton = (element: LegacyElement): LinkReading => {
 const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenInline => {
     const keys = Object.keys(element);
     for (const key of keys) {
-        if (!LEGACY_MENTION_KEYS.includes(key)) {
+        if (!LEGACY_MENTION_KEYS.has(key)) {
             report(context, 'unknown-property', path);
         }
     }
@@ -238,7 +250,7 @@ const readLinkDecision = (
 
     const diagnostics: LegacyRichTextReviewDiagnostic[] = [];
     for (const key of Object.keys(element)) {
-        if (!allowedKeys.includes(key)) {
+        if (!allowedKeys.has(key)) {
             diagnostics.push({ code: 'unknown-property', path });
         }
     }

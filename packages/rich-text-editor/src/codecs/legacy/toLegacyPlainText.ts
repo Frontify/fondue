@@ -100,7 +100,8 @@ const readLines = (tree: unknown[], mentionText: MentionText): string[] => {
 };
 
 /**
- * Reads a stored legacy value as plain text, one line per block, at any size.
+ * Reads a stored legacy value as plain text, one line per block of text, at any size.
+ * It skips anything that is not a legacy node and does not apply the converter's node and depth limits.
  * A value nested deeper than a legacy tree can be gives no tree, so it never reaches the parser.
  *
  * @example
