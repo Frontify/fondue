@@ -92,4 +92,5 @@ export type ToLegacyPlainTextOptions = {
     mentionText: MentionText;
 };
 
+/** The text of a legacy tree; `no-legacy-tree` when the value is not JSON (legacy HTML), is JSON but not an array, or is nested too deep. */
 export type ToLegacyPlainTextResult = { status: 'text'; text: string } | { status: 'no-legacy-tree' };

@@ -4,10 +4,10 @@ import { type LinkAppearance, type LinkValue } from './types';
 import { LEGACY_CHOSEN_LINK_KEY, LEGACY_URL_KEY } from './vocabulary';
 
 const NEW_TAB_TARGET = '_blank';
-const NEW_TAB_TARGETS = [NEW_TAB_TARGET, '_new'];
+const NEW_TAB_TARGETS = new Set<string>([NEW_TAB_TARGET, '_new']);
 const MAX_HREF_LENGTH = 2048;
-const ALLOWED_SCHEMES = ['http', 'https', 'mailto', 'tel'];
-const CREDENTIAL_SCHEMES = ['http', 'https'];
+const ALLOWED_SCHEMES = new Set<string>(['http', 'https', 'mailto', 'tel']);
+const CREDENTIAL_SCHEMES = new Set<string>(['http', 'https']);
 const SCHEME_PATTERN = /^([^/?#:]*):/;
 const NETWORK_PATH_PATTERN = /^[/\\]{2,}([^/\\?#]*)/;
 const AUTHORITY_PATTERN = /^[^:]*:[/\\]*([^/\\?#]*)/;
@@ -59,7 +59,7 @@ export const createLinkValue = (parts: LinkParts): LinkValue => {
 
 /** Reads a legacy `target`: `_blank` and `_new` open a new tab, every other value and a missing one the same tab. */
 export const readsAsNewTab = (target: unknown): boolean => {
-    return typeof target === 'string' && NEW_TAB_TARGETS.includes(target);
+    return typeof target === 'string' && NEW_TAB_TARGETS.has(target);
 };
 
 const trimSpaces = (href: string): string => {
@@ -110,11 +110,11 @@ export const isSafeHref = (href: unknown): href is string => {
         return isCredentialFree(NETWORK_PATH_PATTERN.exec(reference));
     }
 
-    if (!ALLOWED_SCHEMES.includes(scheme)) {
+    if (!ALLOWED_SCHEMES.has(scheme)) {
         return false;
     }
 
-    if (CREDENTIAL_SCHEMES.includes(scheme)) {
+    if (CREDENTIAL_SCHEMES.has(scheme)) {
         return isCredentialFree(AUTHORITY_PATTERN.exec(reference));
     }
 
