@@ -14,6 +14,7 @@ const PACKAGE_OWNERS = [
     { specifier: '#/documentFormat', file: 'types.ts' },
     { specifier: '#/core/model', file: 'types.ts' },
     { specifier: '@ctrl/tinycolor', file: 'color.ts' },
+    { specifier: 'entities', file: 'link.ts' },
 ];
 
 const readImportSpecifiers = (source: string): string[] => {

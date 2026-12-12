@@ -1,5 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { decodeHTMLAttribute } from 'entities';
+
 import { type LinkAppearance, type LinkValue } from './types';
 import { LEGACY_CHOSEN_LINK_KEY, LEGACY_URL_KEY } from './vocabulary';
 
@@ -19,8 +21,6 @@ const EDGE_SPACES_PATTERN = /^ +|(?<! ) +$/g;
 const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F-\u009F]/;
 // A browser never needs these raw in an address, and they can end the attribute or tag a link is written into.
 const MARKUP_CHARACTER_PATTERN = /["<>]/;
-// Legacy button HTML prints the address unescaped, where a character reference would decode into another address.
-const CHARACTER_REFERENCE_PATTERN = /&(?:#|[A-Za-z][A-Za-z0-9]*;)/;
 
 /** What a link of the new format carries, in the shape both directions work with. */
 export type LinkParts = Pick<LinkValue, 'href'> & { openInNewTab: boolean; appearance: LinkAppearance | undefined };
@@ -116,16 +116,15 @@ const isCredentialFree = (authority: RegExpExecArray | null): boolean => {
     return !authority[1]!.includes(CREDENTIALS_SEPARATOR);
 };
 
-/** Accepts a non-empty relative reference or an http, https, mailto or tel link, without control characters, `"`, `<`, `>`, HTML character references or credentials. */
-export const isSafeHref = (href: unknown): href is string => {
-    if (typeof href !== 'string' || href === '' || href.length > MAX_HREF_LENGTH || hasControlCharacter(href)) {
+const hasSafeCharacters = (href: string): boolean => {
+    if (href === '' || href.length > MAX_HREF_LENGTH || hasControlCharacter(href)) {
         return false;
     }
 
-    if (MARKUP_CHARACTER_PATTERN.test(href) || CHARACTER_REFERENCE_PATTERN.test(href)) {
-        return false;
-    }
+    return !MARKUP_CHARACTER_PATTERN.test(href);
+};
 
+const hasSafeTarget = (href: string): boolean => {
     // Browsers strip the spaces around an href before they read it.
     const reference = trimSpaces(href);
     if (reference === '') {
@@ -147,6 +146,16 @@ export const isSafeHref = (href: unknown): href is string => {
     }
 
     return true;
+};
+
+/** Accepts a non-empty relative reference or an http, https, mailto or tel link without credentials, both as stored and as an HTML attribute decodes it; the stored value has no control characters, `"`, `<` or `>`. */
+export const isSafeHref = (href: unknown): href is string => {
+    if (typeof href !== 'string' || !hasSafeCharacters(href)) {
+        return false;
+    }
+
+    // Legacy button HTML prints the address unescaped, so the address a browser decodes from it must go somewhere safe too.
+    return hasSafeTarget(href) && hasSafeTarget(decodeHTMLAttribute(href));
 };
 
 /**
