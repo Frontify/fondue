@@ -78,7 +78,6 @@ export const NEW_FORMAT_TEXT_KEYS = ['type', 'fontColor', 'link', ...TEXT_MARK_K
 // Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
 export const RESERVED_BLOCK_KEYS = [NEW_FORMAT_STYLE_KEY, NEW_FORMAT_START_KEY];
 export const RESERVED_CHECK_ITEM_KEYS = [...RESERVED_BLOCK_KEYS, NEW_FORMAT_CHECKED_KEY];
-export const RESERVED_TEXT_KEYS = ['children', ...NEW_FORMAT_TEXT_KEYS];
 
 // Every text style the new format has; a release that adds one fails typecheck here.
 const TEXT_STYLE_NAMES: Record<TextStyleName, true> = {

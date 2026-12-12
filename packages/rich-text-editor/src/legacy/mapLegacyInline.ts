@@ -73,7 +73,7 @@ const editorViewDiffers = (view: EditorView): boolean => {
 
 // The new format's link has no place for a chosen link, so a link that held one loses it.
 const readLinkedStatus = (element: LegacyElement, link: LinkValue): LinkReading => {
-    if (Boolean(element[LEGACY_CHOSEN_LINK_KEY])) {
+    if (element[LEGACY_CHOSEN_LINK_KEY]) {
         return { status: 'chosen-link-dropped', link };
     }
 
@@ -105,7 +105,7 @@ const readAnchor = (element: LegacyElement): LinkReading => {
         hasKnownChosenLink =
             typeof chosenOpenInNewTab === 'boolean' || chosenOpenInNewTab === undefined || chosenOpenInNewTab === null;
         hasEditorConflict = editorViewDiffers({ url, target, searchResultLink, chosenOpenInNewTab });
-    } else if (Boolean(chosenLink)) {
+    } else if (chosenLink) {
         // The legacy display takes any truthy chosenLink for a chosen link: no search result and no new tab.
         openInNewTab = false;
         hasKnownChosenLink = false;
@@ -268,6 +268,7 @@ const appendLink = (output: OpenInline[], element: LegacyElement, options: Inlin
         }
 
         output.push(keepWhole(element, path, context));
+
         return;
     }
 
@@ -293,11 +294,11 @@ const appendLink = (output: OpenInline[], element: LegacyElement, options: Inlin
     }
 };
 
-const MAPPED_INLINE_TYPES = [LEGACY_LINK_TYPE, LEGACY_BUTTON_TYPE, LEGACY_MENTION_TYPE];
+const MAPPED_INLINE_TYPES: ReadonlySet<string> = new Set([LEGACY_LINK_TYPE, LEGACY_BUTTON_TYPE, LEGACY_MENTION_TYPE]);
 
-/** Whether the reader keeps an inline element of this type whole, as `appendInlineElement` does for its default. */
+/** Whether the reader keeps an inline element of this type whole, rather than mapping it to a link or mention. */
 export const isInlineKeptWhole = (type: string): boolean => {
-    return !MAPPED_INLINE_TYPES.includes(type);
+    return !MAPPED_INLINE_TYPES.has(type);
 };
 
 export const appendInlineElement = (
@@ -307,16 +308,16 @@ export const appendInlineElement = (
 ): void => {
     const { path, context } = options;
 
-    switch (element.type) {
-        case LEGACY_LINK_TYPE:
-        case LEGACY_BUTTON_TYPE:
-            appendLink(output, element, options);
-            return;
-        case LEGACY_MENTION_TYPE:
-            output.push(mapMention(element, path, context));
-            return;
-        default:
-            // The element type is an arbitrary stored string, not a union: any other type is kept whole.
-            output.push(keepWhole(element, path, context));
+    if (isInlineKeptWhole(element.type)) {
+        output.push(keepWhole(element, path, context));
+        return;
     }
+
+    if (element.type === LEGACY_MENTION_TYPE) {
+        output.push(mapMention(element, path, context));
+
+        return;
+    }
+
+    appendLink(output, element, options);
 };
