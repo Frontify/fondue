@@ -201,7 +201,11 @@ const CHECKBOX_ITEM_LEGACY_KEYS = [
 ];
 const LEAF_LEGACY_KEYS = [...BLOCK_KEYS, 'text', ...TEXT_MARK_KEYS, LEGACY_COLOR_KEY];
 // Legacy serializers print the target of these elements raw, so only a safe target is kept.
-const LEGACY_ADDRESS_TYPES: readonly unknown[] = [LEGACY_LINK_TYPE, LEGACY_BUTTON_TYPE, LEGACY_LINK_ELEMENT_TYPE];
+const LEGACY_ADDRESS_TYPES: ReadonlySet<unknown> = new Set([
+    LEGACY_LINK_TYPE,
+    LEGACY_BUTTON_TYPE,
+    LEGACY_LINK_ELEMENT_TYPE,
+]);
 const LEAF_KEYS = ['text', ...NEW_FORMAT_TEXT_KEYS];
 
 // The top-level form of each block; inside a list item a text block is written as a list item paragraph instead.
@@ -325,10 +329,7 @@ const readText = (root: StoredNode, budget: CopyBudget): string => {
         let { line } = frame;
         const ownText = readOwnText(node);
         if (ownText !== undefined) {
-            if (line === undefined) {
-                line = startLine(lines);
-            }
-
+            line ??= startLine(lines);
             lines[line] += ownText;
             continue;
         }
@@ -464,7 +465,7 @@ const isLegacyLinkElement = (node: object): boolean => {
 };
 
 const hasLegacyAddressType = (node: object): boolean => {
-    return LEGACY_ADDRESS_TYPES.includes(Reflect.get(node, 'type'));
+    return LEGACY_ADDRESS_TYPES.has(Reflect.get(node, 'type'));
 };
 
 const hasSafeAddresses = (node: object): boolean => {
@@ -532,6 +533,61 @@ const isKeptWholeByReader = (element: { type: string; children: unknown[] }, pos
     return isKeptWholeAt(element, position);
 };
 
+/** What a checked copy has yet to visit, and the paths of the unsafe targets it dropped. */
+type CopyState = { pending: CopyFrame[]; droppedTargetPaths: LegacyRichTextPath[] };
+type CopyFrameOptions = { unsafeTargets: UnsafeTargetPolicy; budget: CopyBudget };
+
+const isDroppedTarget = (frame: CopyFrame, key: string, value: unknown, unsafeTargets: UnsafeTargetPolicy): boolean => {
+    return (
+        unsafeTargets === 'drop' &&
+        hasLegacyAddressType(frame.source) &&
+        key === LEGACY_TARGET_KEY &&
+        !isSafeTarget(value)
+    );
+};
+
+const readValuePath = (frame: CopyFrame, key: string): LegacyRichTextPath => {
+    if (frame.isChildList) {
+        return [...frame.path, Number(key)];
+    }
+
+    return frame.path;
+};
+
+/** Copies the keys of one frame and queues its object values; returns false when the copy budget runs out. */
+const copyFrameKeys = (frame: CopyFrame, state: CopyState, options: CopyFrameOptions): boolean => {
+    const { unsafeTargets, budget } = options;
+
+    for (const key of Object.keys(frame.source)) {
+        if (!chargeCopyBudget(budget, 1)) {
+            return false;
+        }
+
+        const value: unknown = Reflect.get(frame.source, key);
+        if (isDroppedTarget(frame, key, value, unsafeTargets)) {
+            state.droppedTargetPaths.push(frame.path);
+            continue;
+        }
+
+        if (typeof value !== 'object' || value === null) {
+            setOwn(frame.target, key, value);
+            continue;
+        }
+
+        if (!chargeCopyBudget(budget, 1)) {
+            return false;
+        }
+
+        const container = createContainer(value);
+        setOwn(frame.target, key, container);
+
+        const isChildList = !frame.isChildList && key === 'children' && Array.isArray(value);
+        state.pending.push({ source: value, target: container, path: readValuePath(frame, key), isChildList });
+    }
+
+    return true;
+};
+
 /**
  * Copies a value without recursion, or returns null when any object in it has an unsafe address or the copy budget
  * runs out. Anything written to legacy must not carry an unsafe address anywhere inside it.
@@ -543,14 +599,16 @@ const copyWithSafeAddresses = (
 ): AddressCheckedCopy | null => {
     const { path, unsafeTargets } = options;
     const copy = createContainer(source);
-    const droppedTargetPaths: LegacyRichTextPath[] = [];
-    const pending: CopyFrame[] = [{ source, target: copy, path, isChildList: false }];
+    const state: CopyState = {
+        pending: [{ source, target: copy, path, isChildList: false }],
+        droppedTargetPaths: [],
+    };
     if (!chargeCopyBudget(budget, 1)) {
         return null;
     }
 
-    while (pending.length > 0) {
-        const frame = pending.pop();
+    while (state.pending.length > 0) {
+        const frame = state.pending.pop();
         if (frame === undefined) {
             break;
         }
@@ -559,41 +617,12 @@ const copyWithSafeAddresses = (
             return null;
         }
 
-        const hasAddressType = hasLegacyAddressType(frame.source);
-        for (const key of Object.keys(frame.source)) {
-            if (!chargeCopyBudget(budget, 1)) {
-                return null;
-            }
-
-            const value: unknown = Reflect.get(frame.source, key);
-            if (unsafeTargets === 'drop' && hasAddressType && key === LEGACY_TARGET_KEY && !isSafeTarget(value)) {
-                droppedTargetPaths.push(frame.path);
-                continue;
-            }
-
-            if (typeof value !== 'object' || value === null) {
-                setOwn(frame.target, key, value);
-                continue;
-            }
-
-            if (!chargeCopyBudget(budget, 1)) {
-                return null;
-            }
-
-            const container = createContainer(value);
-            setOwn(frame.target, key, container);
-
-            let valuePath = frame.path;
-            if (frame.isChildList) {
-                valuePath = [...frame.path, Number(key)];
-            }
-
-            const isChildList = !frame.isChildList && key === 'children' && Array.isArray(value);
-            pending.push({ source: value, target: container, path: valuePath, isChildList });
+        if (!copyFrameKeys(frame, state, { unsafeTargets, budget })) {
+            return null;
         }
     }
 
-    return { copy, droppedTargetPaths };
+    return { copy, droppedTargetPaths: state.droppedTargetPaths };
 };
 
 /** Copies a node of a type the new format does not declare as stored, or returns null when legacy cannot hold it whole. */
@@ -803,7 +832,7 @@ const readUnknownInline = (node: StoredNode, options: NestedOptions, inlineDepth
 const appendBreak = (items: InlineItem[], path: LegacyRichTextPath): void => {
     const previous: InlineItem | undefined = items[items.length - 1];
     // A break inside a link would draw inside its box, so a linked leaf is never extended.
-    if (previous !== undefined && previous.kind === 'text' && previous.link === undefined) {
+    if (previous?.kind === 'text' && previous.link === undefined) {
         previous.text += LINE_BREAK;
 
         return;
@@ -852,12 +881,7 @@ const mergeAdjacentText = (items: InlineItem[]): InlineItem[] => {
 
     for (const item of items) {
         const previous: InlineItem | undefined = merged[merged.length - 1];
-        if (
-            previous !== undefined &&
-            previous.kind === 'text' &&
-            item.kind === 'text' &&
-            haveSameFormatting(previous, item)
-        ) {
+        if (previous?.kind === 'text' && item.kind === 'text' && haveSameFormatting(previous, item)) {
             previous.text += item.text;
             continue;
         }
@@ -1030,8 +1054,13 @@ const mapTextStyleBlock = (block: StoredNode, options: BlockOptions): LegacyElem
     return mapTextBlock(block, { ...LEGACY_FORM_BY_BLOCK_TYPE.textStyle, legacyType: style }, options);
 };
 
+const asNestedForm = (form: LegacyForm): LegacyForm => {
+    // The reader reads no column break inside a list item, so the key is an undeclared property there.
+    return { ...form, legacyKeys: form.legacyKeys.filter((key) => key !== LEGACY_BREAK_AFTER_COLUMN_KEY) };
+};
+
 const asListItemParagraph = (form: LegacyForm): LegacyForm => {
-    return { ...form, legacyType: LEGACY_LIST_ITEM_PARAGRAPH_TYPE };
+    return { ...asNestedForm(form), legacyType: LEGACY_LIST_ITEM_PARAGRAPH_TYPE };
 };
 
 const isTooDeepForList = (path: LegacyRichTextPath): boolean => {
@@ -1047,9 +1076,9 @@ const mapListItemChild = (child: StoredNode, options: BlockOptions): LegacyEleme
         case 'textStyle':
             return mapLostTextBlock(child, asListItemParagraph(LEGACY_FORM_BY_BLOCK_TYPE.textStyle), options);
         case 'bulletList':
-            return mapList(child, LEGACY_FORM_BY_BLOCK_TYPE.bulletList, options);
+            return mapList(child, asNestedForm(LEGACY_FORM_BY_BLOCK_TYPE.bulletList), options);
         case 'numberedList':
-            return mapList(child, LEGACY_FORM_BY_BLOCK_TYPE.numberedList, options);
+            return mapList(child, asNestedForm(LEGACY_FORM_BY_BLOCK_TYPE.numberedList), options);
         default:
             // The block type is an arbitrary stored value, not a union: any other type is unknown content.
             return mapUnknownBlock(child, options);
@@ -1196,8 +1225,7 @@ const collectCheckItem = (item: StoredNode, options: CheckItemOptions): void => 
     const nestedList: StoredChild | undefined = children[CHECK_ITEM_NESTED_LIST_INDEX];
     const hasValidShape =
         item.type === 'checkItem' &&
-        paragraph !== undefined &&
-        paragraph.node.type === 'paragraph' &&
+        paragraph?.node.type === 'paragraph' &&
         (nestedList === undefined || nestedList.node.type === 'checkList') &&
         children.length <= CHECK_ITEM_NESTED_LIST_INDEX + 1;
     if (!hasValidShape) {
@@ -1305,7 +1333,7 @@ const takeColumnBreak = (context: ToLegacyContext): ColumnBreakValue => {
 
 /** Reads the column break that follows a block, which legacy stores on that block. */
 const readFollowingBreak = (next: StoredChild | undefined, context: ToLegacyContext): ColumnBreak | undefined => {
-    if (next === undefined || next.node.type !== 'columnBreak') {
+    if (next?.node.type !== 'columnBreak') {
         return undefined;
     }
 

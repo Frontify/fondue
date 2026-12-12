@@ -2,9 +2,6 @@
 
 // @vitest-environment happy-dom
 
-/// <reference types="vite/client" />
-
-import { type RteBlock } from '../documentFormat';
 import {
     BoldPlugin,
     EmojiPlugin,
@@ -25,6 +22,8 @@ import {
 import { act, render, waitFor } from '@testing-library/react';
 import { createElement } from 'react';
 import { describe, expect, it, type Mock, vi } from 'vitest';
+
+import { type RteBlock } from '../documentFormat';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isLegacyText } from './legacyNode';
