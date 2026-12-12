@@ -32,10 +32,10 @@ export type UncoveredContent =
 type ChildKind = 'inlines' | 'code' | 'blocks' | 'none';
 type StoredChild = RteInlineNode | RteBlockNode;
 
+const TEXT_KEY = 'text';
 // The editor reads `type` off a text run as nothing, so it is no mark either.
-const NON_MARK_KEYS = new Set(['text', 'type']);
+const NON_MARK_KEYS = new Set([TEXT_KEY, 'type']);
 const STRUCTURE_KEYS = new Set(['type', 'children']);
-const NO_MARKS: ReadonlySet<string> = new Set();
 
 const childKindOf = (content: ContentModel | undefined): ChildKind => {
     if (typeof content === 'object') {
@@ -81,16 +81,30 @@ const findUncoveredAttributes = (
 
 const findUncoveredMarks = (
     run: RteTextNode,
-    marks: Pick<ReadonlySet<string>, 'has'>,
     path: RichTextDocumentPath,
+    registry: ContentRegistry,
     found: UncoveredContent[],
 ): void => {
+    // The editor skips a run without text before it reads any mark.
+    if (run.text === '') {
+        return;
+    }
+
     for (const [key, value] of Object.entries(run)) {
         if (NON_MARK_KEYS.has(key) || !isMarkOn(value)) {
             continue;
         }
 
-        if (!marks.has(key)) {
+        if (!registry.marks.has(key)) {
+            found.push({ kind: 'mark', name: key, path });
+        }
+    }
+};
+
+// The editor keeps a code block editable only when each run holds nothing but `text`, whatever the other values are.
+const findUncoveredCodeKeys = (run: RteTextNode, path: RichTextDocumentPath, found: UncoveredContent[]): void => {
+    for (const key of Object.keys(run)) {
+        if (key !== TEXT_KEY) {
             found.push({ kind: 'mark', name: key, path });
         }
     }
@@ -105,10 +119,10 @@ const findUncoveredInRun = (
 ): void => {
     switch (kind) {
         case 'inlines':
-            findUncoveredMarks(run, registry.marks, path, found);
+            findUncoveredMarks(run, path, registry, found);
             break;
         case 'code':
-            findUncoveredMarks(run, NO_MARKS, path, found);
+            findUncoveredCodeKeys(run, path, found);
             break;
         case 'blocks':
         case 'none':

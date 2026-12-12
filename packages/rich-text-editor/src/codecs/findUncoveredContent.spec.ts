@@ -249,17 +249,19 @@ describe('findUncoveredContent', () => {
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
     });
 
-    it.each([undefined, null, false])(
-        'does not report a mark whose value is %s, in a text or a code block',
-        (value) => {
-            const stored = doc(paragraph({ text: 'a', italic: value }), {
-                type: 'snippet',
-                children: [{ text: 'a', bold: value }],
-            });
+    it.each([undefined, null, false])('does not report a mark whose value is %s in a text block', (value) => {
+        expect(findUncoveredContent(doc(paragraph({ text: 'a', italic: value })), { plugins })).toStrictEqual([]);
+    });
 
-            expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
-        },
-    );
+    it('reports a key of a code block run whatever its value', () => {
+        const stored = doc({ type: 'snippet', children: [{ text: 'a', bold: false }] });
+
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([{ kind: 'mark', name: 'bold', path: [0, 0] }]);
+    });
+
+    it('does not report a mark of a run without text in a text block', () => {
+        expect(findUncoveredContent(doc(paragraph({ text: '', glow: true })), { plugins })).toStrictEqual([]);
+    });
 
     it('reads a child with a text as a text run, whatever its type', () => {
         // Malformed on purpose: the types keep `type` and `text` apart, stored JSON does not.
