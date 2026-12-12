@@ -220,6 +220,35 @@ const hasUnsafeNestedAddress = (node: object, key: string, readAddress: (value: 
     return address !== undefined && !isSafeHref(address);
 };
 
+/** Reads every address the node holds directly, from the same keys `deleteUnsafeAddresses` checks. */
+export const readAddresses = (node: object): unknown[] => {
+    const addresses: unknown[] = [];
+
+    for (const key of ADDRESS_KEYS) {
+        if (Object.keys(node).includes(key)) {
+            addresses.push(Reflect.get(node, key));
+        }
+    }
+
+    for (const { key, readAddress } of NESTED_ADDRESS_READERS) {
+        if (!Object.keys(node).includes(key)) {
+            continue;
+        }
+
+        const value: unknown = Reflect.get(node, key);
+        if (typeof value !== 'object' || value === null) {
+            continue;
+        }
+
+        const address = readAddress(value);
+        if (address !== undefined) {
+            addresses.push(address);
+        }
+    }
+
+    return addresses;
+};
+
 /** Deletes every unsafe address the node holds directly, and says whether it deleted one. */
 export const deleteUnsafeAddresses = (node: object): boolean => {
     let hasDeleted = false;

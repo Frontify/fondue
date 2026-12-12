@@ -16,9 +16,9 @@ import { isLegacyElement } from './legacyNode';
 import { exceedsDocumentBytes, MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
 import {
     type LinkParts,
-    deleteUnsafeAddresses,
     isSafeHref,
     isSafeTarget,
+    readAddresses,
     readLinkValue,
     writeAnchorTarget,
     writeButtonTarget,
@@ -123,9 +123,9 @@ type LegacyForm = { legacyType: string; declaredKeys: readonly string[]; legacyK
 type CheckItemOptions = NestedOptions & { level: number; writes: CheckItemWrite[] };
 type TextFrame = { node: StoredNode; line: number | undefined };
 type CopyFrame = { source: object; target: object; path: LegacyRichTextPath; isChildList: boolean };
-/** What a checked copy does with an unsafe `target` of an element with an address: drop it, or copy and check it as any value. */
-type UnsafeTargetPolicy = 'drop' | 'keep';
-type AddressCopyOptions = { path: LegacyRichTextPath; unsafeTargets: UnsafeTargetPolicy };
+/** What a checked copy is of: a node kept whole, or an undeclared key copied onto a node the reader maps. */
+type CheckedCopyKind = 'whole' | 'property';
+type AddressCopyOptions = { path: LegacyRichTextPath; kind: CheckedCopyKind };
 type AddressCheckedCopy = { copy: object; droppedTargetPaths: LegacyRichTextPath[] };
 /** An undeclared key of a stored node and its copy; an entry with an unsafe address anywhere in it is never written. */
 type UndeclaredEntry = PropertyEntry & { hasSafeAddresses: boolean };
@@ -367,7 +367,7 @@ const readUndeclaredEntries = (
         // The owner is checked too, since a key such as url or href is an address of the written node itself.
         const owner = {};
         setOwn(owner, key, Reflect.get(node, key));
-        const checked = copyWithSafeAddresses(owner, { path: [], unsafeTargets: 'keep' }, budget);
+        const checked = copyWithSafeAddresses(owner, { path: [], kind: 'property' }, budget);
         if (checked === null) {
             entries.push({ key, value: undefined, hasSafeAddresses: false });
         } else {
@@ -468,9 +468,19 @@ const hasLegacyAddressType = (node: object): boolean => {
     return LEGACY_ADDRESS_TYPES.has(Reflect.get(node, LEGACY_TYPE_KEY));
 };
 
-const hasSafeAddresses = (node: object): boolean => {
-    // The reader deletes every address it would not keep, so a node it deletes one from would read back changed.
-    if (deleteUnsafeAddresses({ ...node })) {
+const isKeptAddress = (address: unknown, kind: CheckedCopyKind): boolean => {
+    switch (kind) {
+        // The reader deletes every address that is not a safe href from a node it keeps whole.
+        case 'whole':
+            return isSafeHref(address);
+        // The reader keeps the keys of a node it maps, and an empty address links nowhere.
+        case 'property':
+            return address === '' || isSafeHref(address);
+    }
+};
+
+const hasSafeAddresses = (node: object, kind: CheckedCopyKind): boolean => {
+    if (!readAddresses(node).every((address) => isKeptAddress(address, kind))) {
         return false;
     }
 
@@ -519,15 +529,10 @@ const isKeptWholeByReader = (element: { type: string; children: unknown[] }, pos
 
 /** What a checked copy has yet to visit, and the paths of the unsafe targets it dropped. */
 type CopyState = { pending: CopyFrame[]; droppedTargetPaths: LegacyRichTextPath[] };
-type CopyFrameOptions = { unsafeTargets: UnsafeTargetPolicy; budget: CopyBudget };
+type CopyFrameOptions = { kind: CheckedCopyKind; budget: CopyBudget };
 
-const isDroppedTarget = (frame: CopyFrame, key: string, value: unknown, unsafeTargets: UnsafeTargetPolicy): boolean => {
-    return (
-        unsafeTargets === 'drop' &&
-        hasLegacyAddressType(frame.source) &&
-        key === LEGACY_TARGET_KEY &&
-        !isSafeTarget(value)
-    );
+const isDroppedTarget = (frame: CopyFrame, key: string, value: unknown, kind: CheckedCopyKind): boolean => {
+    return kind === 'whole' && hasLegacyAddressType(frame.source) && key === LEGACY_TARGET_KEY && !isSafeTarget(value);
 };
 
 const readValuePath = (frame: CopyFrame, key: string): LegacyRichTextPath => {
@@ -540,7 +545,7 @@ const readValuePath = (frame: CopyFrame, key: string): LegacyRichTextPath => {
 
 /** Copies the keys of one frame and queues its object values; returns false when the copy budget runs out. */
 const copyFrameKeys = (frame: CopyFrame, state: CopyState, options: CopyFrameOptions): boolean => {
-    const { unsafeTargets, budget } = options;
+    const { kind, budget } = options;
 
     for (const key of Object.keys(frame.source)) {
         if (!chargeCopyBudget(budget, 1)) {
@@ -548,7 +553,7 @@ const copyFrameKeys = (frame: CopyFrame, state: CopyState, options: CopyFrameOpt
         }
 
         const value: unknown = Reflect.get(frame.source, key);
-        if (isDroppedTarget(frame, key, value, unsafeTargets)) {
+        if (isDroppedTarget(frame, key, value, kind)) {
             state.droppedTargetPaths.push(frame.path);
             continue;
         }
@@ -581,7 +586,7 @@ const copyWithSafeAddresses = (
     options: AddressCopyOptions,
     budget: CopyBudget,
 ): AddressCheckedCopy | null => {
-    const { path, unsafeTargets } = options;
+    const { path, kind } = options;
     const copy = createContainer(source);
     const state: CopyState = {
         pending: [{ source, target: copy, path, isChildList: false }],
@@ -597,11 +602,11 @@ const copyWithSafeAddresses = (
             break;
         }
 
-        if (!hasSafeAddresses(frame.source)) {
+        if (!hasSafeAddresses(frame.source, kind)) {
             return null;
         }
 
-        if (!copyFrameKeys(frame, state, { unsafeTargets, budget })) {
+        if (!copyFrameKeys(frame, state, { kind, budget })) {
             return null;
         }
     }
@@ -633,11 +638,7 @@ const writeWhole = (node: StoredNode, depth: number, options: WholeOptions): Leg
     }
 
     // Legacy serializers print the target of an element raw, so an element kept whole keeps only a safe target.
-    const checked = copyWithSafeAddresses(
-        node,
-        { path: options.path, unsafeTargets: 'drop' },
-        options.context.copyBudget,
-    );
+    const checked = copyWithSafeAddresses(node, { path: options.path, kind: 'whole' }, options.context.copyBudget);
     if (checked === null) {
         return null;
     }
