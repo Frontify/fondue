@@ -1,14 +1,8 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type LinkAppearance, type LinkValue } from './types';
-import { LEGACY_URL_KEY } from './vocabulary';
+import { LEGACY_CHOSEN_LINK_KEY, LEGACY_URL_KEY } from './vocabulary';
 
-/** The key of the address in a new-format link value. */
-export const HREF_KEY = 'href';
-/** The keys that hold an address on any stored node, legacy or new, so each must be a safe link wherever it sits. */
-export const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
-
-const LINK_VALUE_KEYS: ReadonlySet<string> = new Set([HREF_KEY, 'openInNewTab', 'appearance']);
 const NEW_TAB_TARGET = '_blank';
 const SAME_TAB_TARGET = '_self';
 const NEW_TAB_TARGETS = [NEW_TAB_TARGET, '_new'];
@@ -27,7 +21,7 @@ const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F-\u009F]/;
 const MARKUP_CHARACTER_PATTERN = /["<>]/;
 
 /** What a link of the new format carries, in the shape both directions work with. */
-export type LinkParts = { href: string; openInNewTab: boolean; appearance: LinkAppearance | undefined };
+export type LinkParts = Pick<LinkValue, 'href'> & { openInNewTab: boolean; appearance: LinkAppearance | undefined };
 type LinkReading = { status: 'exact' | 'closest'; parts: LinkParts } | { status: 'unwritable' };
 
 // Every button appearance the new format has; a release that adds one fails typecheck here.
@@ -194,4 +188,54 @@ export const readSearchResultLink = (chosenLink: object): unknown => {
     }
 
     return searchResult.link;
+};
+
+export const LINK_KEY = 'link';
+const HREF_KEY = 'href';
+/** The keys that hold an address on any stored node, legacy or new, so each must be a safe link wherever it sits. */
+export const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
+const LINK_VALUE_KEYS: ReadonlySet<string> = new Set([HREF_KEY, 'openInNewTab', 'appearance']);
+
+const readLinkHref = (link: object): unknown => Reflect.get(link, HREF_KEY);
+
+// Keys whose object value holds an address: the legacy chosen link, and the new format's link of a text.
+const NESTED_ADDRESS_READERS = [
+    { key: LEGACY_CHOSEN_LINK_KEY, readAddress: readSearchResultLink },
+    { key: LINK_KEY, readAddress: readLinkHref },
+];
+
+const hasUnsafeNestedAddress = (node: object, key: string, readAddress: (value: object) => unknown): boolean => {
+    if (!Object.keys(node).includes(key)) {
+        return false;
+    }
+
+    const value: unknown = Reflect.get(node, key);
+    if (typeof value !== 'object' || value === null) {
+        return false;
+    }
+
+    const address = readAddress(value);
+
+    return address !== undefined && !isSafeHref(address);
+};
+
+/** Deletes every unsafe address the node holds directly, and says whether it deleted one. */
+export const deleteUnsafeAddresses = (node: object): boolean => {
+    let hasDeleted = false;
+
+    for (const key of ADDRESS_KEYS) {
+        if (Object.keys(node).includes(key) && !isSafeHref(Reflect.get(node, key))) {
+            Reflect.deleteProperty(node, key);
+            hasDeleted = true;
+        }
+    }
+
+    for (const { key, readAddress } of NESTED_ADDRESS_READERS) {
+        if (hasUnsafeNestedAddress(node, key, readAddress)) {
+            Reflect.deleteProperty(node, key);
+            hasDeleted = true;
+        }
+    }
+
+    return hasDeleted;
 };

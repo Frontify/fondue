@@ -14,6 +14,7 @@ import {
     report,
 } from './mapLegacyText';
 import {
+    type ConvertLegacyRichTextOptions,
     type LegacyElement,
     type LegacyNode,
     type LegacyRichTextPath,
@@ -22,7 +23,6 @@ import {
     type LegacyText,
     type OpenBlock,
     type OpenInline,
-    type ResolveMention,
     type TextStyleName,
 } from './types';
 import {
@@ -48,7 +48,7 @@ import {
     TEXT_STYLE_NAME_LIST,
 } from './vocabulary';
 
-type FromLegacyTreeOptions = { resolveMention?: ResolveMention };
+type FromLegacyTreeOptions = Pick<ConvertLegacyRichTextOptions, 'resolveMention'>;
 type FromLegacyTreeResult =
     | { status: 'mapped'; blocks: OpenBlock[]; diagnostics: LegacyRichTextReviewDiagnostic[] }
     | { status: 'limit-exceeded' }

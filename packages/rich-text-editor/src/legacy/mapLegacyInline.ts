@@ -73,7 +73,7 @@ const editorViewDiffers = (view: EditorView): boolean => {
 
 // The new format's link has no place for a chosen link, so a link that held one loses it.
 const readLinkedStatus = (element: LegacyElement, link: LinkValue): LinkReading => {
-    if (Boolean(element[LEGACY_CHOSEN_LINK_KEY])) {
+    if (element[LEGACY_CHOSEN_LINK_KEY]) {
         return { status: 'chosen-link-dropped', link };
     }
 
@@ -105,7 +105,7 @@ const readAnchor = (element: LegacyElement): LinkReading => {
         hasKnownChosenLink =
             typeof chosenOpenInNewTab === 'boolean' || chosenOpenInNewTab === undefined || chosenOpenInNewTab === null;
         hasEditorConflict = editorViewDiffers({ url, target, searchResultLink, chosenOpenInNewTab });
-    } else if (Boolean(chosenLink)) {
+    } else if (chosenLink) {
         // The legacy display takes any truthy chosenLink for a chosen link: no search result and no new tab.
         openInNewTab = false;
         hasKnownChosenLink = false;
