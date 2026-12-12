@@ -1,4 +1,4 @@
-{"rule": "write-unsafe-address", "description": "drop a link whose address holds an HTML character reference",
+{"rule": "write-unsafe-address", "description": "drop a link whose address an HTML attribute decodes to an unsafe scheme",
 "document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "&#106;avascript:alert(1)"}}]}],
 "written": [{"type": "p", "children": [{"text": "Lorem"}]}],
 "writeDiagnostics": [{"code": "lost-mark", "path": [0, 0]}]}
