@@ -1,8 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type RteBlock, type RteDocument } from '../documentFormat';
-import { validateDocument } from '../codecs/validateDocument';
 import { describe, expect, it } from 'vitest';
+
+import { validateDocument } from '../codecs/validateDocument';
+import { type RteBlock, type RteDocument } from '../documentFormat';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { readRows } from './testCases';
