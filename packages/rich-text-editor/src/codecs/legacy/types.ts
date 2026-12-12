@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type RteBlockNode } from '#/core/model';
-import { type RteBlock, type RteDocument } from '#/documentFormat';
+import { type RteBlock, type RteDocument, type RteText } from '#/documentFormat';
 
 export { type RteDocument, type RteText } from '#/documentFormat';
 
