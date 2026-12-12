@@ -90,15 +90,15 @@ const isCredentialFree = (authority: RegExpExecArray | null): boolean => {
     return !authority[1]!.includes(CREDENTIALS_SEPARATOR);
 };
 
-const isSafeAddress = (href: string): boolean => {
+const hasSafeCharacters = (href: string): boolean => {
     if (href === '' || href.length > MAX_HREF_LENGTH || hasControlCharacter(href)) {
         return false;
     }
 
-    if (MARKUP_CHARACTER_PATTERN.test(href)) {
-        return false;
-    }
+    return !MARKUP_CHARACTER_PATTERN.test(href);
+};
 
+const hasSafeTarget = (href: string): boolean => {
     // Browsers strip the spaces around an href before they read it.
     const reference = trimSpaces(href);
     if (reference === '') {
@@ -122,14 +122,14 @@ const isSafeAddress = (href: string): boolean => {
     return true;
 };
 
-/** Accepts a non-empty relative reference or an http, https, mailto or tel link, without control characters, `"`, `<`, `>` or credentials, both as stored and as an HTML attribute decodes it. */
+/** Accepts a non-empty relative reference or an http, https, mailto or tel link without credentials, both as stored and as an HTML attribute decodes it; the stored value has no control characters, `"`, `<` or `>`. */
 export const isSafeHref = (href: unknown): href is string => {
-    if (typeof href !== 'string') {
+    if (typeof href !== 'string' || !hasSafeCharacters(href)) {
         return false;
     }
 
-    // Legacy button HTML prints the address unescaped, so the address a browser decodes from it must be safe too.
-    return isSafeAddress(href) && isSafeAddress(decodeHTMLAttribute(href));
+    // Legacy button HTML prints the address unescaped, so the address a browser decodes from it must go somewhere safe too.
+    return hasSafeTarget(href) && hasSafeTarget(decodeHTMLAttribute(href));
 };
 
 /** Reads `chosenLink.searchResult.link` of a legacy link, or undefined when the chosen link has none. */
