@@ -10,7 +10,7 @@ export const setOwn = (target: object, key: string, value: unknown): void => {
     Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true });
 };
 
-const createContainer = (source: object): object => {
+export const createContainer = (source: object): object => {
     if (Array.isArray(source)) {
         return [];
     }

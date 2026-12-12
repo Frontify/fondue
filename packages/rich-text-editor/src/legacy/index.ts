@@ -2,13 +2,16 @@
 
 export { convertLegacyRichText } from './convertLegacyRichText';
 export { toLegacyPlainText } from './toLegacyPlainText';
+export { toLegacyRichText } from './toLegacyRichText';
 export type {
     ConvertLegacyRichTextOptions,
     ConvertLegacyRichTextResult,
     LegacyRichTextDiagnostic,
     LegacyRichTextInvalidCode,
+    LegacyRichTextLostCode,
     LegacyRichTextPath,
     LegacyRichTextReviewCode,
+    LegacyRichTextTree,
     LegacyRichTextUnsupportedCode,
     MentionLookup,
     MentionText,
@@ -16,4 +19,6 @@ export type {
     ResolveMention,
     ToLegacyPlainTextOptions,
     ToLegacyPlainTextResult,
+    ToLegacyRichTextOptions,
+    ToLegacyRichTextResult,
 } from './types';

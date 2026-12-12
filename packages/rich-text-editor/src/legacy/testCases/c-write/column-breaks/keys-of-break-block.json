@@ -1,0 +1,5 @@
+{"rule": "write-break-node-keys", "description": "drop the keys of a column break of its own",
+"document": [{"type": "paragraph", "children": []},
+    {"type": "columnBreak", "note": "x"}],
+"columns": 2, "written": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [1]}]}

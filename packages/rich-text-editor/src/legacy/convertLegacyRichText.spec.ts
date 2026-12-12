@@ -56,7 +56,7 @@ const readTextLeafMarks = (block: unknown, key: string): unknown[] => {
 
 const readNested = (mark: unknown): unknown => Reflect.get(Object(mark), 'nested');
 
-const rows = readRows();
+const rows = readRows().filter((row) => 'legacy' in row);
 const treeRows = rows.filter((row) => Array.isArray(row.legacy));
 
 describe('convertLegacyRichText stored values', () => {

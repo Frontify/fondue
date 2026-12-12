@@ -19,6 +19,8 @@ const MAX_ALPHA = 1;
 const FIRST_CHANNEL_GROUP = 1;
 const LAST_CHANNEL_GROUP = 3;
 const ALPHA_GROUP = 4;
+const SHORT_ALPHA_DECIMALS = 2;
+const LONG_ALPHA_DECIMALS = 3;
 const MAX_ALPHA_BYTE = 255;
 
 const matchesFormat = (input: string, format: ColorFormat): boolean => {
@@ -74,4 +76,27 @@ export const parseLegacyColor = (value: unknown): string | null => {
     }
 
     return color.toHex8String();
+};
+
+// Two decimals when they read back to the same alpha byte, else three, which holds for every byte.
+const writeAlpha = (alpha: number): string => {
+    const byte = Math.round(alpha * MAX_ALPHA_BYTE);
+    const short = alpha.toFixed(SHORT_ALPHA_DECIMALS);
+    if (Math.round(Number(short) * MAX_ALPHA_BYTE) === byte) {
+        return short;
+    }
+
+    return alpha.toFixed(LONG_ALPHA_DECIMALS);
+};
+
+/** Writes a new-format colour as the legacy `rgba(r, g, b, a)`, or null when it is not one of the colours read above. */
+export const toLegacyColor = (value: string): string | null => {
+    const color = readColor(value);
+    if (color === null) {
+        return null;
+    }
+
+    const { r, g, b, a } = color.toRgb();
+
+    return `rgba(${r}, ${g}, ${b}, ${writeAlpha(a)})`;
 };

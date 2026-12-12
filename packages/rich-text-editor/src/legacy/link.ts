@@ -1,8 +1,16 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type LinkAppearance, type LinkValue } from './types';
+import { LEGACY_URL_KEY } from './vocabulary';
 
+/** The key of the address in a new-format link value. */
+export const HREF_KEY = 'href';
+/** The keys that hold an address on any stored node, legacy or new, so each must be a safe link wherever it sits. */
+export const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
+
+const LINK_VALUE_KEYS = ['href', 'openInNewTab', 'appearance'];
 const NEW_TAB_TARGET = '_blank';
+const SAME_TAB_TARGET = '_self';
 const NEW_TAB_TARGETS = [NEW_TAB_TARGET, '_new'];
 const MAX_HREF_LENGTH = 2048;
 const ALLOWED_SCHEMES = ['http', 'https', 'mailto', 'tel'];
@@ -18,7 +26,9 @@ const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F-\u009F]/;
 // A browser never needs these raw in an address, and they can end the attribute or tag a link is written into.
 const MARKUP_CHARACTER_PATTERN = /["<>]/;
 
-type LinkParts = { href: string; openInNewTab: boolean; appearance: LinkAppearance | undefined };
+/** What a link of the new format carries, in the shape both directions work with. */
+export type LinkParts = { href: string; openInNewTab: boolean; appearance: LinkAppearance | undefined };
+type LinkReading = { status: 'exact' | 'closest'; parts: LinkParts } | { status: 'unwritable' };
 
 // Every button appearance the new format has; a release that adds one fails typecheck here.
 const BUTTON_STYLES: Record<LinkAppearance, true> = {
@@ -59,6 +69,29 @@ export const createLinkValue = (parts: LinkParts): LinkValue => {
 /** Reads a legacy `target`: `_blank` and `_new` open a new tab, every other value and a missing one the same tab. */
 export const readsAsNewTab = (target: unknown): boolean => {
     return typeof target === 'string' && NEW_TAB_TARGETS.includes(target);
+};
+
+/** Whether a legacy `target` is one legacy serializers print safely: the new tab or the same tab. */
+export const isSafeTarget = (target: unknown): boolean => {
+    return target === NEW_TAB_TARGET || target === SAME_TAB_TARGET;
+};
+
+/** Writes the legacy `target` of an anchor: the legacy editor stores none for the same tab. */
+export const writeAnchorTarget = (openInNewTab: boolean): string | undefined => {
+    if (openInNewTab) {
+        return NEW_TAB_TARGET;
+    }
+
+    return undefined;
+};
+
+/** Writes the legacy `target` of a button: the legacy editor stores none for a new tab, which readers and the published page take as a new tab. */
+export const writeButtonTarget = (openInNewTab: boolean): string | undefined => {
+    if (openInNewTab) {
+        return undefined;
+    }
+
+    return SAME_TAB_TARGET;
 };
 
 const trimSpaces = (href: string): string => {
@@ -118,6 +151,35 @@ export const isSafeHref = (href: unknown): href is string => {
     }
 
     return true;
+};
+
+/**
+ * Reads a stored link value back into its parts. A safe link with an unknown part reads as the closest link, which
+ * drops only that part: an undeclared key is left out, an `openInNewTab` other than true opens in the same tab and an
+ * unknown appearance makes a plain link. A known tab and appearance stay.
+ */
+export const readLinkValue = (value: unknown): LinkReading => {
+    if (typeof value !== 'object' || value === null) {
+        return { status: 'unwritable' };
+    }
+
+    const href: unknown = Reflect.get(value, 'href');
+    if (!isSafeHref(href)) {
+        return { status: 'unwritable' };
+    }
+
+    const openInNewTab: unknown = Reflect.get(value, 'openInNewTab');
+    const appearance: unknown = Reflect.get(value, 'appearance');
+    const buttonAppearance = readButtonAppearance(appearance);
+    const parts: LinkParts = { href, openInNewTab: openInNewTab === true, appearance: buttonAppearance };
+    const hasUndeclaredKey = Object.keys(value).some((key) => !LINK_VALUE_KEYS.includes(key));
+    const hasUnknownTab = openInNewTab !== undefined && openInNewTab !== true;
+    const hasUnknownAppearance = appearance !== undefined && buttonAppearance === undefined;
+    if (hasUndeclaredKey || hasUnknownTab || hasUnknownAppearance) {
+        return { status: 'closest', parts };
+    }
+
+    return { status: 'exact', parts };
 };
 
 /** Reads `chosenLink.searchResult.link` of a legacy link, or undefined when the chosen link has none. */

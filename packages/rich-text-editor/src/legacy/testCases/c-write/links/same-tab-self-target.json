@@ -1,0 +1,4 @@
+{"rule": "write-link", "description": "write an anchor with target _self without a target, as a same-tab link",
+"legacy": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "target": "_self", "children": [{"text": "Lorem"}]}, {"text": ""}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page"}}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "children": [{"text": "Lorem"}]}, {"text": ""}]}]}

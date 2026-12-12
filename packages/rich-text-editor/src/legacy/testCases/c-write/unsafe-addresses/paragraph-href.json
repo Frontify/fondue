@@ -1,0 +1,4 @@
+{"rule": "write-unsafe-address", "description": "drop an unsafe undeclared address of a paragraph",
+"document": [{"type": "paragraph", "href": "javascript:alert(1)", "children": []}],
+"written": [{"type": "p", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0]}]}

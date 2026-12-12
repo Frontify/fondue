@@ -1,6 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
+/** The largest stored value, in UTF-8 bytes, the reader parses. */
+export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 export const MAX_NODES = 50_000;
 export const MAX_DEPTH = 64;
 export const MAX_TEXT_LENGTH = 1_000_000;

@@ -1,0 +1,4 @@
+{"rule": "write-color", "description": "write font colours as rgba with two decimals of alpha, and report a colour the reader gives back changed",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "fontColor": {"color": "rgba(0, 0, 0, 0.123456)"}}, {"text": "ipsum", "fontColor": {"color": "#336699cc"}}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem", "color": "rgba(0, 0, 0, 0.12)"}, {"text": "ipsum", "color": "rgba(51, 102, 153, 0.80)"}]}],
+"writeDiagnostics": [{"code": "lost-mark", "path": [0, 0]}]}

@@ -2,7 +2,7 @@
 
 import { parseLegacyColor } from './color';
 import { type CopyBudget, chargeCopyBudget, copyValue, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
-import { isSafeHref, readSearchResultLink } from './link';
+import { ADDRESS_KEYS, HREF_KEY, isSafeHref, readSearchResultLink } from './link';
 import {
     type LegacyElement,
     type LegacyRichTextPath,
@@ -18,10 +18,11 @@ import {
     LEGACY_CHOSEN_LINK_KEY,
     LEGACY_COLOR_KEY,
     LEGACY_TEXT_STYLE_KEY,
-    LEGACY_URL_KEY,
     LINE_BREAK,
+    RESERVED_TEXT_KEYS,
     TEXT_MARK_KEYS,
     isReservedType,
+    isSuperscriptBesideSubscript,
 } from './vocabulary';
 
 export type OpenNode = OpenBlock & { [property: string]: unknown };
@@ -49,10 +50,6 @@ const TYPE_KEY = 'type';
 const CHILDREN_KEY = 'children';
 const FONT_COLOR_KEY = 'fontColor';
 const LINK_KEY = 'link';
-const HREF_KEY = 'href';
-const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
-// Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
-const RESERVED_TEXT_KEYS = [TYPE_KEY, CHILDREN_KEY, FONT_COLOR_KEY, LINK_KEY, ...TEXT_MARK_KEYS];
 
 export const isOpenText = (inline: OpenInline): inline is OpenText => {
     return inline.type === undefined;
@@ -252,7 +249,7 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
         }
 
         acceptedKeys.push(key);
-        if (key === 'superscript' && leaf.subscript === true) {
+        if (isSuperscriptBesideSubscript(key, leaf.subscript)) {
             report(context, 'excluded-marks', path);
             continue;
         }

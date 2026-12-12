@@ -19,6 +19,13 @@ type CheckListBlock = Extract<RteBlock, { type: 'checkList' }>;
 type TableBlock = Extract<RteBlock, { type: 'table' }>;
 type TableRowBlock = TableBlock['children'][number];
 
+type KeysOf<TUnion> = TUnion extends unknown ? keyof TUnion : never;
+
+/** Every key a node of the new format declares: on its blocks, the blocks nested in lists and its inlines. */
+export type NewFormatNodeKey = KeysOf<
+    RteBlock | ListBlock['children'][number] | CheckListBlock['children'][number] | OfficialInline
+>;
+
 /** Every inline type of the new format that is not a text run. */
 export type NewFormatInlineType = Extract<OfficialInline, { type: string }>['type'];
 
@@ -54,10 +61,24 @@ export type LegacyRichTextReviewCode =
     | 'unknown-property';
 export type LegacyRichTextUnsupportedCode = 'limit-exceeded' | 'html-value' | 'reserved-type';
 export type LegacyRichTextInvalidCode = 'invalid-value' | 'invalid-node';
+export type LegacyRichTextLostCode =
+    | 'lost-document'
+    | 'lost-block'
+    | 'lost-inline'
+    | 'lost-mark'
+    | 'lost-property'
+    | 'lost-alignment';
+
+/** Why a write gave no tree: the value is not a document, or the tree would exceed a limit of the reader. */
+export type LegacyRichTextNotReversibleCode =
+    | Extract<LegacyRichTextLostCode, 'lost-document'>
+    | Extract<LegacyRichTextUnsupportedCode, 'limit-exceeded'>;
 
 /** A finding about the input. It holds a code and a path only, never content from the source. */
 export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTextPath };
 export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReviewCode>;
+/** A loss inside a written tree; `lost-document` comes only with `not-reversible`, which has no tree. */
+export type LegacyRichTextLostDiagnostic = LegacyRichTextDiagnostic<Exclude<LegacyRichTextLostCode, 'lost-document'>>;
 
 export type MentionLookup =
     | ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>)
@@ -85,6 +106,27 @@ export type ConvertLegacyRichTextResult =
           diagnostics: LegacyRichTextDiagnostic<LegacyRichTextUnsupportedCode>[];
       }
     | { outcome: 'invalid'; document: null; diagnostics: LegacyRichTextDiagnostic<LegacyRichTextInvalidCode>[] };
+
+export type ToLegacyRichTextOptions = {
+    /**
+     * Column count of the legacy editor; the first `columns - 1` column breaks are active and any later one is lost.
+     * A host that lays text out in columns must pass its column count.
+     * @default 1
+     */
+    columns?: number;
+};
+
+export type ToLegacyRichTextResult =
+    | { outcome: 'exact'; value: LegacyRichTextTree; diagnostics: [] }
+    | {
+          outcome: 'lossy';
+          value: LegacyRichTextTree;
+          diagnostics: [LegacyRichTextLostDiagnostic, ...LegacyRichTextLostDiagnostic[]];
+      }
+    | {
+          outcome: 'not-reversible';
+          diagnostics: [LegacyRichTextDiagnostic<LegacyRichTextNotReversibleCode>];
+      };
 
 export type MentionText = (...parameters: Parameters<ResolveMention>) => string;
 

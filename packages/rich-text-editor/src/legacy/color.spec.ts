@@ -2,7 +2,10 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { parseLegacyColor } from './color';
+import { parseLegacyColor, toLegacyColor } from './color';
+
+const MAX_ALPHA_BYTE = 255;
+const ALPHA_HUNDREDTHS = 100;
 
 describe('parseLegacyColor', () => {
     it.each([
@@ -61,6 +64,50 @@ describe('parseLegacyColor', () => {
         'should reject the value %j that is not a string',
         (input) => {
             expect(parseLegacyColor(input)).toBeNull();
+        },
+    );
+});
+
+describe('toLegacyColor', () => {
+    it.each([
+        { input: '#ff0000', expected: 'rgba(255, 0, 0, 1.00)' },
+        { input: '#ff000080', expected: 'rgba(255, 0, 0, 0.50)' },
+        { input: '#0a141e', expected: 'rgba(10, 20, 30, 1.00)' },
+        { input: '#11223300', expected: 'rgba(17, 34, 51, 0.00)' },
+    ])('should write $input as $expected with two decimals of alpha (MIG-23)', ({ input, expected }) => {
+        expect(toLegacyColor(input)).toBe(expected);
+    });
+
+    it.each(['not a colour', '', '#12', 'fff', 'bad', 'face', 'red', 'rgba(1,2,3,50%)'])(
+        'should not write the unreadable colour %j (MIG-23)',
+        (input) => {
+            expect(toLegacyColor(input)).toBeNull();
+        },
+    );
+
+    it('should read back every alpha byte of a hex8 colour unchanged (MIG-23)', () => {
+        for (let byte = 0; byte <= MAX_ALPHA_BYTE; byte++) {
+            const color = parseLegacyColor(`#ff0000${byte.toString(16).padStart(2, '0')}`);
+
+            expect(parseLegacyColor(toLegacyColor(color ?? ''))).toBe(color);
+        }
+    });
+
+    it('should write every two-decimal alpha back as the same rgba string (MIG-23)', () => {
+        for (let hundredths = 0; hundredths <= ALPHA_HUNDREDTHS; hundredths++) {
+            const rgba = `rgba(0, 128, 255, ${(hundredths / ALPHA_HUNDREDTHS).toFixed(2)})`;
+
+            expect(toLegacyColor(parseLegacyColor(rgba) ?? '')).toBe(rgba);
+        }
+    });
+
+    it.each(['rgba(0, 128, 255, 0.42)', '#AABBCC', '#f00', 'rgb(1, 2, 3)'])(
+        'should read back the colour written for %s (MIG-23)',
+        (input) => {
+            const hex = parseLegacyColor(input);
+            expect(hex).not.toBeNull();
+
+            expect(parseLegacyColor(toLegacyColor(hex ?? ''))).toBe(hex);
         },
     );
 });

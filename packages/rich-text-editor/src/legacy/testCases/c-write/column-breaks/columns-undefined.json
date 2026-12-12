@@ -1,0 +1,7 @@
+{"rule": "write-column-break-inactive", "description": "write a column break without columns as an inactive break",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"written": [{"type": "p", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [1]}]}

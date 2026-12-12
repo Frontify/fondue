@@ -1,0 +1,5 @@
+{"rule": "write-check-checked", "description": "write checked true and write the checked value inProgress unchecked",
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "checked": true, "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}, {"type": "checkItem", "checked": "inProgress", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}],
+"written": [{"type": "checkbox-item", "checked": true, "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "children": [{"text": "ipsum"}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0, 1]}]}

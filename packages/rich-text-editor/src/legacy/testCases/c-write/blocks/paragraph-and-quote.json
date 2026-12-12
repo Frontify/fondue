@@ -1,0 +1,5 @@
+{"rule": "write-block-paragraph-quote", "description": "write a paragraph and a quote as p and quote",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "quote", "children": [{"text": "ipsum"}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]},
+    {"type": "quote", "children": [{"text": "ipsum"}]}]}

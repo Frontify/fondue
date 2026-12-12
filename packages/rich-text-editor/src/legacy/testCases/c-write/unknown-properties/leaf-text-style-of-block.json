@@ -1,0 +1,4 @@
+{"rule": "write-undeclared-keys", "description": "report a leaf text style equal to the style of its block, which the reader drops",
+"document": [{"type": "textStyle", "style": "heading1", "children": [{"text": "Lorem", "textStyle": "heading1"}]}, {"type": "paragraph", "children": [{"text": "ipsum", "textStyle": "p"}]}],
+"written": [{"type": "heading1", "children": [{"text": "Lorem", "textStyle": "heading1"}]}, {"type": "p", "children": [{"text": "ipsum", "textStyle": "p"}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0, 0]}, {"code": "lost-property", "path": [1, 0]}]}

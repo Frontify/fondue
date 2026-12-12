@@ -1,0 +1,5 @@
+{"rule": "write-column-break", "description": "report an active column break after a block kept whole, which the reader does not read there",
+"document": [{"type": "figure", "children": [{"text": "Lorem"}]}, {"type": "columnBreak"}, {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"columns": 2,
+"written": [{"type": "figure", "children": [{"text": "Lorem"}], "breakAfterColumn": "active"}, {"type": "p", "children": [{"text": "ipsum"}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [1]}]}

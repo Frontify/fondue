@@ -293,6 +293,13 @@ const appendLink = (output: OpenInline[], element: LegacyElement, options: Inlin
     }
 };
 
+const MAPPED_INLINE_TYPES = [LEGACY_LINK_TYPE, LEGACY_BUTTON_TYPE, LEGACY_MENTION_TYPE];
+
+/** Whether the reader keeps an inline element of this type whole, as `appendInlineElement` does for its default. */
+export const isInlineKeptWhole = (type: string): boolean => {
+    return !MAPPED_INLINE_TYPES.includes(type);
+};
+
 export const appendInlineElement = (
     output: OpenInline[],
     element: LegacyElement,
