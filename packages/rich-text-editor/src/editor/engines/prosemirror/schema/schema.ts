@@ -3,10 +3,11 @@
 import { type MarkSpec as PmMarkSpec, type NodeSpec as PmNodeSpec, Schema } from 'prosemirror-model';
 
 import {
-    ANY_LIST,
     type BlockDefinition,
     blockHtml,
+    childBlockTypesOf,
     type ContentRegistry,
+    heldTypesOf,
     type InlineDefinition,
     inlineNodeText,
     type MarkDefinition,
@@ -61,7 +62,7 @@ const contentExpression = (
     type: string,
     definition: BlockDefinition,
     known: Set<string>,
-    lists: Set<string>,
+    registry: ContentRegistry,
 ): string | undefined => {
     const { content } = definition;
     if (content === undefined) {
@@ -89,10 +90,9 @@ const contentExpression = (
         if (content.parts.length === 0) {
             throw new Error(`Block "${type}" declares parts but names no type.`);
         }
-        return `(${[...new Set(content.parts)].join(' | ')})+`;
+        return `(${childBlockTypesOf(content, registry).join(' | ')})+`;
     }
-    const expanded = content.blocks.flatMap((name) => (name === ANY_LIST ? [...lists] : [name]));
-    const contains = [...new Set(expanded)].filter((name) => known.has(name));
+    const contains = childBlockTypesOf(content, registry);
     if (contains.length === 0) {
         throw new Error(`Block "${type}" declares content blocks but none of those types are registered.`);
     }
@@ -105,13 +105,12 @@ type BlockNodeSpecParams = {
     /** A list item or a part: reached only through the block that holds it. */
     isHeld: boolean;
     known: Set<string>;
-    lists: Set<string>;
 };
 
 const blockNodeSpec = (
     type: string,
     definition: BlockDefinition,
-    { registry, isHeld, known, lists }: BlockNodeSpecParams,
+    { registry, isHeld, known }: BlockNodeSpecParams,
 ): PmNodeSpec => {
     const isVoid = definition.content === undefined;
     const isList = typeof definition.content === 'object' && 'items' in definition.content;
@@ -120,7 +119,7 @@ const blockNodeSpec = (
     const carried = definition.content === 'text' ? [...registry.blockAttributes] : [];
 
     const spec: PmNodeSpec = {
-        content: contentExpression(type, definition, known, lists),
+        content: contentExpression(type, definition, known, registry),
         atom: isVoid,
         // Mod-click selects the innermost selectable node whole; for a block of
         // text that would only draw a ring around it.
@@ -243,23 +242,8 @@ const unknownMarksSpec: PmMarkSpec = {
     toDOM: () => ['span', 0],
 };
 
-/** The types invariant (4) keeps out of the `block` group: list items and parts. */
-const heldTypesOf = (registry: PluginRegistry): Set<string> => {
-    const heldTypes = new Set(registry.itemTypeByList.values());
-    for (const block of registry.blocks.values()) {
-        if (typeof block.content === 'object' && 'parts' in block.content) {
-            for (const part of block.content.parts) {
-                heldTypes.add(part);
-            }
-        }
-    }
-
-    return heldTypes;
-};
-
 export const buildSchema = (registry: PluginRegistry): Schema => {
     const heldTypes = heldTypesOf(registry);
-    const lists = new Set(registry.itemTypeByList.keys());
     const known = new Set(registry.blocks.keys());
 
     const nodes: Record<string, PmNodeSpec> = { doc: { content: 'block+' }, text: { group: 'inline' } };
@@ -267,7 +251,7 @@ export const buildSchema = (registry: PluginRegistry): Schema => {
     // invariant (1): the registry puts the paragraph first.
     let hasCodeBlock = false;
     for (const [type, block] of registry.blocks) {
-        nodes[type] = blockNodeSpec(type, block, { registry, isHeld: heldTypes.has(type), known, lists });
+        nodes[type] = blockNodeSpec(type, block, { registry, isHeld: heldTypes.has(type), known });
         if (block.content === 'code') {
             hasCodeBlock = true;
         }

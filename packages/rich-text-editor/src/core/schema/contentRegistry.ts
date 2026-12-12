@@ -5,8 +5,10 @@
 import { PARAGRAPH } from '#/core/model';
 
 import {
+    ANY_LIST,
     type BlockAttributeDefinition,
     type BlockDefinition,
+    type ContentModel,
     defineBlock,
     GRID_ROLES,
     type GridRole,
@@ -318,6 +320,40 @@ export const buildContentRegistry = (entries: readonly (RtePluginSchema | RteCon
         contentClassNames: draft.contentClassNames,
         contentProperties: draft.contentProperties,
     };
+};
+
+/** The types kept out of the top level: list items and parts, reached only through the block that holds them. */
+export const heldTypesOf = (registry: ContentRegistry): Set<string> => {
+    const heldTypes = new Set(registry.itemTypeByList.values());
+    for (const block of registry.blocks.values()) {
+        if (typeof block.content === 'object' && 'parts' in block.content) {
+            for (const part of block.content.parts) {
+                heldTypes.add(part);
+            }
+        }
+    }
+
+    return heldTypes;
+};
+
+/** The registered block types a block of this content holds, `ANY_LIST` expanded to every list. */
+export const childBlockTypesOf = (
+    content: Exclude<ContentModel, 'text' | 'code'>,
+    registry: ContentRegistry,
+): string[] => {
+    if ('items' in content) {
+        return [content.items];
+    }
+
+    if ('parts' in content) {
+        return [...new Set(content.parts)];
+    }
+
+    const expanded = content.blocks.flatMap((name) =>
+        name === ANY_LIST ? [...registry.itemTypeByList.keys()] : [name],
+    );
+
+    return [...new Set(expanded)].filter((name) => registry.blocks.has(name));
 };
 
 /** The declared `defaults` fill the attributes missing from `stored` (the document node or the engine's node). */

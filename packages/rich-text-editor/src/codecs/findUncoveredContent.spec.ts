@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    ANY_LIST,
     defineBlock,
     defineContent,
     defineInline,
@@ -10,6 +11,7 @@ import {
     definePlugin,
     type RteBlockNode,
     type RteDocumentOf,
+    type RteInlineNode,
     type RtePlugin,
 } from '#/core';
 
@@ -74,6 +76,16 @@ const plugins: RtePlugin[] = [
                 list: defineBlock({
                     content: { items: 'item' },
                     toHtml: () => ({ tag: 'ul', children: true }),
+                    parse: [],
+                }),
+                panel: defineBlock({
+                    content: { blocks: ['paragraph'] },
+                    toHtml: () => ({ tag: 'section', children: true }),
+                    parse: [],
+                }),
+                wrapper: defineBlock({
+                    content: { blocks: [ANY_LIST] },
+                    toHtml: () => ({ tag: 'div', children: true }),
                     parse: [],
                 }),
                 item: defineBlock({
@@ -198,5 +210,61 @@ describe('findUncoveredContent', () => {
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
             { kind: 'mark', name: 'italic', path: [1, 0, 0, 1] },
         ]);
+    });
+
+    it('reports an item at the top level without looking inside it', () => {
+        const stored = doc({ type: 'item', children: [paragraph({ text: 'a', italic: true })] });
+
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
+            { kind: 'placement', name: 'item', path: [0] },
+        ]);
+    });
+
+    it('reports a paragraph inside a list, which holds only its items', () => {
+        const stored = doc({ type: 'list', children: [paragraph({ text: 'a' })] });
+
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
+            { kind: 'placement', name: 'paragraph', path: [0, 0] },
+        ]);
+    });
+
+    it('reports a declared block the container’s content does not name, and an undeclared one as a block', () => {
+        const stored = doc({
+            type: 'panel',
+            children: [
+                { type: 'quote', children: [{ text: 'a' }] },
+                { type: 'callout', children: [] },
+            ],
+        });
+
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
+            { kind: 'placement', name: 'quote', path: [0, 0] },
+            { kind: 'block', name: 'callout', path: [0, 1] },
+        ]);
+    });
+
+    it('lets a container that names any list hold a list', () => {
+        const stored = doc({ type: 'wrapper', children: [{ type: 'list', children: [] }] });
+
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
+    });
+
+    it.each([undefined, null, false])(
+        'does not report a mark whose value is %s, in a text or a code block',
+        (value) => {
+            const stored = doc(paragraph({ text: 'a', italic: value }), {
+                type: 'snippet',
+                children: [{ text: 'a', bold: value }],
+            });
+
+            expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
+        },
+    );
+
+    it('reads a child with a text as a text run, whatever its type', () => {
+        // Malformed on purpose: the types keep `type` and `text` apart, stored JSON does not.
+        const stored = doc(paragraph({ type: 'emoji', text: 'x' } as unknown as RteInlineNode));
+
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
     });
 });
