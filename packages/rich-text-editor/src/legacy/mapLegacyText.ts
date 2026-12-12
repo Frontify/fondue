@@ -26,7 +26,7 @@ import {
 } from './vocabulary';
 
 export type OpenNode = OpenBlock & { [property: string]: unknown };
-type OpenText = Extract<OpenInline, { text: string }>;
+export type OpenText = Extract<OpenInline, { text: string }>;
 type OpenInlineElement = Exclude<OpenInline, OpenText>;
 type KeptWholeNode = OpenNode & OpenInlineElement;
 

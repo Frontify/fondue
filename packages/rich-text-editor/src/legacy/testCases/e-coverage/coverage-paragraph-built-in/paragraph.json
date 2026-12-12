@@ -1,0 +1,4 @@
+{"rule": "coverage-paragraph-built-in", "description": "cover a paragraph that no plugin declares, beside a block a plugin declares",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}, {"type": "horizontalRule"}],
+"declared": {"blocks": {"horizontalRule": {"holds": "blocks", "attributes": []}}, "marks": [], "inlines": [], "blockAttributes": []},
+"uncovered": []}

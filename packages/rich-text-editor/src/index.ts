@@ -100,10 +100,13 @@ export { toPlainText } from './codecs/text/toPlainText';
 
 export {
     convertLegacyRichText,
+    findUncoveredContent,
     toLegacyPlainText,
     toLegacyRichText,
     type ConvertLegacyRichTextOptions,
     type ConvertLegacyRichTextResult,
+    type DeclaredRichTextBlock,
+    type DeclaredRichTextContent,
     type LegacyRichTextDiagnostic,
     type LegacyRichTextInvalidCode,
     type LegacyRichTextLostCode,
@@ -115,10 +118,12 @@ export {
     type MentionText,
     type OpenRichTextDocument,
     type ResolveMention,
+    type RichTextDocumentPath,
     type ToLegacyPlainTextOptions,
     type ToLegacyPlainTextResult,
     type ToLegacyRichTextOptions,
     type ToLegacyRichTextResult,
+    type UncoveredContent,
 } from './legacy';
 
 // --- Plugin authoring ---

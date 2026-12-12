@@ -1,0 +1,4 @@
+{"rule": "coverage-names", "description": "report a block, an inline and a mark that no plugin declares, even a name the object prototype holds, each with its path, and pass the declared ones",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "bold": true, "italic": true}, {"type": "break"}, {"type": "mention", "id": "1"}]}, {"type": "toString", "children": [{"text": "Ipsum"}]}],
+"declared": {"blocks": {}, "marks": ["bold"], "inlines": ["break"], "blockAttributes": []},
+"uncovered": [{"kind": "mark", "name": "italic", "path": [0, 0]}, {"kind": "inline", "name": "mention", "path": [0, 2]}, {"kind": "block", "name": "toString", "path": [1]}]}

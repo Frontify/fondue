@@ -5,7 +5,7 @@ import { validateDocument } from '../codecs/validateDocument';
 import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
-import { readRows } from './testCases';
+import { readAllRows } from './proofCases';
 import { toLegacyPlainText } from './toLegacyPlainText';
 import { toLegacyRichText } from './toLegacyRichText';
 import {
@@ -623,7 +623,7 @@ const LEGACY_VALUES = SEEDS.map((seed) => JSON.stringify(createLegacyTree(create
 const DOCUMENTS = SEEDS.map((seed) => createDocument(createRandom(seed + DOCUMENT_SEED_OFFSET)));
 const EXACT_READ_SEEDS = SEEDS.filter((seed) => read(LEGACY_VALUES[seed - 1]!).outcome === 'exact');
 const EXACT_WRITE_SEEDS = SEEDS.filter((seed) => write(DOCUMENTS[seed - 1]!).outcome === 'exact');
-const EXACT_ROW_DOCUMENTS = readRows()
+const EXACT_ROW_DOCUMENTS = readAllRows()
     .filter((row) => 'legacy' in row && row.legacy !== undefined && row.outcome === undefined)
     .map((row) => ({ id: row.id, document: { version: 1, blocks: row.document } }));
 
@@ -732,4 +732,64 @@ describe('legacy rich text exact rows', () => {
             expectValidDocument(document);
         },
     );
+});
+
+describe('inactive column break across edits', () => {
+    const INACTIVE_BREAK_STORED: LegacyRichTextTree = [
+        { type: 'p', breakAfterColumn: 'inactive', children: [{ text: 'Lorem' }] },
+        { type: 'p', children: [{ text: 'ipsum' }] },
+    ];
+    const FIRST_EDIT_TEXT = 'Lorem dolor';
+    const SECOND_EDIT_TEXT = 'ipsum sit';
+
+    const reopen = (tree: LegacyRichTextTree): RteDocument => {
+        const result = read(JSON.stringify(tree));
+        if (result.outcome !== 'exact') {
+            throw new Error(`Expected an exact read, got ${result.outcome}`);
+        }
+
+        expectValidDocument(result.document);
+
+        return result.document;
+    };
+
+    const save = (document: RteDocument): LegacyRichTextTree => {
+        const result = toLegacyRichText(document);
+        if (result.outcome !== 'exact') {
+            throw new Error(`Expected an exact write, got ${result.outcome}`);
+        }
+
+        return result.value;
+    };
+
+    const setBlockText = (document: RteDocument, blockIndex: number, text: string): RteDocument => {
+        const blocks = document.blocks.map((block, index) => {
+            if (index !== blockIndex || block.type !== 'paragraph') {
+                return block;
+            }
+
+            return { ...block, children: [{ text }] };
+        });
+
+        return { ...document, blocks };
+    };
+
+    it('should keep an inactive column break exact and editable through save, reopen and a second edit', () => {
+        const opened = reopen(INACTIVE_BREAK_STORED);
+        const firstSave = save(setBlockText(opened, 0, FIRST_EDIT_TEXT));
+        const reopened = reopen(firstSave);
+        const secondSave = save(setBlockText(reopened, 1, SECOND_EDIT_TEXT));
+
+        expect(opened.blocks[0]).toMatchObject({ type: 'paragraph', breakAfterColumn: 'inactive' });
+        expect(firstSave).toEqual([
+            { type: 'p', breakAfterColumn: 'inactive', children: [{ text: FIRST_EDIT_TEXT }] },
+            { type: 'p', children: [{ text: 'ipsum' }] },
+        ]);
+        expect(reopened.blocks[0]).toMatchObject({ type: 'paragraph', breakAfterColumn: 'inactive' });
+        expect(secondSave).toEqual([
+            { type: 'p', breakAfterColumn: 'inactive', children: [{ text: FIRST_EDIT_TEXT }] },
+            { type: 'p', children: [{ text: SECOND_EDIT_TEXT }] },
+        ]);
+        expect(reopen(secondSave)).toEqual(setBlockText(reopened, 1, SECOND_EDIT_TEXT));
+    });
 });

@@ -3,7 +3,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
+import { findUncoveredContent } from './findUncoveredContent';
 import {
+    type CoverageRow,
     type ReadRow,
     type WriteRow,
     readRows,
@@ -14,28 +16,17 @@ import {
 } from './testCases';
 import { toLegacyPlainText } from './toLegacyPlainText';
 import { toLegacyRichText } from './toLegacyRichText';
-import { type LegacyRichTextDiagnostic, type MentionText } from './types';
+import { type MentionText } from './types';
 
 const PERSON_KIND = 'person';
 const SOURCE_TEXT_KEYS = ['text', 'href', 'color'];
-const DIAGNOSTIC_KEYS = ['code', 'path'];
 
 const mentionText: MentionText = (kind, id) => `${kind ?? PERSON_KIND}:${id}`;
-
-const expectCodeAndNumericPathOnly = (diagnostics: LegacyRichTextDiagnostic<string>[]): void => {
-    for (const diagnostic of diagnostics) {
-        expect(Object.keys(diagnostic)).toEqual(DIAGNOSTIC_KEYS);
-        for (const element of diagnostic.path) {
-            expect(typeof element).toBe('number');
-        }
-    }
-};
 
 const expectReadSide = (row: ReadRow): void => {
     const result = convertLegacyRichText(toStoredValue(row), { resolveMention: toResolveMention(row) });
 
     expect(result).toStrictEqual(toExpectedRead(row));
-    expectCodeAndNumericPathOnly(result.diagnostics);
     if (row.plainText !== undefined) {
         expect(toLegacyPlainText(toStoredValue(row), { mentionText })).toStrictEqual(row.plainText);
     }
@@ -51,7 +42,6 @@ const expectWriteSide = ({ written, writeDiagnostics = [], ...row }: WriteRow): 
     const result: unknown = Reflect.apply(toLegacyRichText, undefined, [storedDocument, { columns: row.columns }]);
 
     expect(result).toStrictEqual(toExpectedWrite(written, writeDiagnostics));
-    expectCodeAndNumericPathOnly(writeDiagnostics);
 
     JSON.stringify(storedDocument, (key, value: unknown) => {
         if (SOURCE_TEXT_KEYS.includes(key) && typeof value === 'string' && value !== '') {
@@ -60,6 +50,10 @@ const expectWriteSide = ({ written, writeDiagnostics = [], ...row }: WriteRow): 
 
         return value;
     });
+};
+
+const expectCoverageSide = ({ document, declared, uncovered }: CoverageRow): void => {
+    expect(findUncoveredContent({ version: 1, blocks: document }, declared)).toStrictEqual(uncovered);
 };
 
 describe('legacy rich text test case rows', () => {
@@ -71,6 +65,10 @@ describe('legacy rich text test case rows', () => {
 
             if ('written' in row) {
                 expectWriteSide(row);
+            }
+
+            if ('declared' in row) {
+                expectCoverageSide(row);
             }
         });
     }

@@ -1,0 +1,4 @@
+{"rule": "coverage-block-attributes", "description": "report a block attribute that neither its own entry nor, on a block that holds text, the shared block attributes declare",
+"document": [{"type": "paragraph", "align": "center", "indent": 1, "dir": "rtl", "children": [{"text": "Lorem"}]}, {"type": "bulletList", "indent": 1, "children": []}],
+"declared": {"blocks": {"paragraph": {"holds": "text", "attributes": ["align"]}, "bulletList": {"holds": "blocks", "attributes": []}}, "marks": [], "inlines": [], "blockAttributes": ["indent"]},
+"uncovered": [{"kind": "attribute", "name": "dir", "path": [0]}, {"kind": "attribute", "name": "indent", "path": [1]}]}

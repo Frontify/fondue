@@ -1,0 +1,4 @@
+{"rule": "coverage-undeclared-block-once", "description": "report each undeclared block once without checking its attributes or what is inside it",
+"document": [{"type": "bulletList", "align": "center", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem", "bold": true}]}]}]}, {"type": "quote", "children": [{"text": "Ipsum", "bold": true}]}],
+"declared": {"blocks": {}, "marks": [], "inlines": [], "blockAttributes": []},
+"uncovered": [{"kind": "block", "name": "bulletList", "path": [0]}, {"kind": "block", "name": "quote", "path": [1]}]}

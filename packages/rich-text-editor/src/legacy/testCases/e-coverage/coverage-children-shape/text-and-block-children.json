@@ -1,0 +1,4 @@
+{"rule": "coverage-children-shape", "description": "report a text run in a block that holds blocks, and a block in a block that holds text",
+"document": [{"type": "table", "children": [{"text": "Lorem"}]}, {"type": "quote", "children": [{"type": "listItem", "children": []}]}],
+"declared": {"blocks": {"table": {"holds": "blocks", "attributes": []}, "quote": {"holds": "text", "attributes": []}}, "marks": [], "inlines": [], "blockAttributes": []},
+"uncovered": [{"kind": "text", "path": [0, 0]}, {"kind": "inline", "name": "listItem", "path": [1, 0]}]}
