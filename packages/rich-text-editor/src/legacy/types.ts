@@ -4,6 +4,7 @@ import { type RteBlockNode } from '#/core/model';
 import { type RteBlock, type RteDocument } from '#/documentFormat';
 
 export { type RteDocument, type RteText } from '#/documentFormat';
+export { DOCUMENT_VERSION } from '#/core/model';
 
 type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
 type TextStyleBlock = Extract<RteBlock, { type: 'textStyle' }>;
@@ -38,19 +39,45 @@ export type LegacyRichTextTree = LegacyNode[];
 /** Child indexes from the root array, the same shape as a Slate path. */
 export type LegacyRichTextPath = readonly number[];
 
+/**
+ * What the reader changed or kept without a mapping, so a person should check it:
+ * - `indent-jump`: a check item is more than one level deeper than the one before, or the first item is above level 0.
+ * - `excluded-marks`: a text leaf has subscript and superscript, so superscript is dropped.
+ * - `color-unparsed`: a colour value cannot be read, so it is dropped.
+ * - `unknown-element`: an element is kept whole because the reader does not map it.
+ * - `unknown-property`: an element or text leaf has a property the reader does not map; it is kept unless its key is reserved.
+ */
 export type LegacyRichTextReviewCode =
     | 'indent-jump'
     | 'excluded-marks'
     | 'color-unparsed'
     | 'unknown-element'
     | 'unknown-property';
+/**
+ * Why the value is left unconverted, though it is well formed:
+ * - `limit-exceeded`: the value goes over a size, depth, node or copy limit.
+ * - `html-value`: the stored value is not JSON, so it is legacy HTML.
+ * - `reserved-type`: a kept-whole element has a type the new format declares.
+ */
 export type LegacyRichTextUnsupportedCode = 'limit-exceeded' | 'html-value' | 'reserved-type';
+/**
+ * Why the value is not legacy rich text:
+ * - `invalid-value`: the value is JSON but not an array or null.
+ * - `invalid-node`: a node is neither a text leaf nor an element.
+ */
 export type LegacyRichTextInvalidCode = 'invalid-value' | 'invalid-node';
 
 /** A finding about the input. It holds a code and a path only, never content from the source. */
 export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTextPath };
 export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReviewCode>;
 
+/**
+ * The result of converting a legacy value. Each outcome tells a host what to do:
+ * - `exact`: `document` is a closed document. Save it.
+ * - `requires-review`: `document` is the open document, with at least one review diagnostic. Show it for a person to check.
+ * - `unsupported`: no document. Keep the legacy value.
+ * - `invalid`: no document. Keep the legacy value.
+ */
 export type ConvertLegacyRichTextResult =
     | { outcome: 'exact'; document: RteDocument; diagnostics: [] }
     | {
