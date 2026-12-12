@@ -45,6 +45,9 @@ describe('parseLegacyColor', () => {
         'rgb(1,2,3,4)',
         'rgba(1,2,3)',
         'x rgb(1,2,3)',
+        'rgba(1, 2, 3, 1.)',
+        'rgba(1, 2, 3, .)',
+        'rgba(1, 2, 3, 0.5.5)',
     ])('should reject the colour %j that only a lenient reader accepts', (input) => {
         expect(parseLegacyColor(input)).toBeNull();
     });
@@ -53,6 +56,7 @@ describe('parseLegacyColor', () => {
         { input: 'rgba(255,0,0,.5)', expected: '#ff000080' },
         { input: ' RGB( 1 , 2 , 3 ) ', expected: '#010203' },
         { input: 'rgba(255, 0, 0, 0)', expected: '#ff000000' },
+        { input: 'rgba(1, 2, 3, .5)', expected: '#01020380' },
     ])('should read $input as $expected', ({ input, expected }) => {
         expect(parseLegacyColor(input)).toBe(expected);
     });

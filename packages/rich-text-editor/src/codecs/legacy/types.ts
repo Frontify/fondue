@@ -1,9 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type RteBlockNode } from '#/core/model';
-import { type RteBlock, type RteDocument, type RteText } from '#/documentFormat';
+import { type RteBlock, type RteDocument } from '#/documentFormat';
 
-export { type RteDocument, type RteText };
+export { type RteDocument, type RteText } from '#/documentFormat';
 
 type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
 type TextStyleBlock = Extract<RteBlock, { type: 'textStyle' }>;
