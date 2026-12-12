@@ -25,41 +25,56 @@ const NESTED_OPEN = '{"type":"p","children":[';
 const NESTED_CLOSE = ']}';
 const LEAF = '{"text":"Lorem"}';
 const MARK_NESTING = 50_000;
-const DEEP_MARK_LEAVES = '[{"type":"p","children":[{"text":"a","x":DEEP},{"text":"b","x":DEEP}]}]';
 const DEEP_MARK_DOCUMENT =
     '{"version":1,"blocks":[{"type":"paragraph","children":[{"text":"a","x":DEEP},{"text":"b","x":DEEP}]}]}';
 const COLOR_DIGITS = 1_000_000;
 const REPEATED_PARTS = 125_000;
 const LARGE_MARK_LENGTH = 1000;
 const CHECK_LEVELS_FAR_OVER_LIMIT = 12_500;
+
 const WRITE_LIMIT_EXCEEDED = { outcome: 'not-reversible', diagnostics: [{ code: 'limit-exceeded', path: [] }] };
+
 const LIMIT_EXCEEDED: ConvertLegacyRichTextResult = {
     outcome: 'unsupported',
     document: null,
     diagnostics: [{ code: 'limit-exceeded', path: [] }],
 };
 
-type ScalingOptions = { createValue: (size: number) => string; size: number };
+type ScalingOptions = {
+    createValue: (size: number) => string;
+    size: number;
+};
+
 type CpuMeasurement<TResult> = { result: TResult; cpuMilliseconds: number };
-type ScalingResult<TResult> = { small: TResult; large: TResult; ratio: number };
-const createNestedValue = (depth: number): string =>
-    `[${NESTED_OPEN.repeat(depth)}${LEAF}${NESTED_CLOSE.repeat(depth)}]`;
+
+type ScalingResult<TResult> = {
+    small: TResult;
+    large: TResult;
+    ratio: number;
+};
+
+const createNestedValue = (depth: number): string => {
+    return `[${NESTED_OPEN.repeat(depth)}${LEAF}${NESTED_CLOSE.repeat(depth)}]`;
+};
+
 const createNestedLeafChildren = (depth: number): string => `[{"text":"a","children":${createNestedValue(depth)}}]`;
+
 const createLeaves = (count: number): string => `[${Array.from({ length: count }, () => LEAF).join(',')}]`;
-const createBareNesting = (depth: number): string => `${'['.repeat(depth)}${']'.repeat(depth)}`;
+
 const createLongTextLeaf = (length: number): string =>
     JSON.stringify([{ type: 'p', children: [{ text: 'a'.repeat(length) }] }]);
-const createDeepMarkScaling = (template: string): ScalingOptions => ({
-    createValue: (size) => template.replaceAll('DEEP', createBareNesting(size)),
-    size: MARK_NESTING,
-});
-const createLongColor = (size: number): string =>
-    JSON.stringify([{ type: 'p', children: [{ text: 'Lorem', color: `rgba(0,0,0,${'1'.repeat(size)}x` }] }]);
-// Reflect.apply because a parsed document can be any JSON, not only the open document type.
-const writeDocument = (value: string): unknown => Reflect.apply(toLegacyRichText, undefined, [JSON.parse(value)]);
-const createCheckItem = (indent: number) => ({ type: 'checkbox-item', indent, children: [{ text: 'a' }] });
-const createCheckItems = (levels: number): string =>
-    JSON.stringify(Array.from({ length: levels }, (_, index) => createCheckItem(index)));
+
+const createBareNesting = (depth: number): string => `${'['.repeat(depth)}${']'.repeat(depth)}`;
+
+const createCheckItems = (levels: number): string => {
+    const items = Array.from({ length: levels }, (_, index) => ({
+        type: 'checkbox-item',
+        indent: index,
+        children: [{ text: 'a' }],
+    }));
+
+    return JSON.stringify(items);
+};
 
 /** Measures the CPU time of this process, so other processes on a loaded machine do not decide the result. */
 const measureCpu = <TResult>(run: () => TResult): CpuMeasurement<TResult> => {
@@ -84,17 +99,27 @@ const measureFastest = <TResult>(work: () => TResult): CpuMeasurement<TResult> =
     return fastest;
 };
 
-const measureScaling = <TResult>(options: ScalingOptions, run: (value: string) => TResult): ScalingResult<TResult> => {
-    const smallValue = options.createValue(options.size);
-    const largeValue = options.createValue(options.size * SCALE_FACTOR);
+const measureScaling = <TResult>(
+    { createValue, size }: ScalingOptions,
+    run: (value: string) => TResult,
+): ScalingResult<TResult> => {
+    const smallValue = createValue(size);
+    const largeValue = createValue(size * SCALE_FACTOR);
 
     const small = measureFastest(() => run(smallValue));
     const large = measureFastest(() => run(largeValue));
-    const ratio = large.cpuMilliseconds / Math.max(small.cpuMilliseconds, MIN_MEASURED_MILLISECONDS);
 
-    return { small: small.result, large: large.result, ratio };
+    return {
+        small: small.result,
+        large: large.result,
+        ratio: large.cpuMilliseconds / Math.max(small.cpuMilliseconds, MIN_MEASURED_MILLISECONDS),
+    };
 };
+
 const readScaling = (options: ScalingOptions) => measureScaling(options, convertLegacyRichText);
+
+// Reflect.apply because a parsed document can be any JSON, not only the open document type.
+const writeDocument = (value: string): unknown => Reflect.apply(toLegacyRichText, undefined, [JSON.parse(value)]);
 
 describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     it.each([
@@ -145,7 +170,14 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
     });
 
     it('should refuse a long unparsable colour without backtracking in linear time', () => {
-        const { small, large, ratio } = readScaling({ createValue: createLongColor, size: COLOR_DIGITS });
+        const { small, large, ratio } = readScaling({
+            createValue: (size) => {
+                const color = `rgba(0,0,0,${'1'.repeat(size)}x`;
+
+                return JSON.stringify([{ type: 'p', children: [{ text: 'Lorem', color }] }]);
+            },
+            size: COLOR_DIGITS,
+        });
 
         expect(small.diagnostics).toEqual([{ code: 'color-unparsed', path: [0, 0] }]);
         expect(large.diagnostics).toEqual([{ code: 'color-unparsed', path: [0, 0] }]);
@@ -153,7 +185,11 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
     });
 
     it('should refuse undeclared marks nested over the depth limit without recursing in linear time', () => {
-        const { small, large, ratio } = readScaling(createDeepMarkScaling(DEEP_MARK_LEAVES));
+        const { small, large, ratio } = readScaling({
+            createValue: (size) =>
+                `[{"type":"p","children":[{"text":"a","x":${createBareNesting(size)}},{"text":"b","x":${createBareNesting(size)}}]}]`,
+            size: MARK_NESTING,
+        });
 
         expect(small).toEqual(LIMIT_EXCEEDED);
         expect(large).toEqual(LIMIT_EXCEEDED);
@@ -161,7 +197,13 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
     });
 
     it('should refuse to write undeclared marks nested over the depth limit without recursing in linear time', () => {
-        const { large, ratio } = measureScaling(createDeepMarkScaling(DEEP_MARK_DOCUMENT), writeDocument);
+        const { large, ratio } = measureScaling(
+            {
+                createValue: (size) => DEEP_MARK_DOCUMENT.replaceAll('DEEP', createBareNesting(size)),
+                size: MARK_NESTING,
+            },
+            writeDocument,
+        );
 
         expect(large).toEqual(WRITE_LIMIT_EXCEEDED);
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
