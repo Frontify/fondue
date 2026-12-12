@@ -271,6 +271,9 @@ const expectSettledValue = async (onValueChanged: Mock<ValueChanged>, expected: 
 describe('rollback of comments to the legacy editor', () => {
     it('should find the rollback cases', () => {
         expect(ROLLBACK_CASES.length).toBeGreaterThan(0);
+        expect(NON_EMPTY_CASES.length).toBeGreaterThan(0);
+        expect(EMPTY_CASES.length).toBeGreaterThan(0);
+        expect(SAME_LEAF_SPLIT_CASES.length).toBeGreaterThan(0);
         expect(DOCUMENT_ROLLBACK_CASES.length).toBeGreaterThan(0);
         expect(ROLLBACK_PROBE_CASES.length).toBeGreaterThan(0);
         expect(LEAF_SPLIT_CASE).toBeDefined();
