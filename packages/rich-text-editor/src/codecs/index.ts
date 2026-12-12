@@ -14,6 +14,15 @@ import { type MarkdownReadLoss, type ReadContext, readDocument } from './markdow
 import { type MarkdownLoss, writeDocument } from './markdown/write';
 
 export { serializeToHtml } from './html/serializeToHtml';
+export {
+    convertLegacyRichText,
+    type ConvertLegacyRichTextResult,
+    type LegacyRichTextDiagnostic,
+    type LegacyRichTextInvalidCode,
+    type LegacyRichTextPath,
+    type LegacyRichTextReviewCode,
+    type LegacyRichTextUnsupportedCode,
+} from './legacy';
 export { toPlainText } from './text/toPlainText';
 export type { MarkdownLoss, MarkdownOverrides, MarkdownReadLoss };
 

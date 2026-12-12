@@ -3,6 +3,7 @@
 import { isLegacyElement, isLegacyText } from './legacyNode';
 import { MAX_DEPTH, MAX_NODES, MAX_TEXT_LENGTH } from './limits';
 import { type LegacyNode, type LegacyRichTextPath, type LegacyRichTextTree } from './types';
+import { LEGACY_CHILDREN_KEY } from './vocabulary';
 
 type TreeInspection =
     | { status: 'valid'; tree: LegacyRichTextTree }
@@ -14,8 +15,11 @@ type PendingRole = 'node' | 'leafChild';
 type PendingNode = { role: PendingRole; value: unknown; path: LegacyRichTextPath };
 type ChildRun = { role: PendingRole; children: unknown[] };
 type PendingValue = { value: unknown; depth: number };
+type PendingInspection =
+    | Exclude<TreeInspection, { status: 'valid' }>
+    | { status: 'node'; node: LegacyNode; childRun: ChildRun }
+    | { status: 'leafChild'; childRun: ChildRun };
 
-const CHILDREN_KEY = 'children';
 const NO_CHILDREN: ChildRun = { role: 'leafChild', children: [] };
 
 const isLegacyNode = (value: unknown): value is LegacyNode => {
@@ -35,7 +39,7 @@ const readLeafChildren = (value: unknown): ChildRun => {
 const exceedsValueDepth = (node: object, depth: number): boolean => {
     const pending: PendingValue[] = [];
     for (const [key, value] of Object.entries(node)) {
-        if (key !== CHILDREN_KEY) {
+        if (key !== LEGACY_CHILDREN_KEY) {
             pending.push({ value, depth: depth + 1 });
         }
     }
@@ -60,6 +64,37 @@ const exceedsValueDepth = (node: object, depth: number): boolean => {
     }
 
     return false;
+};
+
+const inspectPending = (pending: PendingNode, startDepth: number): PendingInspection => {
+    const { role, value, path } = pending;
+    const depth = path.length + startDepth;
+    if (depth > MAX_DEPTH) {
+        return { status: 'limit-exceeded' };
+    }
+
+    if (typeof value === 'object' && value !== null && exceedsValueDepth(value, depth)) {
+        return { status: 'limit-exceeded' };
+    }
+
+    switch (role) {
+        case 'node':
+            if (!isLegacyNode(value)) {
+                return { status: 'invalid-node', path };
+            }
+
+            if (!isLegacyText(value)) {
+                return { status: 'node', node: value, childRun: { role: 'node', children: value.children } };
+            }
+
+            if (value.text.length > MAX_TEXT_LENGTH) {
+                return { status: 'limit-exceeded' };
+            }
+
+            return { status: 'node', node: value, childRun: readLeafChildren(value) };
+        case 'leafChild':
+            return { status: 'leafChild', childRun: readLeafChildren(value) };
+    }
 };
 
 /**
@@ -87,39 +122,24 @@ export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInsp
             break;
         }
 
-        const { role, value, path } = next;
-        const depth = path.length + startDepth;
-        if (depth > MAX_DEPTH) {
-            return { status: 'limit-exceeded' };
-        }
+        const { path } = next;
+        const inspection = inspectPending(next, startDepth);
 
-        if (typeof value === 'object' && value !== null && exceedsValueDepth(value, depth)) {
-            return { status: 'limit-exceeded' };
-        }
-
-        let childRun: ChildRun;
-        if (role === 'node') {
-            if (!isLegacyNode(value)) {
-                return { status: 'invalid-node', path };
-            }
-
-            if (isLegacyText(value)) {
-                if (value.text.length > MAX_TEXT_LENGTH) {
-                    return { status: 'limit-exceeded' };
+        switch (inspection.status) {
+            case 'limit-exceeded':
+            case 'invalid-node':
+                return inspection;
+            case 'node':
+                if (path.length === 1) {
+                    roots.push(inspection.node);
                 }
 
-                childRun = readLeafChildren(value);
-            } else {
-                childRun = { role: 'node', children: value.children };
-            }
-
-            if (path.length === 1) {
-                roots.push(value);
-            }
-        } else {
-            childRun = readLeafChildren(value);
+                break;
+            case 'leafChild':
+                break;
         }
 
+        const { childRun } = inspection;
         discovered += childRun.children.length;
         if (discovered > MAX_NODES) {
             return { status: 'limit-exceeded' };

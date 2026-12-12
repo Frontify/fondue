@@ -11,8 +11,8 @@ const IMPORT_SPECIFIER_PATTERN = /\bfrom\s+'([^']+)'|\bimport\s*\(\s*'([^']+)'\s
 const RELATIVE_PREFIX = './';
 /** Each package enters through one adapter file, so its types stay out of the rest of the converter. */
 const PACKAGE_OWNERS = [
-    { specifier: '../documentFormat', file: 'types.ts' },
-    { specifier: '../editor/parseHtml', file: 'types.ts' },
+    { specifier: '#/documentFormat', file: 'types.ts' },
+    { specifier: '#/core/model', file: 'types.ts' },
     { specifier: '@ctrl/tinycolor', file: 'color.ts' },
 ];
 

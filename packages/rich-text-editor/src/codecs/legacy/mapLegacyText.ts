@@ -15,8 +15,10 @@ import {
     type OpenInline,
 } from './types';
 import {
+    LEGACY_CHILDREN_KEY,
     LEGACY_COLOR_KEY,
     LEGACY_TEXT_STYLE_KEY,
+    LEGACY_TYPE_KEY,
     LINE_BREAK,
     TEXT_MARK_KEYS,
     isReservedType,
@@ -43,11 +45,15 @@ export type TextLeafOptions = {
 type MarkEntry = { key: string; value: unknown };
 type PendingDescendant = { node: unknown; path: LegacyRichTextPath };
 
-const TYPE_KEY = 'type';
-const CHILDREN_KEY = 'children';
 const FONT_COLOR_KEY = 'fontColor';
 // Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
-const RESERVED_TEXT_KEYS = [TYPE_KEY, CHILDREN_KEY, FONT_COLOR_KEY, LINK_KEY, ...TEXT_MARK_KEYS];
+const RESERVED_TEXT_KEYS = new Set<string>([
+    LEGACY_TYPE_KEY,
+    LEGACY_CHILDREN_KEY,
+    FONT_COLOR_KEY,
+    LINK_KEY,
+    ...TEXT_MARK_KEYS,
+]);
 
 export const isOpenText = (inline: OpenInline): inline is OpenText => {
     return inline.type === undefined;
@@ -78,12 +84,12 @@ const findReservedType = (element: LegacyElement, path: LegacyRichTextPath): Leg
             continue;
         }
 
-        const type: unknown = Reflect.get(node, TYPE_KEY);
+        const type: unknown = Reflect.get(node, LEGACY_TYPE_KEY);
         if (typeof type === 'string' && isReservedType(type)) {
             return nodePath;
         }
 
-        const children: unknown = Reflect.get(node, CHILDREN_KEY);
+        const children: unknown = Reflect.get(node, LEGACY_CHILDREN_KEY);
         if (Array.isArray(children)) {
             for (let index = children.length - 1; index >= 0; index--) {
                 pending.push({ node: children[index], path: [...nodePath, index] });
@@ -95,9 +101,7 @@ const findReservedType = (element: LegacyElement, path: LegacyRichTextPath): Leg
 };
 
 const noteReservedType = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): void => {
-    if (context.reservedTypePath === undefined) {
-        context.reservedTypePath = findReservedType(element, path);
-    }
+    context.reservedTypePath ??= findReservedType(element, path);
 };
 
 // A kept-whole element is shown as it is, so an address a link would have dropped must not survive in it.
@@ -119,7 +123,7 @@ const dropUnsafeAddresses = (copy: object, path: LegacyRichTextPath, context: Ma
             report(context, 'link-unsafe', nodePath);
         }
 
-        const children: unknown = Reflect.get(node, CHILDREN_KEY);
+        const children: unknown = Reflect.get(node, LEGACY_CHILDREN_KEY);
         if (Array.isArray(children)) {
             for (let index = children.length - 1; index >= 0; index--) {
                 pending.push({ node: children[index], path: [...nodePath, index] });
@@ -187,6 +191,28 @@ const createText = (text: string, marks: MarkEntry[], context: MappingContext): 
     return leaf;
 };
 
+const readUnknownProperties = (
+    leaf: LegacyText,
+    acceptedKeys: ReadonlySet<string>,
+    path: LegacyRichTextPath,
+    context: MappingContext,
+): MarkEntry[] => {
+    const entries: MarkEntry[] = [];
+
+    for (const key of Object.keys(leaf)) {
+        if (acceptedKeys.has(key)) {
+            continue;
+        }
+
+        report(context, 'unknown-property', path);
+        if (!RESERVED_TEXT_KEYS.has(key)) {
+            entries.push({ key, value: leaf[key] });
+        }
+    }
+
+    return entries;
+};
+
 const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] => {
     const { path, blockStyle, link, context } = options;
     const entries: MarkEntry[] = [];
@@ -230,18 +256,7 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
         acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
     }
 
-    for (const key of Object.keys(leaf)) {
-        if (acceptedKeys.includes(key)) {
-            continue;
-        }
-
-        report(context, 'unknown-property', path);
-        if (!RESERVED_TEXT_KEYS.includes(key)) {
-            entries.push({ key, value: leaf[key] });
-        }
-    }
-
-    return entries;
+    return [...entries, ...readUnknownProperties(leaf, new Set(acceptedKeys), path, context)];
 };
 
 export const appendTextLeaf = (output: OpenInline[], leaf: LegacyText, options: TextLeafOptions): void => {

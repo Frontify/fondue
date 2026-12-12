@@ -26,11 +26,13 @@ import {
     LEGACY_BUTTON_STYLE_KEY,
     LEGACY_BUTTON_TYPE,
     LEGACY_CATEGORY_KEY,
+    LEGACY_CHILDREN_KEY,
     LEGACY_CHOSEN_LINK_KEY,
     LEGACY_ID_KEY,
     LEGACY_LINK_TYPE,
     LEGACY_MENTION_TYPE,
     LEGACY_TARGET_KEY,
+    LEGACY_TYPE_KEY,
     LEGACY_URL_KEY,
     LEGACY_VALUE_KEY,
     LINE_BREAK,
@@ -48,9 +50,9 @@ type LinkReading =
 type LinkDecision = { status: 'link' } | { status: 'kept-whole'; diagnostics: LegacyRichTextReviewDiagnostic[] };
 type EditorView = { url: unknown; target: unknown; searchResultLink: unknown; chosenOpenInNewTab: unknown };
 
-const LINK_KEYS = ['type', 'children', LEGACY_URL_KEY, LEGACY_TARGET_KEY, LEGACY_CHOSEN_LINK_KEY];
+const LINK_KEYS = [LEGACY_TYPE_KEY, LEGACY_CHILDREN_KEY, LEGACY_URL_KEY, LEGACY_TARGET_KEY, LEGACY_CHOSEN_LINK_KEY];
 const BUTTON_KEYS = [...LINK_KEYS, LEGACY_BUTTON_STYLE_KEY];
-const LEGACY_MENTION_KEYS = ['type', 'children', LEGACY_VALUE_KEY, LEGACY_ID_KEY, LEGACY_CATEGORY_KEY];
+const LEGACY_MENTION_KEYS = [LEGACY_TYPE_KEY, LEGACY_CHILDREN_KEY, LEGACY_VALUE_KEY, LEGACY_ID_KEY, LEGACY_CATEGORY_KEY];
 
 const DEFAULT_BUTTON_APPEARANCE: LinkAppearance = 'primary';
 

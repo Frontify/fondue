@@ -12,7 +12,6 @@ export type {
     LegacyRichTextUnsupportedCode,
     MentionLookup,
     MentionText,
-    OpenRichTextDocument,
     ResolveMention,
     ToLegacyPlainTextOptions,
     ToLegacyPlainTextResult,

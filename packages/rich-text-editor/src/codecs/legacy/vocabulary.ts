@@ -31,6 +31,8 @@ export const LEGACY_SAME_LINE_TYPES = [
     LEGACY_EMOJI_TYPE,
 ];
 
+export const LEGACY_TYPE_KEY = 'type';
+export const LEGACY_CHILDREN_KEY = 'children';
 export const LEGACY_ALIGN_KEY = 'align';
 export const LEGACY_URL_KEY = 'url';
 export const LEGACY_TARGET_KEY = 'target';
