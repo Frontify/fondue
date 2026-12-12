@@ -113,7 +113,7 @@ export {
     type ResolveMention,
     type ToLegacyPlainTextOptions,
     type ToLegacyPlainTextResult,
-} from './codecs/legacy';
+} from './legacy';
 
 // --- Plugin authoring ---
 
