@@ -337,10 +337,7 @@ export const heldTypesOf = (registry: ContentRegistry): Set<string> => {
 };
 
 /** The registered block types a block of this content holds, `ANY_LIST` expanded to every list. */
-export const childBlockTypesOf = (
-    content: Exclude<ContentModel, 'text' | 'code'>,
-    registry: ContentRegistry,
-): string[] => {
+export const childBlockTypesOf = (content: Extract<ContentModel, object>, registry: ContentRegistry): string[] => {
     if ('items' in content) {
         return [content.items];
     }
