@@ -589,6 +589,8 @@ export const ButtonLinks: Story = {
 
 // Block attributes
 
+const ALIGN_PLUGINS = [alignPlugin(), bulletListPlugin(), numberedListPlugin()];
+
 /**
  * Alignment is an attribute on every text block rather than a block type, so it
  * applies to block types this plugin knows nothing about. Clicking the active
@@ -602,13 +604,54 @@ export const Align: Story = {
                 { type: 'paragraph', align: 'center', children: [{ text: 'This paragraph is centred.' }] },
                 { type: 'paragraph', align: 'right', children: [{ text: 'This one is right-aligned.' }] },
                 { type: 'paragraph', children: [{ text: 'This one carries no alignment at all.' }] },
+                {
+                    type: 'bulletList',
+                    children: [
+                        {
+                            type: 'listItem',
+                            children: [{ type: 'paragraph', align: 'center', children: [{ text: 'A centred item.' }] }],
+                        },
+                        {
+                            type: 'listItem',
+                            children: [
+                                { type: 'paragraph', align: 'right', children: [{ text: 'A right-aligned item.' }] },
+                            ],
+                        },
+                        {
+                            type: 'listItem',
+                            children: [{ type: 'paragraph', children: [{ text: 'An item with no alignment.' }] }],
+                        },
+                    ],
+                },
+                {
+                    type: 'numberedList',
+                    children: [
+                        {
+                            type: 'listItem',
+                            children: [
+                                { type: 'paragraph', align: 'center', children: [{ text: 'A centred first step.' }] },
+                            ],
+                        },
+                        {
+                            type: 'listItem',
+                            children: [
+                                { type: 'paragraph', align: 'center', children: [{ text: 'A centred second step.' }] },
+                            ],
+                        },
+                    ],
+                },
             ],
         });
 
         return (
             <div className={LAYOUT}>
-                <div className={FRAME}>
-                    <RichTextEditor value={doc} onChange={setDoc} plugins={[alignPlugin()]} />
+                <div className="tw-flex tw-flex-col tw-gap-4">
+                    <div className={FRAME}>
+                        <RichTextEditor value={doc} onChange={setDoc} plugins={ALIGN_PLUGINS} />
+                    </div>
+                    <div className={SURFACE}>
+                        <RichTextRenderer value={doc} plugins={ALIGN_PLUGINS} />
+                    </div>
                 </div>
                 <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
             </div>
