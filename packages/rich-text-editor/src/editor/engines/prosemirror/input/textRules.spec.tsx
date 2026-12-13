@@ -277,6 +277,7 @@ describe('typographyPlugin', () => {
 
     it.each([
         ['--', '–'],
+        ['---', '—'],
         ['<-', '←'],
         ['!=', '≠'],
         ['2^2', '2²'],
@@ -306,11 +307,21 @@ describe('typographyPlugin', () => {
 
     it('keeps dashes and arrows in technical text as typed', () => {
         expect(typed('--flag', withTypography)).toEqual([paragraph(text('--flag'))]);
+        expect(typed('---flag', withTypography)).toEqual([paragraph(text('---flag'))]);
         expect(typed('--brand-color', withTypography)).toEqual([paragraph(text('--brand-color'))]);
         expect(typed('a --> b', withTypography)).toEqual([paragraph(text('a --> b'))]);
-        expect(typed('a --- b', withTypography)).toEqual([paragraph(text('a --- b'))]);
+        expect(typed('a ---- b', withTypography)).toEqual([paragraph(text('a ---- b'))]);
         expect(typed('<!-- x', withTypography)).toEqual([paragraph(text('<!-- x'))]);
         expect(typed('<-- x', withTypography)).toEqual([paragraph(text('<-- x'))]);
+    });
+
+    it('gives back the three hyphens on Backspace right after an em dash', () => {
+        const editor = editorWith(withTypography, [paragraph()]);
+        editor.type('a --- ');
+
+        expect(press(editor.view, 'Backspace')).toBe(true);
+
+        expect(editor.stored()).toEqual([paragraph(text('a --- '))]);
     });
 
     it('keeps a longer run as typed: !==, 0x1F, 10^23, 1/25', () => {
