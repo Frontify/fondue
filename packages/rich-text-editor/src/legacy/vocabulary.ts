@@ -10,6 +10,8 @@ import {
 } from './types';
 
 export const LEGACY_PARAGRAPH_TYPE = 'p';
+/** The new format's own name for a paragraph, which legacy draws as one too. */
+export const LEGACY_PARAGRAPH_ALIAS_TYPE = 'paragraph';
 export const LEGACY_QUOTE_TYPE = 'quote';
 export const LEGACY_LIST_ITEM_PARAGRAPH_TYPE = 'lic';
 export const LEGACY_LIST_ITEM_TYPE = 'li';

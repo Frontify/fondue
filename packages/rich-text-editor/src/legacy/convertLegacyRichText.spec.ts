@@ -79,7 +79,7 @@ describe('convertLegacyRichText mapping', () => {
     it('should give every line part of a leaf its own copy of an unknown mark', () => {
         const result = convertTree([{ type: 'p', children: [{ text: 'a\nb\nc', x: { nested: [1] } }] }]);
 
-        expect(result.outcome).toBe('requires-review');
+        expect(result.outcome).toBe('normalized');
         const marks = readTextLeafMarks(result.document?.blocks[0], 'x');
 
         expect(marks).toEqual([{ nested: [1] }, { nested: [1] }, { nested: [1] }]);
@@ -110,7 +110,7 @@ describe('convertLegacyRichText prototype keys', () => {
             const result = convertLegacyRichText(value);
             const block = result.document?.blocks[0];
 
-            expect(result.outcome).toBe('requires-review');
+            expect(result.outcome).toBe('normalized');
             expect(result.diagnostics).toEqual([
                 { code: 'unknown-property', path: [0] },
                 { code: 'unknown-property', path: [0, 0] },

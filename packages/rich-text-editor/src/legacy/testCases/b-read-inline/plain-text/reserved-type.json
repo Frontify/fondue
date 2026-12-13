@@ -3,4 +3,4 @@
     {"type": "bulletList", "children": [{"text": "ipsum"}]}],
 "document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
     {"type": "paragraph", "children": [{"text": "ipsum"}]}],
-"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0]}, {"code": "unknown-element", "path": [1]}], "plainText": {"status": "text", "text": "Lorem\nipsum"}}
+"outcome": "normalized", "diagnostics": [{"code": "paragraph-type", "path": [0]}, {"code": "unknown-element", "path": [1]}], "plainText": {"status": "text", "text": "Lorem\nipsum"}}

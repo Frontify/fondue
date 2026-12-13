@@ -1,12 +1,15 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { isLegacyElement, isLegacyText, readCoercedLeafText } from './legacyNode';
+import { isLegacyElement, isLegacyText, isUntypedLegacyElement, readCoercedLeafText } from './legacyNode';
 import { MAX_DEPTH, MAX_NODES, MAX_TEXT_LENGTH } from './limits';
 import { type LegacyNode, type LegacyRichTextPath, type LegacyRichTextTree } from './types';
-import { LEGACY_CHILDREN_KEY } from './vocabulary';
+import { LEGACY_CHILDREN_KEY, LEGACY_PARAGRAPH_TYPE } from './vocabulary';
+
+/** A node the reader takes for what legacy drew: a leaf whose text is not a string, or an element with no type. */
+export type LegacyTreeRepair = { kind: 'text'; path: LegacyRichTextPath } | { kind: 'type'; path: LegacyRichTextPath };
 
 type TreeInspection =
-    | { status: 'valid'; tree: LegacyRichTextTree; coercedTextPaths: LegacyRichTextPath[] }
+    | { status: 'valid'; tree: LegacyRichTextTree; repairs: LegacyTreeRepair[] }
     | { status: 'limit-exceeded' }
     | { status: 'invalid-node'; path: LegacyRichTextPath };
 
@@ -19,25 +22,31 @@ type PendingInspection =
     | Exclude<TreeInspection, { status: 'valid' }>
     | { status: 'node'; node: LegacyNode; childRun: ChildRun }
     | { status: 'coercedLeaf'; node: LegacyNode; childRun: ChildRun }
+    | { status: 'untypedElement'; node: LegacyNode; childRun: ChildRun }
     | { status: 'leafChild'; childRun: ChildRun };
 
 // The paths come from `inspectLegacyTree` for the same tree, so a mismatch is a defect in the caller.
-const PATH_MISMATCH_MESSAGE = 'The coercible leaf paths do not match the tree';
+const PATH_MISMATCH_MESSAGE = 'The repair paths do not match the tree';
 
 const NO_CHILDREN: ChildRun = { role: 'leafChild', children: [] };
 
-// A leaf with a coercible text is typed as a node until `coerceLeafTexts` replaces its text.
+// A leaf with a coercible text or an element with no type is typed as a node until `repairLegacyTree` repairs it.
 const isLegacyNode = (value: unknown): value is LegacyNode => {
-    return isLegacyText(value) || isLegacyElement(value) || readCoercedLeafText(value) !== undefined;
+    return (
+        isLegacyText(value) ||
+        isLegacyElement(value) ||
+        readCoercedLeafText(value) !== undefined ||
+        isUntypedLegacyElement(value)
+    );
 };
 
 // A consumer that walks `children` also walks them on a text leaf, so they count toward the depth limit.
-const readLeafChildren = (value: unknown): ChildRun => {
+const readChildRun = (value: unknown, role: PendingRole): ChildRun => {
     if (typeof value !== 'object' || value === null || !('children' in value) || !Array.isArray(value.children)) {
         return NO_CHILDREN;
     }
 
-    return { role: 'leafChild', children: value.children };
+    return { role, children: value.children };
 };
 
 // A consumer that serialises or clones the document recurses into every property value, so they count toward the depth limit too.
@@ -94,21 +103,26 @@ const inspectPending = (pending: PendingNode, startDepth: number): PendingInspec
                     return { status: 'limit-exceeded' };
                 }
 
-                return { status: 'coercedLeaf', node: value, childRun: readLeafChildren(value) };
+                return { status: 'coercedLeaf', node: value, childRun: readChildRun(value, 'leafChild') };
             }
 
-            if (!isLegacyText(value)) {
+            if (isLegacyText(value)) {
+                if (value.text.length > MAX_TEXT_LENGTH) {
+                    return { status: 'limit-exceeded' };
+                }
+
+                return { status: 'node', node: value, childRun: readChildRun(value, 'leafChild') };
+            }
+
+            if (isLegacyElement(value)) {
                 return { status: 'node', node: value, childRun: { role: 'node', children: value.children } };
             }
 
-            if (value.text.length > MAX_TEXT_LENGTH) {
-                return { status: 'limit-exceeded' };
-            }
-
-            return { status: 'node', node: value, childRun: readLeafChildren(value) };
+            // `isLegacyNode` accepted the value, so what is left is an element with no type.
+            return { status: 'untypedElement', node: value, childRun: readChildRun(value, 'node') };
         }
         case 'leafChild':
-            return { status: 'leafChild', childRun: readLeafChildren(value) };
+            return { status: 'leafChild', childRun: readChildRun(value, 'leafChild') };
     }
 };
 
@@ -124,7 +138,7 @@ export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInsp
     }
 
     const roots: LegacyRichTextTree = [];
-    const coercedTextPaths: LegacyRichTextPath[] = [];
+    const repairs: LegacyTreeRepair[] = [];
     const pending: PendingNode[] = [];
     let discovered = tree.length;
 
@@ -146,7 +160,14 @@ export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInsp
             case 'invalid-node':
                 return inspection;
             case 'coercedLeaf':
-                coercedTextPaths.push(path);
+                repairs.push({ kind: 'text', path });
+                if (path.length === 1) {
+                    roots.push(inspection.node);
+                }
+
+                break;
+            case 'untypedElement':
+                repairs.push({ kind: 'type', path });
                 if (path.length === 1) {
                     roots.push(inspection.node);
                 }
@@ -173,50 +194,79 @@ export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInsp
         }
     }
 
-    return { status: 'valid', tree: roots, coercedTextPaths };
+    return { status: 'valid', tree: roots, repairs };
+};
+
+// Copies the elements along the path, so a repair below them leaves the tree it was given as it was.
+const copySpine = (roots: LegacyNode[], ownedSiblings: Set<LegacyNode[]>, path: LegacyRichTextPath): LegacyNode[] => {
+    let siblings = roots;
+
+    for (const index of path) {
+        const element = siblings[index];
+        // An element with no type is repaired before anything below it, because its path comes first.
+        if (element === undefined || !isLegacyElement(element)) {
+            throw new Error(PATH_MISMATCH_MESSAGE);
+        }
+
+        if (ownedSiblings.has(element.children)) {
+            siblings = element.children;
+            continue;
+        }
+
+        const copy = { ...element, children: [...element.children] };
+        ownedSiblings.add(copy.children);
+        siblings[index] = copy;
+        siblings = copy.children;
+    }
+
+    return siblings;
+};
+
+const repairText = (node: LegacyNode | undefined): LegacyNode => {
+    const text = readCoercedLeafText(node);
+    if (node === undefined || text === undefined) {
+        throw new Error(PATH_MISMATCH_MESSAGE);
+    }
+
+    return { ...node, text };
+};
+
+const repairType = (node: unknown): LegacyNode => {
+    if (!isUntypedLegacyElement(node)) {
+        throw new Error(PATH_MISMATCH_MESSAGE);
+    }
+
+    return { type: LEGACY_PARAGRAPH_TYPE, ...node };
+};
+
+const repairNode = (repair: LegacyTreeRepair, node: LegacyNode | undefined): LegacyNode => {
+    switch (repair.kind) {
+        case 'text':
+            return repairText(node);
+        case 'type':
+            return repairType(node);
+    }
 };
 
 /**
- * Gives a copy of the tree whose leaves at the paths read as the text legacy showed. It copies only the spine
- * along each path and shares every other subtree; the tree it is given stays as it is.
+ * Gives a copy of the tree with each repair applied: a leaf reads as the text legacy showed, and an element with no
+ * type reads as a paragraph, with `type` first. It copies only the spine along each path and shares every other
+ * subtree; the tree it is given stays as it is.
  *
- * @param paths - The coercible leaves `inspectLegacyTree` found.
+ * @param repairs - The repairs `inspectLegacyTree` found, in document order.
  */
-export const coerceLeafTexts = (tree: LegacyRichTextTree, paths: LegacyRichTextPath[]): LegacyRichTextTree => {
+export const repairLegacyTree = (tree: LegacyRichTextTree, repairs: LegacyTreeRepair[]): LegacyRichTextTree => {
     const roots = [...tree];
     const ownedSiblings = new Set<LegacyNode[]>([roots]);
 
-    for (const path of paths) {
-        let siblings = roots;
-        for (const index of path.slice(0, -1)) {
-            const element = siblings[index];
-            if (element === undefined || !isLegacyElement(element)) {
-                throw new Error(PATH_MISMATCH_MESSAGE);
-            }
-
-            if (ownedSiblings.has(element.children)) {
-                siblings = element.children;
-                continue;
-            }
-
-            const copy = { ...element, children: [...element.children] };
-            ownedSiblings.add(copy.children);
-            siblings[index] = copy;
-            siblings = copy.children;
-        }
-
-        const leafIndex = path[path.length - 1];
-        if (leafIndex === undefined) {
+    for (const repair of repairs) {
+        const nodeIndex = repair.path[repair.path.length - 1];
+        if (nodeIndex === undefined) {
             throw new Error(PATH_MISMATCH_MESSAGE);
         }
 
-        const leaf = siblings[leafIndex];
-        const text = readCoercedLeafText(leaf);
-        if (leaf === undefined || text === undefined) {
-            throw new Error(PATH_MISMATCH_MESSAGE);
-        }
-
-        siblings[leafIndex] = { ...leaf, text };
+        const siblings = copySpine(roots, ownedSiblings, repair.path.slice(0, -1));
+        siblings[nodeIndex] = repairNode(repair, siblings[nodeIndex]);
     }
 
     return roots;

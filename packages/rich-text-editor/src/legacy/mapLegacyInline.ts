@@ -47,7 +47,10 @@ import {
     readMentionReference,
 } from './vocabulary';
 
-export type InlineElementOptions = Pick<TextLeafOptions, 'path' | 'blockStyle' | 'styleSource' | 'link' | 'context'>;
+export type InlineElementOptions = Pick<
+    TextLeafOptions,
+    'path' | 'blockStyle' | 'styleSource' | 'impliedTextStyle' | 'link' | 'context'
+>;
 /** Options for the children of an element: `path` is the element's, and `firstIndex` is the index of the first child in it. */
 export type InlineChildrenOptions = InlineElementOptions & { firstIndex: number };
 
@@ -333,7 +336,7 @@ const readKeptLink = (
 
 // The two links stay two only for a button, which the writer can tell apart by a space between them.
 const separateRepeatedLink = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
-    const { path, blockStyle, styleSource, context } = options;
+    const { path, blockStyle, styleSource, impliedTextStyle, context } = options;
 
     if (element.type !== LEGACY_BUTTON_TYPE) {
         report(context, 'link-merged', path);
@@ -342,7 +345,7 @@ const separateRepeatedLink = (output: OpenInline[], element: LegacyElement, opti
     }
 
     report(context, 'button-repeated', path);
-    appendTextLeaf(output, { text: SPACE }, { path, blockStyle, styleSource, context });
+    appendTextLeaf(output, { text: SPACE }, { path, blockStyle, styleSource, impliedTextStyle, context });
 };
 
 // A button draws no break, so each one reads as a space.
@@ -368,7 +371,7 @@ export const appendInlineChildren = (
     children: LegacyNode[],
     options: InlineChildrenOptions,
 ): void => {
-    const { path, firstIndex, blockStyle, styleSource, link, context } = options;
+    const { path, firstIndex, blockStyle, styleSource, impliedTextStyle, link, context } = options;
     let isAfterBlock = false;
 
     for (let index = 0; index < children.length; index++) {
@@ -377,6 +380,7 @@ export const appendInlineChildren = (
             path: [...path, firstIndex + index],
             blockStyle,
             styleSource,
+            impliedTextStyle,
             link,
             context,
         };
@@ -392,7 +396,7 @@ export const appendInlineChildren = (
 };
 
 const appendLink = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
-    const { path, blockStyle, styleSource, context } = options;
+    const { path, blockStyle, styleSource, impliedTextStyle, context } = options;
     let link = readKeptLink(element, readLinkReading(element), options);
 
     if (link !== undefined && !hasLinkableText(element)) {
@@ -410,7 +414,15 @@ const appendLink = (output: OpenInline[], element: LegacyElement, options: Inlin
         children = children.map(replaceLineBreaks);
     }
 
-    appendInlineChildren(output, children, { path, firstIndex: 0, blockStyle, styleSource, link, context });
+    appendInlineChildren(output, children, {
+        path,
+        firstIndex: 0,
+        blockStyle,
+        styleSource,
+        impliedTextStyle,
+        link,
+        context,
+    });
 };
 
 const MAPPED_INLINE_TYPES: ReadonlySet<string> = new Set([LEGACY_LINK_TYPE, LEGACY_BUTTON_TYPE, LEGACY_MENTION_TYPE]);

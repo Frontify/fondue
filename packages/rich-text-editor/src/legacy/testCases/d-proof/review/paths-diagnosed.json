@@ -3,4 +3,4 @@
     {"type": "p", "children": [{"text": "ipsum", "highlight": "yellow"}]}],
 "document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
     {"type": "paragraph", "children": [{"text": "ipsum", "highlight": "yellow"}]}],
-"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [0]}, {"code": "unknown-property", "path": [1, 0]}]}
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0]}, {"code": "unknown-property", "path": [1, 0]}]}

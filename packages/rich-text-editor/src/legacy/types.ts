@@ -51,9 +51,9 @@ export type LegacyRichTextPath = readonly number[];
 
 /**
  * What the reader kept without a mapping, so a person should check it:
- * - `unknown-property`: an element or text leaf has a property the reader does not map; it is kept unless its key is reserved.
+ * - `list-item-style`: a list or check item's text has a text style, which the new format does not draw in an item; it is kept for a person to check.
  */
-export type LegacyRichTextReviewCode = 'unknown-property';
+export type LegacyRichTextReviewCode = 'list-item-style';
 /**
  * What the reader changed so the value fits the new format; the document stays editable and each diagnostic says what changed:
  * - `indent-jump`: a check item is more than one level deeper than the one before, or the first item is above level 0, so it sits one level below the one before, or at level 0.
@@ -71,6 +71,9 @@ export type LegacyRichTextReviewCode = 'unknown-property';
  * - `column-break-moved`: an active column break inside a list moves to after the list, since a list does not split across columns.
  * - `list-empty`: a list with no items becomes an empty paragraph without the list's properties, since the new format has no empty list.
  * - `text-coerced`: a text leaf's text is a number, null or a boolean, so it reads as the text legacy showed: the number's digits, or nothing.
+ * - `unknown-property`: an element or text leaf has a property the reader does not map; the property is kept and written back but not shown.
+ * - `paragraph-type`: an element has the type `paragraph`, which legacy draws as a paragraph, so it reads as one and is written back as `p`.
+ * - `type-missing`: an element has no type, which legacy draws as a paragraph, so it reads as one.
  */
 export type LegacyRichTextNormalizedCode =
     | 'indent-jump'
@@ -87,7 +90,10 @@ export type LegacyRichTextNormalizedCode =
     | 'unknown-element'
     | 'column-break-moved'
     | 'list-empty'
-    | 'text-coerced';
+    | 'text-coerced'
+    | 'unknown-property'
+    | 'paragraph-type'
+    | 'type-missing';
 /** Every code the reader reports for a value it converts. */
 export type LegacyRichTextReaderCode = LegacyRichTextReviewCode | LegacyRichTextNormalizedCode;
 /**

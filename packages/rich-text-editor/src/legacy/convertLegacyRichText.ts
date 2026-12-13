@@ -1,12 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { fromLegacyTree } from './fromLegacyTree';
-import { coerceLeafTexts, inspectLegacyTree } from './inspectLegacyTree';
+import { type LegacyTreeRepair, inspectLegacyTree, repairLegacyTree } from './inspectLegacyTree';
 import { readStoredValue } from './readStoredValue';
 import {
     DOCUMENT_VERSION,
     type ConvertLegacyRichTextOptions,
     type ConvertLegacyRichTextResult,
+    type LegacyRichTextNormalizedCode,
     type LegacyRichTextNormalizedDiagnostic,
     type LegacyRichTextPath,
     type LegacyRichTextReaderCode,
@@ -28,7 +29,7 @@ const DOCUMENT_PATH: LegacyRichTextPath = [];
 
 // The one place that decides whether a reported code leaves the document editable as it is or needs a person to look.
 const OUTCOME_BY_CODE: Record<LegacyRichTextReaderCode, ReaderOutcome> = {
-    'unknown-property': 'requires-review',
+    'list-item-style': 'requires-review',
     'indent-jump': 'normalized',
     'link-unsafe': 'normalized',
     'link-conflict': 'normalized',
@@ -44,6 +45,18 @@ const OUTCOME_BY_CODE: Record<LegacyRichTextReaderCode, ReaderOutcome> = {
     'column-break-moved': 'normalized',
     'list-empty': 'normalized',
     'text-coerced': 'normalized',
+    'unknown-property': 'normalized',
+    'paragraph-type': 'normalized',
+    'type-missing': 'normalized',
+};
+
+const readRepairCode = (repair: LegacyTreeRepair): LegacyRichTextNormalizedCode => {
+    switch (repair.kind) {
+        case 'text':
+            return 'text-coerced';
+        case 'type':
+            return 'type-missing';
+    }
 };
 
 const isNormalizedDiagnostic = (
@@ -100,7 +113,7 @@ export const convertLegacyRichText = (
             break;
     }
 
-    const tree = coerceLeafTexts(inspection.tree, inspection.coercedTextPaths);
+    const tree = repairLegacyTree(inspection.tree, inspection.repairs);
     const mapping = fromLegacyTree(tree, { resolveMention: options.resolveMention });
     switch (mapping.status) {
         case 'limit-exceeded':
@@ -109,19 +122,19 @@ export const convertLegacyRichText = (
             break;
     }
 
-    const coercedDiagnostics: LegacyRichTextNormalizedDiagnostic[] = inspection.coercedTextPaths.map((path) => ({
-        code: 'text-coerced',
-        path,
+    const repairDiagnostics: LegacyRichTextNormalizedDiagnostic[] = inspection.repairs.map((repair) => ({
+        code: readRepairCode(repair),
+        path: repair.path,
     }));
     const { blocks } = mapping;
-    const diagnostics = [...coercedDiagnostics, ...mapping.diagnostics];
+    const diagnostics = [...repairDiagnostics, ...mapping.diagnostics];
     const [firstDiagnostic, ...otherDiagnostics] = diagnostics;
     if (firstDiagnostic === undefined) {
         // No diagnostic means every block and mark written is one the closed document declares.
         return { outcome: 'exact', document: { version: DOCUMENT_VERSION, blocks } as RteDocument, diagnostics: [] };
     }
 
-    // A normalized code leaves only nodes and marks the closed document declares.
+    // A normalized code leaves a document the editor opens as it is, though a kept property is one the closed document does not declare.
     if (isNormalizedDiagnostic(firstDiagnostic) && otherDiagnostics.every(isNormalizedDiagnostic)) {
         return {
             outcome: 'normalized',

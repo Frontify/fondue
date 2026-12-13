@@ -9,6 +9,7 @@ import { appendInlineChildren } from './mapLegacyInline';
 import {
     type MappingContext,
     type OpenNode,
+    type TextLeafOptions,
     type TextStyleSource,
     copyUndeclaredProperties,
     mergeAdjacentText,
@@ -37,13 +38,14 @@ import {
     LEGACY_CHECKED_KEY,
     LEGACY_INDENT_KEY,
     LEGACY_LIST_ITEM_TYPE,
+    LEGACY_PARAGRAPH_ALIAS_TYPE,
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
     LEGACY_SAME_LINE_TYPES,
     LEGACY_TEXT_STYLE_KEY,
     RESERVED_BLOCK_KEYS,
     RESERVED_CHECK_ITEM_KEYS,
-    isCheckListTextStyle,
+    isTextStyleName,
 } from './vocabulary';
 
 type FromLegacyTreeOptions = Pick<ConvertLegacyRichTextOptions, 'resolveMention'>;
@@ -55,8 +57,12 @@ type FromLegacyTreeResult =
 export type LegacyBlockPosition = BlockPosition | 'listChild';
 /** The parts of an element that decide which block the reader maps it to. */
 type BlockCandidate = { type: string; children: readonly unknown[] };
-type BlockOptions = { path: LegacyRichTextPath; position: BlockPosition; context: MappingContext };
-type InlineOptions = {
+type BlockOptions = Pick<TextLeafOptions, 'impliedTextStyle'> & {
+    path: LegacyRichTextPath;
+    position: BlockPosition;
+    context: MappingContext;
+};
+type InlineOptions = Pick<TextLeafOptions, 'impliedTextStyle'> & {
     parentPath: LegacyRichTextPath;
     firstIndex: number;
     blockStyle: string;
@@ -157,14 +163,15 @@ const acceptColumnBreak = (reading: ColumnBreakReading, target: object, accepted
     }
 };
 
-/** Accepts the text style legacy's check list button leaves on a block, and keeps it so it is written back unchanged. */
-const acceptCheckListTextStyle = (element: LegacyElement, target: object, acceptedKeys: string[]): void => {
-    if (!isCheckListTextStyle(element[LEGACY_TEXT_STYLE_KEY])) {
+/** Accepts a text style on a block or check item, and keeps it so it is written back unchanged; legacy draws a block by its type and ignores it. */
+const acceptElementTextStyle = (element: LegacyElement, target: object, acceptedKeys: string[]): void => {
+    const textStyle = element[LEGACY_TEXT_STYLE_KEY];
+    if (typeof textStyle !== 'string') {
         return;
     }
 
     acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
-    setOwn(target, LEGACY_TEXT_STYLE_KEY, LEGACY_CHECKBOX_ITEM_TYPE);
+    setOwn(target, LEGACY_TEXT_STYLE_KEY, textStyle);
 };
 
 // Legacy draws a list item's text in its text's style, and the text of a block in the style of the block.
@@ -178,16 +185,23 @@ const readStyleSource = (position: BlockPosition): TextStyleSource => {
 };
 
 const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] => {
-    const { parentPath, firstIndex, blockStyle, styleSource, context } = options;
+    const { parentPath, firstIndex, blockStyle, styleSource, impliedTextStyle, context } = options;
     const inlines: OpenInline[] = [];
 
-    appendInlineChildren(inlines, nodes, { path: parentPath, firstIndex, blockStyle, styleSource, context });
+    appendInlineChildren(inlines, nodes, {
+        path: parentPath,
+        firstIndex,
+        blockStyle,
+        styleSource,
+        impliedTextStyle,
+        context,
+    });
 
     return mergeAdjacentText(inlines);
 };
 
 const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: BlockOptions): OpenNode => {
-    const { path, position, context } = options;
+    const { path, position, impliedTextStyle, context } = options;
     const node: OpenNode = { type: spec.type };
     const acceptedKeys = [...BLOCK_KEYS];
     let blockStyle = DEFAULT_BLOCK_STYLE;
@@ -200,7 +214,6 @@ const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: Bloc
 
     switch (spec.type) {
         case 'paragraph':
-            acceptCheckListTextStyle(element, node, acceptedKeys);
             break;
         case 'quote':
             blockStyle = QUOTE_BLOCK_STYLE;
@@ -210,6 +223,8 @@ const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: Bloc
             blockStyle = spec.style;
             break;
     }
+
+    acceptElementTextStyle(element, node, acceptedKeys);
 
     const align = readAlignment(element[LEGACY_ALIGN_KEY]);
     if (align !== undefined) {
@@ -232,6 +247,7 @@ const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: Bloc
         firstIndex: 0,
         blockStyle,
         styleSource,
+        impliedTextStyle,
         context,
     });
 
@@ -271,6 +287,10 @@ export const isLiftedAt = (element: BlockCandidate, position: LegacyBlockPositio
         case 'topLevel':
             return element.type !== LEGACY_CHECKBOX_ITEM_TYPE && readBlockEntry(element, position) === undefined;
         case 'nested':
+            if (isTextStyleName(element.type)) {
+                return false;
+            }
+
             // The reader takes a same-line type in a list item as inline content of a paragraph.
             if (LEGACY_SAME_LINE_TYPES.includes(element.type)) {
                 return false;
@@ -367,6 +387,16 @@ const mapBlockContent = (
     return { blocks, listBreaks };
 };
 
+// Legacy draws a list item's text in its text's style, so a heading in an item reads as the item's paragraph in that style.
+const mapHeadingInItem = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): MappedBlocks => {
+    report(context, 'list-item-style', path);
+
+    const options: BlockOptions = { path, position: 'nested', impliedTextStyle: element.type, context };
+    const node = mapTextBlock(element, { type: 'paragraph' }, options);
+
+    return { blocks: [node], listBreaks: readParagraphListBreaks(element, options) };
+};
+
 // An unknown element is replaced by its content, so a person still sees the text it held.
 const liftBlockContent = (
     element: LegacyElement,
@@ -386,8 +416,16 @@ const mapBlockElement = (
     context: MappingContext,
 ): MappedBlocks => {
     const entry = readBlockEntry(element, position);
+    if (entry === undefined && position === 'nested' && isTextStyleName(element.type)) {
+        return mapHeadingInItem(element, path, context);
+    }
+
     if (entry === undefined) {
         return liftBlockContent(element, path, position, context);
+    }
+
+    if (element.type === LEGACY_PARAGRAPH_ALIAS_TYPE) {
+        report(context, 'paragraph-type', path);
     }
 
     const { node, listBreaks } = mapBlock(entry, element, { path, position, context });
@@ -515,7 +553,7 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
         }
     }
 
-    acceptCheckListTextStyle(element, node, acceptedKeys);
+    acceptElementTextStyle(element, node, acceptedKeys);
 
     const columnBreak = readColumnBreak(element, 'topLevel');
     acceptColumnBreak(columnBreak, node, acceptedKeys);

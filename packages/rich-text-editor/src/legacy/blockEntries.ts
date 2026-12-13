@@ -5,6 +5,7 @@ import {
     LEGACY_BULLET_LIST_TYPE,
     LEGACY_LIST_ITEM_PARAGRAPH_TYPE,
     LEGACY_NUMBERED_LIST_TYPE,
+    LEGACY_PARAGRAPH_ALIAS_TYPE,
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
     TEXT_STYLE_NAME_LIST,
@@ -25,6 +26,7 @@ const TOP_LEVEL_AND_NESTED: readonly BlockPosition[] = ['topLevel', 'nested'];
 // A Map, because a stored type such as `constructor` must not find a member of Object.prototype.
 export const BLOCK_ENTRIES = new Map<string, BlockEntry>([
     [LEGACY_PARAGRAPH_TYPE, { positions: TOP_LEVEL_ONLY, kind: 'text', spec: { type: 'paragraph' } }],
+    [LEGACY_PARAGRAPH_ALIAS_TYPE, { positions: TOP_LEVEL_ONLY, kind: 'text', spec: { type: 'paragraph' } }],
     [LEGACY_QUOTE_TYPE, { positions: TOP_LEVEL_ONLY, kind: 'text', spec: { type: 'quote' } }],
     [LEGACY_LIST_ITEM_PARAGRAPH_TYPE, { positions: NESTED_ONLY, kind: 'text', spec: { type: 'paragraph' } }],
     [LEGACY_BULLET_LIST_TYPE, { positions: TOP_LEVEL_AND_NESTED, kind: 'list', listType: 'bulletList' }],
