@@ -108,6 +108,7 @@ export {
     convertLegacyRichText,
     toLegacyPlainText,
     toLegacyRichText,
+    withLegacyRichTextLimits,
     type ConvertLegacyRichTextOptions,
     type ConvertLegacyRichTextResult,
     type LegacyRichTextDiagnostic,

@@ -3,6 +3,7 @@
 export { convertLegacyRichText } from './convertLegacyRichText';
 export { toLegacyPlainText } from './toLegacyPlainText';
 export { toLegacyRichText } from './toLegacyRichText';
+export { withLegacyRichTextLimits } from './withLegacyRichTextLimits';
 export type {
     ConvertLegacyRichTextOptions,
     ConvertLegacyRichTextResult,
