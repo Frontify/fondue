@@ -12,7 +12,7 @@ const IN_PROGRESS_MATCH = '[~] ';
 
 const matchesOf = (options: Parameters<typeof checkListPlugin>[0]): string[] =>
     (checkListPlugin(options).inputRules ?? []).flatMap((rule) => {
-        if (rule.kind === 'list') {
+        if ('kind' in rule && rule.kind === 'list') {
             return [rule.match];
         }
         return [];

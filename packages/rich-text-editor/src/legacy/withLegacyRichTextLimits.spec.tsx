@@ -134,7 +134,9 @@ afterEach(destroyEditors);
 
 describe('a bullet or numbered list in a check item', () => {
     const plainItem = (): RteBlockNode[] => [checkList(checkItem('task'))];
-    const emptyItem = (): RteBlockNode[] => [checkList({ type: 'checkItem', checked: false, children: [paragraph()] })];
+    const emptyItem = (): RteBlockNode[] => [
+        checkList({ type: 'checkItem', checked: false, children: [paragraph()] } as RteBlockNode),
+    ];
     const nestedCheckList = (): RteBlockNode[] => [checkList(checkItem('outer', checkList(checkItem('inner'))))];
     const typedPrefixes = ['- ', '1. '];
 

@@ -96,7 +96,7 @@ describe('a block that keeps stored child types', () => {
         toHtml: () => ({ tag: 'li', children: true }),
         parse: [{ tag: 'li' }],
     });
-    const listOf = (tag: string) =>
+    const listOf = (tag: 'ul' | 'ol') =>
         defineBlock({ content: { items: 'entry' }, toHtml: () => ({ tag, children: true }), parse: [{ tag }] });
     const holder = defineBlock({
         content: { blocks: [PARAGRAPH, 'steps'], kept: [ANY_LIST] },
