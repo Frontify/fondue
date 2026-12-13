@@ -41,13 +41,17 @@ type ReadSide = {
 type WriteSide = {
     document?: unknown[];
     storedDocument?: unknown;
-    columns?: number;
     written: unknown[] | null;
     /** Left out unless a tree with diagnostics stays exact, because each of them names a change legacy makes too. */
     writeOutcome?: 'exact';
     writeDiagnostics?: LegacyRichTextDiagnostic<string>[];
 };
-type RowFile = { rule: RuleId; description: string } & (ReadSide | WriteSide | (ReadSide & WriteSide));
+type RowFile = {
+    rule: RuleId;
+    description: string;
+    /** The column count the row reads and writes with; the default when left out. */
+    columns?: number;
+} & (ReadSide | WriteSide | (ReadSide & WriteSide));
 export type TestCaseRow = { id: string } & RowFile;
 export type ReadRow = TestCaseRow & ReadSide;
 export type WriteRow = TestCaseRow & WriteSide;

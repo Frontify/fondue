@@ -1,5 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { DEFAULT_COLUMNS } from './columnBreaks';
 import { fromLegacyTree } from './fromLegacyTree';
 import { type LegacyTreeRepair, inspectLegacyTree, repairLegacyTree } from './inspectLegacyTree';
 import { readStoredValue } from './readStoredValue';
@@ -116,7 +117,8 @@ export const convertLegacyRichText = (
     }
 
     const tree = repairLegacyTree(inspection.tree, inspection.repairs);
-    const mapping = fromLegacyTree(tree, { resolveMention: options.resolveMention });
+    const { columns = DEFAULT_COLUMNS, resolveMention } = options;
+    const mapping = fromLegacyTree(tree, { resolveMention, columns });
     switch (mapping.status) {
         case 'limit-exceeded':
             return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);

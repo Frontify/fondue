@@ -2,6 +2,8 @@
 
 import { readAlignment } from './alignment';
 import { BLOCK_ENTRIES, type BlockEntry, type BlockPosition, type ListType, type TextBlockSpec } from './blockEntries';
+import { readCheckIndent } from './checkIndent';
+import { hasColumnLeft } from './columnBreaks';
 import { createCopyBudget, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
 import { isLegacyText } from './legacyNode';
 import { MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
@@ -48,7 +50,8 @@ import {
     isTextStyleName,
 } from './vocabulary';
 
-type FromLegacyTreeOptions = Pick<ConvertLegacyRichTextOptions, 'resolveMention'>;
+type FromLegacyTreeOptions = Pick<ConvertLegacyRichTextOptions, 'resolveMention'> &
+    Required<Pick<ConvertLegacyRichTextOptions, 'columns'>>;
 type FromLegacyTreeResult =
     | { status: 'mapped'; blocks: OpenBlock[]; diagnostics: LegacyRichTextReaderDiagnostic[] }
     | { status: 'limit-exceeded' };
@@ -82,7 +85,7 @@ type CheckItemPlacement = 'placed' | 'limit-exceeded';
 type CheckRunMapping = { status: 'mapped'; blocks: OpenBlock[]; nextIndex: number } | { status: 'limit-exceeded' };
 type TopLevelMapping = { status: 'mapped'; blocks: OpenBlock[] } | { status: 'limit-exceeded' };
 type ListItemChild = { kind: 'inline' } | { kind: 'element'; element: LegacyElement };
-type ColumnBreakReading = 'starts-column' | 'starts-column-kept' | 'no-break' | 'unread';
+type ColumnBreakReading = 'starts-column' | 'starts-column-kept' | 'past-last-column' | 'no-break' | 'unread';
 /** The paths of the active column breaks on list item paragraphs; a list does not split across columns, so they move after the list. */
 type ListBreakPaths = LegacyRichTextPath[];
 type MappedBlocks = { blocks: OpenBlock[]; listBreaks: ListBreakPaths };
@@ -101,10 +104,15 @@ const readNonStringAlignKeys = (element: LegacyElement): string[] => {
 };
 
 // Legacy marks the blocks past the last column inactive when the column count goes down, and draws no break for them.
-const readStoredColumnBreak = (element: LegacyElement): ColumnBreakReading => {
+const readStoredColumnBreak = (element: LegacyElement, context: MappingContext): ColumnBreakReading => {
     switch (element[LEGACY_BREAK_AFTER_COLUMN_KEY]) {
         case ACTIVE_COLUMN_BREAK:
-            return 'starts-column';
+            // Past the last column an active break starts nothing, so it is kept as stored like an inactive one.
+            if (hasColumnLeft(context.columnBreaks, context.columns)) {
+                return 'starts-column';
+            }
+
+            return 'past-last-column';
         case INACTIVE_COLUMN_BREAK:
             return 'no-break';
         default:
@@ -112,12 +120,16 @@ const readStoredColumnBreak = (element: LegacyElement): ColumnBreakReading => {
     }
 };
 
-const readColumnBreak = (element: LegacyElement, position: BlockPosition): ColumnBreakReading => {
+const readColumnBreak = (
+    element: LegacyElement,
+    position: BlockPosition,
+    context: MappingContext,
+): ColumnBreakReading => {
     if (position === 'nested') {
         return 'unread';
     }
 
-    return readStoredColumnBreak(element);
+    return readStoredColumnBreak(element, context);
 };
 
 // Whether a list ends in a paragraph, where the writer puts the break that follows the list.
@@ -135,8 +147,9 @@ const readListColumnBreak = (
     element: LegacyElement,
     position: BlockPosition,
     items: readonly OpenBlock[],
+    context: MappingContext,
 ): ColumnBreakReading => {
-    const reading = readColumnBreak(element, position);
+    const reading = readColumnBreak(element, position, context);
     if (reading === 'starts-column' && endsInParagraph(items)) {
         return 'starts-column-kept';
     }
@@ -151,6 +164,7 @@ const acceptColumnBreak = (reading: ColumnBreakReading, target: object, accepted
             acceptedKeys.push(LEGACY_BREAK_AFTER_COLUMN_KEY);
             break;
         case 'starts-column-kept':
+        case 'past-last-column':
             acceptedKeys.push(LEGACY_BREAK_AFTER_COLUMN_KEY);
             setOwn(target, LEGACY_BREAK_AFTER_COLUMN_KEY, ACTIVE_COLUMN_BREAK);
             break;
@@ -232,7 +246,7 @@ const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: Bloc
         acceptedKeys.push(LEGACY_ALIGN_KEY);
     }
 
-    acceptColumnBreak(readStoredColumnBreak(element), node, acceptedKeys);
+    acceptColumnBreak(readStoredColumnBreak(element, context), node, acceptedKeys);
 
     copyUndeclaredProperties({
         element,
@@ -304,7 +318,7 @@ export const isLiftedAt = (element: BlockCandidate, position: LegacyBlockPositio
 
 /** The path of an active column break on a list item paragraph, which the reader moves after the list. */
 const readParagraphListBreaks = (element: LegacyElement, options: BlockOptions): ListBreakPaths => {
-    if (options.position === 'nested' && readStoredColumnBreak(element) === 'starts-column') {
+    if (options.position === 'nested' && readStoredColumnBreak(element, options.context) === 'starts-column') {
         return [options.path];
     }
 
@@ -439,8 +453,9 @@ const mapBlockElement = (
         return { blocks, listBreaks };
     }
 
-    if (readColumnBreak(element, position) === 'starts-column' || listBreaks.length > 0) {
+    if (readColumnBreak(element, position, context) === 'starts-column' || listBreaks.length > 0) {
         blocks.push({ type: 'columnBreak' });
+        context.columnBreaks += 1;
     }
 
     return { blocks, listBreaks: [] };
@@ -542,7 +557,7 @@ const mapList = (element: LegacyElement, listType: ListType, options: BlockOptio
         }
     }
 
-    const columnBreak = readListColumnBreak(element, position, children);
+    const columnBreak = readListColumnBreak(element, position, children, context);
     acceptColumnBreak(columnBreak, node, acceptedKeys);
     if (columnBreak === 'starts-column-kept') {
         keepListEndBreak(children, readListEndPath(element, path), listBreaks);
@@ -564,9 +579,9 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
     const acceptedKeys = [...BLOCK_KEYS];
     let indent = BASE_CHECK_INDENT;
 
-    const legacyIndent = element[LEGACY_INDENT_KEY];
+    const legacyIndent = readCheckIndent(element[LEGACY_INDENT_KEY]);
     const checked = element[LEGACY_CHECKED_KEY];
-    if (typeof legacyIndent === 'number' && Number.isInteger(legacyIndent) && legacyIndent >= BASE_CHECK_INDENT) {
+    if (legacyIndent !== undefined) {
         indent = legacyIndent;
         acceptedKeys.push(LEGACY_INDENT_KEY);
     }
@@ -580,7 +595,7 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
 
     acceptElementTextStyle(element, node, acceptedKeys);
 
-    const columnBreak = readColumnBreak(element, 'topLevel');
+    const columnBreak = readColumnBreak(element, 'topLevel', context);
     acceptColumnBreak(columnBreak, node, acceptedKeys);
 
     const paragraph: OpenNode = { type: 'paragraph' };
@@ -684,6 +699,7 @@ const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: Mapp
         index += 1;
         if (item.breaksColumn) {
             blocks.push({ type: 'columnBreak' });
+            context.columnBreaks += 1;
             break;
         }
     }
@@ -736,6 +752,8 @@ export const fromLegacyTree = (tree: LegacyRichTextTree, options: FromLegacyTree
         diagnostics: [],
         copyBudget: createCopyBudget(MAX_COPIED_VALUES),
         resolveMention: options.resolveMention,
+        columns: options.columns,
+        columnBreaks: 0,
     };
     const mapping = mapTopLevel(tree, context);
     if (mapping.status === 'limit-exceeded' || isCopyBudgetExhausted(context.copyBudget)) {

@@ -145,7 +145,8 @@ export type MentionLookup =
     | { status: 'unresolved' };
 export type ResolveMention = (kind: MentionInline['kind'], id: string) => MentionLookup;
 
-export type ConvertLegacyRichTextOptions = {
+/** Pass the host's column count in `columns` to read and save alike, so a document saves back as it was stored. */
+export type ConvertLegacyRichTextOptions = Pick<ToLegacyRichTextOptions, 'columns'> & {
     /**
      * Looks up a mention's display names.
      * Unresolved: an empty username, the legacy `value` as the name and a mention-unresolved diagnostic.
@@ -181,10 +182,11 @@ export type ConvertLegacyRichTextResult =
       }
     | { outcome: 'invalid'; document: null; diagnostics: LegacyRichTextDiagnostic<LegacyRichTextInvalidCode>[] };
 
+/** Pass the same `columns` as when reading, so a document saves back as it was stored. */
 export type ToLegacyRichTextOptions = {
     /**
      * Column count of the legacy editor; the first `columns - 1` column breaks are active and any later one is inactive.
-     * A host that lays text out in columns must pass its column count.
+     * A host that lays text out in columns must pass its column count, to read and to save alike.
      * @default 1
      */
     columns?: number;

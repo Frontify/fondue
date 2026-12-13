@@ -1,6 +1,8 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { readCheckIndent } from './checkIndent';
 import { parseLegacyColor, toLegacyColor } from './color';
+import { DEFAULT_COLUMNS, hasColumnLeft } from './columnBreaks';
 import {
     type CopyBudget,
     chargeCopyBudget,
@@ -156,7 +158,6 @@ type CheckItemWrite = {
     children: LegacyNode[];
 };
 
-const DEFAULT_COLUMNS = 1;
 const DOCUMENT_PATH: LegacyRichTextPath = [];
 // Every key of each new-format shape below; a fondue release that changes one fails typecheck here.
 const DOCUMENT_KEY_SET: Record<keyof RteDocument, true> = { version: true, blocks: true };
@@ -498,11 +499,10 @@ const hasSafeAddresses = (node: object, kind: CheckedCopyKind): boolean => {
     return !isLegacyLinkElement(node) || isSafeHref(Reflect.get(node, LEGACY_URL_KEY));
 };
 
-// The reader leaves an inactive break on the block, so it is written back unless the block gets a break of its own.
-const isKeptInactiveBreak = (entry: PropertyEntry, declared: PropertyEntry[]): boolean => {
+// The reader keeps the break value it does not read as a column break (inactive, past the last column or unknown), so it is written back unless the block gets a break of its own.
+const isKeptBreak = (entry: PropertyEntry, declared: PropertyEntry[]): boolean => {
     return (
         entry.key === LEGACY_BREAK_AFTER_COLUMN_KEY &&
-        entry.value === INACTIVE_COLUMN_BREAK &&
         !declared.some((declaredEntry) => declaredEntry.key === LEGACY_BREAK_AFTER_COLUMN_KEY)
     );
 };
@@ -512,7 +512,7 @@ const isWritableEntry = (entry: UndeclaredEntry, legacyKeys: readonly string[], 
         return false;
     }
 
-    return !legacyKeys.includes(entry.key) || isKeptInactiveBreak(entry, declared);
+    return !legacyKeys.includes(entry.key) || isKeptBreak(entry, declared);
 };
 
 /** Keeps the undeclared entries legacy can hold: none that clashes with a key legacy reads, none with an unsafe address. */
@@ -1164,10 +1164,16 @@ const isKeptActiveBreak = (entry: UndeclaredEntry): boolean => {
     return entry.key === LEGACY_BREAK_AFTER_COLUMN_KEY && entry.value === ACTIVE_COLUMN_BREAK;
 };
 
-/** The undeclared entries of a list; the active break the reader kept on a top-level list only picks where a break is written, so it is not one. */
+/** The undeclared entries of a list; where a column is left, the active break the reader kept on a top-level list only picks where a break is written, so it is not one. */
 const readListUndeclaredEntries = (list: StoredNode, form: LegacyForm, options: BlockOptions): UndeclaredEntry[] => {
-    const entries = readUndeclaredEntries(list, form.declaredKeys, options.context.copyBudget);
-    if (options.position !== 'topLevel') {
+    const { columnBreak, position, context } = options;
+    const entries = readUndeclaredEntries(list, form.declaredKeys, context.copyBudget);
+    if (position !== 'topLevel') {
+        return entries;
+    }
+
+    // Past the last column the reader keeps the active break as stored, with no break block after it.
+    if (columnBreak === undefined && !hasColumnLeft(context.columnBreaks, context.columns)) {
         return entries;
     }
 
@@ -1385,6 +1391,22 @@ const collectCheckItem = (item: StoredNode, options: CheckItemOptions): void => 
     }
 };
 
+/** Writes the indent of a check item: the entry the reader kept while the item sits at the indent the reader read from it, else the indent of its level. */
+const writeCheckIndent = (indent: number, storedIndent: UndeclaredEntry | undefined): PropertyEntry | undefined => {
+    if (
+        storedIndent?.hasSafeAddresses === true &&
+        indent === (readCheckIndent(storedIndent.value) ?? BASE_CHECK_INDENT)
+    ) {
+        return storedIndent;
+    }
+
+    if (indent > BASE_CHECK_INDENT) {
+        return { key: LEGACY_INDENT_KEY, value: indent };
+    }
+
+    return undefined;
+};
+
 const createCheckboxItem = (
     write: CheckItemWrite,
     columnBreak: ColumnBreak | undefined,
@@ -1392,9 +1414,10 @@ const createCheckboxItem = (
 ): LegacyElement => {
     const declared = [...write.align];
 
-    const indent = write.level - MIN_CHECK_LEVEL;
-    if (indent > BASE_CHECK_INDENT) {
-        declared.push({ key: LEGACY_INDENT_KEY, value: indent });
+    const storedIndent = write.undeclared.find((entry) => entry.key === LEGACY_INDENT_KEY);
+    const indentEntry = writeCheckIndent(write.level - MIN_CHECK_LEVEL, storedIndent);
+    if (indentEntry !== undefined) {
+        declared.push({ key: indentEntry.key, value: indentEntry.value });
     }
 
     if (write.checked) {
@@ -1402,7 +1425,9 @@ const createCheckboxItem = (
     }
 
     declared.push(...readBreakEntries(columnBreak));
-    const undeclared = keepWritableEntries(CHECKBOX_ITEM_LEGACY_KEYS, write.undeclared, declared, {
+    // A stored indent written as the item's own is not undeclared, and one that is not stays to be reported lost.
+    const undeclaredEntries = write.undeclared.filter((entry) => entry !== indentEntry);
+    const undeclared = keepWritableEntries(CHECKBOX_ITEM_LEGACY_KEYS, undeclaredEntries, declared, {
         path: write.path,
         context,
     });
@@ -1449,7 +1474,7 @@ const mapTopLevelBlock = (block: StoredNode, options: BlockOptions): LegacyEleme
 };
 
 const takeColumnBreak = (context: ToLegacyContext): ColumnBreakValue => {
-    const isActive = context.columnBreaks < context.columns - 1;
+    const isActive = hasColumnLeft(context.columnBreaks, context.columns);
     context.columnBreaks += 1;
 
     if (isActive) {

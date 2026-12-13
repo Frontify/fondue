@@ -2,4 +2,5 @@
 "legacy": [{"type": "ul", "breakAfterColumn": "active", "children": []}],
 "document": [{"type": "paragraph", "children": []},
     {"type": "columnBreak"}],
-"outcome": "normalized", "diagnostics": [{"code": "list-empty", "path": [0]}]}
+"outcome": "normalized", "diagnostics": [{"code": "list-empty", "path": [0]}],
+"columns": 2}

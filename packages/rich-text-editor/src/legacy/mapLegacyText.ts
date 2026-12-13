@@ -35,6 +35,9 @@ export type MappingContext = {
     diagnostics: LegacyRichTextReaderDiagnostic[];
     copyBudget: CopyBudget;
     resolveMention: ConvertLegacyRichTextOptions['resolveMention'];
+    columns: number;
+    /** The column breaks read so far, which the writer counts the same way. */
+    columnBreaks: number;
 };
 /** `'item'` when legacy draws the line in its text's style (list item and check item), `'block'` when the block's type decides and a leaf style is not drawn. */
 export type TextStyleSource = 'block' | 'item';

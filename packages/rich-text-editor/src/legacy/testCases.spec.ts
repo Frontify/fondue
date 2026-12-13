@@ -18,6 +18,7 @@ import {
 import { toLegacyPlainText } from './toLegacyPlainText';
 import { toLegacyRichText } from './toLegacyRichText';
 import {
+    type ConvertLegacyRichTextOptions,
     type LegacyRichTextDiagnostic,
     type LegacyRichTextTree,
     type MentionText,
@@ -45,8 +46,13 @@ const expectCodeAndNumericPathOnly = (diagnostics: LegacyRichTextDiagnostic<stri
     }
 };
 
+/** The row's options for reading, with the column count the row writes with, so both sides see the same breaks. */
+const toReadOptions = (row: ReadRow): ConvertLegacyRichTextOptions => {
+    return { resolveMention: toResolveMention(row), columns: row.columns };
+};
+
 const expectReadSide = (row: ReadRow): void => {
-    const result = convertLegacyRichText(toStoredValue(row), { resolveMention: toResolveMention(row) });
+    const result = convertLegacyRichText(toStoredValue(row), toReadOptions(row));
 
     expect(result).toStrictEqual(toExpectedRead(row));
     expectCodeAndNumericPathOnly(result.diagnostics);
@@ -89,11 +95,7 @@ const isEditableRead = (row: TestCaseRow): row is ReadRow => {
 };
 
 const toWriteOptions = (row: ReadRow): ToLegacyRichTextOptions => {
-    if ('columns' in row) {
-        return { columns: row.columns };
-    }
-
-    return {};
+    return { columns: row.columns };
 };
 
 /** The first text node with text, depth-first, in a document's blocks or a legacy tree. */
@@ -134,7 +136,7 @@ const readExactWrite = (result: ToLegacyRichTextResult): LegacyRichTextTree => {
 };
 
 const expectSavesAfterEdit = (row: ReadRow): void => {
-    const read = convertLegacyRichText(toStoredValue(row), { resolveMention: toResolveMention(row) });
+    const read = convertLegacyRichText(toStoredValue(row), toReadOptions(row));
     if (read.outcome !== 'exact' && read.outcome !== 'normalized') {
         return expect.fail(`the read is ${read.outcome}`);
     }

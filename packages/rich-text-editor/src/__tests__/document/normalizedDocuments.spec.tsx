@@ -28,6 +28,7 @@ type NormalizedCase = {
     name: string;
     legacy: unknown;
     code: LegacyRichTextNormalizedCode;
+    columns?: number;
 };
 
 const NORMALIZED_CASES: NormalizedCase[] = [
@@ -100,6 +101,7 @@ const NORMALIZED_CASES: NormalizedCase[] = [
             },
         ],
         code: 'column-break-moved',
+        columns: 2,
     },
     {
         name: 'a check run with an indent jump',
@@ -154,8 +156,9 @@ const EXACT_PARAGRAPH_WITH_CHECK_ITEM_STYLE = [
     { type: 'p', textStyle: 'checkbox-item', children: [{ text: 'Lorem' }] },
 ];
 
-const readNormalized = (legacy: unknown, code: LegacyRichTextNormalizedCode): RteDocument => {
-    const result = convertLegacyRichText(JSON.stringify(legacy));
+const readNormalized = (normalized: NormalizedCase): RteDocument => {
+    const { legacy, code, columns } = normalized;
+    const result = convertLegacyRichText(JSON.stringify(legacy), { columns });
     if (result.outcome !== 'normalized') {
         throw new Error(`expected a normalized outcome, got ${result.outcome}`);
     }
@@ -221,8 +224,8 @@ afterEach(() => {
 });
 
 describe('opening a document the legacy reader read', () => {
-    it.each(NORMALIZED_CASES)('does not report $name back to the host', ({ legacy, code }) => {
-        const { container, onChange } = mount(readNormalized(legacy, code));
+    it.each(NORMALIZED_CASES)('does not report $name back to the host', (normalized) => {
+        const { container, onChange } = mount(readNormalized(normalized));
 
         expect(container.querySelector('[contenteditable]')).not.toBeNull();
         expect(onChange).not.toHaveBeenCalled();
