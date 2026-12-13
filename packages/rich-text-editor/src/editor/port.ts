@@ -54,6 +54,8 @@ export type MountedDocument = {
     setDoc(doc: RteDocumentOf): void;
     /** Change the text shown while the document is empty. Empty string means none. */
     setPlaceholder(placeholder: string): void;
+    /** Make the plugins' `edit` and `drafts` views follow the latest registry, without rebuilding the editor. */
+    setEditViews(registry: PluginRegistry): void;
     /** Replace the further attributes of the editable element. */
     setAttributes(attributes: ElementAttributes): void;
     destroy(): void;
