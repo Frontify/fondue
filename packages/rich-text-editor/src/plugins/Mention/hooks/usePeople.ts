@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { searchIn } from '../helpers/searchIn';
 import { type MentionItem, type MentionItems, type MentionSource } from '../types';
@@ -53,7 +53,9 @@ export const usePeople = (items: MentionSource, query: string): UsePeopleResult 
     const [attempt, setAttempt] = useState(0);
     const search = searchOf(items);
     const searchRef = useRef(search);
-    searchRef.current = search;
+    useLayoutEffect(() => {
+        searchRef.current = search;
+    });
     let fixedList: readonly MentionItem[] | undefined;
     if (typeof items !== 'function') {
         fixedList = items;

@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { isSafeHref } from '../../shared/helpers/href';
 import { type LinkDestination, type LinkSearch } from '../helpers/destination';
@@ -27,7 +27,9 @@ export const useDestinationSearch = (search: LinkSearch | undefined, query: stri
     const wanted = query.trim();
     // A new function applies from the next query, so one built on every render does not search again.
     const searchRef = useRef(search);
-    searchRef.current = search;
+    useLayoutEffect(() => {
+        searchRef.current = search;
+    });
     const hasSearch = search !== undefined;
     // Tagged with its query, so an answer is never shown for a query that has since changed.
     const [answer, setAnswer] = useState<Answer | null>(null);
