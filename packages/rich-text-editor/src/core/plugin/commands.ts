@@ -139,6 +139,8 @@ export type EditorControlApi = {
          * Split the text block at the selection in two, a range deleted first, keeping the attributes every text block carries (alignment) — Enter outside a list. Returns false in a block of code, where Enter adds a line instead, and where there is no block to split.
          */
         split(): boolean;
+        /** How many blocks of this type the document holds, at any depth. */
+        count(type: string): number;
         /** Set attributes on every block the selection touches — how alignment is applied. */
         updateAttributes(attributes: Record<string, unknown>): void;
         /** Reset every `blockAttributes` attribute (alignment) to its default across the selection. */

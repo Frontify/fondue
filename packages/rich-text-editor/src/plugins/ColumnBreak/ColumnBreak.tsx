@@ -2,11 +2,13 @@
 
 import { IconTextColumnBreak } from '@frontify/fondue-icons';
 
-import { defineBlock, defineContent, definePlugin } from '#/core';
+import { defineBlock, defineContent, definePlugin, type EditorControlApi, type ToolbarItemProps } from '#/core';
+import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
+import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
 import { translatedLabel } from '#/ui/translation';
 
 import styles from './columnBreak.module.scss';
-import { activeColumnBreakCount } from './helpers/activeColumnBreaks';
+import { activeColumnBreakCount, canInsertColumnBreak } from './helpers/activeColumnBreaks';
 
 /**
  * The void block this plugin adds, where the next column starts
@@ -32,8 +34,14 @@ export type ColumnBreakPluginOptions = {
      * @default false
      */
     collapse?: boolean;
+    /**
+     * What the toolbar button's accessible description says while it is disabled because the document already holds `columns - 1` column breaks
+     * @default 'Already at the maximum number of columns'
+     */
+    maximumReachedDescription?: string;
 };
 
+const DEFAULT_COLUMNS = 2;
 const MANY_COLUMNS = 3;
 const TWO_COLUMNS = 2;
 
@@ -68,7 +76,11 @@ const columnBreakClassNameFor = (columns: number, index: number): string | undef
 /**
  * Lays the content out in columns, with a block that marks where each column ends
  */
-export const columnBreakContent = ({ columns = 2, gap = 'normal', collapse = false }: ColumnBreakPluginOptions = {}) =>
+export const columnBreakContent = ({
+    columns = DEFAULT_COLUMNS,
+    gap = 'normal',
+    collapse = false,
+}: ColumnBreakPluginOptions = {}) =>
     defineContent({
         blocks: {
             columnBreak: defineBlock({
@@ -94,19 +106,84 @@ export const columnBreakContent = ({ columns = 2, gap = 'normal', collapse = fal
         },
     });
 
+const COLUMN_BREAK = 'columnBreak';
+const COLUMN_BREAK_HOTKEY = 'Ctrl-Shift-Enter';
+const DEFAULT_MAXIMUM_REACHED_DESCRIPTION = 'Already at the maximum number of columns';
+
+const canInsertIn = (columns: number, api: EditorControlApi): boolean =>
+    canInsertColumnBreak(columns, api.blocks.count(COLUMN_BREAK));
+
+type ColumnBreakButtonProps = Pick<ToolbarItemProps, 'api' | 'label'> & {
+    columns: number;
+    description: string;
+};
+
+const ColumnBreakButton = ({ api, label, columns, description }: ColumnBreakButtonProps) => {
+    const canInsert = canInsertIn(columns, api);
+    let reason: string | undefined;
+    if (!canInsert) {
+        reason = description;
+    }
+
+    return (
+        <ToolbarButton
+            title={label}
+            shortcut={COLUMN_BREAK_HOTKEY}
+            disabled={!canInsert}
+            aria-description={reason}
+            onClick={() => api.insert(COLUMN_BREAK)}
+        >
+            <IconTextColumnBreak size={TOOLBAR_ICON_SIZE} />
+        </ToolbarButton>
+    );
+};
+
 /**
- * Lays the content out in columns, with a toolbar button and `/` entry that insert a column break
+ * Lays the content out in columns, with a toolbar button, a `/` entry and `Ctrl-Shift-Enter` that insert a column break.
+ * Once the document holds `columns - 1` of them the three do nothing, and the button is disabled and says why.
  */
-export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) =>
-    definePlugin({
+export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) => {
+    const { columns = DEFAULT_COLUMNS, maximumReachedDescription = DEFAULT_MAXIMUM_REACHED_DESCRIPTION } = options;
+
+    return definePlugin({
         id: 'column-break',
         content: columnBreakContent(options),
         toolbarGroup: 'insert',
         toolbar: [
             {
                 label: translatedLabel('RichTextEditor_columnBreak'),
-                icon: IconTextColumnBreak,
-                menu: { keywords: ['columns', 'break', 'split'] },
+                render: ({ api, label }) => (
+                    <ColumnBreakButton
+                        api={api}
+                        label={label}
+                        columns={columns}
+                        description={maximumReachedDescription}
+                    />
+                ),
             },
         ],
+        commands: [
+            {
+                id: COLUMN_BREAK,
+                label: translatedLabel('RichTextEditor_columnBreak'),
+                icon: IconTextColumnBreak,
+                keywords: ['columns', 'break', 'split'],
+                group: 'insert',
+                isAvailable: (_selection, api) => canInsertIn(columns, api),
+                run: (api) => api.insert(COLUMN_BREAK),
+            },
+        ],
+        hotkeys: {
+            [COLUMN_BREAK_HOTKEY]: {
+                label: 'Column break',
+                run: (api) => {
+                    if (canInsertIn(columns, api)) {
+                        api.insert(COLUMN_BREAK);
+                    }
+
+                    return true;
+                },
+            },
+        },
     });
+};

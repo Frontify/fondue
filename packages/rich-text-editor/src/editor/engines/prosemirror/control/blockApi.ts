@@ -251,6 +251,16 @@ export const createBlockApi = (
 
             return split;
         },
+        count(type) {
+            let count = 0;
+            getView().state.doc.descendants((node) => {
+                if (node.type.name === type) {
+                    count++;
+                }
+            });
+
+            return count;
+        },
         updateAttributes(attributes) {
             applyToTextBlocks(getView(), dispatch, attributes);
         },

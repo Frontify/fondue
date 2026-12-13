@@ -862,6 +862,35 @@ describe('blocks.canSetType and setType in a parent that cannot hold the type', 
     });
 });
 
+describe('blocks.count', () => {
+    it('is the number of blocks of the type in the document', () => {
+        const editor = editorWith(plugins, [
+            paragraph(text('a')),
+            { type: 'divider' },
+            paragraph(text('b')),
+            { type: 'divider' },
+        ]);
+
+        expect(editor.api.blocks.count('divider')).toBe(2);
+        expect(editor.api.blocks.count(PARAGRAPH)).toBe(2);
+    });
+
+    it('counts a block nested inside another', () => {
+        const box = { type: 'box', children: [paragraph(text('in')), paragraph(text('too'))] } as RteBlockNode;
+        const editor = editorWith(fixtures, [paragraph(text('out')), { type: 'divider' }, box]);
+
+        expect(editor.api.blocks.count(PARAGRAPH)).toBe(3);
+        expect(editor.api.blocks.count('divider')).toBe(1);
+    });
+
+    it('is zero for a type the document has none of, and for an unknown type', () => {
+        const editor = editorWith(plugins, [paragraph(text('a'))]);
+
+        expect(editor.api.blocks.count('divider')).toBe(0);
+        expect(editor.api.blocks.count('nonexistent')).toBe(0);
+    });
+});
+
 /** Shift-Enter is the code block's newline key and runs before feature hotkeys, so it cannot show the code case. */
 const SPLIT_KEY = 'Mod-Shift-Enter';
 

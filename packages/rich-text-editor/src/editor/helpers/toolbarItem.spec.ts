@@ -91,6 +91,7 @@ const fakeEditor = (initial: Partial<RteSelectionSnapshot> = {}) => {
             setType: (type, value) => setBlocks([{ type, ...value }, ...selection.blocks.slice(1)]),
             canSetType: () => true,
             split: () => false,
+            count: () => 0,
             updateAttributes: () => {},
             resetAttributes: () => {},
         },
