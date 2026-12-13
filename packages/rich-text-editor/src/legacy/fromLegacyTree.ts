@@ -8,6 +8,7 @@ import { appendInlineElement } from './mapLegacyInline';
 import {
     type MappingContext,
     type OpenNode,
+    type TextStyleSource,
     appendTextLeaf,
     keepWhole,
     mergeAdjacentText,
@@ -43,9 +44,11 @@ import {
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
     LEGACY_SAME_LINE_TYPES,
+    LEGACY_TEXT_STYLE_KEY,
     RESERVED_BLOCK_KEYS,
     RESERVED_CHECK_ITEM_KEYS,
     TEXT_STYLE_NAME_LIST,
+    isCheckListTextStyle,
 } from './vocabulary';
 
 type FromLegacyTreeOptions = Pick<ConvertLegacyRichTextOptions, 'resolveMention'>;
@@ -71,6 +74,7 @@ type InlineOptions = {
     parentPath: LegacyRichTextPath;
     firstIndex: number;
     blockStyle: string;
+    styleSource: TextStyleSource;
     context: MappingContext;
 };
 type UndeclaredPropertiesOptions = {
@@ -170,8 +174,18 @@ const acceptColumnBreak = (reading: ColumnBreakReading, target: object, accepted
     }
 };
 
+/** Accepts the text style legacy's check list button leaves on a block, and keeps it so it is written back unchanged. */
+const acceptCheckListTextStyle = (element: LegacyElement, target: object, acceptedKeys: string[]): void => {
+    if (!isCheckListTextStyle(element[LEGACY_TEXT_STYLE_KEY])) {
+        return;
+    }
+
+    acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
+    setOwn(target, LEGACY_TEXT_STYLE_KEY, LEGACY_CHECKBOX_ITEM_TYPE);
+};
+
 const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] => {
-    const { parentPath, firstIndex, blockStyle, context } = options;
+    const { parentPath, firstIndex, blockStyle, styleSource, context } = options;
     const inlines: OpenInline[] = [];
 
     for (let index = 0; index < nodes.length; index++) {
@@ -179,9 +193,9 @@ const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] =>
         const path = [...parentPath, firstIndex + index];
 
         if (isLegacyText(node)) {
-            appendTextLeaf(inlines, node, { path, blockStyle, context });
+            appendTextLeaf(inlines, node, { path, blockStyle, styleSource, context });
         } else {
-            appendInlineElement(inlines, node, { path, blockStyle, context });
+            appendInlineElement(inlines, node, { path, blockStyle, styleSource, context });
         }
     }
 
@@ -193,9 +207,16 @@ const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: Bloc
     const node: OpenNode = { type: spec.type };
     const acceptedKeys = [...BLOCK_KEYS];
     let blockStyle = DEFAULT_BLOCK_STYLE;
+    let styleSource: TextStyleSource = 'block';
+
+    // Only a list item's text is nested-only, so a nested text block is drawn in its text's style.
+    if (position === 'nested') {
+        styleSource = 'item';
+    }
 
     switch (spec.type) {
         case 'paragraph':
+            acceptCheckListTextStyle(element, node, acceptedKeys);
             break;
         case 'quote':
             blockStyle = QUOTE_BLOCK_STYLE;
@@ -222,7 +243,13 @@ const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: Bloc
         path,
         context,
     });
-    node.children = mapInline(element.children, { parentPath: path, firstIndex: 0, blockStyle, context });
+    node.children = mapInline(element.children, {
+        parentPath: path,
+        firstIndex: 0,
+        blockStyle,
+        styleSource,
+        context,
+    });
 
     return node;
 };
@@ -326,6 +353,7 @@ const mapListItem = (element: LegacyElement, path: LegacyRichTextPath, context: 
                         parentPath: path,
                         firstIndex: index,
                         blockStyle: DEFAULT_BLOCK_STYLE,
+                        styleSource: 'item',
                         context,
                     }),
                 });
@@ -376,6 +404,7 @@ const mapList = (element: LegacyElement, listType: ListType, options: BlockOptio
                 parentPath: path,
                 firstIndex: index,
                 blockStyle: DEFAULT_BLOCK_STYLE,
+                styleSource: 'item',
                 context,
             });
             children.push({ type: 'listItem', children: [paragraph] });
@@ -410,6 +439,8 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
         }
     }
 
+    acceptCheckListTextStyle(element, node, acceptedKeys);
+
     const columnBreak = readColumnBreak(element, 'topLevel');
     acceptColumnBreak(columnBreak, node, acceptedKeys);
 
@@ -424,6 +455,7 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
         parentPath: path,
         firstIndex: 0,
         blockStyle: DEFAULT_BLOCK_STYLE,
+        styleSource: 'item',
         context,
     });
 
@@ -550,7 +582,13 @@ const mapTopLevel = (tree: LegacyRichTextTree, context: MappingContext): TopLeve
 
         if (isLegacyText(node)) {
             blocks.push(
-                mapStrayText(node, { parentPath: [], firstIndex: index, blockStyle: DEFAULT_BLOCK_STYLE, context }),
+                mapStrayText(node, {
+                    parentPath: [],
+                    firstIndex: index,
+                    blockStyle: DEFAULT_BLOCK_STYLE,
+                    styleSource: 'block',
+                    context,
+                }),
             );
             index += 1;
             continue;

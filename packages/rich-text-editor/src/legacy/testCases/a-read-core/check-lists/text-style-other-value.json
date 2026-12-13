@@ -1,0 +1,4 @@
+{"rule": "read-check-item-keys", "description": "keep any other text style on a check item and report it for review",
+"legacy": [{"type": "checkbox-item", "textStyle": "heading1", "children": [{"text": "Lorem"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "textStyle": "heading1", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0]}]}
