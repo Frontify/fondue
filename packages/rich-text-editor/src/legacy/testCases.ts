@@ -43,6 +43,8 @@ type WriteSide = {
     storedDocument?: unknown;
     columns?: number;
     written: unknown[] | null;
+    /** Left out unless a tree with diagnostics stays exact, because each of them names a change legacy makes too. */
+    writeOutcome?: 'exact';
     writeDiagnostics?: LegacyRichTextDiagnostic<string>[];
 };
 type RowFile = { rule: RuleId; description: string } & (ReadSide | WriteSide | (ReadSide & WriteSide));
@@ -89,13 +91,16 @@ export const toExpectedRead = (row: Pick<ReadRow, 'outcome' | 'document' | 'diag
     return { outcome: outcome ?? 'exact', document: { version: 1, blocks: document }, diagnostics };
 };
 
-/** What `toLegacyRichText` gives for a write side; a null tree means no tree, and diagnostics make it lossy. */
-export const toExpectedWrite = (written: unknown[] | null, diagnostics: unknown[]): ExpectedWrite => {
+/** What the writer gives for a write side: no tree for a null tree; diagnostics make it lossy unless the row says exact. */
+export const toExpectedWrite = (
+    row: Pick<WriteRow, 'written' | 'writeOutcome' | 'writeDiagnostics'>,
+): ExpectedWrite => {
+    const { written, writeOutcome, writeDiagnostics: diagnostics = [] } = row;
     if (written === null) {
         return { outcome: 'not-reversible', diagnostics };
     }
 
-    if (diagnostics.length > 0) {
+    if (writeOutcome !== 'exact' && diagnostics.length > 0) {
         return { outcome: 'lossy', value: written, diagnostics };
     }
 

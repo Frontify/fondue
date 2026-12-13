@@ -28,10 +28,11 @@ import { findReservedType } from './mapLegacyText';
 import {
     type LegacyElement,
     type LegacyNode,
-    type LegacyRichTextLostDiagnostic,
     type LegacyRichTextNotReversibleCode,
+    type LegacyRichTextParityDiagnostic,
     type LegacyRichTextPath,
     type LegacyRichTextTree,
+    type LegacyRichTextWriteDiagnostic,
     type LegacyText,
     type MentionInline,
     type NewFormatNodeKey,
@@ -95,7 +96,7 @@ type StoredChild = { node: StoredNode; path: LegacyRichTextPath };
 type PropertyEntry = { key: string; value: unknown };
 
 type ToLegacyContext = {
-    diagnostics: LegacyRichTextLostDiagnostic[];
+    diagnostics: LegacyRichTextWriteDiagnostic[];
     reportedKeys: Set<string>;
     columns: number;
     columnBreaks: number;
@@ -108,7 +109,8 @@ type WholeOptions = NestedOptions & { position: WholePosition };
 /** Where the inline content of a block sits: the depth of the block and the style the reader gives it. */
 type InlineBlock = { depth: number; style: string };
 type FontColorValue = NonNullable<RteText['fontColor']>;
-type LostCode = LegacyRichTextLostDiagnostic['code'];
+type WriteCode = LegacyRichTextWriteDiagnostic['code'];
+type LostCode = Exclude<WriteCode, LegacyRichTextParityDiagnostic['code']>;
 type ChildrenOptions = { path: LegacyRichTextPath; code: LostCode; context: ToLegacyContext };
 /** A column break written on the block before it, with the path of the break in the document. */
 type ColumnBreak = { value: ColumnBreakValue; path: LegacyRichTextPath };
@@ -241,8 +243,8 @@ const LEGACY_FORM_BY_BLOCK_TYPE = {
 const CHECK_ITEM_PARAGRAPH_INDEX = 0;
 const CHECK_ITEM_NESTED_LIST_INDEX = 1;
 
-// One diagnostic per kind of loss and path, however many keys or nodes that path lost.
-const report = (context: ToLegacyContext, code: LostCode, path: LegacyRichTextPath): void => {
+// One diagnostic per code and path, however many keys or nodes that path lost.
+const report = (context: ToLegacyContext, code: WriteCode, path: LegacyRichTextPath): void => {
     const key = `${code}${DIAGNOSTIC_KEY_SEPARATOR}${path.join(PATH_SEPARATOR)}`;
     if (context.reportedKeys.has(key)) {
         return;
@@ -1346,9 +1348,8 @@ const readFollowingBreak = (next: StoredChild | undefined, context: ToLegacyCont
 
     reportUndeclaredKeys(next.node, VOID_BLOCK_KEYS, { path: next.path, context });
     const value = takeColumnBreak(context);
-    // Legacy shows no column at a break past its column count, and reads it back as no column break.
     if (value === INACTIVE_COLUMN_BREAK) {
-        report(context, 'lost-block', next.path);
+        report(context, 'inactive-column-break', next.path);
     }
 
     return { value, path: next.path };
@@ -1392,6 +1393,22 @@ const mapTopLevel = (blocks: StoredChild[], context: ToLegacyContext): LegacyRic
     return nodes;
 };
 
+/** Whether the diagnostic names a change legacy makes too, which leaves the written tree exact. */
+const isParityDiagnostic = (
+    diagnostic: LegacyRichTextWriteDiagnostic,
+): diagnostic is LegacyRichTextParityDiagnostic => {
+    switch (diagnostic.code) {
+        case 'inactive-column-break':
+            return true;
+        case 'lost-block':
+        case 'lost-inline':
+        case 'lost-mark':
+        case 'lost-property':
+        case 'lost-alignment':
+            return false;
+    }
+};
+
 // A tree the reader would refuse, as a tree or once serialized, or one whose copy ran out of budget, cannot be read back.
 const isReadableTree = (value: LegacyRichTextTree, budget: CopyBudget): boolean => {
     if (isCopyBudgetExhausted(budget)) {
@@ -1412,8 +1429,9 @@ const createNotReversibleResult = (code: LegacyRichTextNotReversibleCode): ToLeg
 /**
  * Writes a document of the new format as the legacy Slate tree the legacy editor stores, in its closest legacy form.
  *
- * @returns `exact`, `lossy` with one diagnostic per code and path, or `not-reversible` with no tree: `lost-document`
- * for a value that is not a document, `limit-exceeded` for a tree the reader would refuse.
+ * @returns `exact` with a parity diagnostic per change legacy makes too, `lossy` with one diagnostic per code and path,
+ * or `not-reversible` with no tree: `lost-document` for a value that is not a document, `limit-exceeded` for a tree the
+ * reader would refuse.
  * @example
  * const result = toLegacyRichText(document, { columns: 2 });
  * if (result.outcome === 'not-reversible') {
@@ -1459,9 +1477,10 @@ export const toLegacyRichText = (
         return createNotReversibleResult('limit-exceeded');
     }
 
+    const parityDiagnostics = context.diagnostics.filter(isParityDiagnostic);
     const [firstDiagnostic, ...otherDiagnostics] = context.diagnostics;
-    if (firstDiagnostic === undefined) {
-        return { outcome: 'exact', value, diagnostics: [] };
+    if (firstDiagnostic === undefined || parityDiagnostics.length === context.diagnostics.length) {
+        return { outcome: 'exact', value, diagnostics: parityDiagnostics };
     }
 
     return { outcome: 'lossy', value, diagnostics: [firstDiagnostic, ...otherDiagnostics] };
