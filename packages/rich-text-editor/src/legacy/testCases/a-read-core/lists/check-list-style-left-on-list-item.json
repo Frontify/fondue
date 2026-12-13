@@ -1,0 +1,7 @@
+{"rule": "read-own-keys-only", "description": "keep the check list text style a list item paragraph keeps after its line is toggled back, and write it back unchanged",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "textStyle": "checkbox-item", "children": [{"text": "Lorem"}]}]},
+    {"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "textStyle": "checkbox-item", "children": [{"text": "Lorem"}]}]},
+    {"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "textStyle": "checkbox-item", "children": [{"text": "Lorem"}]}]},
+    {"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}]}
