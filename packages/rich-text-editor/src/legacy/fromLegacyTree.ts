@@ -7,6 +7,7 @@ import { MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
 import {
     type MappingContext,
     type OpenNode,
+    type TextStyleSource,
     appendTextLeaf,
     keepWhole,
     mergeAdjacentText,
@@ -65,6 +66,7 @@ type InlineOptions = {
     parentPath: LegacyRichTextPath;
     firstIndex: number;
     blockStyle: string;
+    styleSource: TextStyleSource;
     context: MappingContext;
 };
 type UndeclaredPropertiesOptions = {
@@ -181,7 +183,7 @@ const acceptCheckListTextStyle = (element: LegacyElement, target: object, accept
 };
 
 const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] => {
-    const { parentPath, firstIndex, blockStyle, context } = options;
+    const { parentPath, firstIndex, blockStyle, styleSource, context } = options;
     const inlines: OpenInline[] = [];
 
     for (let index = 0; index < nodes.length; index++) {
@@ -189,7 +191,7 @@ const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] =>
         const path = [...parentPath, firstIndex + index];
 
         if (isLegacyText(node)) {
-            appendTextLeaf(inlines, node, { path, blockStyle, context });
+            appendTextLeaf(inlines, node, { path, blockStyle, styleSource, context });
         } else {
             inlines.push(keepWhole(node, path, context));
         }
@@ -203,6 +205,12 @@ const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: Bloc
     const node: OpenNode = { type: spec.type };
     const acceptedKeys = [...BLOCK_KEYS];
     let blockStyle = DEFAULT_BLOCK_STYLE;
+    let styleSource: TextStyleSource = 'block';
+
+    // Only a list item's text is nested-only, so a nested text block is drawn in its text's style.
+    if (position === 'nested') {
+        styleSource = 'item';
+    }
 
     switch (spec.type) {
         case 'paragraph':
@@ -233,7 +241,13 @@ const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: Bloc
         path,
         context,
     });
-    node.children = mapInline(element.children, { parentPath: path, firstIndex: 0, blockStyle, context });
+    node.children = mapInline(element.children, {
+        parentPath: path,
+        firstIndex: 0,
+        blockStyle,
+        styleSource,
+        context,
+    });
 
     return node;
 };
@@ -303,6 +317,7 @@ const mapListItem = (element: LegacyElement, path: LegacyRichTextPath, context: 
                         parentPath: path,
                         firstIndex: index,
                         blockStyle: DEFAULT_BLOCK_STYLE,
+                        styleSource: 'item',
                         context,
                     }),
                 });
@@ -353,6 +368,7 @@ const mapList = (element: LegacyElement, listType: ListType, options: BlockOptio
                 parentPath: path,
                 firstIndex: index,
                 blockStyle: DEFAULT_BLOCK_STYLE,
+                styleSource: 'item',
                 context,
             });
             children.push({ type: 'listItem', children: [paragraph] });
@@ -403,6 +419,7 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
         parentPath: path,
         firstIndex: 0,
         blockStyle: DEFAULT_BLOCK_STYLE,
+        styleSource: 'item',
         context,
     });
 
@@ -529,7 +546,13 @@ const mapTopLevel = (tree: LegacyRichTextTree, context: MappingContext): TopLeve
 
         if (isLegacyText(node)) {
             blocks.push(
-                mapStrayText(node, { parentPath: [], firstIndex: index, blockStyle: DEFAULT_BLOCK_STYLE, context }),
+                mapStrayText(node, {
+                    parentPath: [],
+                    firstIndex: index,
+                    blockStyle: DEFAULT_BLOCK_STYLE,
+                    styleSource: 'block',
+                    context,
+                }),
             );
             index += 1;
             continue;
