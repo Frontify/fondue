@@ -10,8 +10,10 @@ import { type RteBlockNode, type RtePlugin } from '#/core';
 import { destroyEditors, editorWith, paragraph, text } from '#/editor/engines/prosemirror/testing/testEditor';
 import { bulletListPlugin, checkListPlugin, defaultPlugins, numberedListPlugin } from '#/plugins';
 
+import { findUncoveredContent } from '../codecs/findUncoveredContent';
 import { RichTextEditor, type RteDocument } from '../index';
 
+import { toLegacyRichText } from './toLegacyRichText';
 import { withLegacyRichTextLimits } from './withLegacyRichTextLimits';
 
 declare global {
@@ -39,6 +41,12 @@ type ReachPath = { name: string; reach: Reach };
 
 type EditorView = ReturnType<typeof editorWith>['view'];
 
+type ForbiddenNesting = {
+    name: string;
+    nested: RteBlockNode;
+    diagnostics: ReturnType<typeof toLegacyRichText>['diagnostics'];
+};
+
 const checkItem = (label: string, ...nested: RteBlockNode[]): RteBlockNode =>
     ({ type: 'checkItem', checked: false, children: [paragraph(text(label)), ...nested] }) as RteBlockNode;
 
@@ -55,6 +63,19 @@ const bulletList = (...items: RteBlockNode[]): RteBlockNode =>
 
 const numberedList = (...items: RteBlockNode[]): RteBlockNode =>
     ({ type: 'numberedList', children: items }) as RteBlockNode;
+
+const forbiddenNestings: ForbiddenNesting[] = [
+    {
+        name: 'a check list in a bullet item',
+        nested: bulletList(listItem('item', checkList(checkItem('task')))),
+        diagnostics: [{ code: 'lost-block', path: [0, 0, 1] }],
+    },
+    {
+        name: 'a bullet list in a check item',
+        nested: checkList(checkItem('task', bulletList(listItem('item')))),
+        diagnostics: [{ code: 'lost-block', path: [0, 0] }],
+    },
+];
 
 const shapesIn = (node: StoredNode): LimitedShape[] => {
     const shapes: LimitedShape[] = [];
@@ -316,6 +337,25 @@ describe('stored content that holds all three shapes', () => {
 
         expect(editor.stored()).toEqual(stored('!'));
     });
+
+    it.each(forbiddenNestings)('does not report $name as uncovered content', ({ nested }) => {
+        expect(findUncoveredContent({ version: 1, blocks: [nested] }, { plugins: limitedPlugins })).toStrictEqual([]);
+    });
+
+    it.each(forbiddenNestings)(
+        'saves $name as lossy, never refused, after an edit elsewhere',
+        ({ nested, diagnostics }) => {
+            const editor = editorWith(limitedPlugins, [nested, paragraph(text('plain'))]);
+
+            editor.caretAfter('plain');
+            editor.type('!');
+
+            const result = toLegacyRichText(editor.editor.handle.document());
+
+            expect(result.outcome).toBe('lossy');
+            expect(result.diagnostics).toEqual(diagnostics);
+        },
+    );
 
     it('shows the item in progress as a mixed checkbox', () => {
         const container = window.document.createElement('div');
