@@ -43,7 +43,7 @@ const expectWriteSide = (row: WriteRow): void => {
 
     expect(result).toStrictEqual(toExpectedWrite(row));
     // A row that writes back what it read must give the same bytes, key order included.
-    if (isDeepEqual(row.written, row.legacy)) {
+    if ('legacy' in row && isDeepEqual(row.written, row.legacy)) {
         expect(JSON.stringify(Reflect.get(Object(result), 'value'))).toBe(JSON.stringify(row.legacy));
     }
 

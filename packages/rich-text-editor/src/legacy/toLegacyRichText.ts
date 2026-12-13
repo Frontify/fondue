@@ -16,12 +16,12 @@ import { isLegacyElement } from './legacyNode';
 import { exceedsDocumentBytes, MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
 import {
     type LinkParts,
+    type LinkTargetKind,
     isSafeHref,
     isSafeTarget,
     readAddresses,
     readLinkValue,
-    writeAnchorTarget,
-    writeButtonTarget,
+    writeLinkTarget,
 } from './link';
 import { isInlineKeptWhole } from './mapLegacyInline';
 import { findReservedType } from './mapLegacyText';
@@ -939,11 +939,13 @@ const dropEmptyText = (items: InlineItem[], context: ToLegacyContext): InlineIte
 const createLink = (link: LinkParts, run: TextItem[]): LegacyElement => {
     const declared: PropertyEntry[] = [{ key: LEGACY_URL_KEY, value: link.href }];
     let type = LEGACY_LINK_TYPE;
-    let target = writeAnchorTarget(link.openInNewTab);
+    let kind: LinkTargetKind = 'anchor';
     if (link.appearance !== undefined) {
         type = LEGACY_BUTTON_TYPE;
-        target = writeButtonTarget(link.openInNewTab);
+        kind = 'button';
     }
+
+    const target = writeLinkTarget(kind, link.openInNewTab, link.target);
 
     if (target !== undefined) {
         declared.push({ key: LEGACY_TARGET_KEY, value: target });

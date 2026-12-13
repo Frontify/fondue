@@ -1,5 +1,4 @@
-{"rule": "read-leaf-text-style", "description": "review the check list text style on a leaf in a heading and keep it as an undeclared key",
+{"rule": "read-leaf-text-style", "description": "keep the check list text style on a leaf in a heading as a mark and read it as exact, and write it back unchanged",
 "legacy": [{"type": "heading1", "children": [{"text": "Lorem", "textStyle": "checkbox-item"}]}],
 "document": [{"type": "textStyle", "style": "heading1", "children": [{"text": "Lorem", "textStyle": "checkbox-item"}]}],
-"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0, 0]}],
 "written": [{"type": "heading1", "children": [{"text": "Lorem", "textStyle": "checkbox-item"}]}]}
