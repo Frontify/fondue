@@ -202,6 +202,17 @@ describe('the document boundary', () => {
         });
     });
 
+    it('keeps a key of a link value that the link mark does not declare', () => {
+        const withTarget = {
+            version: 1,
+            blocks: [
+                { type: PARAGRAPH, children: [{ text: 'linked', link: { href: '/page', target: '_top' } }] },
+            ],
+        } as unknown as RteDocumentOf;
+
+        expect(toRteDocument(toEngineDocument(withTarget, schema))).toEqual(withTarget);
+    });
+
     it('drops the empty text run an empty document is written with', () => {
         expect(toRteDocument(toEngineDocument(emptyDocument(), schema))).toEqual({
             version: 1,

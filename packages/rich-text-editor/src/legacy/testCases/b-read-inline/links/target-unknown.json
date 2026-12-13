@@ -1,0 +1,4 @@
+{"rule": "read-link-target", "description": "review an anchor target that is not a string or not a name, and do not keep it",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "target": 1, "children": [{"text": "Lorem"}]}, {"text": " "}, {"type": "a", "url": "/page", "target": "a\" onclick=\"x", "children": [{"text": "ipsum"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page"}}, {"text": " "}, {"text": "ipsum", "link": {"href": "/page"}}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0, 0]}, {"code": "unknown-property", "path": [0, 2]}]}

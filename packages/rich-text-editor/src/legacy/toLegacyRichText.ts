@@ -16,12 +16,12 @@ import { isLegacyElement } from './legacyNode';
 import { exceedsDocumentBytes, MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
 import {
     type LinkParts,
+    type LinkTargetKind,
     isSafeHref,
     isSafeTarget,
     readAddresses,
     readLinkValue,
-    writeAnchorTarget,
-    writeButtonTarget,
+    writeLinkTarget,
 } from './link';
 import { isInlineKeptWhole } from './mapLegacyInline';
 import { findReservedType } from './mapLegacyText';
@@ -874,11 +874,39 @@ const haveSameFormatting = (first: TextItem, second: TextItem): boolean => {
     return haveSameMarks(first.marks, second.marks) && isDeepEqual(first.link, second.link);
 };
 
+const isLineBreakOnly = (item: InlineItem | undefined): item is TextItem => {
+    if (item?.kind !== 'text' || item.marks.length > 0 || item.link !== undefined || item.text === '') {
+        return false;
+    }
+
+    return item.text.split(LINE_BREAK).every((part) => part === '');
+};
+
+// The reader splits one anchor at a line feed and the break between carries no link, so the anchor is written whole again.
+const joinsAcrossBreak = (
+    before: InlineItem | undefined,
+    breakItem: InlineItem | undefined,
+    next: TextItem,
+): before is TextItem => {
+    if (before?.kind !== 'text' || before.link === undefined || before.link.appearance !== undefined) {
+        return false;
+    }
+
+    return next.text !== '' && isLineBreakOnly(breakItem) && haveSameFormatting(before, next);
+};
+
 const mergeAdjacentText = (items: InlineItem[]): InlineItem[] => {
     const merged: InlineItem[] = [];
 
     for (const item of items) {
         const previous: InlineItem | undefined = merged[merged.length - 1];
+        const beforePrevious: InlineItem | undefined = merged[merged.length - 2];
+        if (item.kind === 'text' && previous?.kind === 'text' && joinsAcrossBreak(beforePrevious, previous, item)) {
+            beforePrevious.text += previous.text + item.text;
+            merged.pop();
+            continue;
+        }
+
         if (previous?.kind === 'text' && item.kind === 'text' && haveSameFormatting(previous, item)) {
             previous.text += item.text;
             continue;
@@ -911,11 +939,13 @@ const dropEmptyText = (items: InlineItem[], context: ToLegacyContext): InlineIte
 const createLink = (link: LinkParts, run: TextItem[]): LegacyElement => {
     const declared: PropertyEntry[] = [{ key: LEGACY_URL_KEY, value: link.href }];
     let type = LEGACY_LINK_TYPE;
-    let target = writeAnchorTarget(link.openInNewTab);
+    let kind: LinkTargetKind = 'anchor';
     if (link.appearance !== undefined) {
         type = LEGACY_BUTTON_TYPE;
-        target = writeButtonTarget(link.openInNewTab);
+        kind = 'button';
     }
+
+    const target = writeLinkTarget(kind, link.openInNewTab, link.target);
 
     if (target !== undefined) {
         declared.push({ key: LEGACY_TARGET_KEY, value: target });

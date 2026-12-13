@@ -1,0 +1,4 @@
+{"rule": "read-text-leaves-normalised", "description": "drop an empty leaf with marks, because its marks show nothing, and give every block a text child when writing back",
+"legacy": [{"type": "p", "children": [{"text": "x"}, {"text": "", "bold": true}]}, {"type": "p", "children": [{"text": "", "italic": true}]}],
+"document": [{"type": "paragraph", "children": [{"text": "x"}]}, {"type": "paragraph", "children": []}],
+"written": [{"type": "p", "children": [{"text": "x"}]}, {"type": "p", "children": [{"text": ""}]}]}

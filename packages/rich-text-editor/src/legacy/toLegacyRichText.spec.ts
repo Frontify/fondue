@@ -146,6 +146,64 @@ describe('toLegacyRichText key order', () => {
     });
 });
 
+const LINK_ADDRESS = '/page';
+
+/** The legacy anchor or button the writer gives a paragraph of one linked word; a missing target writes no key. */
+const legacyLink = (type: 'a' | 'button', target: string | undefined, buttonStyle?: string): object => {
+    const element: Record<string, unknown> = { type, url: LINK_ADDRESS };
+    if (target !== undefined) {
+        element.target = target;
+    }
+
+    if (buttonStyle !== undefined) {
+        element.buttonStyle = buttonStyle;
+    }
+
+    element.children = [{ text: 'Lorem' }];
+
+    return element;
+};
+
+const expectLinkWritten = (link: Record<string, unknown>, written: object): void => {
+    const result = toLegacy([paragraph({ text: 'Lorem', link })]);
+
+    expect(JSON.stringify(result.value)).toBe(
+        JSON.stringify([{ type: 'p', children: [{ text: '' }, written, { text: '' }] }]),
+    );
+};
+
+describe('toLegacyRichText link target', () => {
+    it('should write a new tab target when the author switched a stored same tab target to a new tab', () => {
+        expectLinkWritten({ href: LINK_ADDRESS, target: '_top', openInNewTab: true }, legacyLink('a', '_blank'));
+    });
+
+    it('should write no anchor target when a stored new tab target was switched to the same tab', () => {
+        expectLinkWritten({ href: LINK_ADDRESS, target: '_new' }, legacyLink('a', undefined));
+    });
+
+    it('should write the stored new tab target of an anchor that still opens in a new tab', () => {
+        expectLinkWritten({ href: LINK_ADDRESS, target: '_new', openInNewTab: true }, legacyLink('a', '_new'));
+    });
+
+    it('should write the stored target of a button that still opens in the same tab', () => {
+        expectLinkWritten(
+            { href: LINK_ADDRESS, appearance: 'primary', target: '_top' },
+            legacyLink('button', '_top', 'primary'),
+        );
+    });
+
+    it('should write the same tab target of a button when a stored new tab target was switched to the same tab', () => {
+        expectLinkWritten(
+            { href: LINK_ADDRESS, appearance: 'primary', target: '_new' },
+            legacyLink('button', '_self', 'primary'),
+        );
+    });
+
+    it('should write no target for a stored target that is not a browsing context name', () => {
+        expectLinkWritten({ href: LINK_ADDRESS, target: 'a" onclick="x' }, legacyLink('a', undefined));
+    });
+});
+
 describe('toLegacyRichText depth the reader accepts', () => {
     it.each([
         { name: 'the deepest the writer keeps', levels: DEEPEST_KEPT_LIST_LEVELS, outcome: 'exact', codes: [] },
