@@ -13,7 +13,12 @@ import {
     EMPTY_HEADING_DOCUMENT,
     HEADING_AND_PARAGRAPH_DOCUMENT,
     OLD_TITLE,
+    PASTED_CENTRED_PARAGRAPH_DOCUMENT,
+    PASTED_CENTRED_PARAGRAPH_HTML,
+    PASTED_HEADING_DOCUMENT,
+    PASTED_HEADING_HTML,
     PASTED_TEXT,
+    PLAIN_PARAGRAPH_DOCUMENT,
     TYPED_TEXT,
 } from './selectAllValues';
 
@@ -25,6 +30,7 @@ const UNDO = 'ControlOrMeta+z';
 const SET_PARAGRAPH = 'ControlOrMeta+Alt+0';
 const ALIGN_LEFT_LABEL = 'Align left';
 const PLAIN_TEXT_TYPE = 'text/plain';
+const HTML_TYPE = 'text/html';
 
 const headingDocumentWithText = (text: string): RteDocument => ({
     version: 1,
@@ -36,15 +42,17 @@ const paragraphDocumentWithText = (text: string): RteDocument => ({
     blocks: [{ type: 'paragraph', children: [{ text }] }],
 });
 
-/** Paste plain text as the browser does, with a real event that carries the clipboard. */
-const pastePlainText = async (editable: Locator, text: string): Promise<void> => {
+/** Paste as the browser does, with a real event that carries the clipboard. */
+const paste = async (editable: Locator, clipboard: Record<string, string>): Promise<void> => {
     await editable.evaluate(
-        (node, { text, type }) => {
+        (node, { clipboard }) => {
             const clipboardData = new DataTransfer();
-            clipboardData.setData(type, text);
+            for (const [type, data] of Object.entries(clipboard)) {
+                clipboardData.setData(type, data);
+            }
             node.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
         },
-        { text, type: PLAIN_TEXT_TYPE },
+        { clipboard },
     );
 };
 
@@ -108,7 +116,7 @@ test.describe('select all in a one block document', () => {
     }) => {
         const { editable, output } = await mountAndSelectAll(mount, page, CENTRED_HEADING_DOCUMENT);
 
-        await pastePlainText(editable, PASTED_TEXT);
+        await paste(editable, { [PLAIN_TEXT_TYPE]: PASTED_TEXT });
         await expect(output).toHaveText(JSON.stringify(headingDocumentWithText(PASTED_TEXT)));
 
         await page.keyboard.press(UNDO);
@@ -142,6 +150,27 @@ test.describe('select all in a one block document, with a change that keeps the 
                 blocks: [{ type: 'paragraph', align: 'left', children: [{ text: OLD_TITLE }] }],
             }),
         );
+    });
+});
+
+test.describe('select all in a one block document, with a paste that brings its own block', () => {
+    test('pasting a centred paragraph over a heading leaves a centred paragraph', async ({ mount, page }) => {
+        const { editable, output } = await mountAndSelectAll(mount, page, CENTRED_HEADING_DOCUMENT);
+
+        await paste(editable, { [PLAIN_TEXT_TYPE]: PASTED_TEXT, [HTML_TYPE]: PASTED_CENTRED_PARAGRAPH_HTML });
+
+        await expect(output).toHaveText(JSON.stringify(PASTED_CENTRED_PARAGRAPH_DOCUMENT));
+    });
+
+    test('undoing a pasted heading restores the plain paragraph', async ({ mount, page }) => {
+        const { editable, output } = await mountAndSelectAll(mount, page, PLAIN_PARAGRAPH_DOCUMENT);
+
+        await paste(editable, { [PLAIN_TEXT_TYPE]: PASTED_TEXT, [HTML_TYPE]: PASTED_HEADING_HTML });
+        await expect(output).toHaveText(JSON.stringify(PASTED_HEADING_DOCUMENT));
+
+        await page.keyboard.press(SELECT_ALL);
+        await page.keyboard.press(UNDO);
+        await expect(output).toHaveText(JSON.stringify(PLAIN_PARAGRAPH_DOCUMENT));
     });
 });
 

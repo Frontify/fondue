@@ -1,9 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { isHistoryTransaction } from 'prosemirror-history';
 import { AllSelection, Plugin } from 'prosemirror-state';
 import { ReplaceStep } from 'prosemirror-transform';
 
 import { HOST_DOC } from '../schema/transactionMeta';
+
+/** The meta prosemirror-view sets on a transaction made by input method composition. */
+const COMPOSITION_META = 'composition';
 
 /**
  * Keeps the type and attributes of a document's only text block when an edit
@@ -14,6 +18,16 @@ export const soleBlockPlugin = (): Plugin =>
     new Plugin({
         appendTransaction(transactions, oldState, newState) {
             if (transactions.some((transaction) => transaction.getMeta(HOST_DOC) === true)) {
+                return null;
+            }
+
+            // Undo and redo restore a document as it was, whatever block it holds.
+            if (transactions.some(isHistoryTransaction)) {
+                return null;
+            }
+
+            // Swapping the block's element mid-composition would break the composition.
+            if (transactions.some((transaction) => transaction.getMeta(COMPOSITION_META) !== undefined)) {
                 return null;
             }
 
@@ -42,7 +56,9 @@ export const soleBlockPlugin = (): Plugin =>
                 return null;
             }
 
-            if (after.type !== newState.doc.type.contentMatch.defaultType) {
+            // Only the plain default block: a pasted block that brought its own type or attributes stays.
+            const fresh = newState.doc.type.contentMatch.defaultType?.createAndFill();
+            if (fresh === null || fresh === undefined || !after.hasMarkup(fresh.type, fresh.attrs)) {
                 return null;
             }
 
