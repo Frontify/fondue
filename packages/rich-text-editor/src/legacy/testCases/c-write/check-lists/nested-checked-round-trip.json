@@ -1,0 +1,8 @@
+{"rule": "write-check-indent", "description": "keep the depth and checked state of an indented check item through a read and a write",
+"legacy": [{"type": "checkbox-item", "checked": true, "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "checked": true, "indent": 1, "children": [{"text": "ipsum"}]},
+    {"type": "checkbox-item", "checked": true, "indent": 0, "children": [{"text": "dolor"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "checked": true, "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}, {"type": "checkList", "children": [{"type": "checkItem", "checked": true, "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}]}, {"type": "checkItem", "checked": true, "children": [{"type": "paragraph", "children": [{"text": "dolor"}]}]}]}],
+"written": [{"type": "checkbox-item", "checked": true, "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "checked": true, "indent": 1, "children": [{"text": "ipsum"}]},
+    {"type": "checkbox-item", "checked": true, "children": [{"text": "dolor"}]}]}
