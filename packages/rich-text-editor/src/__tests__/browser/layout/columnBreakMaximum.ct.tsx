@@ -134,4 +134,20 @@ test.describe('in the floating toolbar', () => {
         await expect(button).toBeDisabled();
         await expect(button).toHaveAccessibleDescription(MAXIMUM_REACHED);
     });
+
+    test('a click inserts one column break and undo takes it back', async ({ mount, page }) => {
+        await mount(<ColumnBreakMaximumFrame columns={2} toolbarPlacement="floating" />);
+        await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
+        await page.keyboard.type(TYPED_WORD);
+        await page.keyboard.press(SELECT_LINE_HOTKEY);
+        await page.getByRole('toolbar').getByRole('button', { name: BUTTON_NAME }).click();
+
+        await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+        await expect(page.getByRole('textbox')).toContainText(TYPED_WORD);
+
+        await page.keyboard.press(UNDO_HOTKEY);
+
+        await expect(page.locator(COLUMN_BREAK)).toHaveCount(0);
+        await expect(page.getByRole('textbox')).toContainText(TYPED_WORD);
+    });
 });
