@@ -17,6 +17,7 @@ import { type EditorView } from 'prosemirror-view';
 import { type EditorControlApi, PARAGRAPH, type PluginRegistry } from '#/core';
 
 import { mapChildren } from '../schema/documentConversion';
+import { isCodeType } from '../schema/nodeKinds';
 import { warnUnknownType } from '../schema/warnings';
 
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
@@ -136,9 +137,9 @@ const joiningLists = (command: Command, itemTypeByList: Map<string, string>): Co
 // Wrapping
 
 /**
- * The range to wrap in `listType`. When only its blocks' type stops the wrapping, they become paragraphs in
- * `transaction` first, keeping their carried attributes, as the legacy editor did. Null when no wrapping fits;
- * the caller then drops `transaction`.
+ * The range to wrap in `listType`. When only its blocks' type stops the wrapping and none is code, they become
+ * paragraphs in `transaction` first, keeping their carried attributes, as the legacy editor did. Null when no
+ * wrapping fits; the caller then drops `transaction`.
  */
 export const rangeForList = (
     transaction: Transaction,
@@ -148,6 +149,16 @@ export const rangeForList = (
 ): NodeRange | null => {
     if (findWrapping(range, listType)) {
         return range;
+    }
+
+    let holdsCode = false;
+    transaction.doc.nodesBetween(range.start, range.end, (node) => {
+        if (isCodeType(node.type)) {
+            holdsCode = true;
+        }
+    });
+    if (holdsCode) {
+        return null;
     }
 
     const paragraphType = listType.schema.nodes[PARAGRAPH];
