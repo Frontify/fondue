@@ -379,23 +379,12 @@ const withClassName = (drawn: DrawnNode, className: string | undefined): DrawnNo
     }
 
     const own = drawn.spec.attrs?.class;
-    if (own === undefined) {
-        return {
-            ...drawn,
-            spec: {
-                ...drawn.spec,
-                attrs: { ...drawn.spec.attrs, class: className },
-            },
-        };
+    let merged = className;
+    if (own !== undefined) {
+        merged = `${own} ${className}`;
     }
 
-    return {
-        ...drawn,
-        spec: {
-            ...drawn.spec,
-            attrs: { ...drawn.spec.attrs, class: `${own} ${className}` },
-        },
-    };
+    return { ...drawn, spec: { ...drawn.spec, attrs: { ...drawn.spec.attrs, class: merged } } };
 };
 
 /** A top-level block drawn, with the class its definition gives it for its `typeIndex` among the top-level blocks of its type. */
