@@ -8,7 +8,7 @@ import { type EditorControlApi } from '#/core';
 import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
 
-import { useFocusAfterClose } from '../../shared/hooks/useFocusAfterClose';
+import { focusAfterClose } from '../../shared/helpers/focusAfterClose';
 import { type EmojiItem } from '../types';
 
 import { EmojiPicker } from './EmojiPicker';
@@ -25,7 +25,7 @@ export const EmojiToolbarButton = ({ api, emojis, label }: EmojiToolbarButtonPro
     const titleId = useId();
     const searchRef = useRef<HTMLInputElement>(null);
 
-    const { returnToText, contentProps } = useFocusAfterClose(api);
+    const { returnToText, contentProps } = focusAfterClose(api);
     const close = (): void => {
         returnToText();
         setOpen(false);

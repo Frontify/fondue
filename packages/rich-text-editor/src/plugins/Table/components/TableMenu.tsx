@@ -10,7 +10,7 @@ import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
 import { useTranslate } from '#/ui/translation';
 
-import { useFocusAfterClose } from '../../shared/hooks/useFocusAfterClose';
+import { focusAfterClose } from '../../shared/helpers/focusAfterClose';
 import { isInTable } from '../helpers/isInTable';
 
 type MenuItem = { id: string; label: PlainStringKey; run: () => void; isAvailable?: boolean };
@@ -74,7 +74,7 @@ const menuItems = (api: EditorControlApi, shape: Shape): MenuItem[] => [
 /** Shown only while the selection is in a table. */
 export const TableMenu = ({ api, selection, label }: TableMenuProps): ReactNode => {
     const translate = useTranslate();
-    const { returnToText, contentProps } = useFocusAfterClose(api);
+    const { returnToText, contentProps } = focusAfterClose(api);
     // `shape()` answers for any grid; this keeps the menu to tables.
     if (!isInTable(selection)) {
         return null;

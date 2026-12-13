@@ -9,7 +9,7 @@ import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
 import { useTranslate } from '#/ui/translation';
 
-import { useFocusAfterClose } from '../../shared/hooks/useFocusAfterClose';
+import { focusAfterClose } from '../../shared/helpers/focusAfterClose';
 import { type LinkSearch } from '../helpers/destination';
 import { registerNewLinkForm } from '../helpers/newLinkForms';
 import { type LinkAppearance, type LinkValue } from '../helpers/value';
@@ -60,7 +60,7 @@ export const LinkToolbarButton = ({
 
     useEffect(() => registerNewLinkForm(api, () => setCreating(true)), [api]);
 
-    const { returnToText, contentProps } = useFocusAfterClose(api);
+    const { returnToText, contentProps } = focusAfterClose(api);
     const finish = (): void => {
         returnToText();
         setCreating(false);

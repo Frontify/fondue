@@ -12,13 +12,17 @@ const START_DOCUMENT: RteDocument = {
     blocks: [{ type: 'paragraph', children: [{ text: 'word' }] }],
 };
 
-/** The editor holding one paragraph, `word`, with its stored document in an `<output>`. */
+/** The accessible name of the field outside the editor. */
+const ELSEWHERE_LABEL = 'Elsewhere';
+
+/** The editor holding one paragraph, `word`, with its stored document in an `<output>`, and a field outside the editor. */
 export const FocusAfterCloseFrame = (): ReactNode => {
     const [value, setValue] = useState<RteDocument>(START_DOCUMENT);
 
     return (
         <>
             <EditorWithMentions value={value} onChange={setValue} />
+            <input aria-label={ELSEWHERE_LABEL} />
             <output>{JSON.stringify(value)}</output>
         </>
     );

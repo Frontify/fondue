@@ -10,7 +10,7 @@ import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
 import { useTranslate } from '#/ui/translation';
 
-import { useFocusAfterClose } from '../../shared/hooks/useFocusAfterClose';
+import { focusAfterClose } from '../../shared/helpers/focusAfterClose';
 import {
     decodeStoredColor,
     encodeStoredColor,
@@ -71,7 +71,7 @@ export const ColorFlyout = ({ selection, api, label, isActive }: ColorFlyoutProp
     const choseRef = useRef(false);
     const switchingFormatRef = useRef(false);
 
-    const { returnToText, contentProps } = useFocusAfterClose(api);
+    const { returnToText, contentProps } = focusAfterClose(api);
 
     // The colour typing would use, not the run beside the caret: at the edge between two colours they differ.
     const fontColor = selection.marks.fontColor;
