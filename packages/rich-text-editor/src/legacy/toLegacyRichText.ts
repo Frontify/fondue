@@ -629,6 +629,11 @@ const copyWithSafeAddresses = (
     return { copy, droppedTargetPaths: state.droppedTargetPaths };
 };
 
+// The reader drops a member that is neither text nor an element, so a tree holding one would not read back as written.
+const isReadAsStored = (inspection: ReturnType<typeof inspectLegacyTree>): boolean => {
+    return inspection.status === 'valid' && inspection.repairs.every((repair) => repair.kind !== 'drop');
+};
+
 /** Copies a node of a type the new format does not declare as stored, or returns null when legacy cannot hold it whole. */
 const writeWhole = (node: StoredNode, depth: number, options: WholeOptions): LegacyElement | null => {
     const { type, children } = node;
@@ -643,7 +648,7 @@ const writeWhole = (node: StoredNode, depth: number, options: WholeOptions): Leg
     }
 
     // The reader measures depth from the document, so the node must fit below the legacy depth it is written at.
-    if (inspectLegacyTree([node], depth - 1).status !== 'valid') {
+    if (!isReadAsStored(inspectLegacyTree([node], depth - 1))) {
         return null;
     }
 
@@ -1572,7 +1577,7 @@ const isReadableTree = (value: LegacyRichTextTree, budget: CopyBudget): boolean 
         return false;
     }
 
-    if (inspectLegacyTree(value, 0).status !== 'valid') {
+    if (!isReadAsStored(inspectLegacyTree(value, 0))) {
         return false;
     }
 

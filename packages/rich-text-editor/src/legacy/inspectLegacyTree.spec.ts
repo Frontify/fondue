@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { inspectLegacyTree, repairLegacyTree } from './inspectLegacyTree';
+import { createOriginalPathReader, inspectLegacyTree, repairLegacyTree } from './inspectLegacyTree';
 
 const inspectValid = (tree: unknown[]) => {
     const inspection = inspectLegacyTree(tree, 0);
@@ -15,17 +15,16 @@ const inspectValid = (tree: unknown[]) => {
 
 describe('inspectLegacyTree repairs', () => {
     it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
-        'should refuse a leaf whose text is %s',
+        'should drop a leaf whose text is %s',
         (text) => {
-            expect(inspectLegacyTree([{ type: 'p', children: [{ text: 'x' }, { text }] }], 0)).toEqual({
-                status: 'invalid-node',
-                path: [0, 1],
-            });
+            expect(inspectValid([{ type: 'p', children: [{ text: 'x' }, { text }] }]).repairs).toEqual([
+                { kind: 'drop', path: [0, 1] },
+            ]);
         },
     );
 
-    it('should refuse an element whose type is not a string', () => {
-        expect(inspectLegacyTree([{ type: 1, children: [] }], 0)).toEqual({ status: 'invalid-node', path: [0] });
+    it('should drop an element whose type is not a string', () => {
+        expect(inspectValid([{ type: 1, children: [] }]).repairs).toEqual([{ kind: 'drop', path: [0] }]);
     });
 
     it('should report the path of each number, null, undefined and boolean text in document order', () => {
@@ -87,5 +86,30 @@ describe('repairLegacyTree', () => {
         expect(JSON.stringify(repaired)).toBe(
             '[{"type":"p","align":"left","children":[{"type":"p","children":[{"text":"1"}]}]}]',
         );
+    });
+});
+
+describe('dropped members', () => {
+    it('should remove each member from the last path back, so every path is the one the tree was given', () => {
+        const inspection = inspectValid([null, { type: 'p', children: ['a', { text: 'x' }, 2, { text: 3 }] }, []]);
+        const repaired = repairLegacyTree(inspection.tree, inspection.repairs);
+
+        expect(inspection.repairs).toEqual([
+            { kind: 'drop', path: [0] },
+            { kind: 'drop', path: [1, 0] },
+            { kind: 'drop', path: [1, 2] },
+            { kind: 'text', path: [1, 3] },
+            { kind: 'drop', path: [2] },
+        ]);
+        expect(JSON.stringify(repaired)).toBe('[{"type":"p","children":[{"text":"x"},{"text":"3"}]}]');
+    });
+
+    it('should give the path a node of the repaired tree had before the drops', () => {
+        const { repairs } = inspectValid([null, { type: 'p', children: ['a', { text: 'x' }, 2, { text: 'y' }] }]);
+        const readOriginalPath = createOriginalPathReader(repairs);
+
+        expect(readOriginalPath([0])).toEqual([1]);
+        expect(readOriginalPath([0, 0])).toEqual([1, 1]);
+        expect(readOriginalPath([0, 1])).toEqual([1, 3]);
     });
 });

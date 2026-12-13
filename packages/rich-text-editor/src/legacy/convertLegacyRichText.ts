@@ -2,7 +2,12 @@
 
 import { DEFAULT_COLUMNS } from './columnBreaks';
 import { fromLegacyTree } from './fromLegacyTree';
-import { type LegacyTreeRepair, inspectLegacyTree, repairLegacyTree } from './inspectLegacyTree';
+import {
+    type LegacyTreeRepair,
+    createOriginalPathReader,
+    inspectLegacyTree,
+    repairLegacyTree,
+} from './inspectLegacyTree';
 import { readStoredValue } from './readStoredValue';
 import {
     DOCUMENT_VERSION,
@@ -51,6 +56,7 @@ const OUTCOME_BY_CODE: { [Code in LegacyRichTextReviewCode]: 'requires-review' }
     'property-dropped': 'normalized',
     'paragraph-type': 'normalized',
     'type-missing': 'normalized',
+    'node-dropped': 'normalized',
 };
 
 const readRepairCode = (repair: LegacyTreeRepair): LegacyRichTextNormalizedCode => {
@@ -59,6 +65,8 @@ const readRepairCode = (repair: LegacyTreeRepair): LegacyRichTextNormalizedCode 
             return 'text-coerced';
         case 'type':
             return 'type-missing';
+        case 'drop':
+            return 'node-dropped';
     }
 };
 
@@ -110,8 +118,6 @@ export const convertLegacyRichText = (
     switch (inspection.status) {
         case 'limit-exceeded':
             return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);
-        case 'invalid-node':
-            return refuse({ outcome: 'invalid', code: 'invalid-node' }, inspection.path);
         case 'valid':
             break;
     }
@@ -131,7 +137,13 @@ export const convertLegacyRichText = (
         path: repair.path,
     }));
     const { blocks } = mapping;
-    const diagnostics = [...repairDiagnostics, ...mapping.diagnostics];
+    // The mapping saw the tree without the dropped members, so its paths shift; each diagnostic reports the path in the stored tree.
+    const readOriginalPath = createOriginalPathReader(inspection.repairs);
+    const mappingDiagnostics = mapping.diagnostics.map((diagnostic) => ({
+        code: diagnostic.code,
+        path: readOriginalPath(diagnostic.path),
+    }));
+    const diagnostics = [...repairDiagnostics, ...mappingDiagnostics];
     const [firstDiagnostic, ...otherDiagnostics] = diagnostics;
     // The document has the closed format's shape; undeclared keys the reader kept ride along so the writer can write them back, and the editor keeps them.
     const closedDocument = { version: DOCUMENT_VERSION, blocks } as RteDocument;

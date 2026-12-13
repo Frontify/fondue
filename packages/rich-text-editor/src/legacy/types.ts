@@ -76,6 +76,7 @@ export type LegacyRichTextReviewCode = 'list-item-style';
  * - `property-dropped`: a property has a key or value the new format reserves or cannot keep, so it is dropped.
  * - `paragraph-type`: an element has the type `paragraph`, which legacy draws as a paragraph, so it reads as one and is written back as `p`.
  * - `type-missing`: an element has no type, which legacy draws as a paragraph, so it reads as one and is written back as `p`.
+ * - `node-dropped`: a node is neither text nor an element, which legacy could not draw, so it is dropped.
  */
 export type LegacyRichTextNormalizedCode =
     | 'indent-jump'
@@ -97,7 +98,8 @@ export type LegacyRichTextNormalizedCode =
     | 'unknown-property'
     | 'property-dropped'
     | 'paragraph-type'
-    | 'type-missing';
+    | 'type-missing'
+    | 'node-dropped';
 /** Every code the reader reports for a value it converts. */
 export type LegacyRichTextReaderCode = LegacyRichTextReviewCode | LegacyRichTextNormalizedCode;
 /**
@@ -109,9 +111,8 @@ export type LegacyRichTextUnsupportedCode = 'limit-exceeded' | 'html-value';
 /**
  * Why the value is not legacy rich text:
  * - `invalid-value`: the value is JSON but not an array or null.
- * - `invalid-node`: a node is neither a text leaf nor an element, or a text leaf's text is an object, an array or not a finite number.
  */
-export type LegacyRichTextInvalidCode = 'invalid-value' | 'invalid-node';
+export type LegacyRichTextInvalidCode = 'invalid-value';
 export type LegacyRichTextLostCode =
     | 'lost-document'
     | 'lost-block'

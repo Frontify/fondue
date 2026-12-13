@@ -1,3 +1,4 @@
-{"rule": "code-invalid-node", "description": "refuse a leaf whose text is an object at the leaf",
+{"rule": "code-invalid-node", "description": "drop a leaf whose text is an object, and report it",
 "legacy": [{"type": "p", "children": [{"text": "x"}, {"text": {"value": 1}}]}],
-"outcome": "invalid", "diagnostics": [{"code": "invalid-node", "path": [0, 1]}]}
+"document": [{"type": "paragraph", "children": [{"text": "x"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "node-dropped", "path": [0, 1]}]}

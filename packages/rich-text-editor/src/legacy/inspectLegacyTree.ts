@@ -11,13 +11,18 @@ import {
 } from './types';
 import { LEGACY_CHILDREN_KEY, LEGACY_PARAGRAPH_TYPE } from './vocabulary';
 
-/** A node the reader takes for what legacy drew: a leaf whose text is not a string, or an element with no type. */
-export type LegacyTreeRepair = { kind: 'text'; path: LegacyRichTextPath } | { kind: 'type'; path: LegacyRichTextPath };
+/**
+ * A node the reader takes for what legacy drew: a leaf whose text is not a string, an element with no type,
+ * or a member that is neither, which legacy could not draw. The path is in the tree `inspectLegacyTree` was given.
+ */
+export type LegacyTreeRepair =
+    | { kind: 'text'; path: LegacyRichTextPath }
+    | { kind: 'type'; path: LegacyRichTextPath }
+    | { kind: 'drop'; path: LegacyRichTextPath };
 
 type TreeInspection =
     | { status: 'valid'; tree: LegacyRichTextTree; repairs: LegacyTreeRepair[] }
-    | { status: 'limit-exceeded' }
-    | { status: 'invalid-node'; path: LegacyRichTextPath };
+    | { status: 'limit-exceeded' };
 
 /** A node of the tree, or a value under a text leaf's `children`, which counts toward the limits only. */
 type PendingRole = 'node' | 'leafChild';
@@ -29,20 +34,23 @@ type NodeClass =
     | { kind: 'element'; node: LegacyElement }
     | { kind: 'coercedText'; node: LegacyNode; text: string }
     | { kind: 'untypedElement'; node: LegacyNode }
-    | { kind: 'invalid' };
+    | { kind: 'dropped'; node: LegacyNode };
 type PendingInspection =
     | Exclude<TreeInspection, { status: 'valid' }>
     | { status: 'node'; node: LegacyNode; childRun: ChildRun }
     | { status: 'coercedLeaf'; node: LegacyNode; childRun: ChildRun }
     | { status: 'untypedElement'; node: LegacyNode; childRun: ChildRun }
+    | { status: 'dropped'; node: LegacyNode; childRun: ChildRun }
     | { status: 'leafChild'; childRun: ChildRun };
 
 // The paths come from `inspectLegacyTree` for the same tree, so a mismatch is a defect in the caller.
 const PATH_MISMATCH_MESSAGE = 'The repair paths do not match the tree';
 
+const PATH_KEY_SEPARATOR = ',';
+
 const NO_CHILDREN: ChildRun = { role: 'leafChild', children: [] };
 
-// A leaf with a coercible text or an element with no type is typed as a node until `repairLegacyTree` repairs it.
+// A leaf with a coercible text, an element with no type or a member to drop is typed as a node until `repairLegacyTree` repairs it.
 const classifyNode = (value: unknown): NodeClass => {
     if (isLegacyText(value)) {
         return { kind: 'text', node: value };
@@ -61,7 +69,7 @@ const classifyNode = (value: unknown): NodeClass => {
         return { kind: 'untypedElement', node: value as LegacyNode };
     }
 
-    return { kind: 'invalid' };
+    return { kind: 'dropped', node: value as LegacyNode };
 };
 
 // A consumer that walks `children` also walks them on a text leaf, so they count toward the depth limit.
@@ -104,12 +112,12 @@ const exceedsValueDepth = (node: object, depth: number): boolean => {
     return false;
 };
 
-const inspectNode = (value: unknown, path: LegacyRichTextPath): PendingInspection => {
+const inspectNode = (value: unknown): PendingInspection => {
     const nodeClass = classifyNode(value);
 
     switch (nodeClass.kind) {
-        case 'invalid':
-            return { status: 'invalid-node', path };
+        case 'dropped':
+            return { status: 'dropped', node: nodeClass.node, childRun: NO_CHILDREN };
         case 'coercedText':
             if (nodeClass.text.length > MAX_TEXT_LENGTH) {
                 return { status: 'limit-exceeded' };
@@ -146,15 +154,15 @@ const inspectPending = (pending: PendingNode, startDepth: number): PendingInspec
 
     switch (role) {
         case 'node':
-            return inspectNode(value, path);
+            return inspectNode(value);
         case 'leafChild':
             return { status: 'leafChild', childRun: readChildRun(value, 'leafChild') };
     }
 };
 
 /**
- * Walks the raw tree without recursion, in document order. It stops at the first limit exceeded
- * or the first node that is not a text leaf or an element.
+ * Walks the raw tree without recursion, in document order. It stops at the first limit exceeded.
+ * A member that is not a text leaf or an element stays in the tree, with a `drop` repair to remove it.
  *
  * @param startDepth - The levels above the tree that count toward the depth limit; 0 for a whole document.
  */
@@ -183,13 +191,15 @@ export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInsp
 
         switch (inspection.status) {
             case 'limit-exceeded':
-            case 'invalid-node':
                 return inspection;
             case 'coercedLeaf':
                 repairs.push({ kind: 'text', path });
                 break;
             case 'untypedElement':
                 repairs.push({ kind: 'type', path });
+                break;
+            case 'dropped':
+                repairs.push({ kind: 'drop', path });
                 break;
             case 'node':
             case 'leafChild':
@@ -256,7 +266,7 @@ const repairType = (node: unknown): LegacyNode => {
     return { type: LEGACY_PARAGRAPH_TYPE, ...node };
 };
 
-const repairNode = (repair: LegacyTreeRepair, node: LegacyNode | undefined): LegacyNode => {
+const repairNode = (repair: Exclude<LegacyTreeRepair, { kind: 'drop' }>, node: LegacyNode | undefined): LegacyNode => {
     switch (repair.kind) {
         case 'text':
             return repairText(node);
@@ -266,17 +276,23 @@ const repairNode = (repair: LegacyTreeRepair, node: LegacyNode | undefined): Leg
 };
 
 /**
- * Gives a copy of the tree with each repair applied: a leaf reads as the text legacy showed, and an element with no
- * type reads as a paragraph, with `type` first. It copies only the spine along each path and shares every other
- * subtree; the tree it is given stays as it is.
+ * Gives a copy of the tree with each repair applied: a leaf reads as the text legacy showed, an element with no
+ * type reads as a paragraph, with `type` first, and a member legacy could not draw is removed. It copies only the
+ * spine along each path and shares every other subtree; the tree it is given stays as it is.
  *
  * @param repairs - The repairs `inspectLegacyTree` found, in document order.
  */
 export const repairLegacyTree = (tree: LegacyRichTextTree, repairs: LegacyTreeRepair[]): LegacyRichTextTree => {
     const roots = [...tree];
     const ownedSiblings = new Set<LegacyNode[]>([roots]);
+    const drops: LegacyRichTextPath[] = [];
 
     for (const repair of repairs) {
+        if (repair.kind === 'drop') {
+            drops.push(repair.path);
+            continue;
+        }
+
         const nodeIndex = repair.path[repair.path.length - 1];
         if (nodeIndex === undefined) {
             throw new Error(PATH_MISMATCH_MESSAGE);
@@ -286,5 +302,57 @@ export const repairLegacyTree = (tree: LegacyRichTextTree, repairs: LegacyTreeRe
         siblings[nodeIndex] = repairNode(repair, siblings[nodeIndex]);
     }
 
+    // A removal shifts only the siblings after it, so removing from the last path back leaves each earlier path as it was.
+    for (const path of drops.reverse()) {
+        const nodeIndex = path[path.length - 1];
+        if (nodeIndex === undefined) {
+            throw new Error(PATH_MISMATCH_MESSAGE);
+        }
+
+        copySpine(roots, ownedSiblings, path.slice(0, -1)).splice(nodeIndex, 1);
+    }
+
     return roots;
+};
+
+/**
+ * Gives the path a node of the repaired tree had in the tree `inspectLegacyTree` was given, which still held the dropped members.
+ *
+ * @param repairs - The repairs `inspectLegacyTree` found, in document order.
+ * @returns A function that turns a path of the repaired tree into a path of the given tree.
+ */
+export const createOriginalPathReader = (
+    repairs: LegacyTreeRepair[],
+): ((path: LegacyRichTextPath) => LegacyRichTextPath) => {
+    const droppedIndexesByParent = new Map<string, number[]>();
+
+    for (const repair of repairs) {
+        const dropIndex = repair.path[repair.path.length - 1];
+        if (repair.kind !== 'drop' || dropIndex === undefined) {
+            continue;
+        }
+
+        const parentKey = repair.path.slice(0, -1).join(PATH_KEY_SEPARATOR);
+        droppedIndexesByParent.set(parentKey, [...(droppedIndexesByParent.get(parentKey) ?? []), dropIndex]);
+    }
+
+    return (path) => {
+        const originalPath: number[] = [];
+
+        for (const index of path) {
+            const droppedIndexes = droppedIndexesByParent.get(originalPath.join(PATH_KEY_SEPARATOR)) ?? [];
+            let originalIndex = index;
+            for (const droppedIndex of droppedIndexes) {
+                if (droppedIndex > originalIndex) {
+                    break;
+                }
+
+                originalIndex += 1;
+            }
+
+            originalPath.push(originalIndex);
+        }
+
+        return originalPath;
+    };
 };
