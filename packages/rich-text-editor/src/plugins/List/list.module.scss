@@ -43,7 +43,6 @@ $text-align-spellings: ('text-align: ', 'text-align:');
         }
 
         // An inline paragraph drops its own margins, so the item carries the body text's, as lists read its size.
-        // Written directly, not as `--rte-own-margin-*`, which the item's other blocks would inherit.
         margin-block-start: var(--rte-body-margin-top, 0);
         margin-block-end: var(--rte-body-margin-bottom, 0);
     }

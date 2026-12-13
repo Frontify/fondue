@@ -17,7 +17,10 @@ type AlignedListMarkerFrameProps = {
 
 /** The renderer and the editor draw the same document, each in a left to right and a right to left theme, one under the other. */
 export const AlignedListMarkerFrame = ({ value, look }: AlignedListMarkerFrameProps) => {
-    const plugins = useMemo(() => [alignPlugin(), textStylePlugin(), bulletListPlugin({ look }), numberedListPlugin()], [look]);
+    const plugins = useMemo(
+        () => [alignPlugin(), textStylePlugin(), bulletListPlugin({ look }), numberedListPlugin()],
+        [look],
+    );
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: FIELD_WIDTH }}>

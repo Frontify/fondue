@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { type Locator } from '@playwright/test';
 
+import { type BulletListLook } from '../../../plugins';
 import { ARABIC } from '../direction/textDirectionValues';
 
 import { AlignedListMarkerFrame } from './AlignedListMarkerFrame';
@@ -39,7 +40,7 @@ const LOOK_GAP_PX = 8;
 const LOOK_GAP_TOLERANCE_PX = 3;
 
 /** A bullet list look whose marker draws no room of its own, so the gap alone separates it from the text. */
-const GAP_LOOK = [{ marker: "'–'", gap: `${LOOK_GAP_PX}px` }];
+const GAP_LOOK: BulletListLook = [{ marker: "'–'", gap: `${LOOK_GAP_PX}px` }];
 
 /** The host's space below a body paragraph, which an item hands to the list as its own. */
 const HOST_PARAGRAPH_GAP_CSS = '[data-test-id] { --rte-body-margin-bottom: 12px; }';
@@ -75,9 +76,9 @@ const inkColumnsOf = (item: Locator, search: InkSearch): Promise<InkColumns> =>
             for (let row = 0; row < bitmap.height; row++) {
                 const index = (row * bitmap.width + column) * 4;
                 const luma =
-                    data[index] * lumaWeights.red +
-                    data[index + 1] * lumaWeights.green +
-                    data[index + 2] * lumaWeights.blue;
+                    (data[index] ?? 0) * lumaWeights.red +
+                    (data[index + 1] ?? 0) * lumaWeights.green +
+                    (data[index + 2] ?? 0) * lumaWeights.blue;
                 if (luma < inkLumaThreshold) {
                     if (leftColumn === -1) {
                         leftColumn = column;
@@ -296,7 +297,9 @@ for (const surface of SURFACES) {
                 distances.push((second?.y ?? Number.NaN) - (first?.y ?? Number.NaN));
             }
 
-            expect(Math.abs(distances[0] - distances[1])).toBeLessThanOrEqual(SPACING_TOLERANCE_PX);
+            const [startDistance = Number.NaN, alignedDistance = Number.NaN] = distances;
+
+            expect(Math.abs(startDistance - alignedDistance)).toBeLessThanOrEqual(SPACING_TOLERANCE_PX);
         });
     });
 }
