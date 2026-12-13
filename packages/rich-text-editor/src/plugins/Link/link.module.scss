@@ -22,12 +22,13 @@ $border-width: 1px;
             'link',
             (
                 color: var(--color-highlight-default),
+                text-decoration: underline,
             ),
-            $except: (text-decoration, margin-top, margin-bottom)
+            $except: (margin-top, margin-bottom)
         );
     }
 
-    @include link.underline;
+    @include link.underline-offset;
 
     /**
      * A run that sets its own colour (the font-colour mark) draws the line
@@ -36,7 +37,7 @@ $border-width: 1px;
      * which is what makes the underline follow the colour of its own text.
      */
     [style*='color'] {
-        @include link.underline;
+        @include link.underline(var(--rte-link-text-decoration, underline));
     }
 }
 
