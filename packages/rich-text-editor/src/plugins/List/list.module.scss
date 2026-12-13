@@ -1,7 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 @use '../../styles/direction.module.scss';
-@use '../../styles/look.module.scss';
 @use '../../styles/stack.module.scss';
 @use '../shared/listLevels' as levels;
 
@@ -44,11 +43,9 @@ $text-align-spellings: ('text-align: ', 'text-align:');
         }
 
         // An inline paragraph drops its own margins, so the item carries the body text's, as lists read its size.
-        --rte-block-gap: 0;
-
-        @include look.look('body', $only: (margin-top, margin-bottom));
-        margin-block-start: var(--rte-own-margin-top, 0);
-        margin-block-end: var(--rte-own-margin-bottom, 0);
+        // Written directly, not as `--rte-own-margin-*`, which the item's other blocks would inherit.
+        margin-block-start: var(--rte-body-margin-top, 0);
+        margin-block-end: var(--rte-body-margin-bottom, 0);
     }
 }
 

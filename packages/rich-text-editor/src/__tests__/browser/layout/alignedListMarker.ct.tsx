@@ -312,8 +312,13 @@ test('draws the caret of a new centred item beside its marker in the editor', as
     await page.keyboard.press('Enter');
     await expect(items).toHaveCount(2);
 
-    // An empty paragraph's caret has no rect of its own, so its trailing break, where the caret is drawn, stands in.
-    const caretLeft = await items.nth(1).locator('br').evaluate((node) => node.getBoundingClientRect().left);
+    // An empty paragraph's caret has no rect of its own; it is drawn where the inline paragraph's content starts.
+    const caretLeft = await items
+        .nth(1)
+        .locator('p')
+        .evaluate((node) => node.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(node).paddingLeft));
+    // A blinking caret would read as marker ink.
+    await component.getByTestId('editor-ltr').locator('[contenteditable="true"]').blur();
     const edges = await markerAndTextEdges(items.nth(1));
     const gap = caretLeft - edges.markerRight;
 
