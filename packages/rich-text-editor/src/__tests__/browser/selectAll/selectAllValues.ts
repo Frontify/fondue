@@ -58,3 +58,19 @@ export const HEADING_AND_PARAGRAPH_DOCUMENT: RteDocument = {
         { type: 'paragraph', children: [{ text: BODY }] },
     ],
 };
+
+/** The centred paragraph after the toolbar's left alignment is chosen. */
+export const ALIGNED_LEFT_PARAGRAPH_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [{ type: 'paragraph', align: 'left', children: [{ text: OLD_TITLE }] }],
+};
+
+export const headingDocumentWithText = (text: string): RteDocument => ({
+    version: 1,
+    blocks: [{ type: 'textStyle', style: 'heading1', align: 'center', children: [{ text }] }],
+});
+
+export const paragraphDocumentWithText = (text: string): RteDocument => ({
+    version: 1,
+    blocks: [{ type: 'paragraph', children: [{ text }] }],
+});

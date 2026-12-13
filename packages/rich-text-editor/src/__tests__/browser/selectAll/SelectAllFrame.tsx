@@ -1,7 +1,5 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-// Mounted by selectAll.ct.tsx.
-
 import { useState } from 'react';
 
 import { RichTextEditor, type RteDocument } from '../../../index';
