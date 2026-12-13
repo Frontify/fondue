@@ -4,6 +4,39 @@
 @use '../../styles/stack.module.scss';
 @use '../shared/listLevels' as levels;
 
+// Each alignment that leaves the start side, with the direction its paragraph must read in (empty for either): `left` and `right` are the start side in one direction only.
+$non-start-readings: (
+    center: '',
+    end: '',
+    right: ':dir(ltr)',
+    left: ':dir(rtl)',
+);
+
+// The editor and the client renderer write `text-align: <value>`; React server rendering writes `text-align:<value>`.
+$text-align-spellings: ('text-align: ', 'text-align:');
+
+// The marker follows aligned text, as in legacy, Google Docs and Word.
+// The paragraph is inline so it joins the line of the inside marker rather than starting below it.
+@mixin marker-follows-aligned-text {
+    @each $value, $reading in $non-start-readings {
+        @each $spelling in $text-align-spellings {
+            &:has(> p:first-child[style*='#{$spelling}#{$value}']#{$reading}) {
+                list-style-position: inside;
+                text-align: $value;
+
+                > p:first-child {
+                    display: inline;
+                }
+
+                // Nested lists keep their own start alignment rather than inheriting the item's.
+                > :is(ul, ol) {
+                    text-align: start;
+                }
+            }
+        }
+    }
+}
+
 @mixin level-looks($list, $extra-room) {
     list-style-type: var(--_#{$list}-this-marker);
 
@@ -68,5 +101,6 @@ $numbered-extra-room: calc(var(--rte-list-extra-digits) * 1ch);
 
 .item {
     @include direction.follows-text('> :first-child');
+    @include marker-follows-aligned-text;
     @include stack.stack(0);
 }
