@@ -43,6 +43,7 @@ import {
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
     LEGACY_SAME_LINE_TYPES,
+    LEGACY_TEXT_STYLE_KEY,
     RESERVED_BLOCK_KEYS,
     RESERVED_CHECK_ITEM_KEYS,
     TEXT_STYLE_NAME_LIST,
@@ -408,6 +409,12 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
         if (checked) {
             node.checked = true;
         }
+    }
+
+    // Legacy's check list toolbar button (toggleCheckboxList) stores the item's own type as its text style, which means no style.
+    if (element[LEGACY_TEXT_STYLE_KEY] === LEGACY_CHECKBOX_ITEM_TYPE) {
+        acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
+        setOwn(node, LEGACY_TEXT_STYLE_KEY, LEGACY_CHECKBOX_ITEM_TYPE);
     }
 
     const columnBreak = readColumnBreak(element, 'topLevel');
