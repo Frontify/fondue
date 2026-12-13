@@ -686,7 +686,7 @@ test.describe('host styling of body text, quotes and links', () => {
         }
     });
 
-    test('removes the underline of a text link and of a run with its own colour when the host sets none', async ({
+    test('draws no underline on a text link, or on a run with its own colour, when the look sets textDecoration none', async ({
         mount,
     }) => {
         const component = await mount(<HostLooksPair link={{ textDecoration: 'none' }} />);
@@ -701,7 +701,9 @@ test.describe('host styling of body text, quotes and links', () => {
         }
     });
 
-    test("leaves a link's underline to a host rule for anchors when the look sets none", async ({ mount }) => {
+    test("lets a host rule for anchors remove a link's underline when the look sets no decoration", async ({
+        mount,
+    }) => {
         const component = await mount(<HostResetPair hostCss={HOST_LINK_DECORATION_CSS} />);
 
         for (const surface of SURFACES) {
