@@ -238,6 +238,27 @@ describe('opening a document the legacy reader read', () => {
         expect(onChange).not.toHaveBeenCalled();
     });
 
+    it('reports a paragraph emptied by a dropped mention as the reader wrote it, after an edit elsewhere', () => {
+        const emptiedByMention = [
+            {
+                type: 'p',
+                children: [{ text: '' }, { type: 'mention', id: 'x', category: 'user', children: [{ text: '' }] }],
+            },
+        ];
+        const read = convertLegacyRichText(
+            JSON.stringify([...EXACT_PARAGRAPH_WITH_CHECK_ITEM_STYLE, ...emptiedByMention]),
+        );
+        if (read.outcome !== 'normalized') {
+            throw new Error(`expected a normalized outcome, got ${read.outcome}`);
+        }
+        const { container, onChange } = mount(read.document);
+
+        paste(container, 'x');
+
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange.mock.calls[0]?.[0].blocks[1]).toEqual(read.document.blocks[1]);
+    });
+
     it('reports an edit once, so the silent cases above are not a spy that is never wired', () => {
         const { container, onChange } = mount(readExact(EXACT_PARAGRAPH_WITH_CHECK_ITEM_STYLE));
 
