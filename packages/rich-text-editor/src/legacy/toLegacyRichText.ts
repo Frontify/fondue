@@ -207,6 +207,7 @@ const CHECKBOX_ITEM_LEGACY_KEYS = [
     LEGACY_BREAK_AFTER_COLUMN_KEY,
     ...RESERVED_CHECK_ITEM_KEYS,
 ];
+const MENTION_LEGACY_KEYS = [...BLOCK_KEYS, 'text', LEGACY_VALUE_KEY, LEGACY_CATEGORY_KEY, LEGACY_ID_KEY];
 const LEAF_LEGACY_KEYS = [...BLOCK_KEYS, 'text', ...TEXT_MARK_KEYS, LEGACY_COLOR_KEY];
 const ANCHOR_LEGACY_KEYS = [...BLOCK_KEYS, 'text', LEGACY_URL_KEY, LEGACY_TARGET_KEY, LEGACY_CHOSEN_LINK_KEY];
 const BUTTON_LEGACY_KEYS = [...ANCHOR_LEGACY_KEYS, LEGACY_BUTTON_STYLE_KEY];
@@ -811,7 +812,8 @@ const readMentionItem = (mention: StoredNode, options: NestedOptions): InlineIte
         return readLostInline(mention, options);
     }
 
-    reportUndeclaredKeys(mention, MENTION_INLINE_KEYS, options);
+    const undeclaredEntries = readUndeclaredEntries(mention, MENTION_INLINE_KEYS, options.context.copyBudget);
+    const undeclared = keepWritableEntries(MENTION_LEGACY_KEYS, undeclaredEntries, [], options);
     // The reader gives a person no kind, so a kind that names one reads back without it.
     const kindReading = readMentionKind(category);
     if (kindReading.status === 'known' && kindReading.kind !== mention.kind) {
@@ -825,7 +827,7 @@ const readMentionItem = (mention: StoredNode, options: NestedOptions): InlineIte
             { key: LEGACY_CATEGORY_KEY, value: category },
             { key: LEGACY_ID_KEY, value: mention.id },
         ],
-        [],
+        undeclared,
         [{ text: '' }],
     );
 

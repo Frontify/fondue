@@ -117,10 +117,13 @@ export const copyUndeclaredProperties = (options: UndeclaredPropertiesOptions): 
             continue;
         }
 
-        report(context, 'unknown-property', path);
-        if (!reservedKeys.includes(key)) {
-            setOwn(target, key, copyValue(element[key], context.copyBudget));
+        if (reservedKeys.includes(key)) {
+            report(context, 'property-dropped', path);
+            continue;
         }
+
+        report(context, 'unknown-property', path);
+        setOwn(target, key, copyValue(element[key], context.copyBudget));
     }
 };
 
@@ -174,6 +177,10 @@ const createText = (text: string, marks: MarkEntry[], context: MappingContext): 
 
 // Legacy draws a leaf's text style in an item, which the new format does not, so a person checks it.
 const readUndeclaredKeyCode = (key: string, styleSource: TextStyleSource): LegacyRichTextReaderCode => {
+    if (RESERVED_TEXT_KEYS.has(key)) {
+        return 'property-dropped';
+    }
+
     if (key === LEGACY_TEXT_STYLE_KEY && styleSource === 'item') {
         return 'list-item-style';
     }

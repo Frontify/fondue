@@ -1,4 +1,4 @@
 {"rule": "read-block-out-of-position", "description": "lift a check item inside a list item into a paragraph and report it",
 "legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "checkbox-item", "children": [{"text": "Lorem"}]}]}]}],
 "document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]}],
-"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0, 0, 0]}]}
+"outcome": "normalized", "diagnostics": [{"code": "check-item-flattened", "path": [0, 0, 0]}]}

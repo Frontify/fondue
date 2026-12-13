@@ -10,8 +10,8 @@ import {
     type LegacyRichTextNormalizedCode,
     type LegacyRichTextNormalizedDiagnostic,
     type LegacyRichTextPath,
-    type LegacyRichTextReaderCode,
     type LegacyRichTextReaderDiagnostic,
+    type LegacyRichTextReviewCode,
     type RteDocument,
 } from './types';
 
@@ -23,12 +23,12 @@ type Refusal = {
     };
 }[RefusedResult['outcome']];
 
-type ReaderOutcome = 'normalized' | 'requires-review';
-
 const DOCUMENT_PATH: LegacyRichTextPath = [];
 
 // The one place that decides whether a reported code leaves the document editable as it is or needs a person to look.
-const OUTCOME_BY_CODE: Record<LegacyRichTextReaderCode, ReaderOutcome> = {
+const OUTCOME_BY_CODE: { [Code in LegacyRichTextReviewCode]: 'requires-review' } & {
+    [Code in LegacyRichTextNormalizedCode]: 'normalized';
+} = {
     'list-item-style': 'requires-review',
     'indent-jump': 'normalized',
     'link-unsafe': 'normalized',
@@ -42,10 +42,12 @@ const OUTCOME_BY_CODE: Record<LegacyRichTextReaderCode, ReaderOutcome> = {
     'excluded-marks': 'normalized',
     'color-unparsed': 'normalized',
     'unknown-element': 'normalized',
+    'check-item-flattened': 'normalized',
     'column-break-moved': 'normalized',
     'list-empty': 'normalized',
     'text-coerced': 'normalized',
     'unknown-property': 'normalized',
+    'property-dropped': 'normalized',
     'paragraph-type': 'normalized',
     'type-missing': 'normalized',
 };
@@ -130,11 +132,11 @@ export const convertLegacyRichText = (
     const diagnostics = [...repairDiagnostics, ...mapping.diagnostics];
     const [firstDiagnostic, ...otherDiagnostics] = diagnostics;
     if (firstDiagnostic === undefined) {
-        // No diagnostic means every block and mark written is one the closed document declares.
+        // The document has the closed format's shape; undeclared keys the reader kept ride along so the writer can write them back, and the editor keeps them.
         return { outcome: 'exact', document: { version: DOCUMENT_VERSION, blocks } as RteDocument, diagnostics: [] };
     }
 
-    // A normalized code leaves a document the editor opens as it is, though a kept property is one the closed document does not declare.
+    // The document has the closed format's shape; undeclared keys the reader kept ride along so the writer can write them back, and the editor keeps them.
     if (isNormalizedDiagnostic(firstDiagnostic) && otherDiagnostics.every(isNormalizedDiagnostic)) {
         return {
             outcome: 'normalized',

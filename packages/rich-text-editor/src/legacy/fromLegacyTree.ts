@@ -397,14 +397,18 @@ const mapHeadingInItem = (element: LegacyElement, path: LegacyRichTextPath, cont
     return { blocks: [node], listBreaks: readParagraphListBreaks(element, options) };
 };
 
-// An unknown element is replaced by its content, so a person still sees the text it held.
+// A lifted element is replaced by its content, so a person still sees the text it held.
 const liftBlockContent = (
     element: LegacyElement,
     path: LegacyRichTextPath,
     position: BlockPosition,
     context: MappingContext,
 ): MappedBlocks => {
-    report(context, 'unknown-element', path);
+    if (element.type === LEGACY_CHECKBOX_ITEM_TYPE) {
+        report(context, 'check-item-flattened', path);
+    } else {
+        report(context, 'unknown-element', path);
+    }
 
     return mapBlockContent(element, path, position, context);
 };
@@ -493,6 +497,23 @@ const reportMovedListBreaks = (
     }
 };
 
+// A break on the last paragraph beside the list's own would be written once, so it is kept on that paragraph to be written back with the list's.
+const keepListEndBreak = (
+    items: readonly OpenBlock[],
+    endPath: LegacyRichTextPath | undefined,
+    listBreaks: ListBreakPaths,
+): void => {
+    if (!listBreaks.some((breakPath) => isDeepEqual(breakPath, endPath))) {
+        return;
+    }
+
+    const lastContent = items[items.length - 1]?.children;
+    const lastParagraph = lastContent?.[lastContent.length - 1];
+    if (lastParagraph !== undefined) {
+        setOwn(lastParagraph, LEGACY_BREAK_AFTER_COLUMN_KEY, ACTIVE_COLUMN_BREAK);
+    }
+};
+
 const mapList = (element: LegacyElement, listType: ListType, options: BlockOptions): MappedNode => {
     const { path, position, context } = options;
     const node: OpenNode = { type: listType };
@@ -521,7 +542,11 @@ const mapList = (element: LegacyElement, listType: ListType, options: BlockOptio
         }
     }
 
-    acceptColumnBreak(readListColumnBreak(element, position, children), node, acceptedKeys);
+    const columnBreak = readListColumnBreak(element, position, children);
+    acceptColumnBreak(columnBreak, node, acceptedKeys);
+    if (columnBreak === 'starts-column-kept') {
+        keepListEndBreak(children, readListEndPath(element, path), listBreaks);
+    }
 
     copyUndeclaredProperties({ element, acceptedKeys, reservedKeys: RESERVED_BLOCK_KEYS, target: node, path, context });
     node.children = children;

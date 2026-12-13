@@ -25,7 +25,7 @@ import {
     type LegacyElement,
     type LegacyNode,
     type LegacyRichTextPath,
-    type LegacyRichTextReaderCode,
+    type LegacyRichTextNormalizedCode,
     type LinkAppearance,
     type MentionInline,
     type OpenInline,
@@ -65,22 +65,24 @@ type EditorView = { url: unknown; target: unknown; searchResultLink: unknown; ch
 
 const LINK_KEYS = [LEGACY_TYPE_KEY, LEGACY_CHILDREN_KEY, LEGACY_URL_KEY, LEGACY_TARGET_KEY, LEGACY_CHOSEN_LINK_KEY];
 const BUTTON_KEYS = [...LINK_KEYS, LEGACY_BUTTON_STYLE_KEY];
-const LEGACY_MENTION_KEYS = new Set<string>([
+const LEGACY_MENTION_KEYS = [
     LEGACY_TYPE_KEY,
     LEGACY_CHILDREN_KEY,
     LEGACY_VALUE_KEY,
     LEGACY_ID_KEY,
     LEGACY_CATEGORY_KEY,
-]);
+];
+// Keys the new format's mention gives a meaning of its own; a legacy value under them must not read as that meaning.
+const RESERVED_MENTION_KEYS: readonly (keyof MentionInline)[] = ['username', 'name', 'kind'];
 
 const DEFAULT_BUTTON_APPEARANCE: LinkAppearance = 'primary';
 const SPACE = ' ';
 
-const LINK_REVIEW_CODES: Record<LinkReading['status'], LegacyRichTextReaderCode | null> = {
+const LINK_REVIEW_CODES: Record<LinkReading['status'], LegacyRichTextNormalizedCode | null> = {
     linked: null,
     'button-style-unknown': 'button-style-unknown',
-    'target-unknown': 'unknown-property',
-    'chosen-link-dropped': 'unknown-property',
+    'target-unknown': 'property-dropped',
+    'chosen-link-dropped': 'property-dropped',
     'link-conflict': 'link-conflict',
     unsafe: 'link-unsafe',
 };
@@ -197,21 +199,26 @@ const readButton = (element: LegacyElement): LinkReading => {
     return readLinkedStatus(element, link);
 };
 
-const reportUnknownMentionProperties = (
+const reportNonTextMentionValue = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): void => {
+    if (LEGACY_VALUE_KEY in element && typeof element[LEGACY_VALUE_KEY] !== 'string') {
+        report(context, 'property-dropped', path);
+    }
+};
+
+// A mention read as text keeps no property, and a value that is not text has no name to give the mention.
+const reportDroppedMentionProperties = (
     element: LegacyElement,
     path: LegacyRichTextPath,
     context: MappingContext,
 ): void => {
     const keys = Object.keys(element);
     for (const key of keys) {
-        if (!LEGACY_MENTION_KEYS.has(key)) {
-            report(context, 'unknown-property', path);
+        if (!LEGACY_MENTION_KEYS.includes(key)) {
+            report(context, 'property-dropped', path);
         }
     }
 
-    if (keys.includes(LEGACY_VALUE_KEY) && typeof element[LEGACY_VALUE_KEY] !== 'string') {
-        report(context, 'unknown-property', path);
-    }
+    reportNonTextMentionValue(element, path, context);
 };
 
 // A mention the host cannot show reads as the text legacy stored for it, or is dropped without one.
@@ -227,12 +234,11 @@ const appendMentionText = (output: OpenInline[], element: LegacyElement, options
 
 const appendMention = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
     const { path, context } = options;
-    reportUnknownMentionProperties(element, path, context);
-
     const reference = readMentionReference(element);
     const { resolveMention } = context;
     // A host without mentions has nowhere to show one, and a mention with an unknown category would be none to look up.
     if (reference.status === 'unknown' || resolveMention === undefined) {
+        reportDroppedMentionProperties(element, path, context);
         appendMentionText(output, element, options);
 
         return;
@@ -240,6 +246,15 @@ const appendMention = (output: OpenInline[], element: LegacyElement, options: In
 
     const legacyValue = element[LEGACY_VALUE_KEY];
     const mention: MentionInline = { type: 'mention', id: reference.id, username: '', name: '' };
+    copyUndeclaredProperties({
+        element,
+        acceptedKeys: LEGACY_MENTION_KEYS,
+        reservedKeys: RESERVED_MENTION_KEYS,
+        target: mention,
+        path,
+        context,
+    });
+    reportNonTextMentionValue(element, path, context);
     if (typeof legacyValue === 'string') {
         mention.name = legacyValue;
     }

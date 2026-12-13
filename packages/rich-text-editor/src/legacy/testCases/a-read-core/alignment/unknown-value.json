@@ -3,4 +3,4 @@
     {"type": "p", "align": 1, "children": [{"text": "ipsum"}]}],
 "document": [{"type": "paragraph", "align": "middle", "children": [{"text": "Lorem"}]},
     {"type": "paragraph", "children": [{"text": "ipsum"}]}],
-"outcome": "normalized", "diagnostics": [{"code": "unknown-property", "path": [0]}, {"code": "unknown-property", "path": [1]}]}
+"outcome": "normalized", "diagnostics": [{"code": "unknown-property", "path": [0]}, {"code": "property-dropped", "path": [1]}]}

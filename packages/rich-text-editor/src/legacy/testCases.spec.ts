@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isDeepEqual } from './copyValue';
+import { isLegacyText } from './legacyNode';
 import {
     type ReadRow,
+    type TestCaseRow,
     type WriteRow,
     readRows,
     toExpectedRead,
@@ -15,11 +17,22 @@ import {
 } from './testCases';
 import { toLegacyPlainText } from './toLegacyPlainText';
 import { toLegacyRichText } from './toLegacyRichText';
-import { type LegacyRichTextDiagnostic, type MentionText } from './types';
+import {
+    type LegacyRichTextDiagnostic,
+    type LegacyRichTextTree,
+    type MentionText,
+    type ToLegacyRichTextOptions,
+    type ToLegacyRichTextResult,
+} from './types';
 
 const PERSON_KIND = 'person';
 const SOURCE_TEXT_KEYS = ['text', 'href', 'color'];
 const DIAGNOSTIC_KEYS = ['code', 'path'];
+const EDIT_MARKER = '∆';
+const EDITABLE_ROW_IDS = [
+    'a-read-core/unknown-elements/check-item-in-list-item',
+    'b-read-inline/inline-elements/list-in-check-item',
+];
 
 const mentionText: MentionText = (kind, id) => `${kind ?? PERSON_KIND}:${id}`;
 
@@ -68,6 +81,72 @@ const expectWriteSide = (row: WriteRow): void => {
     });
 };
 
+type TextHolder = { text: string };
+
+/** Whether a document the reader gave is one a person can edit and save: it read as exact or normalized. */
+const isEditableRead = (row: TestCaseRow): row is ReadRow => {
+    return 'legacy' in row && (row.outcome === undefined || row.outcome === 'normalized');
+};
+
+const toWriteOptions = (row: ReadRow): ToLegacyRichTextOptions => {
+    if ('columns' in row) {
+        return { columns: row.columns };
+    }
+
+    return {};
+};
+
+/** The first text node with text, depth-first, in a document's blocks or a legacy tree. */
+const findFirstText = (nodes: readonly unknown[]): TextHolder | undefined => {
+    for (const node of nodes) {
+        if (isLegacyText(node) && node.text !== '') {
+            return node;
+        }
+
+        if (typeof node === 'object' && node !== null && 'children' in node && Array.isArray(node.children)) {
+            const found = findFirstText(node.children);
+            if (found !== undefined) {
+                return found;
+            }
+        }
+    }
+
+    return undefined;
+};
+
+/** A copy of the nodes with the marker before the first text; the copy is the same when there is no text. */
+const withMarkedFirstText = <Nodes extends readonly unknown[]>(nodes: Nodes): Nodes => {
+    const copy = structuredClone(nodes);
+    const first = findFirstText(copy);
+    if (first !== undefined) {
+        first.text = `${EDIT_MARKER}${first.text}`;
+    }
+
+    return copy;
+};
+
+const readExactWrite = (result: ToLegacyRichTextResult): LegacyRichTextTree => {
+    if (result.outcome !== 'exact') {
+        return expect.fail(`the write is ${result.outcome}: ${JSON.stringify(result.diagnostics)}`);
+    }
+
+    return result.value;
+};
+
+const expectSavesAfterEdit = (row: ReadRow): void => {
+    const read = convertLegacyRichText(toStoredValue(row), { resolveMention: toResolveMention(row) });
+    if (read.outcome !== 'exact' && read.outcome !== 'normalized') {
+        return expect.fail(`the read is ${read.outcome}`);
+    }
+
+    const options = toWriteOptions(row);
+    const saved = readExactWrite(toLegacyRichText(read.document, options));
+    const editedBlocks = withMarkedFirstText(read.document.blocks);
+    const savedAfterEdit = readExactWrite(toLegacyRichText({ ...read.document, blocks: editedBlocks }, options));
+
+    expect(savedAfterEdit).toStrictEqual(withMarkedFirstText(saved));
+};
+
 describe('legacy rich text test case rows', () => {
     for (const row of readRows()) {
         it(`should ${row.description} (${row.id})`, () => {
@@ -78,6 +157,20 @@ describe('legacy rich text test case rows', () => {
             if ('written' in row) {
                 expectWriteSide(row);
             }
+        });
+    }
+
+    const editableRows = readRows().filter(isEditableRead);
+
+    it('should cover the rows with a check item in a list item and a list in a check item when saving after an edit', () => {
+        const ids = editableRows.map(({ id }) => id);
+
+        expect(ids).toEqual(expect.arrayContaining(EDITABLE_ROW_IDS));
+    });
+
+    for (const row of editableRows) {
+        it(`should save ${row.description} exactly before and after an edit (${row.id})`, () => {
+            expectSavesAfterEdit(row);
         });
     }
 });

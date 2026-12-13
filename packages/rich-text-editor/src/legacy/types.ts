@@ -68,12 +68,14 @@ export type LegacyRichTextReviewCode = 'list-item-style';
  * - `excluded-marks`: a text leaf has subscript and superscript, so superscript is dropped.
  * - `color-unparsed`: a colour value cannot be read, so it is dropped.
  * - `unknown-element`: an element is not one the reader maps, so it is replaced by its content.
+ * - `check-item-flattened`: a check item sits inside a list item, where the new format has no check list, so it reads as the item's paragraph without its checkbox.
  * - `column-break-moved`: an active column break inside a list moves to after the list, since a list does not split across columns.
  * - `list-empty`: a list with no items becomes an empty paragraph without the list's properties, since the new format has no empty list.
  * - `text-coerced`: a text leaf's text is a number, null or a boolean, so it reads as the text legacy showed: the number's digits, or nothing.
  * - `unknown-property`: an element or text leaf has a property the reader does not map; the property is kept and written back but not shown.
+ * - `property-dropped`: a property has a key or value the new format reserves or cannot keep, so it is dropped.
  * - `paragraph-type`: an element has the type `paragraph`, which legacy draws as a paragraph, so it reads as one and is written back as `p`.
- * - `type-missing`: an element has no type, which legacy draws as a paragraph, so it reads as one.
+ * - `type-missing`: an element has no type, which legacy draws as a paragraph, so it reads as one and is written back as `p`.
  */
 export type LegacyRichTextNormalizedCode =
     | 'indent-jump'
@@ -88,10 +90,12 @@ export type LegacyRichTextNormalizedCode =
     | 'excluded-marks'
     | 'color-unparsed'
     | 'unknown-element'
+    | 'check-item-flattened'
     | 'column-break-moved'
     | 'list-empty'
     | 'text-coerced'
     | 'unknown-property'
+    | 'property-dropped'
     | 'paragraph-type'
     | 'type-missing';
 /** Every code the reader reports for a value it converts. */
@@ -152,8 +156,8 @@ export type ConvertLegacyRichTextOptions = {
 
 /**
  * The result of converting a legacy value. Each outcome tells a host what to do:
- * - `exact`: `document` is a closed document. Save it.
- * - `normalized`: `document` is editable, and the diagnostics say what the reader changed.
+ * - `exact`: `document` has the closed format's shape; undeclared keys the reader kept ride along so the writer can write them back, and the editor keeps them. Save it.
+ * - `normalized`: `document` has the closed format's shape; undeclared keys the reader kept ride along so the writer can write them back, and the editor keeps them. The diagnostics say what the reader changed.
  * - `requires-review`: `document` is the open document, with at least one review diagnostic. Show it for a person to check.
  * - `unsupported`: no document. Keep the legacy value.
  * - `invalid`: no document. Keep the legacy value.
