@@ -17,7 +17,7 @@ const isLeftAlone = (transactions: readonly Transaction[]): boolean => {
     }
 
     // Undo and redo restore a document as it was, whatever block it holds.
-    if (transactions.some(isHistoryTransaction)) {
+    if (transactions.some((transaction) => isHistoryTransaction(transaction))) {
         return true;
     }
 
