@@ -44,6 +44,7 @@ import {
     LEGACY_TEXT_STYLE_KEY,
     LEGACY_TYPE_KEY,
     TEXT_STYLE_NAME_LIST,
+    isCheckListTextStyle,
 } from './vocabulary';
 
 type FromLegacyTreeResult =
@@ -169,6 +170,16 @@ const acceptColumnBreak = (reading: ColumnBreakReading, target: object, accepted
     }
 };
 
+/** Accepts the text style legacy's check list button leaves on a block, and keeps it so it is written back unchanged. */
+const acceptCheckListTextStyle = (element: LegacyElement, target: object, acceptedKeys: string[]): void => {
+    if (!isCheckListTextStyle(element[LEGACY_TEXT_STYLE_KEY])) {
+        return;
+    }
+
+    acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
+    setOwn(target, LEGACY_TEXT_STYLE_KEY, LEGACY_CHECKBOX_ITEM_TYPE);
+};
+
 const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] => {
     const { parentPath, firstIndex, blockStyle, context } = options;
     const inlines: OpenInline[] = [];
@@ -195,6 +206,7 @@ const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: Bloc
 
     switch (spec.type) {
         case 'paragraph':
+            acceptCheckListTextStyle(element, node, acceptedKeys);
             break;
         case 'quote':
             blockStyle = QUOTE_BLOCK_STYLE;
@@ -375,11 +387,7 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
         }
     }
 
-    // Legacy's check list toolbar button (toggleCheckboxList) stores the item's own type as its text style, which means no style.
-    if (element[LEGACY_TEXT_STYLE_KEY] === LEGACY_CHECKBOX_ITEM_TYPE) {
-        acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
-        setOwn(node, LEGACY_TEXT_STYLE_KEY, LEGACY_CHECKBOX_ITEM_TYPE);
-    }
+    acceptCheckListTextStyle(element, node, acceptedKeys);
 
     const columnBreak = readColumnBreak(element, 'topLevel');
     acceptColumnBreak(columnBreak, node, acceptedKeys);
