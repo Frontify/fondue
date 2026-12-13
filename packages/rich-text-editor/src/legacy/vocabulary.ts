@@ -149,13 +149,10 @@ const isNewFormatBlockType = (type: string): boolean => {
     return Object.keys(NEW_FORMAT_BLOCK_TYPES).includes(type);
 };
 
-/** A type the new format declares, so a node of it kept whole would be read as a real node of that type. */
+/** A type the new format declares, so a node of it would be read as a real node of that type. */
 export const isReservedType = (type: string): boolean => {
     return isNewFormatBlockType(type) || Object.keys(NEW_FORMAT_INLINE_TYPES).includes(type);
 };
-
-/** Element types the reader keeps whole, for the census to promote a type it proves real. */
-export const KEPT_WHOLE_TYPES: ReadonlySet<string> = new Set<string>([]);
 
 const isLegacyMentionCategory = (value: string): value is LegacyMentionCategory => {
     return Object.keys(KIND_BY_LEGACY_CATEGORY).includes(value);

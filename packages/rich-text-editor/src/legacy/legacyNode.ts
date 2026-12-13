@@ -1,7 +1,8 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type LegacyElement, type LegacyText } from './types';
-import { LEGACY_CHILDREN_KEY, LEGACY_TYPE_KEY } from './vocabulary';
+import { BLOCK_ENTRIES } from './blockEntries';
+import { type LegacyElement, type LegacyNode, type LegacyText } from './types';
+import { LEGACY_CHECKBOX_ITEM_TYPE, LEGACY_CHILDREN_KEY, LEGACY_LIST_ITEM_TYPE, LEGACY_TYPE_KEY } from './vocabulary';
 
 export const isLegacyText = (value: unknown): value is LegacyText => {
     return typeof value === 'object' && value !== null && 'text' in value && typeof value.text === 'string';
@@ -15,6 +16,20 @@ export const isLegacyElement = (value: unknown): value is LegacyElement => {
         typeof value.type === 'string' &&
         LEGACY_CHILDREN_KEY in value &&
         Array.isArray(value.children)
+    );
+};
+
+/**
+ * Whether legacy draws a node as a block of its own; an element of a type it does not know may be inline, so it is not one.
+ * A list item and a check item are blocks without an entry, because the reader maps them through the list and the check run.
+ */
+export const isDrawnAsBlock = (node: LegacyNode): node is LegacyElement => {
+    if (isLegacyText(node)) {
+        return false;
+    }
+
+    return (
+        BLOCK_ENTRIES.has(node.type) || node.type === LEGACY_LIST_ITEM_TYPE || node.type === LEGACY_CHECKBOX_ITEM_TYPE
     );
 };
 

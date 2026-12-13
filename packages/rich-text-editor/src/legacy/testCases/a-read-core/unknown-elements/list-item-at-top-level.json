@@ -1,0 +1,4 @@
+{"rule": "read-block-out-of-position", "description": "lift a list item at the top level into the paragraph of its content and report it",
+"legacy": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0]}, {"code": "unknown-element", "path": [0, 0]}]}

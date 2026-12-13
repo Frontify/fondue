@@ -1,4 +1,4 @@
-{"rule": "read-button-kept-whole", "description": "keep a button whose text holds a line feed whole and report it",
+{"rule": "read-button-kept-whole", "description": "read each line feed in a button as a space, keep one button and report it",
 "legacy": [{"type": "p", "children": [{"type": "button", "url": "/page", "children": [{"text": "Lorem\nipsum"}]}]}],
-"document": [{"type": "paragraph", "children": [{"type": "button", "url": "/page", "children": [{"text": "Lorem\nipsum"}]}]}],
-"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0, 0]}]}
+"document": [{"type": "paragraph", "children": [{"text": "Lorem ipsum", "link": {"href": "/page", "appearance": "primary", "openInNewTab": true}}]}],
+"outcome": "normalized", "diagnostics": [{"code": "button-line-break", "path": [0, 0]}]}

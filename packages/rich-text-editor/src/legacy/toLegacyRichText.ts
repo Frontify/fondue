@@ -10,11 +10,12 @@ import {
     isDeepEqual,
     setOwn,
 } from './copyValue';
-import { type LegacyBlockPosition, isKeptWholeAt } from './fromLegacyTree';
+import { type LegacyBlockPosition, isLiftedAt } from './fromLegacyTree';
 import { inspectLegacyTree } from './inspectLegacyTree';
 import { isLegacyElement } from './legacyNode';
 import { exceedsDocumentBytes, MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
 import {
+    LINK_VALUE_KEYS,
     type LinkParts,
     type LinkTargetKind,
     isSafeHref,
@@ -23,7 +24,7 @@ import {
     readLinkValue,
     writeLinkTarget,
 } from './link';
-import { isInlineKeptWhole } from './mapLegacyInline';
+import { isFlattenedInlineType } from './mapLegacyInline';
 import { findReservedType } from './mapLegacyText';
 import {
     type LegacyElement,
@@ -58,6 +59,7 @@ import {
     LEGACY_CHECKBOX_ITEM_TYPE,
     LEGACY_CHECKED_KEY,
     LEGACY_CHILDREN_KEY,
+    LEGACY_CHOSEN_LINK_KEY,
     LEGACY_COLOR_KEY,
     LEGACY_ID_KEY,
     LEGACY_INDENT_KEY,
@@ -134,11 +136,13 @@ type AddressCheckedCopy = { copy: object; droppedTargetPaths: LegacyRichTextPath
 /** An undeclared key of a stored node and its copy; an entry with an unsafe address anywhere in it is never written. */
 type UndeclaredEntry = PropertyEntry & { hasSafeAddresses: boolean };
 
+/** A link of a text leaf: what the legacy link needs, and the keys the reader kept on it, which are written back after them. */
+type LinkItem = LinkParts & { undeclared: PropertyEntry[] };
 type TextItem = {
     kind: 'text';
     text: string;
     marks: PropertyEntry[];
-    link: LinkParts | undefined;
+    link: LinkItem | undefined;
     path: LegacyRichTextPath;
 };
 type NodeItem = { kind: 'node'; node: LegacyNode };
@@ -204,6 +208,8 @@ const CHECKBOX_ITEM_LEGACY_KEYS = [
     ...RESERVED_CHECK_ITEM_KEYS,
 ];
 const LEAF_LEGACY_KEYS = [...BLOCK_KEYS, 'text', ...TEXT_MARK_KEYS, LEGACY_COLOR_KEY];
+const ANCHOR_LEGACY_KEYS = [...BLOCK_KEYS, 'text', LEGACY_URL_KEY, LEGACY_TARGET_KEY, LEGACY_CHOSEN_LINK_KEY];
+const BUTTON_LEGACY_KEYS = [...ANCHOR_LEGACY_KEYS, LEGACY_BUTTON_STYLE_KEY];
 // Legacy serializers print the target of these elements raw, so only a safe target is kept.
 const LEGACY_ADDRESS_TYPES: ReadonlySet<unknown> = new Set([
     LEGACY_LINK_TYPE,
@@ -474,7 +480,7 @@ const hasLegacyAddressType = (node: object): boolean => {
 
 const isKeptAddress = (address: unknown, kind: CheckedCopyKind): boolean => {
     switch (kind) {
-        // The reader deletes every address that is not a safe href from a node it keeps whole.
+        // A node kept whole is written as stored, so every address that is not a safe href is dropped from it.
         case 'whole':
             return isSafeHref(address);
         // The reader keeps the keys of a node it maps, and an empty address links nowhere.
@@ -523,12 +529,12 @@ const keepWritableEntries = (
     return writable;
 };
 
-const isKeptWholeByReader = (element: { type: string; children: unknown[] }, position: WholePosition): boolean => {
+const isLiftedByReader = (element: { type: string; children: unknown[] }, position: WholePosition): boolean => {
     if (position === 'inline') {
-        return isInlineKeptWhole(element.type);
+        return isFlattenedInlineType(element.type);
     }
 
-    return isKeptWholeAt(element, position);
+    return isLiftedAt(element, position);
 };
 
 /** What a checked copy has yet to visit, and the paths of the unsafe targets it dropped. */
@@ -627,7 +633,7 @@ const writeWhole = (node: StoredNode, depth: number, options: WholeOptions): Leg
     }
 
     // A legacy type the reader maps at this position, such as `p` at the top level, would not read back as stored.
-    if (!isKeptWholeByReader({ type, children }, options.position)) {
+    if (!isLiftedByReader({ type, children }, options.position)) {
         return null;
     }
 
@@ -636,7 +642,7 @@ const writeWhole = (node: StoredNode, depth: number, options: WholeOptions): Leg
         return null;
     }
 
-    // The reader refuses a reserved type at any depth of a node kept whole; the depth check above bounds this walk.
+    // A node of a reserved type at any depth would read back as a real node of it; the depth check above bounds this walk.
     if (findReservedType(node, options.path) !== undefined) {
         return null;
     }
@@ -733,19 +739,36 @@ const readMarkEntries = (leaf: StoredNode, options: NestedOptions, blockStyle: s
     return [...entries, ...color, ...undeclared];
 };
 
-const readLeafLink = (value: unknown, options: NestedOptions): LinkParts | undefined => {
+const readLinkItem = (value: object, parts: LinkParts, options: NestedOptions): LinkItem => {
+    let legacyKeys = ANCHOR_LEGACY_KEYS;
+    if (parts.appearance !== undefined) {
+        legacyKeys = BUTTON_LEGACY_KEYS;
+    }
+
+    const entries = readUndeclaredEntries(value, LINK_VALUE_KEYS, options.context.copyBudget);
+
+    return { ...parts, undeclared: keepWritableEntries(legacyKeys, entries, [], options) };
+};
+
+const readLeafLink = (value: unknown, options: NestedOptions): LinkItem | undefined => {
     if (value === undefined) {
+        return undefined;
+    }
+
+    if (typeof value !== 'object' || value === null) {
+        report(options.context, 'lost-mark', options.path);
+
         return undefined;
     }
 
     const reading = readLinkValue(value);
     switch (reading.status) {
         case 'exact':
-            return reading.parts;
+            return readLinkItem(value, reading.parts, options);
         case 'closest':
             report(options.context, 'lost-mark', options.path);
 
-            return reading.parts;
+            return readLinkItem(value, reading.parts, options);
         case 'unwritable':
             report(options.context, 'lost-mark', options.path);
 
@@ -938,7 +961,7 @@ const dropEmptyText = (items: InlineItem[], context: ToLegacyContext): InlineIte
     return kept;
 };
 
-const createLink = (link: LinkParts, run: TextItem[]): LegacyElement => {
+const createLink = (link: LinkItem, run: TextItem[]): LegacyElement => {
     const declared: PropertyEntry[] = [{ key: LEGACY_URL_KEY, value: link.href }];
     let type = LEGACY_LINK_TYPE;
     let kind: LinkTargetKind = 'anchor';
@@ -960,12 +983,12 @@ const createLink = (link: LinkParts, run: TextItem[]): LegacyElement => {
     return createLegacyElement(
         type,
         declared,
-        [],
+        link.undeclared,
         run.map((item) => createLeaf(item)),
     );
 };
 
-const isInSameLink = (link: LinkParts, item: InlineItem): item is TextItem => {
+const isInSameLink = (link: LinkItem, item: InlineItem): item is TextItem => {
     return item.kind === 'text' && item.link !== undefined && isDeepEqual(item.link, link);
 };
 
@@ -1122,7 +1145,7 @@ const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElemen
         return writeClosestBlock(block, options);
     }
 
-    // The reader reads no column break on a block it keeps whole, so an active one that follows is lost.
+    // The reader reads no column break on a block it replaces by its content, so an active one that follows is lost.
     if (columnBreak?.value === ACTIVE_COLUMN_BREAK) {
         report(context, 'lost-block', columnBreak.path);
     }

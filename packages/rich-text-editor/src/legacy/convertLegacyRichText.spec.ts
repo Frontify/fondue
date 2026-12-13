@@ -122,15 +122,16 @@ describe('convertLegacyRichText prototype keys', () => {
         },
     );
 
-    it('should keep a __proto__ key inside an element kept whole as plain data', () => {
+    it('should keep a __proto__ key on a link as plain data', () => {
         const value =
-            '[{"type":"p","children":[{"type":"a","__proto__":{"polluted":true},"children":[{"text":"Lorem"}]}]}]';
+            '[{"type":"p","children":[{"type":"a","url":"/page","__proto__":{"polluted":true},"children":[{"text":"Lorem"}]}]}]';
         const paragraph = convertLegacyRichText(value).document?.blocks[0];
         const children: unknown = Reflect.get(Object(paragraph), 'children');
         const first: unknown = Reflect.get(Object(children), 0);
+        const link: unknown = Reflect.get(Object(first), 'link');
 
-        expect(Object.getPrototypeOf(first)).toBe(Object.prototype);
-        expect(JSON.stringify(first)).toBe('{"type":"a","__proto__":{"polluted":true},"children":[{"text":"Lorem"}]}');
+        expect(Object.getPrototypeOf(link)).toBe(Object.prototype);
+        expect(JSON.stringify(link)).toBe('{"href":"/page","__proto__":{"polluted":true}}');
         expect(Reflect.get({}, 'polluted')).toBeUndefined();
     });
 });

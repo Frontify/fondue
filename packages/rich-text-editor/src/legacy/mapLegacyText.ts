@@ -2,7 +2,7 @@
 
 import { parseLegacyColor } from './color';
 import { type CopyBudget, chargeCopyBudget, copyValue, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
-import { LINK_KEY, deleteUnsafeAddresses } from './link';
+import { LINK_KEY } from './link';
 import {
     type ConvertLegacyRichTextOptions,
     type LegacyElement,
@@ -30,13 +30,10 @@ import {
 
 export type OpenNode = OpenBlock & { [property: string]: unknown };
 type OpenText = Extract<OpenInline, { text: string }>;
-type OpenInlineElement = Exclude<OpenInline, OpenText>;
-type KeptWholeNode = OpenNode & OpenInlineElement;
 
 export type MappingContext = {
     diagnostics: LegacyRichTextReaderDiagnostic[];
     copyBudget: CopyBudget;
-    reservedTypePath?: LegacyRichTextPath;
     resolveMention: ConvertLegacyRichTextOptions['resolveMention'];
 };
 /** `'item'` when legacy draws the line in its text's style (list item and check item), `'block'` when the block's type decides and a leaf style is not drawn. */
@@ -51,6 +48,14 @@ export type TextLeafOptions = {
 
 type MarkEntry = { key: string; value: unknown };
 type PendingDescendant = { node: unknown; path: LegacyRichTextPath };
+type UndeclaredPropertiesOptions = {
+    element: LegacyElement;
+    acceptedKeys: readonly string[];
+    reservedKeys: readonly string[];
+    target: object;
+    path: LegacyRichTextPath;
+    context: MappingContext;
+};
 
 const FONT_COLOR_KEY = 'fontColor';
 // Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
@@ -70,16 +75,7 @@ export const report = (context: MappingContext, code: LegacyRichTextReaderCode, 
     context.diagnostics.push({ code, path });
 };
 
-const copyElementInto = (target: object, element: LegacyElement, context: MappingContext): void => {
-    for (const key of Object.keys(element)) {
-        setOwn(target, key, copyValue(element[key], context.copyBudget));
-    }
-};
-
-/**
- * Finds the first node at or below an element whose type the new format declares, as the path of that node. A node kept
- * whole keeps its descendants' types, so a declared type would be read as a real node of it.
- */
+/** Finds the first node at or below an element whose type the new format declares, as the path of that node. */
 export const findReservedType = (element: object, path: LegacyRichTextPath): LegacyRichTextPath | undefined => {
     const pending: PendingDescendant[] = [{ node: element, path }];
 
@@ -110,47 +106,20 @@ export const findReservedType = (element: object, path: LegacyRichTextPath): Leg
     return undefined;
 };
 
-const noteReservedType = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): void => {
-    context.reservedTypePath ??= findReservedType(element, path);
-};
+/** Copies each key of an element that is not accepted onto the node it maps to, unless the key is reserved, and reports it. */
+export const copyUndeclaredProperties = (options: UndeclaredPropertiesOptions): void => {
+    const { element, acceptedKeys, reservedKeys, target, path, context } = options;
 
-// A kept-whole element is shown as it is, so an address a link would have dropped must not survive in it.
-const dropUnsafeAddresses = (copy: object, path: LegacyRichTextPath, context: MappingContext): void => {
-    const pending: PendingDescendant[] = [{ node: copy, path }];
-
-    while (pending.length > 0) {
-        const next = pending.pop();
-        if (next === undefined) {
-            break;
-        }
-
-        const { node, path: nodePath } = next;
-        if (typeof node !== 'object' || node === null) {
+    for (const key of Object.keys(element)) {
+        if (acceptedKeys.includes(key)) {
             continue;
         }
 
-        if (deleteUnsafeAddresses(node)) {
-            report(context, 'link-unsafe', nodePath);
-        }
-
-        const children: unknown = Reflect.get(node, LEGACY_CHILDREN_KEY);
-        if (Array.isArray(children)) {
-            for (let index = children.length - 1; index >= 0; index--) {
-                pending.push({ node: children[index], path: [...nodePath, index] });
-            }
+        report(context, 'unknown-property', path);
+        if (!reservedKeys.includes(key)) {
+            setOwn(target, key, copyValue(element[key], context.copyBudget));
         }
     }
-};
-
-/** Keeps an element the mapping cannot read as it is, and reports it for review. */
-export const keepWhole = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): KeptWholeNode => {
-    report(context, 'unknown-element', path);
-    noteReservedType(element, path, context);
-    const copy: KeptWholeNode = { type: element.type };
-    copyElementInto(copy, element, context);
-    dropUnsafeAddresses(copy, path, context);
-
-    return copy;
 };
 
 const haveSameMarks = (first: OpenText, second: OpenText): boolean => {

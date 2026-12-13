@@ -211,14 +211,10 @@ const readStoredTarget = (target: unknown): string | undefined => {
 
 /**
  * Reads a stored link value back into its parts. A safe link with an unknown part reads as the closest link, which
- * drops only that part: an undeclared key is left out, an `openInNewTab` other than true opens in the same tab and an
- * unknown appearance makes a plain link. A known tab and appearance stay.
+ * drops only that part: an `openInNewTab` other than true opens in the same tab and an unknown appearance makes a plain
+ * link. A known tab and appearance stay. An undeclared key is not a part; the caller reads it from the value.
  */
-export const readLinkValue = (value: unknown): LinkReading => {
-    if (typeof value !== 'object' || value === null) {
-        return { status: 'unwritable' };
-    }
-
+export const readLinkValue = (value: object): LinkReading => {
     const href: unknown = Reflect.get(value, HREF_KEY);
     if (!isSafeHref(href)) {
         return { status: 'unwritable' };
@@ -234,11 +230,10 @@ export const readLinkValue = (value: unknown): LinkReading => {
         appearance: buttonAppearance,
         target: readStoredTarget(target),
     };
-    const hasUndeclaredKey = Object.keys(value).some((key) => !LINK_VALUE_KEYS.has(key));
     const hasUnknownTab = openInNewTab !== undefined && openInNewTab !== true;
     const hasUnknownAppearance = appearance !== undefined && buttonAppearance === undefined;
     const hasUnknownTarget = target !== undefined && !isKeepableTarget(target);
-    if (hasUndeclaredKey || hasUnknownTab || hasUnknownAppearance || hasUnknownTarget) {
+    if (hasUnknownTab || hasUnknownAppearance || hasUnknownTarget) {
         return { status: 'closest', parts };
     }
 
@@ -262,7 +257,8 @@ export const readSearchResultLink = (chosenLink: object): unknown => {
 export const LINK_KEY = 'link';
 const HREF_KEY = 'href';
 const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
-const LINK_VALUE_KEYS: ReadonlySet<string> = new Set([HREF_KEY, 'openInNewTab', 'appearance', LEGACY_TARGET_KEY]);
+/** The keys a link value of the new format declares, and the one the reader keeps beside them: `target`. */
+export const LINK_VALUE_KEYS: readonly string[] = [HREF_KEY, 'openInNewTab', 'appearance', LEGACY_TARGET_KEY];
 
 const readLinkHref = (link: object): unknown => Reflect.get(link, HREF_KEY);
 
@@ -272,22 +268,7 @@ const NESTED_ADDRESS_READERS = [
     { key: LINK_KEY, readAddress: readLinkHref },
 ];
 
-const hasUnsafeNestedAddress = (node: object, key: string, readAddress: (value: object) => unknown): boolean => {
-    if (!Object.keys(node).includes(key)) {
-        return false;
-    }
-
-    const value: unknown = Reflect.get(node, key);
-    if (typeof value !== 'object' || value === null) {
-        return false;
-    }
-
-    const address = readAddress(value);
-
-    return address !== undefined && !isSafeHref(address);
-};
-
-/** Reads every address the node holds directly, from the same keys `deleteUnsafeAddresses` checks. */
+/** Reads every address the node holds directly: its url and href, and the address of its chosen link and of its link. */
 export const readAddresses = (node: object): unknown[] => {
     const addresses: unknown[] = [];
 
@@ -314,25 +295,4 @@ export const readAddresses = (node: object): unknown[] => {
     }
 
     return addresses;
-};
-
-/** Deletes every unsafe address the node holds directly, and says whether it deleted one. */
-export const deleteUnsafeAddresses = (node: object): boolean => {
-    let hasDeleted = false;
-
-    for (const key of ADDRESS_KEYS) {
-        if (Object.keys(node).includes(key) && !isSafeHref(Reflect.get(node, key))) {
-            Reflect.deleteProperty(node, key);
-            hasDeleted = true;
-        }
-    }
-
-    for (const { key, readAddress } of NESTED_ADDRESS_READERS) {
-        if (hasUnsafeNestedAddress(node, key, readAddress)) {
-            Reflect.deleteProperty(node, key);
-            hasDeleted = true;
-        }
-    }
-
-    return hasDeleted;
 };

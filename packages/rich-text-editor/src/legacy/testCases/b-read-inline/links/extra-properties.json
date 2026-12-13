@@ -1,4 +1,5 @@
-{"rule": "read-link-extra-key", "description": "keep a link with an extra property whole and report the property",
-"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "rel": "nofollow", "children": [{"text": "Lorem"}]}]}],
-"document": [{"type": "paragraph", "children": [{"type": "a", "url": "/page", "rel": "nofollow", "children": [{"text": "Lorem"}]}]}],
-"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0, 0]}, {"code": "unknown-element", "path": [0, 0]}]}
+{"rule": "read-link-extra-key", "description": "keep an extra property of an anchor on its link and report it",
+"legacy": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "rel": "nofollow", "children": [{"text": "Lorem"}]}, {"text": ""}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page", "rel": "nofollow"}}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0, 1]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "rel": "nofollow", "children": [{"text": "Lorem"}]}, {"text": ""}]}]}

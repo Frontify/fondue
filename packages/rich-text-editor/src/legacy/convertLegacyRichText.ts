@@ -33,6 +33,10 @@ const OUTCOME_BY_CODE: Record<LegacyRichTextReaderCode, ReaderOutcome> = {
     'link-unsafe': 'normalized',
     'link-conflict': 'normalized',
     'button-style-unknown': 'normalized',
+    'button-line-break': 'normalized',
+    'button-repeated': 'normalized',
+    'link-merged': 'normalized',
+    'link-empty': 'normalized',
     'mention-unresolved': 'normalized',
     'excluded-marks': 'normalized',
     'color-unparsed': 'normalized',
@@ -101,8 +105,6 @@ export const convertLegacyRichText = (
     switch (mapping.status) {
         case 'limit-exceeded':
             return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);
-        case 'reserved-type':
-            return refuse({ outcome: 'unsupported', code: 'reserved-type' }, mapping.path);
         case 'mapped':
             break;
     }
@@ -119,7 +121,7 @@ export const convertLegacyRichText = (
         return { outcome: 'exact', document: { version: DOCUMENT_VERSION, blocks } as RteDocument, diagnostics: [] };
     }
 
-    // Elements the reader still keeps whole are typed as the closed document until a later change maps them.
+    // A normalized code leaves only nodes and marks the closed document declares.
     if (isNormalizedDiagnostic(firstDiagnostic) && otherDiagnostics.every(isNormalizedDiagnostic)) {
         return {
             outcome: 'normalized',

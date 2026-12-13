@@ -1,16 +1,16 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { readAlignment } from './alignment';
-import { copyValue, createCopyBudget, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
+import { BLOCK_ENTRIES, type BlockEntry, type BlockPosition, type ListType, type TextBlockSpec } from './blockEntries';
+import { createCopyBudget, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
 import { isLegacyText } from './legacyNode';
 import { MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
-import { appendInlineElement } from './mapLegacyInline';
+import { appendInlineChildren } from './mapLegacyInline';
 import {
     type MappingContext,
     type OpenNode,
     type TextStyleSource,
-    appendTextLeaf,
-    keepWhole,
+    copyUndeclaredProperties,
     mergeAdjacentText,
     report,
 } from './mapLegacyText';
@@ -24,66 +24,43 @@ import {
     type LegacyText,
     type OpenBlock,
     type OpenInline,
-    type TextStyleName,
 } from './types';
 import {
     ACTIVE_COLUMN_BREAK,
     BASE_CHECK_INDENT,
     BLOCK_KEYS,
     INACTIVE_COLUMN_BREAK,
-    KEPT_WHOLE_TYPES,
     MAX_INDENT_STEP,
     LEGACY_ALIGN_KEY,
     LEGACY_BREAK_AFTER_COLUMN_KEY,
-    LEGACY_BULLET_LIST_TYPE,
     LEGACY_CHECKBOX_ITEM_TYPE,
     LEGACY_CHECKED_KEY,
     LEGACY_INDENT_KEY,
-    LEGACY_LIST_ITEM_PARAGRAPH_TYPE,
     LEGACY_LIST_ITEM_TYPE,
-    LEGACY_NUMBERED_LIST_TYPE,
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
     LEGACY_SAME_LINE_TYPES,
     LEGACY_TEXT_STYLE_KEY,
     RESERVED_BLOCK_KEYS,
     RESERVED_CHECK_ITEM_KEYS,
-    TEXT_STYLE_NAME_LIST,
     isCheckListTextStyle,
 } from './vocabulary';
 
 type FromLegacyTreeOptions = Pick<ConvertLegacyRichTextOptions, 'resolveMention'>;
 type FromLegacyTreeResult =
     | { status: 'mapped'; blocks: OpenBlock[]; diagnostics: LegacyRichTextReaderDiagnostic[] }
-    | { status: 'limit-exceeded' }
-    | { status: 'reserved-type'; path: LegacyRichTextPath };
+    | { status: 'limit-exceeded' };
 
-type BlockPosition = 'topLevel' | 'nested';
 /** Where a legacy block sits: at the top level, inside a list item, or as a child of a list. */
 export type LegacyBlockPosition = BlockPosition | 'listChild';
-/** The parts of an element that decide whether the reader keeps it whole. */
-type WholeCandidate = { type: string; children: readonly unknown[] };
-type TextBlockSpec = { type: 'paragraph' } | { type: 'quote' } | { type: 'textStyle'; style: TextStyleName };
-type ListType = 'bulletList' | 'numberedList';
-type BlockEntry = { positions: readonly BlockPosition[] } & (
-    | { kind: 'text'; spec: TextBlockSpec }
-    | { kind: 'list'; listType: ListType }
-);
-
+/** The parts of an element that decide which block the reader maps it to. */
+type BlockCandidate = { type: string; children: readonly unknown[] };
 type BlockOptions = { path: LegacyRichTextPath; position: BlockPosition; context: MappingContext };
 type InlineOptions = {
     parentPath: LegacyRichTextPath;
     firstIndex: number;
     blockStyle: string;
     styleSource: TextStyleSource;
-    context: MappingContext;
-};
-type UndeclaredPropertiesOptions = {
-    element: LegacyElement;
-    acceptedKeys: readonly string[];
-    reservedKeys: readonly string[];
-    target: object;
-    path: LegacyRichTextPath;
     context: MappingContext;
 };
 
@@ -107,37 +84,6 @@ type MappedNode = { node: OpenBlock; listBreaks: ListBreakPaths };
 
 const DEFAULT_BLOCK_STYLE = LEGACY_PARAGRAPH_TYPE;
 const QUOTE_BLOCK_STYLE = LEGACY_QUOTE_TYPE;
-
-const TOP_LEVEL_ONLY: readonly BlockPosition[] = ['topLevel'];
-const NESTED_ONLY: readonly BlockPosition[] = ['nested'];
-const TOP_LEVEL_AND_NESTED: readonly BlockPosition[] = ['topLevel', 'nested'];
-
-// A Map, because a stored type such as `constructor` must not find a member of Object.prototype.
-const BLOCK_ENTRIES = new Map<string, BlockEntry>([
-    [LEGACY_PARAGRAPH_TYPE, { positions: TOP_LEVEL_ONLY, kind: 'text', spec: { type: 'paragraph' } }],
-    [LEGACY_QUOTE_TYPE, { positions: TOP_LEVEL_ONLY, kind: 'text', spec: { type: 'quote' } }],
-    [LEGACY_LIST_ITEM_PARAGRAPH_TYPE, { positions: NESTED_ONLY, kind: 'text', spec: { type: 'paragraph' } }],
-    [LEGACY_BULLET_LIST_TYPE, { positions: TOP_LEVEL_AND_NESTED, kind: 'list', listType: 'bulletList' }],
-    [LEGACY_NUMBERED_LIST_TYPE, { positions: TOP_LEVEL_AND_NESTED, kind: 'list', listType: 'numberedList' }],
-    ...TEXT_STYLE_NAME_LIST.map((style): [string, BlockEntry] => {
-        return [style, { positions: TOP_LEVEL_ONLY, kind: 'text', spec: { type: 'textStyle', style } }];
-    }),
-]);
-
-const copyUndeclaredProperties = (options: UndeclaredPropertiesOptions): void => {
-    const { element, acceptedKeys, reservedKeys, target, path, context } = options;
-
-    for (const key of Object.keys(element)) {
-        if (acceptedKeys.includes(key)) {
-            continue;
-        }
-
-        report(context, 'unknown-property', path);
-        if (!reservedKeys.includes(key)) {
-            setOwn(target, key, copyValue(element[key], context.copyBudget));
-        }
-    }
-};
 
 // Fondue's align is a string union, so a value of another type is reported and left out.
 const readNonStringAlignKeys = (element: LegacyElement): string[] => {
@@ -235,16 +181,7 @@ const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] =>
     const { parentPath, firstIndex, blockStyle, styleSource, context } = options;
     const inlines: OpenInline[] = [];
 
-    for (let index = 0; index < nodes.length; index++) {
-        const node = nodes[index]!;
-        const path = [...parentPath, firstIndex + index];
-
-        if (isLegacyText(node)) {
-            appendTextLeaf(inlines, node, { path, blockStyle, styleSource, context });
-        } else {
-            appendInlineElement(inlines, node, { path, blockStyle, styleSource, context });
-        }
-    }
+    appendInlineChildren(inlines, nodes, { path: parentPath, firstIndex, blockStyle, styleSource, context });
 
     return mergeAdjacentText(inlines);
 };
@@ -315,7 +252,7 @@ const readListItemChild = (node: LegacyNode): ListItemChild => {
     return { kind: 'element', element: node };
 };
 
-const readBlockEntry = (element: WholeCandidate, position: BlockPosition): BlockEntry | undefined => {
+const readBlockEntry = (element: BlockCandidate, position: BlockPosition): BlockEntry | undefined => {
     const entry = BLOCK_ENTRIES.get(element.type);
     if (!entry?.positions.includes(position)) {
         return undefined;
@@ -324,12 +261,12 @@ const readBlockEntry = (element: WholeCandidate, position: BlockPosition): Block
     return entry;
 };
 
-const isEmptyList = (entry: BlockEntry, element: WholeCandidate): boolean => {
+const isEmptyList = (entry: BlockEntry, element: BlockCandidate): boolean => {
     return entry.kind === 'list' && element.children.length === 0;
 };
 
-/** Whether the reader keeps an element at this position whole, rather than mapping it to a block. */
-export const isKeptWholeAt = (element: WholeCandidate, position: LegacyBlockPosition): boolean => {
+/** Whether the reader replaces an element at this position by its content, rather than mapping it to a block. */
+export const isLiftedAt = (element: BlockCandidate, position: LegacyBlockPosition): boolean => {
     switch (position) {
         case 'topLevel':
             return element.type !== LEGACY_CHECKBOX_ITEM_TYPE && readBlockEntry(element, position) === undefined;
@@ -442,19 +379,6 @@ const liftBlockContent = (
     return mapBlockContent(element, path, position, context);
 };
 
-const mapUnknownBlock = (
-    element: LegacyElement,
-    path: LegacyRichTextPath,
-    position: BlockPosition,
-    context: MappingContext,
-): MappedBlocks => {
-    if (KEPT_WHOLE_TYPES.has(element.type)) {
-        return { blocks: [keepWhole(element, path, context)], listBreaks: [] };
-    }
-
-    return liftBlockContent(element, path, position, context);
-};
-
 const mapBlockElement = (
     element: LegacyElement,
     path: LegacyRichTextPath,
@@ -463,7 +387,7 @@ const mapBlockElement = (
 ): MappedBlocks => {
     const entry = readBlockEntry(element, position);
     if (entry === undefined) {
-        return mapUnknownBlock(element, path, position, context);
+        return liftBlockContent(element, path, position, context);
     }
 
     const { node, listBreaks } = mapBlock(entry, element, { path, position, context });
@@ -501,10 +425,6 @@ const mapListItem = (element: LegacyElement, path: LegacyRichTextPath, context: 
 const mapListChild = (child: LegacyElement, path: LegacyRichTextPath, context: MappingContext): MappedNode => {
     if (child.type === LEGACY_LIST_ITEM_TYPE) {
         return mapListItem(child, path, context);
-    }
-
-    if (KEPT_WHOLE_TYPES.has(child.type)) {
-        return { node: keepWhole(child, path, context), listBreaks: [] };
     }
 
     const lifted = liftBlockContent(child, path, 'nested', context);
@@ -757,10 +677,6 @@ export const fromLegacyTree = (tree: LegacyRichTextTree, options: FromLegacyTree
     const mapping = mapTopLevel(tree, context);
     if (mapping.status === 'limit-exceeded' || isCopyBudgetExhausted(context.copyBudget)) {
         return { status: 'limit-exceeded' };
-    }
-
-    if (context.reservedTypePath !== undefined) {
-        return { status: 'reserved-type', path: context.reservedTypePath };
     }
 
     return { status: 'mapped', blocks: mapping.blocks, diagnostics: context.diagnostics };

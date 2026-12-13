@@ -60,7 +60,11 @@ export type LegacyRichTextReviewCode = 'unknown-property';
  * - `link-unsafe`: an address is not safe, so it is dropped; a link's text stays without the link.
  * - `link-conflict`: an anchor's url or target differs from its chosen link, so the chosen link wins.
  * - `button-style-unknown`: a button style is not one the new format has, so the link has no appearance.
- * - `mention-unresolved`: a mention's names cannot be looked up, so it reads as its stored text, or keeps its stored name and an empty username when the host looks mentions up.
+ * - `button-line-break`: a button's text holds a line break, which a button cannot draw, so each break reads as a space.
+ * - `button-repeated`: two equal buttons sit side by side, so a space between them keeps them two buttons.
+ * - `link-merged`: two equal links sit side by side, so they read as one link.
+ * - `link-empty`: a link or button has no text to hold it, so it is dropped.
+ * - `mention-unresolved`: a mention's names cannot be looked up, so it reads as its stored text, or keeps its stored name and an empty username when the host looks mentions up; a mention with an unknown category always reads as its stored text.
  * - `excluded-marks`: a text leaf has subscript and superscript, so superscript is dropped.
  * - `color-unparsed`: a colour value cannot be read, so it is dropped.
  * - `unknown-element`: an element is not one the reader maps, so it is replaced by its content.
@@ -73,6 +77,10 @@ export type LegacyRichTextNormalizedCode =
     | 'link-unsafe'
     | 'link-conflict'
     | 'button-style-unknown'
+    | 'button-line-break'
+    | 'button-repeated'
+    | 'link-merged'
+    | 'link-empty'
     | 'mention-unresolved'
     | 'excluded-marks'
     | 'color-unparsed'
@@ -86,9 +94,8 @@ export type LegacyRichTextReaderCode = LegacyRichTextReviewCode | LegacyRichText
  * Why the value is left unconverted, though it is well formed:
  * - `limit-exceeded`: the value goes over a size, depth, node or copy limit.
  * - `html-value`: the stored value is not JSON, so it is legacy HTML.
- * - `reserved-type`: a kept-whole element has a type the new format declares.
  */
-export type LegacyRichTextUnsupportedCode = 'limit-exceeded' | 'html-value' | 'reserved-type';
+export type LegacyRichTextUnsupportedCode = 'limit-exceeded' | 'html-value';
 /**
  * Why the value is not legacy rich text:
  * - `invalid-value`: the value is JSON but not an array or null.

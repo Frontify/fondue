@@ -1,8 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { isDeepEqual } from './copyValue';
-import { isLegacyText } from './legacyNode';
+import { isDrawnAsBlock, isLegacyText } from './legacyNode';
 import {
+    LINK_VALUE_KEYS,
     type ReadLinkValue,
     createLinkValue,
     isKeepableTarget,
@@ -16,22 +17,20 @@ import {
     type MappingContext,
     type TextLeafOptions,
     appendTextLeaf,
+    copyUndeclaredProperties,
     isOpenText,
-    keepWhole,
     report,
 } from './mapLegacyText';
 import {
     type LegacyElement,
+    type LegacyNode,
     type LegacyRichTextPath,
     type LegacyRichTextReaderCode,
-    type LegacyRichTextReaderDiagnostic,
     type LinkAppearance,
-    type LinkValue,
     type MentionInline,
     type OpenInline,
 } from './types';
 import {
-    KEPT_WHOLE_TYPES,
     LEGACY_BUTTON_STYLE_KEY,
     LEGACY_BUTTON_TYPE,
     LEGACY_CATEGORY_KEY,
@@ -48,7 +47,9 @@ import {
     readMentionReference,
 } from './vocabulary';
 
-export type InlineElementOptions = Pick<TextLeafOptions, 'path' | 'blockStyle' | 'styleSource' | 'context'>;
+export type InlineElementOptions = Pick<TextLeafOptions, 'path' | 'blockStyle' | 'styleSource' | 'link' | 'context'>;
+/** Options for the children of an element: `path` is the element's, and `firstIndex` is the index of the first child in it. */
+export type InlineChildrenOptions = InlineElementOptions & { firstIndex: number };
 
 type LinkReading =
     | { status: 'linked'; link: ReadLinkValue }
@@ -57,17 +58,10 @@ type LinkReading =
     | { status: 'chosen-link-dropped'; link: ReadLinkValue }
     | { status: 'link-conflict'; link: ReadLinkValue }
     | { status: 'unsafe' };
-type LinkDecision = { status: 'link' } | { status: 'kept-whole'; diagnostics: LegacyRichTextReaderDiagnostic[] };
 type EditorView = { url: unknown; target: unknown; searchResultLink: unknown; chosenOpenInNewTab: unknown };
 
-const LINK_KEYS = new Set<string>([
-    LEGACY_TYPE_KEY,
-    LEGACY_CHILDREN_KEY,
-    LEGACY_URL_KEY,
-    LEGACY_TARGET_KEY,
-    LEGACY_CHOSEN_LINK_KEY,
-]);
-const BUTTON_KEYS = new Set<string>([...LINK_KEYS, LEGACY_BUTTON_STYLE_KEY]);
+const LINK_KEYS = [LEGACY_TYPE_KEY, LEGACY_CHILDREN_KEY, LEGACY_URL_KEY, LEGACY_TARGET_KEY, LEGACY_CHOSEN_LINK_KEY];
+const BUTTON_KEYS = [...LINK_KEYS, LEGACY_BUTTON_STYLE_KEY];
 const LEGACY_MENTION_KEYS = new Set<string>([
     LEGACY_TYPE_KEY,
     LEGACY_CHILDREN_KEY,
@@ -77,6 +71,7 @@ const LEGACY_MENTION_KEYS = new Set<string>([
 ]);
 
 const DEFAULT_BUTTON_APPEARANCE: LinkAppearance = 'primary';
+const SPACE = ' ';
 
 const LINK_REVIEW_CODES: Record<LinkReading['status'], LegacyRichTextReaderCode | null> = {
     linked: null,
@@ -216,29 +211,31 @@ const reportUnknownMentionProperties = (
     }
 };
 
+// A mention the host cannot show reads as the text legacy stored for it, or is dropped without one.
+const appendMentionText = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
+    const { path, context } = options;
+    const legacyValue = element[LEGACY_VALUE_KEY];
+
+    report(context, 'mention-unresolved', path);
+    if (typeof legacyValue === 'string') {
+        appendTextLeaf(output, { text: legacyValue }, options);
+    }
+};
+
 const appendMention = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
     const { path, context } = options;
     reportUnknownMentionProperties(element, path, context);
 
     const reference = readMentionReference(element);
-    if (reference.status === 'unknown') {
-        output.push(keepWhole(element, path, context));
+    const { resolveMention } = context;
+    // A host without mentions has nowhere to show one, and a mention with an unknown category would be none to look up.
+    if (reference.status === 'unknown' || resolveMention === undefined) {
+        appendMentionText(output, element, options);
 
         return;
     }
 
     const legacyValue = element[LEGACY_VALUE_KEY];
-    const { resolveMention } = context;
-    if (resolveMention === undefined) {
-        // A host without mentions has nowhere to show one, so it reads as the text legacy stored for it.
-        report(context, 'mention-unresolved', path);
-        if (typeof legacyValue === 'string') {
-            appendTextLeaf(output, { text: legacyValue }, options);
-        }
-
-        return;
-    }
-
     const mention: MentionInline = { type: 'mention', id: reference.id, username: '', name: '' };
     if (typeof legacyValue === 'string') {
         mention.name = legacyValue;
@@ -265,7 +262,12 @@ const appendMention = (output: OpenInline[], element: LegacyElement, options: In
 // A link lives on text leaves, so one with no text to put it on would lose its url and style.
 const hasLinkableText = (element: LegacyElement): boolean => {
     return element.children.some((child) => {
-        return isLegacyText(child) && child.text.split(LINE_BREAK).some((part) => part !== '');
+        if (isLegacyText(child)) {
+            return child.text.split(LINE_BREAK).some((part) => part !== '');
+        }
+
+        // An element inside the link is replaced by its content, which keeps the link.
+        return hasLinkableText(child);
     });
 };
 
@@ -278,64 +280,47 @@ const hasButtonLineBreak = (element: LegacyElement): boolean => {
 };
 
 // Two equal links side by side are one run for the new format, which would merge two buttons into one box.
-const repeatsPreviousButton = (output: OpenInline[], element: LegacyElement, reading: LinkReading): boolean => {
-    if (element.type !== LEGACY_BUTTON_TYPE || reading.status === 'unsafe') {
-        return false;
-    }
-
+const repeatsPreviousLink = (output: OpenInline[], link: ReadLinkValue): boolean => {
     const previous: OpenInline | undefined = output[output.length - 1];
 
-    return previous !== undefined && isOpenText(previous) && isDeepEqual(previous.link, reading.link);
+    return previous !== undefined && isOpenText(previous) && isDeepEqual(previous.link, link);
 };
 
-// The first reason that applies wins; any reason keeps the whole element.
-const readLinkDecision = (
-    output: OpenInline[],
+const readLinkReading = (element: LegacyElement): LinkReading => {
+    if (element.type === LEGACY_BUTTON_TYPE) {
+        return readButton(element);
+    }
+
+    return readAnchor(element);
+};
+
+const readAcceptedLinkKeys = (element: LegacyElement): string[] => {
+    if (element.type === LEGACY_BUTTON_TYPE) {
+        return BUTTON_KEYS;
+    }
+
+    return LINK_KEYS;
+};
+
+// An unsafe address leaves no link to keep the other keys on, so they go with it.
+const readKeptLink = (
     element: LegacyElement,
     reading: LinkReading,
-    path: LegacyRichTextPath,
-): LinkDecision => {
-    let allowedKeys = LINK_KEYS;
-    if (element.type === LEGACY_BUTTON_TYPE) {
-        allowedKeys = BUTTON_KEYS;
-    }
+    options: InlineElementOptions,
+): ReadLinkValue | undefined => {
+    const { path, context } = options;
+    let link: ReadLinkValue | undefined;
 
-    const diagnostics: LegacyRichTextReaderDiagnostic[] = [];
-    for (const key of Object.keys(element)) {
-        if (!allowedKeys.has(key)) {
-            diagnostics.push({ code: 'unknown-property', path });
-        }
-    }
-
-    if (diagnostics.length > 0) {
-        return { status: 'kept-whole', diagnostics };
-    }
-
-    if (!hasLinkableText(element) || hasButtonLineBreak(element) || repeatsPreviousButton(output, element, reading)) {
-        return { status: 'kept-whole', diagnostics };
-    }
-
-    return { status: 'link' };
-};
-
-const appendLink = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
-    const { path, blockStyle, styleSource, context } = options;
-    let reading: LinkReading;
-    if (element.type === LEGACY_BUTTON_TYPE) {
-        reading = readButton(element);
-    } else {
-        reading = readAnchor(element);
-    }
-
-    const decision = readLinkDecision(output, element, reading, path);
-    if (decision.status === 'kept-whole') {
-        for (const diagnostic of decision.diagnostics) {
-            report(context, diagnostic.code, diagnostic.path);
-        }
-
-        output.push(keepWhole(element, path, context));
-
-        return;
+    if (reading.status !== 'unsafe') {
+        link = reading.link;
+        copyUndeclaredProperties({
+            element,
+            acceptedKeys: readAcceptedLinkKeys(element),
+            reservedKeys: LINK_VALUE_KEYS,
+            target: link,
+            path,
+            context,
+        });
     }
 
     const reviewCode = LINK_REVIEW_CODES[reading.status];
@@ -343,45 +328,103 @@ const appendLink = (output: OpenInline[], element: LegacyElement, options: Inlin
         report(context, reviewCode, path);
     }
 
-    let link: LinkValue | undefined;
-    if (reading.status !== 'unsafe') {
-        link = reading.link;
+    return link;
+};
+
+// The two links stay two only for a button, which the writer can tell apart by a space between them.
+const separateRepeatedLink = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
+    const { path, blockStyle, styleSource, context } = options;
+
+    if (element.type !== LEGACY_BUTTON_TYPE) {
+        report(context, 'link-merged', path);
+
+        return;
     }
 
-    for (let index = 0; index < element.children.length; index++) {
-        const child = element.children[index]!;
-        const childPath = [...path, index];
+    report(context, 'button-repeated', path);
+    appendTextLeaf(output, { text: SPACE }, { path, blockStyle, styleSource, context });
+};
 
-        if (isLegacyText(child)) {
-            appendTextLeaf(output, child, { path: childPath, blockStyle, styleSource, link, context });
-        } else {
-            output.push(keepWhole(child, childPath, context));
+// A button draws no break, so each one reads as a space.
+const replaceLineBreaks = (child: LegacyNode): LegacyNode => {
+    if (!isLegacyText(child)) {
+        return child;
+    }
+
+    return { ...child, text: child.text.replaceAll(LINE_BREAK, SPACE) };
+};
+
+const appendInlineChild = (output: OpenInline[], child: LegacyNode, options: InlineElementOptions): void => {
+    if (isLegacyText(child)) {
+        appendTextLeaf(output, child, options);
+    } else {
+        appendInlineElement(output, child, options);
+    }
+};
+
+// Legacy draws a block child on a line of its own, and a line break keeps that when the content reads as one line.
+export const appendInlineChildren = (
+    output: OpenInline[],
+    children: LegacyNode[],
+    options: InlineChildrenOptions,
+): void => {
+    const { path, firstIndex, blockStyle, styleSource, link, context } = options;
+    let isAfterBlock = false;
+
+    for (let index = 0; index < children.length; index++) {
+        const child = children[index]!;
+        const childOptions: InlineElementOptions = {
+            path: [...path, firstIndex + index],
+            blockStyle,
+            styleSource,
+            link,
+            context,
+        };
+        const isBlock = isDrawnAsBlock(child);
+
+        if (index > 0 && (isBlock || isAfterBlock)) {
+            appendTextLeaf(output, { text: LINE_BREAK }, childOptions);
         }
+
+        isAfterBlock = isBlock;
+        appendInlineChild(output, child, childOptions);
     }
+};
+
+const appendLink = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
+    const { path, blockStyle, styleSource, context } = options;
+    let link = readKeptLink(element, readLinkReading(element), options);
+
+    if (link !== undefined && !hasLinkableText(element)) {
+        report(context, 'link-empty', path);
+        link = undefined;
+    }
+
+    if (link !== undefined && repeatsPreviousLink(output, link)) {
+        separateRepeatedLink(output, element, options);
+    }
+
+    let children = element.children;
+    if (link !== undefined && hasButtonLineBreak(element)) {
+        report(context, 'button-line-break', path);
+        children = children.map(replaceLineBreaks);
+    }
+
+    appendInlineChildren(output, children, { path, firstIndex: 0, blockStyle, styleSource, link, context });
 };
 
 const MAPPED_INLINE_TYPES: ReadonlySet<string> = new Set([LEGACY_LINK_TYPE, LEGACY_BUTTON_TYPE, LEGACY_MENTION_TYPE]);
 
-/** Whether the reader keeps an inline element of this type whole, rather than mapping it to a link or mention. */
-export const isInlineKeptWhole = (type: string): boolean => {
+/** Whether the reader replaces an inline element of this type by its content, rather than mapping it to a link or mention. */
+export const isFlattenedInlineType = (type: string): boolean => {
     return !MAPPED_INLINE_TYPES.has(type);
 };
 
-// An unknown inline element is replaced by its content, so the text it held keeps its marks.
+// An unknown inline element is replaced by its content, so the text it held keeps its marks and the link around it.
 const flattenInlineElement = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
-    const { path, blockStyle, styleSource, context } = options;
-    report(context, 'unknown-element', path);
+    report(options.context, 'unknown-element', options.path);
 
-    for (let index = 0; index < element.children.length; index++) {
-        const child = element.children[index]!;
-        const childPath = [...path, index];
-
-        if (isLegacyText(child)) {
-            appendTextLeaf(output, child, { path: childPath, blockStyle, styleSource, context });
-        } else {
-            appendInlineElement(output, child, { path: childPath, blockStyle, styleSource, context });
-        }
-    }
+    appendInlineChildren(output, element.children, { ...options, firstIndex: 0 });
 };
 
 export const appendInlineElement = (
@@ -389,15 +432,7 @@ export const appendInlineElement = (
     element: LegacyElement,
     options: InlineElementOptions,
 ): void => {
-    const { path, context } = options;
-
-    if (KEPT_WHOLE_TYPES.has(element.type)) {
-        output.push(keepWhole(element, path, context));
-
-        return;
-    }
-
-    if (isInlineKeptWhole(element.type)) {
+    if (isFlattenedInlineType(element.type)) {
         flattenInlineElement(output, element, options);
 
         return;
