@@ -34,9 +34,12 @@ export type MappingContext = {
     copyBudget: CopyBudget;
     reservedTypePath?: LegacyRichTextPath;
 };
+/** `'item'` when legacy draws the line in its text's style (list item and check item), `'block'` when the block's type decides and a leaf style is not drawn. */
+export type TextStyleSource = 'block' | 'item';
 type TextLeafOptions = {
     path: LegacyRichTextPath;
     blockStyle: string;
+    styleSource: TextStyleSource;
     context: MappingContext;
 };
 
@@ -182,24 +185,43 @@ const readUnknownProperties = (
     return entries;
 };
 
-const readTextStyleEntries = (leaf: LegacyText, blockStyle: string, acceptedKeys: string[]): MarkEntry[] => {
-    if (leaf[LEGACY_TEXT_STYLE_KEY] === blockStyle) {
+const readTextStyleEntries = (
+    leaf: LegacyText,
+    blockStyle: string,
+    styleSource: TextStyleSource,
+    acceptedKeys: string[],
+): MarkEntry[] => {
+    const textStyle = leaf[LEGACY_TEXT_STYLE_KEY];
+
+    if (textStyle === blockStyle) {
         acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
 
         return [];
     }
 
-    if (blockStyle === LEGACY_PARAGRAPH_TYPE && isCheckListTextStyle(leaf[LEGACY_TEXT_STYLE_KEY])) {
+    if (blockStyle === LEGACY_PARAGRAPH_TYPE && isCheckListTextStyle(textStyle)) {
         acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
 
         return [{ key: LEGACY_TEXT_STYLE_KEY, value: LEGACY_CHECKBOX_ITEM_TYPE }];
     }
 
-    return [];
+    switch (styleSource) {
+        case 'block':
+            // Legacy draws a leaf text style only in list and check items.
+            if (typeof textStyle === 'string') {
+                acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
+
+                return [{ key: LEGACY_TEXT_STYLE_KEY, value: textStyle }];
+            }
+
+            return [];
+        case 'item':
+            return [];
+    }
 };
 
 const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] => {
-    const { path, blockStyle, context } = options;
+    const { path, blockStyle, styleSource, context } = options;
     const entries: MarkEntry[] = [];
     const acceptedKeys = ['text'];
 
@@ -233,7 +255,7 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
         }
     }
 
-    entries.push(...readTextStyleEntries(leaf, blockStyle, acceptedKeys));
+    entries.push(...readTextStyleEntries(leaf, blockStyle, styleSource, acceptedKeys));
 
     return [...entries, ...readUnknownProperties(leaf, new Set(acceptedKeys), path, context)];
 };
