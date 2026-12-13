@@ -121,8 +121,13 @@ describe('column breaks serialized to HTML', () => {
         };
         const html = serializeToHtml(breakDocument, { plugins: [columnBreakPlugin({ columns: 2 })] });
 
+        const inactiveClassName = columnBreakStyles.inactive;
+        if (inactiveClassName === undefined) {
+            throw new Error('The column break stylesheet has no inactive class');
+        }
+
         const inactive = (html.match(COLUMN_BREAK_ELEMENT) ?? []).map((element) =>
-            element.includes(columnBreakStyles.inactive),
+            element.includes(inactiveClassName),
         );
 
         expect(inactive).toEqual([false, true, true]);

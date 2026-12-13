@@ -17,7 +17,12 @@ type TopLevelNode = {
 
 const classNameDecorations = (doc: PmNode, registry: PluginRegistry): DecorationSet => {
     const topLevel: TopLevelNode[] = [];
-    doc.forEach((node, pos) => topLevel.push({ type: node.type.name, node, pos }));
+    let pos = 0;
+    for (let index = 0; index < doc.childCount; index += 1) {
+        const node = doc.child(index);
+        topLevel.push({ type: node.type.name, node, pos });
+        pos += node.nodeSize;
+    }
 
     const decorations: Decoration[] = [];
     for (const { item, typeIndex } of withTypeIndexes(topLevel)) {
