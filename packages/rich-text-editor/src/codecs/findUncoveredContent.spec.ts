@@ -31,7 +31,6 @@ const withAttributes = (block: RteBlockNode, attributes: Record<string, unknown>
     ...attributes,
 });
 const GENERIC_ATTRIBUTE = 'align';
-const OWN_ATTRIBUTE = 'tone';
 
 const plugins: RtePlugin[] = [
     definePlugin({
@@ -41,12 +40,6 @@ const plugins: RtePlugin[] = [
                 quote: defineBlock({
                     content: 'text',
                     toHtml: () => ({ tag: 'blockquote', children: true }),
-                    parse: [],
-                }),
-                tinted: defineBlock({
-                    content: 'text',
-                    defaults: { [OWN_ATTRIBUTE]: 'info' },
-                    toHtml: () => ({ tag: 'p', children: true }),
                     parse: [],
                 }),
                 snippet: defineBlock({
@@ -107,13 +100,14 @@ describe('findUncoveredContent', () => {
         ]);
     });
 
-    it('reports a mark no plugin defines at its text run', () => {
-        const stored = doc(paragraph({ text: 'a', bold: true }, { text: 'b', italic: true }));
+    it.each([true, null, 'x'])(
+        'covers a key of a text run that no plugin defines, whatever its value is: %s',
+        (value) => {
+            const stored = doc(paragraph({ text: 'a', bold: true }, { text: 'b', glow: value }));
 
-        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
-            { kind: 'mark', name: 'italic', path: [0, 1] },
-        ]);
-    });
+            expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
+        },
+    );
 
     it('reports an inline no plugin defines', () => {
         const stored = doc(paragraph({ type: 'mention' }, { type: 'emoji' }));
@@ -131,9 +125,9 @@ describe('findUncoveredContent', () => {
         ).toStrictEqual([]);
     });
 
-    it('covers a block attribute on a text block and reports it on a block that holds blocks', () => {
+    it('covers a key of a block that its type does not declare, whether it holds text or blocks', () => {
         const stored = doc(
-            withAttributes({ type: 'quote', children: [{ text: 'a' }] }, { [GENERIC_ATTRIBUTE]: 'center' }),
+            withAttributes({ type: 'quote', children: [{ text: 'a' }] }, { [GENERIC_ATTRIBUTE]: 'center', size: 2 }),
             withAttributes(
                 {
                     type: 'list',
@@ -143,20 +137,7 @@ describe('findUncoveredContent', () => {
             ),
         );
 
-        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
-            { kind: 'attribute', name: GENERIC_ATTRIBUTE, path: [1] },
-            { kind: 'attribute', name: GENERIC_ATTRIBUTE, path: [1, 0] },
-        ]);
-    });
-
-    it('covers a key of the block’s own defaults and reports a key it does not declare', () => {
-        const stored = doc(
-            withAttributes({ type: 'tinted', children: [{ text: 'a' }] }, { [OWN_ATTRIBUTE]: 'warn', size: 2 }),
-        );
-
-        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
-            { kind: 'attribute', name: 'size', path: [0] },
-        ]);
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
     });
 
     it('reports a text run inside a block that holds blocks', () => {
@@ -200,7 +181,7 @@ describe('findUncoveredContent', () => {
     it('gives the path of a nested finding as indexes from the document’s blocks', () => {
         const nested = {
             type: 'item',
-            children: [paragraph({ text: 'a' }, { text: 'b', italic: true })],
+            children: [paragraph({ text: 'a' }, { type: 'emoji' })],
         };
         const stored = doc(paragraph({ text: 'a' }), {
             type: 'list',
@@ -208,12 +189,12 @@ describe('findUncoveredContent', () => {
         });
 
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
-            { kind: 'mark', name: 'italic', path: [1, 0, 0, 1] },
+            { kind: 'inline', name: 'emoji', path: [1, 0, 0, 1] },
         ]);
     });
 
     it('reports an item at the top level without looking inside it', () => {
-        const stored = doc({ type: 'item', children: [paragraph({ text: 'a', italic: true })] });
+        const stored = doc({ type: 'item', children: [paragraph({ type: 'emoji' })] });
 
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
             { kind: 'placement', name: 'item', path: [0] },
@@ -249,18 +230,10 @@ describe('findUncoveredContent', () => {
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
     });
 
-    it.each([undefined, null, false])('does not report a mark whose value is %s in a text block', (value) => {
-        expect(findUncoveredContent(doc(paragraph({ text: 'a', italic: value })), { plugins })).toStrictEqual([]);
-    });
-
     it('reports a key of a code block run whatever its value', () => {
         const stored = doc({ type: 'snippet', children: [{ text: 'a', bold: false }] });
 
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([{ kind: 'mark', name: 'bold', path: [0, 0] }]);
-    });
-
-    it('does not report a mark of a run without text in a text block', () => {
-        expect(findUncoveredContent(doc(paragraph({ text: '', glow: true })), { plugins })).toStrictEqual([]);
     });
 
     it('reads a child with a text as a text run, whatever its type', () => {

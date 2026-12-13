@@ -2,6 +2,9 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { findUncoveredContent } from '../codecs/findUncoveredContent';
+import { columnBreakPlugin, defaultPlugins, mentionPlugin } from '../plugins';
+
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isDeepEqual } from './copyValue';
 import { isLegacyText } from './legacyNode';
@@ -34,6 +37,8 @@ const EDITABLE_ROW_IDS = [
     'a-read-core/unknown-elements/check-item-in-list-item',
     'b-read-inline/inline-elements/list-in-check-item',
 ];
+
+const EDITOR_PLUGINS = [...defaultPlugins, columnBreakPlugin(), mentionPlugin({ items: [] })];
 
 const mentionText: MentionText = (kind, id) => `${kind ?? PERSON_KIND}:${id}`;
 
@@ -149,6 +154,15 @@ const expectSavesAfterEdit = (row: ReadRow): void => {
     expect(savedAfterEdit).toStrictEqual(withMarkedFirstText(saved));
 };
 
+const expectOpensEditable = (row: ReadRow): void => {
+    const read = convertLegacyRichText(toStoredValue(row), toReadOptions(row));
+    if (read.outcome !== 'exact' && read.outcome !== 'normalized') {
+        return expect.fail(`the read is ${read.outcome}`);
+    }
+
+    expect(findUncoveredContent(read.document, { plugins: EDITOR_PLUGINS })).toStrictEqual([]);
+};
+
 describe('legacy rich text test case rows', () => {
     for (const row of readRows()) {
         it(`should ${row.description} (${row.id})`, () => {
@@ -173,6 +187,10 @@ describe('legacy rich text test case rows', () => {
     for (const row of editableRows) {
         it(`should save ${row.description} exactly before and after an edit (${row.id})`, () => {
             expectSavesAfterEdit(row);
+        });
+
+        it(`should open ${row.description} in an editor without uncovered content (${row.id})`, () => {
+            expectOpensEditable(row);
         });
     }
 });
