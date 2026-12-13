@@ -8,6 +8,8 @@ import { mentionAttributes, mentionDisplay } from './helpers/display';
 import styles from './mention.module.scss';
 import { type MentionHref, type MentionItem, type MentionItems, type MentionValue } from './types';
 
+export { searchIn } from './helpers/searchIn';
+
 export type MentionContentOptions = {
     /**
      * Returns where a mention links to, such as the profile of a person or group.
@@ -15,7 +17,7 @@ export type MentionContentOptions = {
      */
     href?: MentionHref;
     /**
-     * The single character that starts a mention
+     * The single character that starts a mention. It is a hotkey, read when the editor is built, so change it by remounting the editor with a new `key`.
      * @default '@'
      */
     trigger?: string;
@@ -88,34 +90,16 @@ export type MentionPluginOptions = MentionContentOptions & {
 };
 
 /**
- * Returns a search over a fixed list, matching the query in username or name
- */
-export const searchIn =
-    (list: readonly MentionItem[]): MentionItems =>
-    (query) => {
-        const needle = query.toLowerCase();
-        return list.filter(
-            (item) => item.username.toLowerCase().includes(needle) || item.name.toLowerCase().includes(needle),
-        );
-    };
-
-/**
  * Mentions a person or group: typing the trigger (`@` by default) opens a list to choose from
  */
 export const mentionPlugin = (options: MentionPluginOptions): RtePlugin => {
     const { href, trigger = '@' } = options;
     assertMentionTrigger(trigger, 'mentionPlugin');
-    let items: MentionItems;
-    if (typeof options.items === 'function') {
-        items = options.items;
-    } else {
-        items = searchIn(options.items);
-    }
 
     return definePlugin({
         content: mentionContent({ href, trigger }),
         edit: {
-            mention: (props) => <MentionEditor {...props} items={items} trigger={trigger} href={href} />,
+            mention: (props) => <MentionEditor {...props} items={options.items} trigger={trigger} href={href} />,
         },
         hotkeys: {
             // Inserts an empty mention that the `edit` view takes over.

@@ -4,13 +4,14 @@ import { type EditProps } from '#/core';
 
 import { mentionDisplay } from '../helpers/display';
 import { mentionValueOf } from '../helpers/mention';
-import { type MentionHref, type MentionItems, type MentionValue } from '../types';
+import { type MentionPluginOptions } from '../Mention';
+import { type MentionHref, type MentionValue } from '../types';
 
 import { MentionDraft } from './MentionDraft';
 import { MentionLink } from './MentionLink';
 
 type MentionEditorProps = EditProps<MentionValue, MentionValue | null> & {
-    items: MentionItems;
+    items: MentionPluginOptions['items'];
     trigger: string;
     href: MentionHref | undefined;
 };
