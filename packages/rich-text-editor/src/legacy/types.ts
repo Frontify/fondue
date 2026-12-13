@@ -103,7 +103,7 @@ export type LegacyRichTextReaderCode = LegacyRichTextReviewCode | LegacyRichText
 /**
  * Why the value is left unconverted, though it is well formed:
  * - `limit-exceeded`: the value goes over a size, depth, node or copy limit.
- * - `html-value`: the stored value is not JSON, so it is legacy HTML.
+ * - `html-value`: the stored value is not JSON, so it is legacy HTML; in a browser, open it with `parseHtml(storedHtml, { plugins })` from the package root.
  */
 export type LegacyRichTextUnsupportedCode = 'limit-exceeded' | 'html-value';
 /**
