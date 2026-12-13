@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { fromLegacyTree } from './fromLegacyTree';
-import { inspectLegacyTree } from './inspectLegacyTree';
+import { coerceLeafTexts, inspectLegacyTree } from './inspectLegacyTree';
 import { readStoredValue } from './readStoredValue';
 import {
     DOCUMENT_VERSION,
@@ -37,6 +37,7 @@ const OUTCOME_BY_CODE: Record<LegacyRichTextReaderCode, ReaderOutcome> = {
     'excluded-marks': 'normalized',
     'color-unparsed': 'normalized',
     'unknown-element': 'normalized',
+    'text-coerced': 'normalized',
 };
 
 const isNormalizedDiagnostic = (
@@ -93,7 +94,8 @@ export const convertLegacyRichText = (
             break;
     }
 
-    const mapping = fromLegacyTree(inspection.tree, { resolveMention: options.resolveMention });
+    const tree = coerceLeafTexts(inspection.tree, inspection.coercedTextPaths);
+    const mapping = fromLegacyTree(tree, { resolveMention: options.resolveMention });
     switch (mapping.status) {
         case 'limit-exceeded':
             return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);
@@ -103,7 +105,12 @@ export const convertLegacyRichText = (
             break;
     }
 
-    const { blocks, diagnostics } = mapping;
+    const coercedDiagnostics: LegacyRichTextNormalizedDiagnostic[] = inspection.coercedTextPaths.map((path) => ({
+        code: 'text-coerced',
+        path,
+    }));
+    const { blocks } = mapping;
+    const diagnostics = [...coercedDiagnostics, ...mapping.diagnostics];
     const [firstDiagnostic, ...otherDiagnostics] = diagnostics;
     if (firstDiagnostic === undefined) {
         // No diagnostic means every block and mark written is one the closed document declares.

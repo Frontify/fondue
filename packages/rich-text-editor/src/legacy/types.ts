@@ -64,6 +64,7 @@ export type LegacyRichTextReviewCode = 'unknown-property';
  * - `excluded-marks`: a text leaf has subscript and superscript, so superscript is dropped.
  * - `color-unparsed`: a colour value cannot be read, so it is dropped.
  * - `unknown-element`: an element is not one the reader maps, so it is replaced by its content.
+ * - `text-coerced`: a text leaf's text is a number, null or a boolean, so it reads as the text legacy showed: the number's digits, or nothing.
  */
 export type LegacyRichTextNormalizedCode =
     | 'indent-jump'
@@ -73,7 +74,8 @@ export type LegacyRichTextNormalizedCode =
     | 'mention-unresolved'
     | 'excluded-marks'
     | 'color-unparsed'
-    | 'unknown-element';
+    | 'unknown-element'
+    | 'text-coerced';
 /** Every code the reader reports for a value it converts. */
 export type LegacyRichTextReaderCode = LegacyRichTextReviewCode | LegacyRichTextNormalizedCode;
 /**
@@ -86,7 +88,7 @@ export type LegacyRichTextUnsupportedCode = 'limit-exceeded' | 'html-value' | 'r
 /**
  * Why the value is not legacy rich text:
  * - `invalid-value`: the value is JSON but not an array or null.
- * - `invalid-node`: a node is neither a text leaf nor an element.
+ * - `invalid-node`: a node is neither a text leaf nor an element, or a text leaf's text is an object, an array or not a finite number.
  */
 export type LegacyRichTextInvalidCode = 'invalid-value' | 'invalid-node';
 export type LegacyRichTextLostCode =

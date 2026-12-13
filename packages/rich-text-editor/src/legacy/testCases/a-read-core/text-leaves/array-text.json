@@ -1,0 +1,3 @@
+{"rule": "code-invalid-node", "description": "refuse a leaf whose text is an array at the leaf",
+"legacy": [{"type": "p", "children": [{"text": ["x"]}]}],
+"outcome": "invalid", "diagnostics": [{"code": "invalid-node", "path": [0, 0]}]}
