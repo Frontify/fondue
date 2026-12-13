@@ -36,17 +36,6 @@ const paragraphDocumentWithText = (text: string): RteDocument => ({
     blocks: [{ type: 'paragraph', children: [{ text }] }],
 });
 
-/** The document the frame last printed, parsed from its output. */
-const printedDocument = async (output: Locator): Promise<RteDocument> => {
-    const text = await output.textContent();
-    if (text === null) {
-        throw new Error('The document output is empty');
-    }
-
-    // The frame prints the editor's own document, so the JSON has that shape.
-    return JSON.parse(text) as RteDocument;
-};
-
 /** Paste plain text as the browser does, with a real event that carries the clipboard. */
 const pastePlainText = async (editable: Locator, text: string): Promise<void> => {
     await editable.evaluate(
@@ -81,10 +70,10 @@ test.describe('select all in a one block document', () => {
         const { output } = await mountAndSelectAll(mount, page, CENTRED_HEADING_DOCUMENT);
 
         await page.keyboard.type(TYPED_TEXT);
-        await expect.poll(() => printedDocument(output)).toEqual(headingDocumentWithText(TYPED_TEXT));
+        await expect(output).toHaveText(JSON.stringify(headingDocumentWithText(TYPED_TEXT)));
 
         await page.keyboard.press(UNDO);
-        await expect.poll(() => printedDocument(output)).toEqual(CENTRED_HEADING_DOCUMENT);
+        await expect(output).toHaveText(JSON.stringify(CENTRED_HEADING_DOCUMENT));
     });
 
     test('Backspace empties the text and keeps the block type and alignment, and one undo restores it', async ({
@@ -94,10 +83,10 @@ test.describe('select all in a one block document', () => {
         const { output } = await mountAndSelectAll(mount, page, CENTRED_HEADING_DOCUMENT);
 
         await page.keyboard.press('Backspace');
-        await expect.poll(() => printedDocument(output)).toEqual(EMPTY_HEADING_DOCUMENT);
+        await expect(output).toHaveText(JSON.stringify(EMPTY_HEADING_DOCUMENT));
 
         await page.keyboard.press(UNDO);
-        await expect.poll(() => printedDocument(output)).toEqual(CENTRED_HEADING_DOCUMENT);
+        await expect(output).toHaveText(JSON.stringify(CENTRED_HEADING_DOCUMENT));
     });
 
     test('Delete empties the text and keeps the block type and alignment, and one undo restores it', async ({
@@ -107,10 +96,10 @@ test.describe('select all in a one block document', () => {
         const { output } = await mountAndSelectAll(mount, page, CENTRED_HEADING_DOCUMENT);
 
         await page.keyboard.press('Delete');
-        await expect.poll(() => printedDocument(output)).toEqual(EMPTY_HEADING_DOCUMENT);
+        await expect(output).toHaveText(JSON.stringify(EMPTY_HEADING_DOCUMENT));
 
         await page.keyboard.press(UNDO);
-        await expect.poll(() => printedDocument(output)).toEqual(CENTRED_HEADING_DOCUMENT);
+        await expect(output).toHaveText(JSON.stringify(CENTRED_HEADING_DOCUMENT));
     });
 
     test('pasting plain text replaces the text and keeps the block type and alignment, and one undo restores it', async ({
@@ -120,10 +109,10 @@ test.describe('select all in a one block document', () => {
         const { editable, output } = await mountAndSelectAll(mount, page, CENTRED_HEADING_DOCUMENT);
 
         await pastePlainText(editable, PASTED_TEXT);
-        await expect.poll(() => printedDocument(output)).toEqual(headingDocumentWithText(PASTED_TEXT));
+        await expect(output).toHaveText(JSON.stringify(headingDocumentWithText(PASTED_TEXT)));
 
         await page.keyboard.press(UNDO);
-        await expect.poll(() => printedDocument(output)).toEqual(CENTRED_HEADING_DOCUMENT);
+        await expect(output).toHaveText(JSON.stringify(CENTRED_HEADING_DOCUMENT));
     });
 });
 
@@ -136,7 +125,7 @@ test.describe('select all in a one block document, with a change that keeps the 
 
         await page.keyboard.press(SET_PARAGRAPH);
 
-        await expect.poll(() => printedDocument(output)).toEqual(CENTRED_PARAGRAPH_DOCUMENT);
+        await expect(output).toHaveText(JSON.stringify(CENTRED_PARAGRAPH_DOCUMENT));
     });
 
     test('choosing the left alignment in the toolbar changes the alignment of the paragraph', async ({
@@ -147,9 +136,12 @@ test.describe('select all in a one block document, with a change that keeps the 
 
         await page.getByRole('radio', { name: ALIGN_LEFT_LABEL }).click();
 
-        await expect
-            .poll(() => printedDocument(output))
-            .toEqual({ version: 1, blocks: [{ type: 'paragraph', align: 'left', children: [{ text: OLD_TITLE }] }] });
+        await expect(output).toHaveText(
+            JSON.stringify({
+                version: 1,
+                blocks: [{ type: 'paragraph', align: 'left', children: [{ text: OLD_TITLE }] }],
+            }),
+        );
     });
 });
 
@@ -158,9 +150,9 @@ test.describe('select all in a two block document', () => {
         const { output } = await mountAndSelectAll(mount, page, HEADING_AND_PARAGRAPH_DOCUMENT);
 
         await page.keyboard.type(TYPED_TEXT);
-        await expect.poll(() => printedDocument(output)).toEqual(paragraphDocumentWithText(TYPED_TEXT));
+        await expect(output).toHaveText(JSON.stringify(paragraphDocumentWithText(TYPED_TEXT)));
 
         await page.keyboard.press(UNDO);
-        await expect.poll(() => printedDocument(output)).toEqual(HEADING_AND_PARAGRAPH_DOCUMENT);
+        await expect(output).toHaveText(JSON.stringify(HEADING_AND_PARAGRAPH_DOCUMENT));
     });
 });
