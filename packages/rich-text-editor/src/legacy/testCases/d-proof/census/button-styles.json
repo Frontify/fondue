@@ -1,6 +1,6 @@
 {
     "rule": "proof-census-coverage",
-    "description": "cover the census button styles primary, secondary and tertiary: read three buttons in text and write them back with no target",
+    "description": "cover the census button styles primary, secondary and tertiary: read three buttons in text and write them back with their target",
     "legacy": [
         {
             "type": "p",
@@ -40,17 +40,17 @@
                 { "text": "Lorem " },
                 {
                     "text": "one",
-                    "link": { "href": "https://example.com/one", "appearance": "primary", "openInNewTab": true }
+                    "link": { "href": "https://example.com/one", "appearance": "primary", "openInNewTab": true, "target": "_blank" }
                 },
                 { "text": " " },
                 {
                     "text": "two",
-                    "link": { "href": "https://example.com/two", "appearance": "secondary", "openInNewTab": true }
+                    "link": { "href": "https://example.com/two", "appearance": "secondary", "openInNewTab": true, "target": "_blank" }
                 },
                 { "text": " " },
                 {
                     "text": "three",
-                    "link": { "href": "https://example.com/three", "appearance": "tertiary", "openInNewTab": true }
+                    "link": { "href": "https://example.com/three", "appearance": "tertiary", "openInNewTab": true, "target": "_blank" }
                 }
             ]
         }
@@ -63,6 +63,7 @@
                 {
                     "type": "button",
                     "url": "https://example.com/one",
+                    "target": "_blank",
                     "buttonStyle": "primary",
                     "children": [{ "text": "one" }]
                 },
@@ -70,6 +71,7 @@
                 {
                     "type": "button",
                     "url": "https://example.com/two",
+                    "target": "_blank",
                     "buttonStyle": "secondary",
                     "children": [{ "text": "two" }]
                 },
@@ -77,6 +79,7 @@
                 {
                     "type": "button",
                     "url": "https://example.com/three",
+                    "target": "_blank",
                     "buttonStyle": "tertiary",
                     "children": [{ "text": "three" }]
                 },
