@@ -1,0 +1,4 @@
+{"rule": "read-own-keys-only", "description": "keep any other text style on a paragraph and report it for review",
+"legacy": [{"type": "p", "textStyle": "heading1", "children": [{"text": "Lorem"}]}],
+"document": [{"type": "paragraph", "textStyle": "heading1", "children": [{"text": "Lorem"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0]}]}
