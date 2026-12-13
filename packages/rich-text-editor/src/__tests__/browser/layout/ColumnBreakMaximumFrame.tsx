@@ -4,24 +4,40 @@
 
 import { useState } from 'react';
 
-import { RichTextEditor, type RichTextEditorProps, type RteDocument } from '../../../index';
+import { RichTextEditor, type RichTextEditorProps, type RteBlock } from '../../../index';
 import { columnBreakPlugin, type ColumnBreakPluginOptions } from '../../../plugins';
+import { type ColumnBreakBlock } from '../../../plugins/ColumnBreak';
 
-const EMPTY_DOCUMENT: RteDocument = { version: 1, blocks: [{ type: 'paragraph', children: [{ text: '' }] }] };
+/** The blocks the editor holds, column breaks included. */
+export type ColumnBreakMaximumBlock = RteBlock | ColumnBreakBlock;
+
+export type ColumnBreakMaximumDocument = NonNullable<RichTextEditorProps<ColumnBreakMaximumBlock>['value']>;
+
+const EMPTY_DOCUMENT: ColumnBreakMaximumDocument = {
+    version: 1,
+    blocks: [{ type: 'paragraph', children: [{ text: '' }] }],
+};
 
 type ColumnBreakMaximumFrameProps = Required<Pick<ColumnBreakPluginOptions, 'columns'>> &
-    Pick<RichTextEditorProps, 'toolbarPlacement'>;
+    Pick<RichTextEditorProps<ColumnBreakMaximumBlock>, 'toolbarPlacement' | 'value'>;
 
-/** An editor whose content starts empty and takes column breaks up to the columns. */
-export const ColumnBreakMaximumFrame = ({ columns, toolbarPlacement }: ColumnBreakMaximumFrameProps) => {
-    const [document, setDocument] = useState<RteDocument>(EMPTY_DOCUMENT);
+/** An editor taking column breaks up to the columns, empty unless given a value, with its document as JSON. */
+export const ColumnBreakMaximumFrame = ({
+    columns,
+    toolbarPlacement,
+    value = EMPTY_DOCUMENT,
+}: ColumnBreakMaximumFrameProps) => {
+    const [document, setDocument] = useState<ColumnBreakMaximumDocument>(value);
 
     return (
-        <RichTextEditor
-            value={document}
-            onChange={setDocument}
-            plugins={[columnBreakPlugin({ columns })]}
-            toolbarPlacement={toolbarPlacement}
-        />
+        <>
+            <RichTextEditor
+                value={document}
+                onChange={setDocument}
+                plugins={[columnBreakPlugin({ columns })]}
+                toolbarPlacement={toolbarPlacement}
+            />
+            <output data-test-id="document">{JSON.stringify(document)}</output>
+        </>
     );
 };

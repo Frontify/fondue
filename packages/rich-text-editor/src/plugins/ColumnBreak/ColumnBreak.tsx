@@ -110,8 +110,14 @@ const COLUMN_BREAK = 'columnBreak';
 const COLUMN_BREAK_HOTKEY = 'Ctrl-Shift-Enter';
 const DEFAULT_MAXIMUM_REACHED_DESCRIPTION = 'Already at the maximum number of columns';
 
-const canInsertIn = (columns: number, api: EditorControlApi): boolean =>
-    canInsertColumnBreak(columns, api.blocks.count(COLUMN_BREAK));
+// A second break in a row would start an empty column, and legacy keeps a break only on the block before it.
+const canInsertIn = (columns: number, api: EditorControlApi): boolean => {
+    if (api.blocks.typeAfter() === COLUMN_BREAK) {
+        return false;
+    }
+
+    return canInsertColumnBreak(columns, api.blocks.count(COLUMN_BREAK));
+};
 
 type ColumnBreakButtonProps = Pick<ToolbarItemProps, 'api' | 'label'> & {
     columns: number;
@@ -131,7 +137,7 @@ const ColumnBreakButton = ({ api, label, columns, description }: ColumnBreakButt
             shortcut={COLUMN_BREAK_HOTKEY}
             disabled={!canInsert}
             aria-description={reason}
-            onClick={() => api.insert(COLUMN_BREAK)}
+            onClick={() => api.blocks.insertAfter(COLUMN_BREAK)}
         >
             <IconTextColumnBreak size={TOOLBAR_ICON_SIZE} />
         </ToolbarButton>
@@ -171,7 +177,7 @@ export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) => {
                 keywords: ['columns', 'break', 'split'],
                 group: 'insert',
                 isAvailable: (_selection, api) => canInsertIn(columns, api),
-                run: (api) => api.insert(COLUMN_BREAK),
+                run: (api) => api.blocks.insertAfter(COLUMN_BREAK),
             },
         ],
         hotkeys: {
@@ -179,7 +185,7 @@ export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) => {
                 label: 'Column break',
                 run: (api) => {
                     if (canInsertIn(columns, api)) {
-                        api.insert(COLUMN_BREAK);
+                        api.blocks.insertAfter(COLUMN_BREAK);
                     }
 
                     return true;

@@ -1,8 +1,12 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { expect, test } from '@playwright/experimental-ct-react';
+import { type Page } from '@playwright/test';
 
-import { ColumnBreakMaximumFrame } from './ColumnBreakMaximumFrame';
+import { type RteBlock } from '../../../index';
+import { toLegacyRichText } from '../../../legacy';
+
+import { ColumnBreakMaximumFrame, type ColumnBreakMaximumDocument } from './ColumnBreakMaximumFrame';
 
 // A column break past `columns - 1` starts no column, so the button, the `/` entry and the shortcut leave it out, as in the legacy editor.
 
@@ -17,6 +21,73 @@ const TYPED_WORD = 'word';
 
 // The first paragraph, not the editable's centre: in WebKit a click there on an empty multi-column editable lands on the page.
 const FIRST_PARAGRAPH = 'p';
+
+const DOCUMENT_ID = 'document';
+const COLUMN_BREAK_TYPE = 'columnBreak';
+const LEFT_KEY = 'ArrowLeft';
+const RIGHT_KEY = 'ArrowRight';
+const CARET_OFFSET_IN_FIRST = 2;
+const LOST_BLOCK = 'lost-block';
+const BREAK_AFTER_COLUMN = 'breakAfterColumn';
+const FIRST = 'First';
+const SECOND = 'Second';
+
+const paragraph = (text: string): RteBlock => ({ type: 'paragraph', children: [{ text }] });
+
+const TWO_PARAGRAPHS: ColumnBreakMaximumDocument = {
+    version: 1,
+    blocks: [paragraph(FIRST), paragraph(SECOND)],
+};
+
+const EMPTY_THEN_PARAGRAPH: ColumnBreakMaximumDocument = {
+    version: 1,
+    blocks: [paragraph(''), paragraph(SECOND)],
+};
+
+const BREAK_AFTER_FIRST: ColumnBreakMaximumDocument = {
+    version: 1,
+    blocks: [paragraph(FIRST), { type: COLUMN_BREAK_TYPE }, paragraph(SECOND)],
+};
+
+// Arrow keys rather than Home: on macOS WebKit Home scrolls instead of moving the caret.
+const placeCaretInFirst = async (page: Page, offset: number): Promise<void> => {
+    await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
+
+    for (let step = 0; step < FIRST.length; step++) {
+        await page.keyboard.press(LEFT_KEY);
+    }
+
+    for (let step = 0; step < offset; step++) {
+        await page.keyboard.press(RIGHT_KEY);
+    }
+};
+
+const readDocument = async (page: Page): Promise<ColumnBreakMaximumDocument> => {
+    const json = await page.getByTestId(DOCUMENT_ID).textContent();
+
+    return JSON.parse(json ?? '') as ColumnBreakMaximumDocument;
+};
+
+const blockTypesOf = (document: ColumnBreakMaximumDocument): string[] => document.blocks.map((block) => block.type);
+
+const expectBreakDirectlyAfterFirst = async (page: Page): Promise<void> => {
+    await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+
+    const document = await readDocument(page);
+
+    expect(blockTypesOf(document)).toEqual(['paragraph', COLUMN_BREAK_TYPE, 'paragraph']);
+
+    const result = toLegacyRichText(document, { columns: 2 });
+    const codes = result.diagnostics.map((diagnostic) => diagnostic.code);
+
+    expect(codes).not.toContain(LOST_BLOCK);
+
+    if (result.outcome === 'not-reversible') {
+        throw new Error('The document has no legacy tree');
+    }
+
+    expect(result.value[0]).toHaveProperty(BREAK_AFTER_COLUMN);
+};
 
 test.describe('with one column', () => {
     test('the button is disabled and says why', async ({ mount }) => {
@@ -150,4 +221,59 @@ test.describe('in the floating toolbar', () => {
         await expect(page.locator(COLUMN_BREAK)).toHaveCount(0);
         await expect(page.getByRole('textbox')).toContainText(TYPED_WORD);
     });
+});
+
+test.describe('with the caret at the start of the first paragraph', () => {
+    test.beforeEach(async ({ mount, page }) => {
+        await mount(<ColumnBreakMaximumFrame columns={2} value={TWO_PARAGRAPHS} />);
+        await placeCaretInFirst(page, 0);
+    });
+
+    test('the shortcut puts the break after the first paragraph', async ({ page }) => {
+        await page.keyboard.press(INSERT_HOTKEY);
+
+        await expectBreakDirectlyAfterFirst(page);
+    });
+
+    test('the button puts the break after the first paragraph', async ({ page }) => {
+        await page.getByRole('button', { name: BUTTON_NAME }).click();
+
+        await expectBreakDirectlyAfterFirst(page);
+    });
+});
+
+test('the slash entry in an empty first paragraph puts the break after it', async ({ mount, page }) => {
+    await mount(<ColumnBreakMaximumFrame columns={2} value={EMPTY_THEN_PARAGRAPH} />);
+    await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
+    await page.keyboard.type(COMMAND_QUERY);
+    await page.keyboard.press('Enter');
+
+    await expectBreakDirectlyAfterFirst(page);
+});
+
+test('a caret in the middle of a paragraph does not split it', async ({ mount, page }) => {
+    await mount(<ColumnBreakMaximumFrame columns={2} value={TWO_PARAGRAPHS} />);
+    await placeCaretInFirst(page, CARET_OFFSET_IN_FIRST);
+    await page.keyboard.press(INSERT_HOTKEY);
+
+    await expectBreakDirectlyAfterFirst(page);
+
+    const document = await readDocument(page);
+
+    expect(document.blocks[0]).toEqual(paragraph(FIRST));
+});
+
+test('with a break already after the block, the button is disabled and the shortcut adds nothing', async ({
+    mount,
+    page,
+}) => {
+    const component = await mount(<ColumnBreakMaximumFrame columns={3} value={BREAK_AFTER_FIRST} />);
+    const button = component.getByRole('button', { name: BUTTON_NAME });
+    await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
+
+    await expect(button).toBeDisabled();
+
+    await page.keyboard.press(INSERT_HOTKEY);
+
+    await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
 });

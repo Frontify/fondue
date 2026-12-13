@@ -897,6 +897,110 @@ describe('blocks.count', () => {
     });
 });
 
+describe('blocks.insertAfter', () => {
+    it('puts the block after the block the caret is in, without splitting it', () => {
+        const editor = editorWith(plugins, [paragraph(text('ab')), paragraph(text('cd'))]);
+        editor.caretAfter('a');
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([paragraph(text('ab')), { type: 'divider' }, paragraph(text('cd'))]);
+    });
+
+    it('puts it after the first block when the caret is at its start', () => {
+        const editor = editorWith(plugins, [paragraph(text('ab')), paragraph(text('cd'))]);
+        editor.caretBefore('a');
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([paragraph(text('ab')), { type: 'divider' }, paragraph(text('cd'))]);
+    });
+
+    it('puts it after the block the selection ends in', () => {
+        const editor = editorWith(plugins, [paragraph(text('ab')), paragraph(text('cd')), paragraph(text('ef'))]);
+        editor.selectBetween('ab', 'cd');
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('ab')),
+            paragraph(text('cd')),
+            { type: 'divider' },
+            paragraph(text('ef')),
+        ]);
+    });
+
+    it('puts it after a selected block', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
+        const { view } = editor;
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 3)));
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('a')),
+            { type: 'divider' },
+            { type: 'divider' },
+            paragraph(text('b')),
+        ]);
+    });
+
+    it('puts the caret in the block after the inserted one', () => {
+        const editor = editorWith(plugins, [paragraph(text('ab')), paragraph(text('cd'))]);
+        editor.caretAfter('a');
+
+        editor.api.blocks.insertAfter('divider');
+        editor.api.insertText('X');
+
+        expect(editor.stored()).toEqual([paragraph(text('ab')), { type: 'divider' }, paragraph(text('Xcd'))]);
+    });
+
+    it('selects the inserted block when nothing follows it', () => {
+        const editor = editorWith(plugins, [paragraph(text('ab'))]);
+        editor.caretAfter('a');
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([paragraph(text('ab')), { type: 'divider' }]);
+        expect(editor.view.state.selection).toBeInstanceOf(NodeSelection);
+    });
+
+    it('warns and changes nothing for an unknown type', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const editor = editorWith(plugins, [paragraph(text('ab'))]);
+        const { doc } = editor.view.state;
+
+        editor.api.blocks.insertAfter('nonexistent');
+
+        expect(editor.view.state.doc.eq(doc)).toBe(true);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('blocks.insertAfter("nonexistent")'));
+        warn.mockRestore();
+    });
+});
+
+describe('blocks.typeAfter', () => {
+    it('is the type of the block after the one the caret is in', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
+        editor.caretAfter('a');
+
+        expect(editor.api.blocks.typeAfter()).toBe('divider');
+    });
+
+    it('reads from the block the selection ends in', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), paragraph(text('b')), { type: 'divider' }]);
+        editor.selectBetween('a', 'b');
+
+        expect(editor.api.blocks.typeAfter()).toBe('divider');
+    });
+
+    it('is null in the last block', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
+        editor.caretAfter('b');
+
+        expect(editor.api.blocks.typeAfter()).toBeNull();
+    });
+});
+
 /** Shift-Enter is the code block's newline key and runs before feature hotkeys, so it cannot show the code case. */
 const SPLIT_KEY = 'Mod-Shift-Enter';
 

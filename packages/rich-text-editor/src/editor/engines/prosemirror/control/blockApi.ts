@@ -9,7 +9,7 @@ import {
     splitBlock,
 } from 'prosemirror-commands';
 import { type Node as PmNode, type NodeType as PmNodeType, type Schema } from 'prosemirror-model';
-import { type Command, type EditorState, type Transaction } from 'prosemirror-state';
+import { type Command, type EditorState, Selection, type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/core';
@@ -202,6 +202,16 @@ export const splitKeepingCarriedAttrs =
         return chainCommands(createParagraphNear, liftEmptyBlock, split)(state, dispatch);
     };
 
+/** The position after the top-level block that holds the selection's end, or the document's end when the selection holds none. */
+const endOfTopLevelBlock = ({ selection }: EditorState): number => {
+    const { $to } = selection;
+    if ($to.depth === 0) {
+        return $to.pos;
+    }
+
+    return $to.after(1);
+};
+
 /**
  * Block types and the attributes on them. Which block the selection is in is
  * not here: features read that off the selection snapshot.
@@ -260,6 +270,31 @@ export const createBlockApi = (
             });
 
             return count;
+        },
+        insertAfter(type, value) {
+            const nodeType = schema.nodes[type];
+            if (!nodeType) {
+                warnUnknownType('blocks.insertAfter', type);
+                return;
+            }
+            const view = getView();
+            const transaction = view.state.tr;
+            const position = endOfTopLevelBlock(view.state);
+            const node = nodeType.create(value);
+
+            transaction.insert(position, node);
+            transaction.setSelection(Selection.near(transaction.doc.resolve(position + node.nodeSize)));
+            dispatch(transaction.scrollIntoView());
+            view.focus();
+        },
+        typeAfter() {
+            const { state } = getView();
+            const nodeAfter = state.doc.resolve(endOfTopLevelBlock(state)).nodeAfter;
+            if (nodeAfter === null) {
+                return null;
+            }
+
+            return nodeAfter.type.name;
         },
         updateAttributes(attributes) {
             applyToTextBlocks(getView(), dispatch, attributes);
