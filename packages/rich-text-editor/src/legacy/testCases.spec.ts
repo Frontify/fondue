@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
+import { isDeepEqual } from './copyValue';
 import {
     type ReadRow,
     type WriteRow,
@@ -53,6 +54,10 @@ const expectWriteSide = (row: WriteRow): void => {
 
     expect(result).toStrictEqual(toExpectedWrite(row));
     expectCodeAndNumericPathOnly(writeDiagnostics);
+    // A row that writes back what it read must give the same bytes, key order included.
+    if ('legacy' in row && isDeepEqual(row.written, row.legacy)) {
+        expect(JSON.stringify(Reflect.get(Object(result), 'value'))).toBe(JSON.stringify(row.legacy));
+    }
 
     JSON.stringify(storedDocument, (key, value: unknown) => {
         if (SOURCE_TEXT_KEYS.includes(key) && typeof value === 'string' && value !== '') {

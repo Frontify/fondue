@@ -1,0 +1,7 @@
+{"rule": "read-link-line-feed", "description": "read two line feeds inside a bold link as two breaks, and keep a line feed after a link outside it",
+"legacy": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "children": [{"text": "x\n\ny", "bold": true}]}, {"text": ""}]},
+    {"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "children": [{"text": "x"}]}, {"text": "\ny"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "x", "bold": true, "link": {"href": "/page"}}, {"type": "break"}, {"type": "break"}, {"text": "y", "bold": true, "link": {"href": "/page"}}]},
+    {"type": "paragraph", "children": [{"text": "x", "link": {"href": "/page"}}, {"type": "break"}, {"text": "y"}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "children": [{"text": "x\n\ny", "bold": true}]}, {"text": ""}]},
+    {"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "children": [{"text": "x"}]}, {"text": "\ny"}]}]}
