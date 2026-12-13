@@ -10,6 +10,7 @@ const BUTTON_NAME = 'Column break';
 const MAXIMUM_REACHED = 'Already at the maximum number of columns';
 const INSERT_HOTKEY = 'Control+Shift+Enter';
 const COLUMN_BREAK = '[data-column-break]';
+const UNDO_HOTKEY = 'ControlOrMeta+z';
 const COMMAND_QUERY = '/column';
 
 test.describe('with one column', () => {
@@ -52,7 +53,22 @@ test.describe('with two columns', () => {
         await expect(button).toHaveAccessibleDescription(MAXIMUM_REACHED);
     });
 
-    test('the slash menu has a column break entry while one more fits', async ({ mount, page }) => {
+    test('the button is enabled again once the break is undone', async ({ mount, page }) => {
+        const component = await mount(<ColumnBreakMaximumFrame columns={2} />);
+        const button = component.getByRole('button', { name: BUTTON_NAME });
+        await page.getByRole('textbox').click();
+        await button.click();
+
+        await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+        await expect(button).toBeDisabled();
+
+        await page.keyboard.press(UNDO_HOTKEY);
+
+        await expect(page.locator(COLUMN_BREAK)).toHaveCount(0);
+        await expect(button).toBeEnabled();
+    });
+
+    test('the slash menu has a column break entry while one more fits',async ({ mount, page }) => {
         await mount(<ColumnBreakMaximumFrame columns={2} />);
         await page.getByRole('textbox').click();
         await page.keyboard.type(COMMAND_QUERY);

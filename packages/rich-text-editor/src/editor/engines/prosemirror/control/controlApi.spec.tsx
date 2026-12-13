@@ -883,6 +883,12 @@ describe('blocks.count', () => {
         expect(editor.api.blocks.count('divider')).toBe(1);
     });
 
+    it('does not count an inline element', () => {
+        const editor = editorWith(plugins, [paragraph(text('a'), { type: 'break' }, text('b'))]);
+
+        expect(editor.api.blocks.count('break')).toBe(0);
+    });
+
     it('is zero for a type the document has none of, and for an unknown type', () => {
         const editor = editorWith(plugins, [paragraph(text('a'))]);
 

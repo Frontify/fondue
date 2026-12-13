@@ -254,7 +254,7 @@ export const createBlockApi = (
         count(type) {
             let count = 0;
             getView().state.doc.descendants((node) => {
-                if (node.type.name === type) {
+                if (node.isBlock && node.type.name === type) {
                     count++;
                 }
             });
