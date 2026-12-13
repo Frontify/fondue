@@ -10,7 +10,7 @@ import {
     isDeepEqual,
     setOwn,
 } from './copyValue';
-import { type LegacyBlockPosition, isKeptWholeAt, readsColumnBreakWhenKeptWhole } from './fromLegacyTree';
+import { type LegacyBlockPosition, isKeptWholeAt } from './fromLegacyTree';
 import { inspectLegacyTree } from './inspectLegacyTree';
 import { isLegacyElement } from './legacyNode';
 import { exceedsDocumentBytes, MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
@@ -124,6 +124,8 @@ type BlockOptions = {
 type LegacyForm = { legacyType: string; declaredKeys: readonly string[]; legacyKeys: readonly string[] };
 type CheckItemOptions = NestedOptions & { level: number; writes: CheckItemWrite[] };
 type TextFrame = { node: StoredNode; line: number | undefined };
+/** The last paragraph of a list, with the children it sits in and its index there. */
+type ListParagraph = { children: LegacyNode[]; index: number; paragraph: LegacyElement };
 type CopyFrame = { source: object; target: object; path: LegacyRichTextPath; isChildList: boolean };
 /** What a checked copy is of: a node kept whole, or an undeclared key copied onto a node the reader maps. */
 type CheckedCopyKind = 'whole' | 'property';
@@ -1083,7 +1085,7 @@ const mapTextStyleBlock = (block: StoredNode, options: BlockOptions): LegacyElem
 };
 
 const asNestedForm = (form: LegacyForm): LegacyForm => {
-    // The reader reads no column break inside a list item, so the key is an undeclared property there.
+    // Inside a list item the reader keeps a column break key as an undeclared property, so it is written back as one.
     return { ...form, legacyKeys: form.legacyKeys.filter((key) => key !== LEGACY_BREAK_AFTER_COLUMN_KEY) };
 };
 
@@ -1120,20 +1122,9 @@ const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElemen
         return writeClosestBlock(block, options);
     }
 
-    // The reader reads no column break on most blocks it keeps whole, so an active one that follows is lost.
-    const readsBreak = readsColumnBreakWhenKeptWhole(whole, position);
-    if (!readsBreak && columnBreak?.value === ACTIVE_COLUMN_BREAK) {
+    // The reader reads no column break on a block it keeps whole, so an active one that follows is lost.
+    if (columnBreak?.value === ACTIVE_COLUMN_BREAK) {
         report(context, 'lost-block', columnBreak.path);
-    }
-
-    // The reader would turn a stored active break into a column break the document does not have.
-    if (
-        readsBreak &&
-        columnBreak === undefined &&
-        Reflect.get(whole, LEGACY_BREAK_AFTER_COLUMN_KEY) === ACTIVE_COLUMN_BREAK
-    ) {
-        Reflect.deleteProperty(whole, LEGACY_BREAK_AFTER_COLUMN_KEY);
-        report(context, 'lost-property', path);
     }
 
     // The stored break stays as the reader kept it, and only a column break that follows overwrites it.
@@ -1142,6 +1133,79 @@ const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElemen
     }
 
     return [whole];
+};
+
+const isKeptActiveBreak = (entry: UndeclaredEntry): boolean => {
+    return entry.key === LEGACY_BREAK_AFTER_COLUMN_KEY && entry.value === ACTIVE_COLUMN_BREAK;
+};
+
+/** The undeclared entries of a list; the active break the reader kept on a top-level list only picks where a break is written, so it is not one. */
+const readListUndeclaredEntries = (list: StoredNode, form: LegacyForm, options: BlockOptions): UndeclaredEntry[] => {
+    const entries = readUndeclaredEntries(list, form.declaredKeys, options.context.copyBudget);
+    if (options.position !== 'topLevel') {
+        return entries;
+    }
+
+    return entries.filter((entry) => !isKeptActiveBreak(entry));
+};
+
+const readLastParagraph = (items: LegacyNode[]): ListParagraph | undefined => {
+    const lastItem = items[items.length - 1];
+    if (!isLegacyElement(lastItem) || lastItem.type !== LEGACY_LIST_ITEM_TYPE) {
+        return undefined;
+    }
+
+    const index = lastItem.children.length - 1;
+    const paragraph = lastItem.children[index];
+    if (!isLegacyElement(paragraph) || paragraph.type !== LEGACY_LIST_ITEM_PARAGRAPH_TYPE) {
+        return undefined;
+    }
+
+    return { children: lastItem.children, index, paragraph };
+};
+
+/** Rebuilds a list item paragraph with the break after its alignment, as a paragraph written with a break has it. */
+const withColumnBreak = (paragraph: LegacyElement, columnBreak: ColumnBreak): LegacyElement => {
+    const entries: PropertyEntry[] = [];
+    for (const key of Object.keys(paragraph)) {
+        if (key !== LEGACY_TYPE_KEY && key !== LEGACY_CHILDREN_KEY && key !== LEGACY_BREAK_AFTER_COLUMN_KEY) {
+            entries.push({ key, value: Reflect.get(paragraph, key) });
+        }
+    }
+
+    const align = entries.filter((entry) => entry.key === LEGACY_ALIGN_KEY);
+    const others = entries.filter((entry) => entry.key !== LEGACY_ALIGN_KEY);
+
+    return createLegacyElement(
+        paragraph.type,
+        [...align, ...readBreakEntries(columnBreak)],
+        others,
+        paragraph.children,
+    );
+};
+
+/**
+ * Writes the column break that follows a list where the reader reads it back: on the list when the reader kept an active break there, else on the list's last paragraph, else on the list.
+ *
+ * @returns The break entries the list itself carries.
+ */
+const writeListBreak = (
+    list: StoredNode,
+    items: LegacyNode[],
+    columnBreak: ColumnBreak | undefined,
+): PropertyEntry[] => {
+    const lastParagraph = readLastParagraph(items);
+    if (
+        columnBreak === undefined ||
+        lastParagraph === undefined ||
+        Reflect.get(list, LEGACY_BREAK_AFTER_COLUMN_KEY) === ACTIVE_COLUMN_BREAK
+    ) {
+        return readBreakEntries(columnBreak);
+    }
+
+    lastParagraph.children[lastParagraph.index] = withColumnBreak(lastParagraph.paragraph, columnBreak);
+
+    return [];
 };
 
 const mapList = (list: StoredNode, form: LegacyForm, options: BlockOptions): LegacyElement[] => {
@@ -1202,8 +1266,8 @@ const mapList = (list: StoredNode, form: LegacyForm, options: BlockOptions): Leg
         items.push(createClosestBlock('listChild', '', []));
     }
 
-    const declared = readBreakEntries(columnBreak);
-    const undeclaredEntries = readUndeclaredEntries(list, form.declaredKeys, context.copyBudget);
+    const declared = writeListBreak(list, items, columnBreak);
+    const undeclaredEntries = readListUndeclaredEntries(list, form, options);
     const undeclared = keepWritableEntries(form.legacyKeys, undeclaredEntries, declared, { path, context });
 
     return [createLegacyElement(form.legacyType, declared, undeclared, items)];

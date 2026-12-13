@@ -37,6 +37,8 @@ const OUTCOME_BY_CODE: Record<LegacyRichTextReaderCode, ReaderOutcome> = {
     'excluded-marks': 'normalized',
     'color-unparsed': 'normalized',
     'unknown-element': 'normalized',
+    'column-break-moved': 'normalized',
+    'list-empty': 'normalized',
 };
 
 const isNormalizedDiagnostic = (

@@ -64,6 +64,8 @@ export type LegacyRichTextReviewCode = 'unknown-property';
  * - `excluded-marks`: a text leaf has subscript and superscript, so superscript is dropped.
  * - `color-unparsed`: a colour value cannot be read, so it is dropped.
  * - `unknown-element`: an element is not one the reader maps, so it is replaced by its content.
+ * - `column-break-moved`: an active column break inside a list moves to after the list, since a list does not split across columns.
+ * - `list-empty`: a list with no items becomes an empty paragraph without the list's properties, since the new format has no empty list.
  */
 export type LegacyRichTextNormalizedCode =
     | 'indent-jump'
@@ -73,7 +75,9 @@ export type LegacyRichTextNormalizedCode =
     | 'mention-unresolved'
     | 'excluded-marks'
     | 'color-unparsed'
-    | 'unknown-element';
+    | 'unknown-element'
+    | 'column-break-moved'
+    | 'list-empty';
 /** Every code the reader reports for a value it converts. */
 export type LegacyRichTextReaderCode = LegacyRichTextReviewCode | LegacyRichTextNormalizedCode;
 /**
