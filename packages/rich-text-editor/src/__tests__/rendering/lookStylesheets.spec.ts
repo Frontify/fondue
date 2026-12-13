@@ -193,11 +193,16 @@ describe('the link stylesheet', () => {
         );
     });
 
-    it('reads the text link underline from its variable, falling back to underline, on the bare anchor rule', () => {
+    // The anchor's declarations follow its nested rules, so each rule is found by its first declaration.
+    it.each([
+        { name: 'the bare anchor rule', selector: String.raw`\.link` },
+        { name: 'the rule of a run with its own colour', selector: String.raw`\.link \[style\*=color\]` },
+    ])('reads the text link underline from its variable, falling back to underline, on $name', ({ selector }) => {
         const variable = lookVariableName('link', LOOK_PROPERTIES.textDecoration);
 
-        // The anchor's declarations follow its nested rules, so the rule is found by its first declaration.
-        expect(css).toMatch(new RegExp(`\\n\\.link\\s*\\{\\s*text-decoration:\\s*var\\(${variable},\\s*underline\\)`));
+        expect(css).toMatch(
+            new RegExp(`\\n${selector}\\s*\\{\\s*text-decoration:\\s*var\\(${variable},\\s*underline\\)`),
+        );
     });
 
     it('reads the text link box from the variables the link plugin sets, under its content class', () => {
