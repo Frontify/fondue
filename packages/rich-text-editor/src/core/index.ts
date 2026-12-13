@@ -103,6 +103,7 @@ export {
     type InlineDefinition,
     inlineNodeText,
     isAllowedLookValue,
+    keptOnlyBlockTypesOf,
     LOOK_PROPERTIES,
     lookProperties,
     type MarkClearRule,

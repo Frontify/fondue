@@ -36,6 +36,7 @@ import {
     ruleContext,
     toInputRule,
     touchesExcludedMark,
+    unlessAddsKeptBlock,
     unlessRangeHasExcludedMark,
     withoutStateFlags,
 } from './ruleContext';
@@ -362,12 +363,12 @@ const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | n
  * `textblockTypeInputRule`, except that the attributes every text block carries
  * (alignment) stay.
  */
-const blockRule = (rule: RuleOfKind<'block'>, { schema, registry }: RuleContext): InputRule | null => {
+const blockRule = (rule: RuleOfKind<'block'>, { schema, registry, addsKeptBlock }: RuleContext): InputRule | null => {
     const nodeType = schema.nodes[rule.block];
     if (!nodeType) {
         return null;
     }
-    return new InputRule(new RegExp(`^${escapeForRegExp(rule.match)}$`), (state, _match, start, end) => {
+    const handler: RuleHandler = (state, _match, start, end) => {
         const $start = state.doc.resolve(start);
         if (!$start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), nodeType)) {
             return null;
@@ -381,11 +382,13 @@ const blockRule = (rule: RuleOfKind<'block'>, { schema, registry }: RuleContext)
         return transaction
             .delete(transaction.mapping.map(start), transaction.mapping.map(end))
             .setBlockType(start, start, nodeType, keepCarriedAttrs(registry, nodeType, rule.attributes));
-    });
+    };
+
+    return new InputRule(new RegExp(`^${escapeForRegExp(rule.match)}$`), unlessAddsKeptBlock(addsKeptBlock, handler));
 };
 
 /** `- ` at the start of a block wraps it in a list, its new item carrying `itemAttributes`. */
-const listRule = (rule: RuleOfKind<'list'>, { schema, registry }: RuleContext): InputRule | null => {
+const listRule = (rule: RuleOfKind<'list'>, { schema, registry, addsKeptBlock }: RuleContext): InputRule | null => {
     const listType = schema.nodes[rule.list];
     const itemName = registry.itemTypeByList.get(rule.list);
     if (!listType || itemName === undefined) {
@@ -394,7 +397,7 @@ const listRule = (rule: RuleOfKind<'list'>, { schema, registry }: RuleContext): 
     const pattern = new RegExp(`^${escapeForRegExp(rule.match)}$`);
     const { itemAttributes } = rule;
     // The engine's `wrappingInputRule` cannot set attributes on the item, so it is repeated here with them.
-    return new InputRule(pattern, (state, _match, start, end) => {
+    const handler: RuleHandler = (state, _match, start, end) => {
         const transaction = state.tr.delete(start, end);
         const range = transaction.doc.resolve(start).blockRange();
         if (!range) {
@@ -416,7 +419,9 @@ const listRule = (rule: RuleOfKind<'list'>, { schema, registry }: RuleContext): 
             transaction.join(start - 1);
         }
         return transaction;
-    });
+    };
+
+    return new InputRule(pattern, unlessAddsKeptBlock(addsKeptBlock, handler));
 };
 
 /**

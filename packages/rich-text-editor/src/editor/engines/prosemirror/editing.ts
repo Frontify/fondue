@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { dropCursor } from 'prosemirror-dropcursor';
-import { EditorState, Selection, TextSelection } from 'prosemirror-state';
+import { EditorState, type Plugin, Selection, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 
 import { type RteDocumentOf } from '#/core';
@@ -20,6 +20,7 @@ import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOv
 import { keystrokePipeline } from './input/keystrokes';
 import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
 import { copiedExtrasPlugin } from './schema/extraAttributes';
+import { keptBlocksPlugin, keptOnlyTypesOf } from './schema/keptBlocks';
 import { buildSchema } from './schema/schema';
 import { HOST_DOC } from './schema/transactionMeta';
 import { createMarkViews, createNodeViews } from './views/nodeViews';
@@ -83,6 +84,12 @@ const mount = ({
     viewPortals,
 }: MountOptions): { mounted: MountedDocument; view: EditorView } => {
     const schema = buildSchema(registry);
+    // Only an editor with a block that declares `kept` types pays for the guard.
+    const keptOnlyTypes = keptOnlyTypesOf(registry);
+    const keptGuards: Plugin[] = [];
+    if (keptOnlyTypes.size > 0) {
+        keptGuards.push(keptBlocksPlugin(keptOnlyTypes));
+    }
     let currentPlaceholder = placeholder;
     let record = createHostRecord(initialDoc);
     // The order each document was reported in, which tells an echo from a reset.
@@ -133,6 +140,7 @@ const mount = ({
             plugins: [
                 ...keystrokePipeline(registry, schema, api),
                 copiedExtrasPlugin(),
+                ...keptGuards,
                 placeholderPlugin(() => currentPlaceholder, placeholderClassName),
                 textDirectionPlugin(),
                 // Drawn in the view's offset parent, outside the text, so `currentColor` would be the host's colour.

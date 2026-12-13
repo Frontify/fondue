@@ -8,6 +8,7 @@ export {
     childBlockTypesOf,
     type ContentRegistry,
     heldTypesOf,
+    keptOnlyBlockTypesOf,
     register,
 } from './contentRegistry';
 export {

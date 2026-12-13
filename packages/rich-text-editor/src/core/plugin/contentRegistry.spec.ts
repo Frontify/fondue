@@ -2,7 +2,17 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { blockAttributeStyle, buildContentRegistry, defineContent, defineMark } from '#/core/schema';
+import { PARAGRAPH } from '#/core/model';
+import {
+    ANY_LIST,
+    blockAttributeStyle,
+    buildContentRegistry,
+    childBlockTypesOf,
+    defineBlock,
+    defineContent,
+    defineMark,
+    keptOnlyBlockTypesOf,
+} from '#/core/schema';
 
 import { definePlugin } from './plugin';
 import { buildPluginRegistry } from './registry';
@@ -77,5 +87,39 @@ describe('blockAttributeStyle', () => {
 
     it('skips an attribute that is missing, empty or not a string', () => {
         expect(blockAttributeStyle(registry, { tone: '', inset: 4 })).toEqual({});
+    });
+});
+
+describe('a block that keeps stored child types', () => {
+    const entry = defineBlock({
+        content: 'text',
+        toHtml: () => ({ tag: 'li', children: true }),
+        parse: [{ tag: 'li' }],
+    });
+    const listOf = (tag: string) =>
+        defineBlock({ content: { items: 'entry' }, toHtml: () => ({ tag, children: true }), parse: [{ tag }] });
+    const holder = defineBlock({
+        content: { blocks: [PARAGRAPH, 'steps'], kept: [ANY_LIST] },
+        toHtml: () => ({ tag: 'div', children: true }),
+        parse: [{ tag: 'div' }],
+    });
+    const registry = buildContentRegistry([
+        definePlugin({
+            id: 'kept',
+            content: defineContent({ blocks: { entry, bullets: listOf('ul'), steps: listOf('ol'), holder } }),
+        }),
+    ]);
+    const content = { blocks: [PARAGRAPH, 'steps'], kept: [ANY_LIST] };
+
+    it('holds its blocks first, then every list its kept types expand to, without repeats', () => {
+        expect(childBlockTypesOf(content, registry)).toEqual([PARAGRAPH, 'steps', 'bullets']);
+    });
+
+    it('names the kept types its blocks do not already allow', () => {
+        expect(keptOnlyBlockTypesOf(content, registry)).toEqual(['bullets']);
+    });
+
+    it('names none when it keeps nothing', () => {
+        expect(keptOnlyBlockTypesOf({ blocks: [PARAGRAPH, ANY_LIST] }, registry)).toEqual([]);
     });
 });
