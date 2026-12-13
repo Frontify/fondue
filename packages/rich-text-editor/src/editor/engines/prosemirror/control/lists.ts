@@ -404,7 +404,9 @@ const keepingFocusInList =
         if (findList(state, itemTypeByList) === null) {
             return false;
         }
+
         command();
+
         return true;
     };
 
