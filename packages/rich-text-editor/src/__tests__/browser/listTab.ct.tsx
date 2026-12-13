@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { type Locator, type Page } from '@playwright/test';
 
-import { type RteBlock, type RteDocument } from '../../index';
+import { type RteBlock, type RteDocument, type ToLegacyRichTextResult } from '../../index';
 
 import { ListTabFrame } from './ListTabFrame';
 
@@ -33,6 +33,11 @@ const EDITABLE = '[contenteditable="true"]';
 const readDocument = async (page: Page): Promise<RteDocument> => {
     const json = await page.getByTestId(DOCUMENT_TEST_ID).textContent();
     return JSON.parse(json ?? '') as RteDocument;
+};
+
+const readLegacy = async (page: Page): Promise<ToLegacyRichTextResult> => {
+    const json = await page.getByTestId(LEGACY_TEST_ID).textContent();
+    return JSON.parse(json ?? '') as ToLegacyRichTextResult;
 };
 
 /** The items of a list in document order, each with how deep it is nested. */
@@ -185,7 +190,7 @@ for (const build of BUILDS) {
         await placeCaretIn(page, editable, 'three');
         await page.keyboard.press('Tab');
 
-        const result = JSON.parse((await page.getByTestId(LEGACY_TEST_ID).textContent()) ?? '');
+        const result = await readLegacy(page);
 
         expect(result.outcome).toBe('exact');
         expect(result).toMatchObject({
@@ -209,7 +214,7 @@ for (const build of BUILDS) {
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
 
-        const result = JSON.parse((await page.getByTestId(LEGACY_TEST_ID).textContent()) ?? '');
+        const result = await readLegacy(page);
 
         expect(result.outcome).toBe('exact');
         expect(result.value[0]).not.toHaveProperty('indent');
