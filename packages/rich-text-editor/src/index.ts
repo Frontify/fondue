@@ -113,6 +113,7 @@ export {
     type LegacyRichTextDiagnostic,
     type LegacyRichTextInvalidCode,
     type LegacyRichTextLostCode,
+    type LegacyRichTextParityCode,
     type LegacyRichTextPath,
     type LegacyRichTextReviewCode,
     type LegacyRichTextTree,
