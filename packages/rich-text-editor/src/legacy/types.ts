@@ -92,6 +92,12 @@ export type LegacyRichTextLostCode =
     | 'lost-property'
     | 'lost-alignment';
 
+/**
+ * What a write changed in the same way legacy saves it, so the tree loses nothing legacy would keep:
+ * - `inactive-column-break`: a column break past the column count, written as an inactive break.
+ */
+export type LegacyRichTextParityCode = 'inactive-column-break';
+
 /** Why a write gave no tree: the value is not a document, or the tree would exceed a limit of the reader. */
 export type LegacyRichTextNotReversibleCode =
     | Extract<LegacyRichTextLostCode, 'lost-document'>
@@ -102,6 +108,8 @@ export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTex
 export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReviewCode>;
 /** A loss inside a written tree; `lost-document` comes only with `not-reversible`, which has no tree. */
 export type LegacyRichTextLostDiagnostic = LegacyRichTextDiagnostic<Exclude<LegacyRichTextLostCode, 'lost-document'>>;
+export type LegacyRichTextParityDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextParityCode>;
+export type LegacyRichTextWriteDiagnostic = LegacyRichTextLostDiagnostic | LegacyRichTextParityDiagnostic;
 
 export type MentionLookup =
     | ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>)
@@ -139,19 +147,25 @@ export type ConvertLegacyRichTextResult =
 
 export type ToLegacyRichTextOptions = {
     /**
-     * Column count of the legacy editor; the first `columns - 1` column breaks are active and any later one is lost.
+     * Column count of the legacy editor; the first `columns - 1` column breaks are active and any later one is inactive.
      * A host that lays text out in columns must pass its column count.
      * @default 1
      */
     columns?: number;
 };
 
+/**
+ * The result of writing a document. Each outcome tells a host what to do:
+ * - `exact`: `value` keeps everything legacy can keep, with a parity diagnostic for each change legacy makes too. Save it.
+ * - `lossy`: `value` lost what at least one lost diagnostic names.
+ * - `not-reversible`: no tree.
+ */
 export type ToLegacyRichTextResult =
-    | { outcome: 'exact'; value: LegacyRichTextTree; diagnostics: [] }
+    | { outcome: 'exact'; value: LegacyRichTextTree; diagnostics: LegacyRichTextParityDiagnostic[] }
     | {
           outcome: 'lossy';
           value: LegacyRichTextTree;
-          diagnostics: [LegacyRichTextLostDiagnostic, ...LegacyRichTextLostDiagnostic[]];
+          diagnostics: [LegacyRichTextWriteDiagnostic, ...LegacyRichTextWriteDiagnostic[]];
       }
     | {
           outcome: 'not-reversible';

@@ -9,6 +9,7 @@ export type {
     LegacyRichTextDiagnostic,
     LegacyRichTextInvalidCode,
     LegacyRichTextLostCode,
+    LegacyRichTextParityCode,
     LegacyRichTextPath,
     LegacyRichTextReviewCode,
     LegacyRichTextTree,

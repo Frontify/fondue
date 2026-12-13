@@ -30,7 +30,8 @@ const expectReadSide = (row: ReadRow): void => {
     }
 };
 
-const expectWriteSide = ({ written, writeDiagnostics = [], ...row }: WriteRow): void => {
+const expectWriteSide = (row: WriteRow): void => {
+    const { writeDiagnostics = [] } = row;
     let storedDocument: unknown = { version: 1, blocks: row.document };
     if ('storedDocument' in row) {
         storedDocument = row.storedDocument;
@@ -39,7 +40,7 @@ const expectWriteSide = ({ written, writeDiagnostics = [], ...row }: WriteRow): 
     // Reflect.apply because a stored document can be any JSON, not only the open document type.
     const result: unknown = Reflect.apply(toLegacyRichText, undefined, [storedDocument, { columns: row.columns }]);
 
-    expect(result).toStrictEqual(toExpectedWrite(written, writeDiagnostics));
+    expect(result).toStrictEqual(toExpectedWrite(row));
 
     JSON.stringify(storedDocument, (key, value: unknown) => {
         if (SOURCE_TEXT_KEYS.includes(key) && typeof value === 'string' && value !== '') {
