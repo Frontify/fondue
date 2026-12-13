@@ -3,8 +3,8 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { type Page } from '@playwright/test';
 
-import { ELSEWHERE_LABEL } from './elsewhereLabel';
 import { FocusAfterCloseFrame } from './FocusAfterCloseFrame';
+import { OUTSIDE_FIELD_LABEL } from './outsideFieldLabel';
 
 // After a toolbar flyout is ended from inside, the text has the caret back at once, so what is typed next is not lost.
 // A click outside leaves focus where the user put it.
@@ -28,10 +28,16 @@ const WORD_THEN_TYPED_RUN = `{"text":"word${TYPED_AFTER_LINK}"}`;
 const LINK_RUN_THEN_TYPED_RUN = `{"text":"${LINK_TEXT}","link":{"href":"${LINK_URL}"}},{"text":"${TYPED_AFTER_LINK}"}`;
 
 /** Longer than Radix's close-focus delay. */
-const LATE_RESTORE_WINDOW_MS = 200;
+const RADIX_CLOSE_FOCUS_WINDOW_MS = 200;
 
 /** Past the fake clock's start, so pausing at it holds every timer until `runFor`. */
 const CLOCK_PAUSE_OFFSET_MS = 1000;
+
+/** Holds every timer on the page until the test runs the clock. */
+const holdTimers = async (page: Page): Promise<void> => {
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + CLOCK_PAUSE_OFFSET_MS);
+};
 
 /** Puts the caret at the end of the text, then saves a new link through the toolbar flyout. */
 const saveLinkAtCaret = async (page: Page): Promise<void> => {
@@ -45,8 +51,7 @@ const saveLinkAtCaret = async (page: Page): Promise<void> => {
 
 test('keeps a mention typed right after saving a link', async ({ mount, page }) => {
     await mount(<FocusAfterCloseFrame />);
-    await page.clock.install();
-    await page.clock.pauseAt(Date.now() + CLOCK_PAUSE_OFFSET_MS);
+    await holdTimers(page);
     await saveLinkAtCaret(page);
 
     await page.keyboard.type(MENTION_TRIGGER_AND_QUERY);
@@ -56,7 +61,8 @@ test('keeps a mention typed right after saving a link', async ({ mount, page }) 
     await expect(combobox).toHaveValue(MENTION_QUERY);
     await expect(combobox).toBeFocused();
 
-    await page.clock.runFor(LATE_RESTORE_WINDOW_MS);
+    // Radix's delayed close focus fires now.
+    await page.clock.runFor(RADIX_CLOSE_FOCUS_WINDOW_MS);
 
     await expect(combobox).toHaveValue(MENTION_QUERY);
     await expect(combobox).toBeFocused();
@@ -64,9 +70,11 @@ test('keeps a mention typed right after saving a link', async ({ mount, page }) 
 
 test("returns focus to the text at the link's end after saving a link", async ({ mount, page }) => {
     await mount(<FocusAfterCloseFrame />);
+    await holdTimers(page);
     await saveLinkAtCaret(page);
 
-    await page.waitForTimeout(LATE_RESTORE_WINDOW_MS);
+    // Radix's delayed close focus fires now.
+    await page.clock.runFor(RADIX_CLOSE_FOCUS_WINDOW_MS);
 
     await expect(page.locator(EDITABLE)).toBeFocused();
 
@@ -77,13 +85,15 @@ test("returns focus to the text at the link's end after saving a link", async ({
 
 test('leaves focus on a field clicked outside the open link popover', async ({ mount, page }) => {
     await mount(<FocusAfterCloseFrame />);
+    await holdTimers(page);
     await page.locator(EDITABLE).click();
     await page.getByRole('button', { name: LINK_BUTTON_NAME, exact: true }).click();
     await expect(page.getByRole('dialog', { name: LINK_DIALOG_NAME })).toBeVisible();
 
-    const elsewhere = page.getByRole('textbox', { name: ELSEWHERE_LABEL });
+    const elsewhere = page.getByRole('textbox', { name: OUTSIDE_FIELD_LABEL });
     await elsewhere.click();
-    await page.waitForTimeout(LATE_RESTORE_WINDOW_MS);
+    // Radix's delayed close focus fires now.
+    await page.clock.runFor(RADIX_CLOSE_FOCUS_WINDOW_MS);
 
     await expect(elsewhere).toBeFocused();
     await expect(page.getByRole('dialog', { name: LINK_DIALOG_NAME })).toBeHidden();
@@ -91,35 +101,41 @@ test('leaves focus on a field clicked outside the open link popover', async ({ m
 
 test('returns focus to the text after choosing a font colour', async ({ mount, page }) => {
     await mount(<FocusAfterCloseFrame />);
+    await holdTimers(page);
     await page.locator(EDITABLE).click();
     await page.getByRole('button', { name: COLOR_BUTTON_NAME }).click();
     await page.getByRole('group', { name: COLOR_PRESETS_NAME }).getByRole('button').first().click();
 
-    await page.waitForTimeout(LATE_RESTORE_WINDOW_MS);
+    // Radix's delayed close focus fires now.
+    await page.clock.runFor(RADIX_CLOSE_FOCUS_WINDOW_MS);
 
     await expect(page.locator(EDITABLE)).toBeFocused();
 });
 
 test('returns focus to the text after choosing an emoji', async ({ mount, page }) => {
     await mount(<FocusAfterCloseFrame />);
+    await holdTimers(page);
     await page.locator(EDITABLE).click();
     await page.getByRole('button', { name: EMOJI_NAME, exact: true }).click();
     await page.getByRole('dialog', { name: EMOJI_NAME }).getByRole('button').first().click();
 
-    await page.waitForTimeout(LATE_RESTORE_WINDOW_MS);
+    // Radix's delayed close focus fires now.
+    await page.clock.runFor(RADIX_CLOSE_FOCUS_WINDOW_MS);
 
     await expect(page.locator(EDITABLE)).toBeFocused();
 });
 
 test('returns focus to the text when Escape closes the link popover', async ({ mount, page }) => {
     await mount(<FocusAfterCloseFrame />);
+    await holdTimers(page);
     await page.locator(EDITABLE).click();
     await page.keyboard.press('End');
     await page.getByRole('button', { name: LINK_BUTTON_NAME, exact: true }).click();
     await expect(page.getByRole('dialog', { name: LINK_DIALOG_NAME })).toBeVisible();
 
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(LATE_RESTORE_WINDOW_MS);
+    // Radix's delayed close focus fires now.
+    await page.clock.runFor(RADIX_CLOSE_FOCUS_WINDOW_MS);
 
     await expect(page.locator(EDITABLE)).toBeFocused();
     await expect(page.getByRole('dialog', { name: LINK_DIALOG_NAME })).toBeHidden();
