@@ -2,7 +2,6 @@
 
 // @vitest-environment happy-dom
 
-import { type EditorView } from 'prosemirror-view';
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -37,6 +36,8 @@ type StoredNode = { type?: string; checked?: unknown; children?: StoredNode[] };
 type Reach = (plugins: readonly RtePlugin[]) => RteBlockNode[] | null;
 
 type ReachPath = { name: string; reach: Reach };
+
+type EditorView = ReturnType<typeof editorWith>['view'];
 
 const checkItem = (label: string, ...nested: RteBlockNode[]): RteBlockNode =>
     ({ type: 'checkItem', checked: false, children: [paragraph(text(label)), ...nested] }) as RteBlockNode;

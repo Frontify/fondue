@@ -53,12 +53,12 @@ export const addsKeptBlockOf = (kept: KeptOnlyTypes): AddsKeptBlock => {
 
         const keptOnly = kept.get(node.type.name);
         let count = 0;
-        node.forEach((child) => {
+        for (const child of node.children) {
             count += countIn(child);
             if (keptOnly?.has(child.type.name) === true) {
                 count += 1;
             }
-        });
+        }
         counts.set(node, count);
 
         return count;
