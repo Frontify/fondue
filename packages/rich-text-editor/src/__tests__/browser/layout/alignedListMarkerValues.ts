@@ -61,3 +61,31 @@ export const NESTED_CENTRED_DOCUMENT: RteDocument = {
         },
     ],
 };
+
+/** A centred first paragraph, with a second paragraph that sets no alignment of its own. */
+export const SECOND_PARAGRAPH_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        {
+            type: 'bulletList',
+            children: [
+                {
+                    type: 'listItem',
+                    children: [
+                        { type: 'paragraph', align: 'center', children: [{ text: 'Centred first paragraph' }] },
+                        { type: 'paragraph', children: [{ text: 'Second paragraph' }] },
+                    ],
+                },
+            ],
+        },
+    ],
+};
+
+/** A list of two centred items, then a list of two start aligned ones, to compare the space between items. */
+export const MARGIN_COMPARISON_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        ...alignedListDocument({ type: 'bulletList', align: 'center', texts: ['Centred one', 'Centred two'] }).blocks,
+        ...alignedListDocument({ type: 'bulletList', align: 'start', texts: ['Start one', 'Start two'] }).blocks,
+    ],
+};

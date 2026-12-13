@@ -1,6 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 @use '../../styles/direction.module.scss';
+@use '../../styles/look.module.scss';
 @use '../../styles/stack.module.scss';
 @use '../shared/listLevels' as levels;
 
@@ -15,25 +16,39 @@ $non-start-readings: (
 // The editor and the client renderer write `text-align: <value>`; React server rendering writes `text-align:<value>`.
 $text-align-spellings: ('text-align: ', 'text-align:');
 
-// The marker follows aligned text, as in legacy, Google Docs and Word.
-// The paragraph is inline so it joins the line of the inside marker rather than starting below it.
-@mixin marker-follows-aligned-text {
+// An item whose first paragraph is aligned away from the start, with the alignment it passes to its content.
+@mixin first-paragraph-aligned {
     @each $value, $reading in $non-start-readings {
         @each $spelling in $text-align-spellings {
             &:has(> p:first-child[style*='#{$spelling}#{$value}']#{$reading}) {
-                list-style-position: inside;
-                text-align: $value;
-
-                > p:first-child {
-                    display: inline;
-                }
-
-                // Nested lists keep their own start alignment rather than inheriting the item's.
-                > :is(ul, ol) {
-                    text-align: start;
-                }
+                @content ($value);
             }
         }
+    }
+}
+
+// The marker follows aligned text, as in legacy, Google Docs and Word.
+// The paragraph is inline so it joins the line of the inside marker rather than starting below it.
+@mixin marker-follows-aligned-text {
+    @include first-paragraph-aligned using ($value) {
+        list-style-position: inside;
+        text-align: $value;
+
+        > p:first-child {
+            display: inline;
+        }
+
+        // Only the first paragraph is aligned, so a later block or nested list keeps the start alignment.
+        > :not(:first-child) {
+            text-align: start;
+        }
+
+        // An inline paragraph drops its own margins, so the item carries the body text's, as lists read its size.
+        --rte-block-gap: 0;
+
+        @include look.look('body', $only: (margin-top, margin-bottom));
+        margin-block-start: var(--rte-own-margin-top, 0);
+        margin-block-end: var(--rte-own-margin-bottom, 0);
     }
 }
 
@@ -49,6 +64,15 @@ $text-align-spellings: ('text-align: ', 'text-align:');
 
     > .item {
         padding-inline-start: var(--_#{$list}-this-gap);
+
+        // With the marker inside, the gap belongs between the marker and the text, which is the paragraph's start.
+        @include first-paragraph-aligned using ($alignment) {
+            padding-inline-start: 0;
+
+            > p:first-child {
+                padding-inline-start: var(--_#{$list}-this-gap);
+            }
+        }
     }
 
     > .item::marker {

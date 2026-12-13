@@ -6,7 +6,12 @@ import { type Locator } from '@playwright/test';
 import { ARABIC } from '../direction/textDirectionValues';
 
 import { AlignedListMarkerFrame } from './AlignedListMarkerFrame';
-import { NESTED_CENTRED_DOCUMENT, alignedListDocument } from './alignedListMarkerValues';
+import {
+    MARGIN_COMPARISON_DOCUMENT,
+    NESTED_CENTRED_DOCUMENT,
+    SECOND_PARAGRAPH_DOCUMENT,
+    alignedListDocument,
+} from './alignedListMarkerValues';
 
 // A list marker has no box of its own, so the tests find its ink: the first paragraph's text is made
 // transparent by a style sheet (the editor resets an inline style at once), the strip it sits on is
@@ -26,6 +31,21 @@ const INK_LUMA_THRESHOLD = 200;
 
 /** The weight of each colour channel in how bright a pixel looks. */
 const LUMA_WEIGHTS = { red: 0.299, green: 0.587, blue: 0.114 };
+
+/** The room a list look asks for between the marker and the text. */
+const LOOK_GAP_PX = 8;
+
+/** How far the drawn gap may differ from the look's, for the marker glyph's own side room. */
+const LOOK_GAP_TOLERANCE_PX = 3;
+
+/** A bullet list look whose marker draws no room of its own, so the gap alone separates it from the text. */
+const GAP_LOOK = [{ marker: "'–'", gap: `${LOOK_GAP_PX}px` }];
+
+/** The host's space below a body paragraph, which an item hands to the list as its own. */
+const HOST_PARAGRAPH_GAP_CSS = '[data-test-id] { --rte-body-margin-bottom: 12px; }';
+
+/** How far the gap between two items may differ between a centred and a start aligned list, for rounding. */
+const SPACING_TOLERANCE_PX = 1;
 
 const SURFACES = ['renderer', 'editor'];
 
@@ -244,5 +264,59 @@ for (const surface of SURFACES) {
                 expect(Math.abs(edges.textLeft - contentStart)).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
             });
         }
+
+        test('leaves the paragraphs after the first one start aligned', async ({ mount }) => {
+            const component = await mount(<AlignedListMarkerFrame value={SECOND_PARAGRAPH_DOCUMENT} />);
+            const item = component.getByTestId(`${surface}-ltr`).locator('li').first();
+
+            await expect(item.locator('p').first()).toHaveCSS('text-align', 'center');
+            await expect(item.locator('p').nth(1)).toHaveCSS('text-align', 'start');
+        });
+
+        test('keeps the look gap between the marker and the centred text', async ({ mount }) => {
+            const value = alignedListDocument({ type: 'bulletList', align: 'center', texts: ['Aligned item'] });
+            const component = await mount(<AlignedListMarkerFrame value={value} look={GAP_LOOK} />);
+            const item = component.getByTestId(`${surface}-ltr`).locator('li').first();
+
+            const gap = gapBeforeText(await markerAndTextEdges(item));
+
+            expect(Math.abs(gap - LOOK_GAP_PX)).toBeLessThanOrEqual(LOOK_GAP_TOLERANCE_PX);
+        });
+
+        test('spaces centred items as far apart as start aligned ones', async ({ mount, page }) => {
+            const component = await mount(<AlignedListMarkerFrame value={MARGIN_COMPARISON_DOCUMENT} />);
+            await page.addStyleTag({ content: HOST_PARAGRAPH_GAP_CSS });
+            const lists = component.getByTestId(`${surface}-ltr`).locator('ul');
+
+            const distances: number[] = [];
+            for (const index of [0, 1]) {
+                const items = lists.nth(index).locator('li');
+                const first = await items.nth(0).boundingBox();
+                const second = await items.nth(1).boundingBox();
+                distances.push((second?.y ?? Number.NaN) - (first?.y ?? Number.NaN));
+            }
+
+            expect(Math.abs(distances[0] - distances[1])).toBeLessThanOrEqual(SPACING_TOLERANCE_PX);
+        });
     });
 }
+
+test('draws the caret of a new centred item beside its marker in the editor', async ({ mount, page }) => {
+    const value = alignedListDocument({ type: 'bulletList', align: 'center', texts: ['Aligned item'] });
+    const component = await mount(<AlignedListMarkerFrame value={value} />);
+    const items = component.getByTestId('editor-ltr').locator('li');
+
+    await expect(component.getByTestId('editor-ltr').locator('[contenteditable="true"]')).toBeVisible();
+    await items.first().locator('p').click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(items).toHaveCount(2);
+
+    // An empty paragraph's caret has no rect of its own, so its trailing break, where the caret is drawn, stands in.
+    const caretLeft = await items.nth(1).locator('br').evaluate((node) => node.getBoundingClientRect().left);
+    const edges = await markerAndTextEdges(items.nth(1));
+    const gap = caretLeft - edges.markerRight;
+
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(MAX_MARKER_GAP_PX);
+});
