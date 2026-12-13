@@ -1,0 +1,10 @@
+{"rule": "read-leaf-text-style", "description": "keep the check list text style a leaf keeps in a paragraph, a list item paragraph and a check item, and write it back unchanged",
+"legacy": [{"type": "p", "children": [{"text": "Lorem", "textStyle": "checkbox-item"}]},
+    {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum", "textStyle": "checkbox-item", "bold": true}, {"text": "dolor", "italic": true}]}]}]},
+    {"type": "checkbox-item", "children": [{"text": "sit", "textStyle": "checkbox-item"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "textStyle": "checkbox-item"}]},
+    {"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum", "textStyle": "checkbox-item", "bold": true}, {"text": "dolor", "italic": true}]}]}]},
+    {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "sit", "textStyle": "checkbox-item"}]}]}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem", "textStyle": "checkbox-item"}]},
+    {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum", "textStyle": "checkbox-item", "bold": true}, {"text": "dolor", "italic": true}]}]}]},
+    {"type": "checkbox-item", "children": [{"text": "sit", "textStyle": "checkbox-item"}]}]}
