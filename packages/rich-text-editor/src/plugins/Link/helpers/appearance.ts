@@ -143,7 +143,7 @@ export type TextLinkLook = Omit<TextLook, 'textDecoration' | 'marginTop' | 'marg
          *
          * @default 'underline'
          */
-        textDecoration?: TextLook['textDecoration'];
+        textDecoration?: NonNullable<TextLook['textDecoration']>;
         borderStyle?: string;
     };
 
