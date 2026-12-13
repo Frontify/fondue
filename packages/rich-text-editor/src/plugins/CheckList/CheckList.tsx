@@ -13,7 +13,9 @@ import {
     PARAGRAPH,
     type RteBlockNode,
     type RteContent,
+    type RteDelimiterRule,
     type RteInputRule,
+    type RtePlugin,
 } from '#/core';
 import { translatedLabel } from '#/ui/translation';
 
@@ -285,3 +287,23 @@ export const checkListPlugin = ({ inProgress = true, nestedLists = 'any' }: Chec
         edit: { checkItem: EditCheckItem },
         inputRules: inputRulesOf(inProgress),
     });
+
+/** Whether a typing rule starts an item in progress. */
+const startsInProgress = (rule: RteInputRule | RteDelimiterRule): boolean =>
+    'kind' in rule && rule.kind === 'list' && rule.itemAttributes?.checked === IN_PROGRESS;
+
+/**
+ * The check list plugin with `options` applied, so a host can limit a plugin it already built. What the host changed,
+ * such as its toolbar or typing rules, stays; with `inProgress: false` the rule that starts an item in progress goes.
+ */
+export const withCheckListOptions = (
+    plugin: RtePlugin,
+    { inProgress = true, nestedLists = 'any' }: CheckListPluginOptions,
+): RtePlugin => {
+    let { inputRules } = plugin;
+    if (!inProgress && inputRules !== undefined) {
+        inputRules = inputRules.filter((rule) => !startsInProgress(rule));
+    }
+
+    return { ...plugin, content: checkListContent({ inProgress, nestedLists }), inputRules };
+};

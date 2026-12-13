@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type RtePlugin } from '#/core';
-import { type CheckListPluginOptions, checkListPlugin } from '#/plugins/CheckList/CheckList';
+import { type CheckListPluginOptions, withCheckListOptions } from '#/plugins/CheckList/CheckList';
 import { withNestedLists } from '#/plugins/List/List';
 
 const CHECK_LIST_ID = 'check-list';
@@ -14,7 +14,7 @@ const LIST_NESTED_LISTS = 'sameKind';
 const limitedForLegacy = (plugin: RtePlugin): RtePlugin => {
     switch (plugin.id) {
         case CHECK_LIST_ID: {
-            return checkListPlugin(CHECK_LIST_LIMITS);
+            return withCheckListOptions(plugin, CHECK_LIST_LIMITS);
         }
         case BULLET_LIST_ID:
         case NUMBERED_LIST_ID: {

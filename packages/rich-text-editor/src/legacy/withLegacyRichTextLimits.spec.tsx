@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type RteBlockNode, type RtePlugin } from '#/core';
 import { destroyEditors, editorWith, paragraph, text } from '#/editor/engines/prosemirror/testing/testEditor';
-import { bulletListPlugin, defaultPlugins, numberedListPlugin } from '#/plugins';
+import { bulletListPlugin, checkListPlugin, defaultPlugins, numberedListPlugin } from '#/plugins';
 
 import { RichTextEditor, type RteDocument } from '../index';
 
@@ -353,5 +353,20 @@ describe('withLegacyRichTextLimits', () => {
         expect(bullets.content?.contentProperties).not.toEqual({});
         expect(limitedBullets?.content?.contentProperties).toEqual(bullets.content?.contentProperties);
         expect(limitedNumbers?.content?.contentProperties).toEqual(numbers.content?.contentProperties);
+    });
+
+    it('keeps what the host changed on the check list plugin, and drops its rule for an item in progress', () => {
+        const host = { ...checkListPlugin(), toolbar: [] };
+        const [limited] = withLegacyRichTextLimits([host]);
+        const matches = (limited?.inputRules ?? []).flatMap((rule) => {
+            if ('match' in rule) {
+                return [rule.match];
+            }
+            return [];
+        });
+
+        expect(limited?.toolbar).toEqual([]);
+        expect(matches).not.toContain('[~] ');
+        expect(matches).toContain('[] ');
     });
 });
