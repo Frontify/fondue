@@ -17,3 +17,26 @@ export const isLegacyElement = (value: unknown): value is LegacyElement => {
         Array.isArray(value.children)
     );
 };
+
+/**
+ * Reads the text legacy showed for a leaf whose `text` is not a string: its React leaf printed `{leaf.text}`,
+ * which is a finite number's digits, and nothing for null, undefined and a boolean.
+ *
+ * @returns The text to read, or undefined when the value is not such a leaf, a string leaf and an element included.
+ */
+export const readCoercedLeafText = (value: unknown): string | undefined => {
+    if (typeof value !== 'object' || value === null || !('text' in value) || isLegacyElement(value)) {
+        return undefined;
+    }
+
+    const { text } = value;
+    if (typeof text === 'number' && Number.isFinite(text)) {
+        return String(text);
+    }
+
+    if (text === null || text === undefined || typeof text === 'boolean') {
+        return '';
+    }
+
+    return undefined;
+};

@@ -66,6 +66,7 @@ export type LegacyRichTextReviewCode = 'unknown-property';
  * - `unknown-element`: an element is not one the reader maps, so it is replaced by its content.
  * - `column-break-moved`: an active column break inside a list moves to after the list, since a list does not split across columns.
  * - `list-empty`: a list with no items becomes an empty paragraph without the list's properties, since the new format has no empty list.
+ * - `text-coerced`: a text leaf's text is a number, null or a boolean, so it reads as the text legacy showed: the number's digits, or nothing.
  */
 export type LegacyRichTextNormalizedCode =
     | 'indent-jump'
@@ -77,7 +78,8 @@ export type LegacyRichTextNormalizedCode =
     | 'color-unparsed'
     | 'unknown-element'
     | 'column-break-moved'
-    | 'list-empty';
+    | 'list-empty'
+    | 'text-coerced';
 /** Every code the reader reports for a value it converts. */
 export type LegacyRichTextReaderCode = LegacyRichTextReviewCode | LegacyRichTextNormalizedCode;
 /**
@@ -90,7 +92,7 @@ export type LegacyRichTextUnsupportedCode = 'limit-exceeded' | 'html-value' | 'r
 /**
  * Why the value is not legacy rich text:
  * - `invalid-value`: the value is JSON but not an array or null.
- * - `invalid-node`: a node is neither a text leaf nor an element.
+ * - `invalid-node`: a node is neither a text leaf nor an element, or a text leaf's text is an object, an array or not a finite number.
  */
 export type LegacyRichTextInvalidCode = 'invalid-value' | 'invalid-node';
 export type LegacyRichTextLostCode =
