@@ -152,6 +152,7 @@ export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) => {
         toolbar: [
             {
                 label: translatedLabel('RichTextEditor_columnBreak'),
+                floating: 'inline',
                 render: ({ api, label }) => (
                     <ColumnBreakButton
                         api={api}

@@ -4,16 +4,24 @@
 
 import { useState } from 'react';
 
-import { RichTextEditor, type RteDocument } from '../../../index';
+import { RichTextEditor, type RichTextEditorProps, type RteDocument } from '../../../index';
 import { columnBreakPlugin, type ColumnBreakPluginOptions } from '../../../plugins';
 
 const EMPTY_DOCUMENT: RteDocument = { version: 1, blocks: [{ type: 'paragraph', children: [{ text: '' }] }] };
 
-type ColumnBreakMaximumFrameProps = Required<Pick<ColumnBreakPluginOptions, 'columns'>>;
+type ColumnBreakMaximumFrameProps = Required<Pick<ColumnBreakPluginOptions, 'columns'>> &
+    Pick<RichTextEditorProps, 'toolbarPlacement'>;
 
-/** An editor, with its toolbar on top, whose content starts empty and takes column breaks up to the columns. */
-export const ColumnBreakMaximumFrame = ({ columns }: ColumnBreakMaximumFrameProps) => {
+/** An editor whose content starts empty and takes column breaks up to the columns. */
+export const ColumnBreakMaximumFrame = ({ columns, toolbarPlacement }: ColumnBreakMaximumFrameProps) => {
     const [document, setDocument] = useState<RteDocument>(EMPTY_DOCUMENT);
 
-    return <RichTextEditor value={document} onChange={setDocument} plugins={[columnBreakPlugin({ columns })]} />;
+    return (
+        <RichTextEditor
+            value={document}
+            onChange={setDocument}
+            plugins={[columnBreakPlugin({ columns })]}
+            toolbarPlacement={toolbarPlacement}
+        />
+    );
 };

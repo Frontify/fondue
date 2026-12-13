@@ -12,6 +12,8 @@ const INSERT_HOTKEY = 'Control+Shift+Enter';
 const COLUMN_BREAK = '[data-column-break]';
 const UNDO_HOTKEY = 'ControlOrMeta+z';
 const COMMAND_QUERY = '/column';
+const SELECT_LINE_HOTKEY = 'Shift+Home';
+const TYPED_WORD = 'word';
 
 // The first paragraph, not the editable's centre: in WebKit a click there on an empty multi-column editable lands on the page.
 const FIRST_PARAGRAPH = 'p';
@@ -106,5 +108,30 @@ test.describe('with two columns', () => {
         await page.keyboard.press(INSERT_HOTKEY);
 
         await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+    });
+});
+
+test.describe('in the floating toolbar', () => {
+    test('with two columns the button is enabled', async ({ mount, page }) => {
+        await mount(<ColumnBreakMaximumFrame columns={2} toolbarPlacement="floating" />);
+        await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
+        await page.keyboard.type(TYPED_WORD);
+        await page.keyboard.press(SELECT_LINE_HOTKEY);
+        const button = page.getByRole('toolbar').getByRole('button', { name: BUTTON_NAME });
+
+        await expect(button).toBeVisible();
+        await expect(button).toBeEnabled();
+    });
+
+    test('with one column the button is disabled and says why', async ({ mount, page }) => {
+        await mount(<ColumnBreakMaximumFrame columns={1} toolbarPlacement="floating" />);
+        await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
+        await page.keyboard.type(TYPED_WORD);
+        await page.keyboard.press(SELECT_LINE_HOTKEY);
+        const button = page.getByRole('toolbar').getByRole('button', { name: BUTTON_NAME });
+
+        await expect(button).toBeVisible();
+        await expect(button).toBeDisabled();
+        await expect(button).toHaveAccessibleDescription(MAXIMUM_REACHED);
     });
 });
