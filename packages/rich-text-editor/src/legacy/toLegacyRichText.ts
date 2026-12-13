@@ -1,5 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { activeColumnBreakCount } from '#/plugins/ColumnBreak/helpers/activeColumnBreaks';
+
 import { parseLegacyColor, toLegacyColor } from './color';
 import {
     type CopyBudget,
@@ -1330,7 +1332,7 @@ const mapTopLevelBlock = (block: StoredNode, options: BlockOptions): LegacyEleme
 };
 
 const takeColumnBreak = (context: ToLegacyContext): ColumnBreakValue => {
-    const isActive = context.columnBreaks < context.columns - 1;
+    const isActive = context.columnBreaks < activeColumnBreakCount(context.columns);
     context.columnBreaks += 1;
 
     if (isActive) {

@@ -2,8 +2,16 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type RteDocument, serializeToHtml } from '../../index';
-import { codeBlockContent, defaultContent, defaultPlugins, linkPlugin, mentionPlugin } from '../../plugins';
+import { type RteDocument, type RteDocumentWith, serializeToHtml } from '../../index';
+import {
+    codeBlockContent,
+    columnBreakPlugin,
+    defaultContent,
+    defaultPlugins,
+    linkPlugin,
+    mentionPlugin,
+} from '../../plugins';
+import columnBreakStyles from '../../plugins/ColumnBreak/columnBreak.module.scss';
 import {
     documentWith,
     UNKNOWN_AROUND_MENTION,
@@ -100,6 +108,24 @@ describe('a document serialized to HTML', () => {
         });
 
         expect(html).toMatch(/^<div[^>]*style="[^"]*--rte-link-color: ?rgb\(190, 40, 90\)/);
+    });
+});
+
+describe('column breaks serialized to HTML', () => {
+    const COLUMN_BREAK_ELEMENT = /<div[^>]*data-column-break[^>]*>/g;
+
+    it('marks the breaks past the column count as inactive', () => {
+        const breakDocument: RteDocumentWith<{ block: { type: 'columnBreak' } }> = {
+            version: 1,
+            blocks: [{ type: 'columnBreak' }, { type: 'columnBreak' }, { type: 'columnBreak' }],
+        };
+        const html = serializeToHtml(breakDocument, { plugins: [columnBreakPlugin({ columns: 2 })] });
+
+        const inactive = (html.match(COLUMN_BREAK_ELEMENT) ?? []).map((element) =>
+            element.includes(columnBreakStyles.inactive),
+        );
+
+        expect(inactive).toEqual([false, true, true]);
     });
 });
 

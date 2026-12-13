@@ -15,6 +15,7 @@ const PACKAGE_OWNERS = [
     { specifier: '#/core/model', file: 'types.ts' },
     { specifier: '@ctrl/tinycolor', file: 'color.ts' },
     { specifier: 'entities', file: 'link.ts' },
+    { specifier: '#/plugins/ColumnBreak/helpers/activeColumnBreaks', file: 'toLegacyRichText.ts' },
 ];
 
 const readImportSpecifiers = (source: string): string[] => {

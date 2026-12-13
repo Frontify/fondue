@@ -55,3 +55,4 @@ export { inlineNodeText, storedInlineChildren } from './inlineText';
 export { attributeEntries, type HtmlAttributes, type HtmlSpec, safeStyleEntries, type StyleMap } from './htmlSpec';
 export { isAllowedLookValue, LOOK_PROPERTIES, lookProperties, type TextLook } from './look';
 export { directionOf, type ReadingDirection } from './textDirection';
+export { type TypeIndexed, withTypeIndexes } from './typeIndexes';

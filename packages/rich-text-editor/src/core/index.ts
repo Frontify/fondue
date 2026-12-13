@@ -134,4 +134,6 @@ export {
     type StyleMap,
     type StyleParseRule,
     type TextLook,
+    type TypeIndexed,
+    withTypeIndexes,
 } from './schema';

@@ -6,6 +6,7 @@ import { defineBlock, defineContent, definePlugin } from '#/core';
 import { translatedLabel } from '#/ui/translation';
 
 import styles from './columnBreak.module.scss';
+import { activeColumnBreakCount } from './helpers/activeColumnBreaks';
 
 /**
  * The void block this plugin adds, where the next column starts
@@ -16,7 +17,7 @@ export type ColumnBreakBlock = {
 
 export type ColumnBreakPluginOptions = {
     /**
-     * How many columns the content is laid out in
+     * How many columns the content is laid out in. Column breaks past `columns - 1` start no column and stay in the document.
      * @default 2
      */
     columns?: number;
@@ -55,6 +56,15 @@ const contentClassNameFor = ({ columns, collapse }: ContentClassNameOptions): st
     return styles.columns;
 };
 
+/** The class of the column break at `index` among the document's column breaks: a dotted line once it starts no column. */
+const columnBreakClassNameFor = (columns: number, index: number): string | undefined => {
+    if (index >= activeColumnBreakCount(columns)) {
+        return styles.inactive;
+    }
+
+    return undefined;
+};
+
 /**
  * Lays the content out in columns, with a block that marks where each column ends
  */
@@ -72,6 +82,7 @@ export const columnBreakContent = ({ columns = 2, gap = 'normal', collapse = fal
                     },
                 }),
                 parse: [{ tag: 'div[data-column-break]' }],
+                classNameAt: (index) => columnBreakClassNameFor(columns, index),
             }),
         },
         // The layout belongs to the content as a whole, so it goes on the editable
