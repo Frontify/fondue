@@ -2,13 +2,19 @@
 
 // @vitest-environment happy-dom
 
-import { act } from "react";
-import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // Driven through the package's public API only, as a host mounts a document the legacy reader normalized.
-import { RichTextEditor, type RteDocument, type RtePlugin } from "../../index";
-import { columnBreakPlugin, defaultPlugins } from "../../plugins";
+import {
+    RichTextEditor,
+    convertLegacyRichText,
+    type LegacyRichTextNormalizedCode,
+    type RteDocument,
+    type RtePlugin,
+} from '../../index';
+import { columnBreakPlugin, defaultPlugins } from '../../plugins';
 
 declare global {
     // eslint-disable-next-line no-var
@@ -18,100 +24,165 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const plugins: readonly RtePlugin[] = [...defaultPlugins, columnBreakPlugin()];
 
-const KEPT_BLOCK_KEY: RteDocument = {
-    version: 1,
-    // Kept keys are not in the official document type, so the stored JSON is cast from unknown.
-    blocks: [
-        {
-            type: "paragraph",
-            textStyle: "checkbox-item",
-            children: [{ text: "Lorem" }],
-        },
-    ] as unknown as RteDocument["blocks"],
+type NormalizedCase = {
+    name: string;
+    legacy: unknown;
+    code: LegacyRichTextNormalizedCode;
 };
 
-const KEPT_LEAF_MARK_AND_LINK_TARGET: RteDocument = {
-    version: 1,
-    // Kept keys are not in the official document type, so the stored JSON is cast from unknown.
-    blocks: [
-        {
-            type: "paragraph",
-            children: [
-                { text: "Lorem", textStyle: "heading1" },
-                { text: "page", link: { href: "/page", target: "_top" } },
-            ],
-        },
-    ] as unknown as RteDocument["blocks"],
+const NORMALIZED_CASES: NormalizedCase[] = [
+    {
+        name: 'a paragraph with an unknown key',
+        legacy: [{ type: 'p', hb: true, children: [{ text: 'Lorem' }] }],
+        code: 'unknown-property',
+    },
+    {
+        name: 'an anchor with a target and an anchor with an unknown key',
+        legacy: [
+            {
+                type: 'p',
+                children: [
+                    { text: '' },
+                    {
+                        type: 'a',
+                        url: '/page',
+                        target: '_top',
+                        children: [{ text: 'Lorem' }],
+                    },
+                    { text: ' ' },
+                    {
+                        type: 'a',
+                        url: '/page',
+                        rel: 'nofollow',
+                        children: [{ text: 'ipsum' }],
+                    },
+                    { text: '' },
+                ],
+            },
+        ],
+        code: 'unknown-property',
+    },
+    {
+        name: 'a list with a column break on its middle item',
+        legacy: [
+            {
+                type: 'ul',
+                children: [
+                    {
+                        type: 'li',
+                        children: [
+                            {
+                                type: 'lic',
+                                children: [{ text: 'one' }],
+                            },
+                        ],
+                    },
+                    {
+                        type: 'li',
+                        children: [
+                            {
+                                type: 'lic',
+                                breakAfterColumn: 'active',
+                                children: [{ text: 'two' }],
+                            },
+                        ],
+                    },
+                    {
+                        type: 'li',
+                        children: [
+                            {
+                                type: 'lic',
+                                children: [{ text: 'three' }],
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+        code: 'column-break-moved',
+    },
+    {
+        name: 'a check run with an indent jump',
+        legacy: [
+            { type: 'checkbox-item', children: [{ text: 'Lorem' }] },
+            { type: 'checkbox-item', indent: 3, children: [{ text: 'ipsum' }] },
+        ],
+        code: 'indent-jump',
+    },
+    {
+        name: 'an image title with a number text',
+        legacy: [
+            {
+                type: 'imageTitle',
+                children: [{ text: 2024, textStyle: 'imageTitle' }],
+            },
+        ],
+        code: 'text-coerced',
+    },
+    {
+        name: 'an unknown block wrapping text',
+        legacy: [
+            {
+                type: 'callout',
+                children: [{ text: 'Lorem ', bold: true }, { text: 'ipsum' }],
+            },
+        ],
+        code: 'unknown-element',
+    },
+    {
+        name: 'a mention without a resolver',
+        legacy: [
+            {
+                type: 'p',
+                children: [
+                    { text: 'Hello ' },
+                    {
+                        type: 'mention',
+                        value: 'Ada Lovelace',
+                        category: 'user',
+                        id: 'user-1',
+                        children: [{ text: '' }],
+                    },
+                ],
+            },
+        ],
+        code: 'mention-unresolved',
+    },
+];
+
+const EXACT_PARAGRAPH_WITH_CHECK_ITEM_STYLE = [
+    { type: 'p', textStyle: 'checkbox-item', children: [{ text: 'Lorem' }] },
+];
+
+const readNormalized = (legacy: unknown, code: LegacyRichTextNormalizedCode): RteDocument => {
+    const result = convertLegacyRichText(JSON.stringify(legacy));
+    if (result.outcome !== 'normalized') {
+        throw new Error(`expected a normalized outcome, got ${result.outcome}`);
+    }
+    expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain(code);
+
+    return result.document;
 };
 
-const BULLET_LIST_COLUMN_BREAK_PARAGRAPH: RteDocument = {
-    version: 1,
-    blocks: [
-        {
-            type: "bulletList",
-            children: [
-                {
-                    type: "listItem",
-                    children: [
-                        { type: "paragraph", children: [{ text: "one" }] },
-                    ],
-                },
-            ],
-        },
-        { type: "columnBreak" },
-        { type: "paragraph", children: [{ text: "after" }] },
-    ],
-};
+const readExact = (legacy: unknown): RteDocument => {
+    const result = convertLegacyRichText(JSON.stringify(legacy));
+    if (result.outcome !== 'exact') {
+        throw new Error(`expected an exact outcome, got ${result.outcome}`);
+    }
 
-const NESTED_CHECK_LIST: RteDocument = {
-    version: 1,
-    blocks: [
-        {
-            type: "checkList",
-            children: [
-                {
-                    type: "checkItem",
-                    checked: false,
-                    children: [
-                        { type: "paragraph", children: [{ text: "todo" }] },
-                        {
-                            type: "checkList",
-                            children: [
-                                {
-                                    type: "checkItem",
-                                    checked: true,
-                                    children: [
-                                        {
-                                            type: "paragraph",
-                                            children: [{ text: "nested done" }],
-                                        },
-                                    ],
-                                },
-                            ],
-                        },
-                    ],
-                },
-            ],
-        },
-    ],
+    return result.document;
 };
 
 const teardown: (() => void)[] = [];
 
 const mount = (value: RteDocument) => {
-    const container = window.document.createElement("div");
+    const container = window.document.createElement('div');
     window.document.body.append(container);
     const root = createRoot(container);
     const onChange = vi.fn<(doc: RteDocument) => void>();
 
     act(() => {
-        root.render(
-            <RichTextEditor
-                value={value}
-                onChange={onChange}
-                plugins={plugins}
-            />,
-        );
+        root.render(<RichTextEditor value={value} onChange={onChange} plugins={plugins} />);
     });
     teardown.push(() => {
         act(() => {
@@ -125,16 +196,16 @@ const mount = (value: RteDocument) => {
 
 /** A paste of one paragraph, dispatched on the editable element the way a browser does. */
 const paste = (container: HTMLElement, text: string): void => {
-    const editable = container.querySelector("[contenteditable]");
+    const editable = container.querySelector('[contenteditable]');
     if (!editable) {
-        throw new Error("the editor has no editable element");
+        throw new Error('the editor has no editable element');
     }
     const data = new DataTransfer();
-    data.setData("text/html", `<p>${text}</p>`);
-    data.setData("text/plain", text);
+    data.setData('text/html', `<p>${text}</p>`);
+    data.setData('text/plain', text);
     act(() => {
         editable.dispatchEvent(
-            new ClipboardEvent("paste", {
+            new ClipboardEvent('paste', {
                 clipboardData: data,
                 bubbles: true,
                 cancelable: true,
@@ -149,29 +220,25 @@ afterEach(() => {
     }
 });
 
-describe("opening a document the legacy reader normalized", () => {
-    it.each([
-        ["a paragraph with a kept block key", KEPT_BLOCK_KEY],
-        [
-            "a text with a kept leaf mark and a link with a kept target",
-            KEPT_LEAF_MARK_AND_LINK_TARGET,
-        ],
-        [
-            "a bullet list followed by a column break and a paragraph",
-            BULLET_LIST_COLUMN_BREAK_PARAGRAPH,
-        ],
-        ["a check list with a nested level", NESTED_CHECK_LIST],
-    ])("does not report %s back to the host", (_name, value) => {
-        const { container, onChange } = mount(structuredClone(value));
+describe('opening a document the legacy reader read', () => {
+    it.each(NORMALIZED_CASES)('does not report $name back to the host', ({ legacy, code }) => {
+        const { container, onChange } = mount(readNormalized(legacy, code));
 
-        expect(container.querySelector("[contenteditable]")).not.toBeNull();
+        expect(container.querySelector('[contenteditable]')).not.toBeNull();
         expect(onChange).not.toHaveBeenCalled();
     });
 
-    it("reports an edit once, so the silent cases above are not a spy that is never wired", () => {
-        const { container, onChange } = mount(structuredClone(KEPT_BLOCK_KEY));
+    it('does not report a paragraph with an element text style the reader keeps exact', () => {
+        const { container, onChange } = mount(readExact(EXACT_PARAGRAPH_WITH_CHECK_ITEM_STYLE));
 
-        paste(container, "x");
+        expect(container.querySelector('[contenteditable]')).not.toBeNull();
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('reports an edit once, so the silent cases above are not a spy that is never wired', () => {
+        const { container, onChange } = mount(readExact(EXACT_PARAGRAPH_WITH_CHECK_ITEM_STYLE));
+
+        paste(container, 'x');
 
         expect(onChange).toHaveBeenCalledTimes(1);
     });
