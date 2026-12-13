@@ -9,7 +9,7 @@ import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
 import { useTranslate } from '#/ui/translation';
 
-import { focusAfterClose } from '../../shared/helpers/focusAfterClose';
+import { PREVENT_CLOSE_AUTO_FOCUS } from '../../shared/helpers/preventCloseAutoFocus';
 import { type LinkSearch } from '../helpers/destination';
 import { registerNewLinkForm } from '../helpers/newLinkForms';
 import { type LinkAppearance, type LinkValue } from '../helpers/value';
@@ -60,9 +60,8 @@ export const LinkToolbarButton = ({
 
     useEffect(() => registerNewLinkForm(api, () => setCreating(true)), [api]);
 
-    const { returnToText, contentProps } = focusAfterClose(api);
     const finish = (): void => {
-        returnToText();
+        api.focus();
         setCreating(false);
     };
 
@@ -89,7 +88,7 @@ export const LinkToolbarButton = ({
                 </ToolbarButton>
             </Flyout.Trigger>
             <Flyout.Content
-                {...contentProps}
+                {...PREVENT_CLOSE_AUTO_FOCUS}
                 side="bottom"
                 align="start"
                 aria-labelledby={titleId}

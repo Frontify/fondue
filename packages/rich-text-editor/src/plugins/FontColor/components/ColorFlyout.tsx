@@ -10,7 +10,7 @@ import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
 import { useTranslate } from '#/ui/translation';
 
-import { focusAfterClose } from '../../shared/helpers/focusAfterClose';
+import { PREVENT_CLOSE_AUTO_FOCUS } from '../../shared/helpers/preventCloseAutoFocus';
 import {
     decodeStoredColor,
     encodeStoredColor,
@@ -71,8 +71,6 @@ export const ColorFlyout = ({ selection, api, label, isActive }: ColorFlyoutProp
     const choseRef = useRef(false);
     const switchingFormatRef = useRef(false);
 
-    const { returnToText, contentProps } = focusAfterClose(api);
-
     // The colour typing would use, not the run beside the caret: at the edge between two colours they differ.
     const fontColor = selection.marks.fontColor;
     let value: Partial<FontColorValue> | undefined;
@@ -91,7 +89,7 @@ export const ColorFlyout = ({ selection, api, label, isActive }: ColorFlyoutProp
     }
     // Closing from inside the flyout returns focus to the text.
     const close = (): void => {
-        returnToText();
+        api.focus();
         setOpen(false);
     };
 
@@ -153,7 +151,12 @@ export const ColorFlyout = ({ selection, api, label, isActive }: ColorFlyoutProp
                     </span>
                 </ToolbarButton>
             </Flyout.Trigger>
-            <Flyout.Content {...contentProps} width="300px" onEscapeKeyDown={returnToText} aria-labelledby={titleId}>
+            <Flyout.Content
+                {...PREVENT_CLOSE_AUTO_FOCUS}
+                width="300px"
+                onEscapeKeyDown={() => api.focus()}
+                aria-labelledby={titleId}
+            >
                 <Flyout.Header>
                     <span id={titleId}>{label}</span>
                 </Flyout.Header>

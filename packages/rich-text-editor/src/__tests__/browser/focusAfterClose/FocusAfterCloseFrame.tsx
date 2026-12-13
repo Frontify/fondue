@@ -7,13 +7,12 @@ import { type ReactNode, useState } from 'react';
 import { type RteDocument } from '../../../index';
 import { EditorWithMentions } from '../editorWithMentions';
 
+import { ELSEWHERE_LABEL } from './elsewhereLabel';
+
 const START_DOCUMENT: RteDocument = {
     version: 1,
     blocks: [{ type: 'paragraph', children: [{ text: 'word' }] }],
 };
-
-/** The accessible name of the field outside the editor. */
-const ELSEWHERE_LABEL = 'Elsewhere';
 
 /** The editor holding one paragraph, `word`, with its stored document in an `<output>`, and a field outside the editor. */
 export const FocusAfterCloseFrame = (): ReactNode => {

@@ -8,7 +8,7 @@ import { type EditorControlApi } from '#/core';
 import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
 
-import { focusAfterClose } from '../../shared/helpers/focusAfterClose';
+import { PREVENT_CLOSE_AUTO_FOCUS } from '../../shared/helpers/preventCloseAutoFocus';
 import { type EmojiItem } from '../types';
 
 import { EmojiPicker } from './EmojiPicker';
@@ -25,9 +25,8 @@ export const EmojiToolbarButton = ({ api, emojis, label }: EmojiToolbarButtonPro
     const titleId = useId();
     const searchRef = useRef<HTMLInputElement>(null);
 
-    const { returnToText, contentProps } = focusAfterClose(api);
     const close = (): void => {
-        returnToText();
+        api.focus();
         setOpen(false);
     };
 
@@ -39,12 +38,12 @@ export const EmojiToolbarButton = ({ api, emojis, label }: EmojiToolbarButtonPro
                 </ToolbarButton>
             </Flyout.Trigger>
             <Flyout.Content
-                {...contentProps}
+                {...PREVENT_CLOSE_AUTO_FOCUS}
                 side="bottom"
                 align="start"
                 width="336px"
                 aria-labelledby={titleId}
-                onEscapeKeyDown={returnToText}
+                onEscapeKeyDown={() => api.focus()}
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();
                     searchRef.current?.focus();

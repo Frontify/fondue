@@ -10,7 +10,7 @@ import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
 import { useTranslate } from '#/ui/translation';
 
-import { focusAfterClose } from '../../shared/helpers/focusAfterClose';
+import { PREVENT_CLOSE_AUTO_FOCUS } from '../../shared/helpers/preventCloseAutoFocus';
 import { isInTable } from '../helpers/isInTable';
 
 type MenuItem = { id: string; label: PlainStringKey; run: () => void; isAvailable?: boolean };
@@ -74,7 +74,6 @@ const menuItems = (api: EditorControlApi, shape: Shape): MenuItem[] => [
 /** Shown only while the selection is in a table. */
 export const TableMenu = ({ api, selection, label }: TableMenuProps): ReactNode => {
     const translate = useTranslate();
-    const { returnToText, contentProps } = focusAfterClose(api);
     // `shape()` answers for any grid; this keeps the menu to tables.
     if (!isInTable(selection)) {
         return null;
@@ -92,13 +91,13 @@ export const TableMenu = ({ api, selection, label }: TableMenuProps): ReactNode 
                     <IconTable size={TOOLBAR_ICON_SIZE} />
                 </ToolbarButton>
             </Dropdown.Trigger>
-            <Dropdown.Content {...contentProps} onEscapeKeyDown={returnToText}>
+            <Dropdown.Content {...PREVENT_CLOSE_AUTO_FOCUS} onEscapeKeyDown={() => api.focus()}>
                 {items.map((item) => (
                     <Dropdown.Item
                         key={item.id}
                         textValue={translate(item.label)}
                         onSelect={() => {
-                            returnToText();
+                            api.focus();
                             item.run();
                         }}
                     >
