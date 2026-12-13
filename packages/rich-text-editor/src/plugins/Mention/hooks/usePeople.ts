@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { searchIn } from '../helpers/searchIn';
-import { type MentionPluginOptions } from '../Mention';
-import { type MentionItem, type MentionItems } from '../types';
+import { type MentionItem, type MentionItems, type MentionSource } from '../types';
 
 /** How many people the picker offers at once. */
 const SUGGESTION_LIMIT = 8;
@@ -26,7 +25,7 @@ const lookupOf = (answer: Answer | null, query: string, attempt: number): People
     return 'settled';
 };
 
-const searchOf = (items: MentionPluginOptions['items']): MentionItems => {
+const searchOf = (items: MentionSource): MentionItems => {
     if (typeof items === 'function') {
         return items;
     }
@@ -49,9 +48,10 @@ export type UsePeopleResult = {
  *
  * A new list looks up again; a new search function applies from the next query, so one built on every render does not loop.
  */
-export const usePeople = (items: MentionPluginOptions['items'], query: string): UsePeopleResult => {
+export const usePeople = (items: MentionSource, query: string): UsePeopleResult => {
     const [answer, setAnswer] = useState<Answer | null>(null);
     const [attempt, setAttempt] = useState(0);
+    // A new function applies from the next query, so one built on every render does not search again.
     const searchRef = useRef(searchOf(items));
     searchRef.current = searchOf(items);
     let list: readonly MentionItem[] | undefined;
@@ -60,6 +60,7 @@ export const usePeople = (items: MentionPluginOptions['items'], query: string): 
     }
 
     useEffect(() => {
+        const search = searchRef.current;
         let current = true;
         const settle = (outcome: PeopleOutcome): void => {
             if (current) {
@@ -68,7 +69,7 @@ export const usePeople = (items: MentionPluginOptions['items'], query: string): 
         };
         // Called inside `then`, so a lookup that throws at once fails like one that rejects.
         Promise.resolve()
-            .then(() => searchRef.current(query))
+            .then(() => search(query))
             .then((people) => settle({ status: 'found', people: people.slice(0, SUGGESTION_LIMIT) }))
             .catch((error: unknown) => {
                 settle({ status: 'failed' });
@@ -78,7 +79,7 @@ export const usePeople = (items: MentionPluginOptions['items'], query: string): 
         return () => {
             current = false;
         };
-        // Intentional: a search function is read through the ref; only a list is a dependency.
+        // Intentional: a search function is read through the ref, so only a list is a dependency.
         // eslint-disable-next-line @eslint-react/exhaustive-deps
     }, [list, query, attempt]);
 

@@ -8,9 +8,8 @@ import {
     useSyncExternalStore,
 } from 'react';
 
-import { type EditProps, type PluginRegistry, type RteEditView } from '#/core';
-
-type EditViewMaps = Pick<PluginRegistry, 'edits' | 'drafts'>;
+import { type EditProps, type RteEditView } from '#/core';
+import { type EditViewMaps } from '#/editor/port';
 
 /**
  * The latest `edit` and `drafts` views of one editor, as an external store: the views of a

@@ -6,14 +6,13 @@ import { MentionEditor } from './components/MentionEditor';
 import { MentionLink } from './components/MentionLink';
 import { mentionAttributes, mentionDisplay } from './helpers/display';
 import styles from './mention.module.scss';
-import { type MentionHref, type MentionItem, type MentionItems, type MentionValue } from './types';
-
-export { searchIn } from './helpers/searchIn';
+import { type MentionHref, type MentionSource, type MentionValue } from './types';
 
 export type MentionContentOptions = {
     /**
      * Returns where a mention links to, such as the profile of a person or group.
      * Without it, or where it returns `undefined`, the mention is plain text.
+     * It also shapes the stored mention's link, read when the editor is built, so change it by remounting the editor with a new `key`.
      */
     href?: MentionHref;
     /**
@@ -86,7 +85,7 @@ export type MentionPluginOptions = MentionContentOptions & {
      * Who can be mentioned. A list is searched by username and name, ignoring case.
      * A function receives the text typed after the trigger and returns the matches, or a promise of them.
      */
-    items: readonly MentionItem[] | MentionItems;
+    items: MentionSource;
 };
 
 /**

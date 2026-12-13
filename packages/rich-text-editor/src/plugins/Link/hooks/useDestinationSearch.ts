@@ -25,7 +25,7 @@ type Answer =
  */
 export const useDestinationSearch = (search: LinkSearch | undefined, query: string): DestinationSearch => {
     const wanted = query.trim();
-    // A new function applies from the next query, so a search built on every render does not run again.
+    // A new function applies from the next query, so one built on every render does not search again.
     const searchRef = useRef(search);
     searchRef.current = search;
     const isEnabled = search !== undefined;
