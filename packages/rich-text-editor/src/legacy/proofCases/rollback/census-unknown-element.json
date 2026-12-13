@@ -1,3 +1,4 @@
 {"rule": "proof-rollback-legacy-editor", "description": "an unknown block element",
 "stored": [{"type": "blockquote", "children": [{"text": "Pasted quote", "textStyle": "p"}]}],
-"convertOutcome": "normalized", "toLegacyOutcome": "exact", "mentionedUserIds": []}
+"convertOutcome": "normalized",
+"expectedDisplay": "<p dir=\"auto\" class=\"[overflow-wrap:anywhere]\" style=\"font-size: 13px; line-height: 16px;\">Pasted quote</p>", "toLegacyOutcome": "exact", "mentionedUserIds": []}
