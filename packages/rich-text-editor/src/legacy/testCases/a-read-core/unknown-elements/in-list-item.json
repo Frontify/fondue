@@ -1,0 +1,4 @@
+{"rule": "code-unknown-element", "description": "lift an unknown block inside a list item into a paragraph and report it",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "callout", "children": [{"text": "Lorem"}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0, 0, 0]}]}

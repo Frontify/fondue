@@ -7,8 +7,8 @@ import {
     type ConvertLegacyRichTextOptions,
     type LegacyElement,
     type LegacyRichTextPath,
-    type LegacyRichTextReviewCode,
-    type LegacyRichTextReviewDiagnostic,
+    type LegacyRichTextReaderCode,
+    type LegacyRichTextReaderDiagnostic,
     type LegacyText,
     type LinkValue,
     type OpenBlock,
@@ -34,7 +34,7 @@ type OpenInlineElement = Exclude<OpenInline, OpenText>;
 type KeptWholeNode = OpenNode & OpenInlineElement;
 
 export type MappingContext = {
-    diagnostics: LegacyRichTextReviewDiagnostic[];
+    diagnostics: LegacyRichTextReaderDiagnostic[];
     copyBudget: CopyBudget;
     reservedTypePath?: LegacyRichTextPath;
     resolveMention: ConvertLegacyRichTextOptions['resolveMention'];
@@ -66,7 +66,7 @@ export const isOpenText = (inline: OpenInline): inline is OpenText => {
     return inline.type === undefined;
 };
 
-export const report = (context: MappingContext, code: LegacyRichTextReviewCode, path: LegacyRichTextPath): void => {
+export const report = (context: MappingContext, code: LegacyRichTextReaderCode, path: LegacyRichTextPath): void => {
     context.diagnostics.push({ code, path });
 };
 

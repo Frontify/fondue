@@ -7,7 +7,10 @@ import {
     DOCUMENT_VERSION,
     type ConvertLegacyRichTextOptions,
     type ConvertLegacyRichTextResult,
+    type LegacyRichTextNormalizedDiagnostic,
     type LegacyRichTextPath,
+    type LegacyRichTextReaderCode,
+    type LegacyRichTextReaderDiagnostic,
     type RteDocument,
 } from './types';
 
@@ -19,7 +22,28 @@ type Refusal = {
     };
 }[RefusedResult['outcome']];
 
+type ReaderOutcome = 'normalized' | 'requires-review';
+
 const DOCUMENT_PATH: LegacyRichTextPath = [];
+
+// The one place that decides whether a reported code leaves the document editable as it is or needs a person to look.
+const OUTCOME_BY_CODE: Record<LegacyRichTextReaderCode, ReaderOutcome> = {
+    'unknown-property': 'requires-review',
+    'indent-jump': 'normalized',
+    'link-unsafe': 'normalized',
+    'link-conflict': 'normalized',
+    'button-style-unknown': 'normalized',
+    'mention-unresolved': 'normalized',
+    'excluded-marks': 'normalized',
+    'color-unparsed': 'normalized',
+    'unknown-element': 'normalized',
+};
+
+const isNormalizedDiagnostic = (
+    diagnostic: LegacyRichTextReaderDiagnostic,
+): diagnostic is LegacyRichTextNormalizedDiagnostic => {
+    return OUTCOME_BY_CODE[diagnostic.code] === 'normalized';
+};
 
 const refuse = (refusal: Refusal, path: LegacyRichTextPath): RefusedResult => {
     switch (refusal.outcome) {
@@ -84,6 +108,15 @@ export const convertLegacyRichText = (
     if (firstDiagnostic === undefined) {
         // No diagnostic means every block and mark written is one the closed document declares.
         return { outcome: 'exact', document: { version: DOCUMENT_VERSION, blocks } as RteDocument, diagnostics: [] };
+    }
+
+    // Elements the reader still keeps whole are typed as the closed document until a later change maps them.
+    if (isNormalizedDiagnostic(firstDiagnostic) && otherDiagnostics.every(isNormalizedDiagnostic)) {
+        return {
+            outcome: 'normalized',
+            document: { version: DOCUMENT_VERSION, blocks } as RteDocument,
+            diagnostics: [firstDiagnostic, ...otherDiagnostics],
+        };
     }
 
     return {

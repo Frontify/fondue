@@ -19,7 +19,7 @@ import {
     type LegacyElement,
     type LegacyNode,
     type LegacyRichTextPath,
-    type LegacyRichTextReviewDiagnostic,
+    type LegacyRichTextReaderDiagnostic,
     type LegacyRichTextTree,
     type LegacyText,
     type OpenBlock,
@@ -31,6 +31,7 @@ import {
     BASE_CHECK_INDENT,
     BLOCK_KEYS,
     INACTIVE_COLUMN_BREAK,
+    KEPT_WHOLE_TYPES,
     MAX_INDENT_STEP,
     LEGACY_ALIGN_KEY,
     LEGACY_BREAK_AFTER_COLUMN_KEY,
@@ -53,7 +54,7 @@ import {
 
 type FromLegacyTreeOptions = Pick<ConvertLegacyRichTextOptions, 'resolveMention'>;
 type FromLegacyTreeResult =
-    | { status: 'mapped'; blocks: OpenBlock[]; diagnostics: LegacyRichTextReviewDiagnostic[] }
+    | { status: 'mapped'; blocks: OpenBlock[]; diagnostics: LegacyRichTextReaderDiagnostic[] }
     | { status: 'limit-exceeded' }
     | { status: 'reserved-type'; path: LegacyRichTextPath };
 
@@ -182,6 +183,16 @@ const acceptCheckListTextStyle = (element: LegacyElement, target: object, accept
 
     acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
     setOwn(target, LEGACY_TEXT_STYLE_KEY, LEGACY_CHECKBOX_ITEM_TYPE);
+};
+
+// Legacy draws a list item's text in its text's style, and the text of a block in the style of the block.
+const readStyleSource = (position: BlockPosition): TextStyleSource => {
+    switch (position) {
+        case 'topLevel':
+            return 'block';
+        case 'nested':
+            return 'item';
+    }
 };
 
 const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] => {
@@ -324,10 +335,111 @@ const mapBlock = (entry: BlockEntry, element: LegacyElement, options: BlockOptio
     }
 };
 
+const findInlineRunEnd = (nodes: LegacyNode[], start: number): number => {
+    let end = start + 1;
+    while (end < nodes.length && readListItemChild(nodes[end]!).kind === 'inline') {
+        end += 1;
+    }
+
+    return end;
+};
+
+/** Maps the children of an element that holds blocks: each run of inline children is one paragraph, and an empty element gets an empty paragraph. */
+const mapBlockContent = (
+    element: LegacyElement,
+    path: LegacyRichTextPath,
+    position: BlockPosition,
+    context: MappingContext,
+): OpenBlock[] => {
+    const blocks: OpenBlock[] = [];
+    let index = 0;
+
+    while (index < element.children.length) {
+        const child = readListItemChild(element.children[index]!);
+        switch (child.kind) {
+            case 'inline': {
+                const end = findInlineRunEnd(element.children, index);
+
+                blocks.push({
+                    type: 'paragraph',
+                    children: mapInline(element.children.slice(index, end), {
+                        parentPath: path,
+                        firstIndex: index,
+                        blockStyle: DEFAULT_BLOCK_STYLE,
+                        styleSource: readStyleSource(position),
+                        context,
+                    }),
+                });
+                index = end;
+                break;
+            }
+            case 'element':
+                blocks.push(...mapBlockElement(child.element, [...path, index], position, context));
+                index += 1;
+                break;
+        }
+    }
+
+    if (blocks.length === 0) {
+        blocks.push({ type: 'paragraph', children: [] });
+    }
+
+    return blocks;
+};
+
+// An unknown element is replaced by its content, so a person still sees the text it held.
+const liftBlockContent = (
+    element: LegacyElement,
+    path: LegacyRichTextPath,
+    position: BlockPosition,
+    context: MappingContext,
+): OpenBlock[] => {
+    report(context, 'unknown-element', path);
+
+    return mapBlockContent(element, path, position, context);
+};
+
+const mapUnknownBlock = (
+    element: LegacyElement,
+    path: LegacyRichTextPath,
+    position: BlockPosition,
+    context: MappingContext,
+): OpenBlock[] => {
+    if (KEPT_WHOLE_TYPES.has(element.type)) {
+        return [keepWhole(element, path, context)];
+    }
+
+    return liftBlockContent(element, path, position, context);
+};
+
+const mapBlockElement = (
+    element: LegacyElement,
+    path: LegacyRichTextPath,
+    position: BlockPosition,
+    context: MappingContext,
+): OpenBlock[] => {
+    const entry = readBlockEntry(element, position);
+    if (entry === undefined) {
+        return mapUnknownBlock(element, path, position, context);
+    }
+
+    const blocks: OpenBlock[] = [];
+    if (isEmptyList(entry, element)) {
+        // The legacy view still draws an empty list's box, and with it the list's column break.
+        blocks.push(keepWhole(element, path, context));
+    } else {
+        blocks.push(mapBlock(entry, element, { path, position, context }));
+    }
+
+    if (readColumnBreak(element, position) === 'starts-column') {
+        blocks.push({ type: 'columnBreak' });
+    }
+
+    return blocks;
+};
+
 const mapListItem = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenNode => {
     const node: OpenNode = { type: 'listItem' };
-    const children: OpenBlock[] = [];
-    let index = 0;
 
     copyUndeclaredProperties({
         element,
@@ -338,51 +450,21 @@ const mapListItem = (element: LegacyElement, path: LegacyRichTextPath, context: 
         context,
     });
 
-    while (index < element.children.length) {
-        const child = readListItemChild(element.children[index]!);
-        switch (child.kind) {
-            case 'inline': {
-                let end = index + 1;
-                while (end < element.children.length && readListItemChild(element.children[end]!).kind === 'inline') {
-                    end += 1;
-                }
-
-                children.push({
-                    type: 'paragraph',
-                    children: mapInline(element.children.slice(index, end), {
-                        parentPath: path,
-                        firstIndex: index,
-                        blockStyle: DEFAULT_BLOCK_STYLE,
-                        styleSource: 'item',
-                        context,
-                    }),
-                });
-                index = end;
-                break;
-            }
-            case 'element':
-                children.push(mapListItemElement(child.element, [...path, index], context));
-                index += 1;
-                break;
-        }
-    }
-
-    if (children.length === 0) {
-        children.push({ type: 'paragraph', children: [] });
-    }
-
-    node.children = children;
+    node.children = mapBlockContent(element, path, 'nested', context);
 
     return node;
 };
 
-const mapListItemElement = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenBlock => {
-    const entry = readBlockEntry(element, 'nested');
-    if (entry === undefined || isEmptyList(entry, element)) {
-        return keepWhole(element, path, context);
+const mapListChild = (child: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenBlock => {
+    if (child.type === LEGACY_LIST_ITEM_TYPE) {
+        return mapListItem(child, path, context);
     }
 
-    return mapBlock(entry, element, { path, position: 'nested', context });
+    if (KEPT_WHOLE_TYPES.has(child.type)) {
+        return keepWhole(child, path, context);
+    }
+
+    return { type: 'listItem', children: liftBlockContent(child, path, 'nested', context) };
 };
 
 const mapList = (element: LegacyElement, listType: ListType, options: BlockOptions): OpenNode => {
@@ -408,10 +490,8 @@ const mapList = (element: LegacyElement, listType: ListType, options: BlockOptio
                 context,
             });
             children.push({ type: 'listItem', children: [paragraph] });
-        } else if (child.type === LEGACY_LIST_ITEM_TYPE) {
-            children.push(mapListItem(child, childPath, context));
         } else {
-            children.push(keepWhole(child, childPath, context));
+            children.push(mapListChild(child, childPath, context));
         }
     }
 
@@ -552,27 +632,6 @@ const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: Mapp
     return { status: 'mapped', blocks, nextIndex: index };
 };
 
-const mapTopLevelBlock = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenBlock[] => {
-    const entry = readBlockEntry(element, 'topLevel');
-    if (entry === undefined) {
-        return [keepWhole(element, path, context)];
-    }
-
-    const blocks: OpenBlock[] = [];
-    if (isEmptyList(entry, element)) {
-        // The legacy view still draws an empty list's box, and with it the list's column break.
-        blocks.push(keepWhole(element, path, context));
-    } else {
-        blocks.push(mapBlock(entry, element, { path, position: 'topLevel', context }));
-    }
-
-    if (readColumnBreak(element, 'topLevel') === 'starts-column') {
-        blocks.push({ type: 'columnBreak' });
-    }
-
-    return blocks;
-};
-
 const mapTopLevel = (tree: LegacyRichTextTree, context: MappingContext): TopLevelMapping => {
     const blocks: OpenBlock[] = [];
     let index = 0;
@@ -605,7 +664,7 @@ const mapTopLevel = (tree: LegacyRichTextTree, context: MappingContext): TopLeve
             continue;
         }
 
-        blocks.push(...mapTopLevelBlock(node, [index], context));
+        blocks.push(...mapBlockElement(node, [index], 'topLevel', context));
         index += 1;
     }
 

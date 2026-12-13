@@ -23,15 +23,15 @@ import {
 import {
     type LegacyElement,
     type LegacyRichTextPath,
-    type LegacyRichTextReviewCode,
-    type LegacyRichTextReviewDiagnostic,
+    type LegacyRichTextReaderCode,
+    type LegacyRichTextReaderDiagnostic,
     type LinkAppearance,
     type LinkValue,
     type MentionInline,
-    type MentionLookup,
     type OpenInline,
 } from './types';
 import {
+    KEPT_WHOLE_TYPES,
     LEGACY_BUTTON_STYLE_KEY,
     LEGACY_BUTTON_TYPE,
     LEGACY_CATEGORY_KEY,
@@ -57,7 +57,7 @@ type LinkReading =
     | { status: 'chosen-link-dropped'; link: ReadLinkValue }
     | { status: 'link-conflict'; link: ReadLinkValue }
     | { status: 'unsafe' };
-type LinkDecision = { status: 'link' } | { status: 'kept-whole'; diagnostics: LegacyRichTextReviewDiagnostic[] };
+type LinkDecision = { status: 'link' } | { status: 'kept-whole'; diagnostics: LegacyRichTextReaderDiagnostic[] };
 type EditorView = { url: unknown; target: unknown; searchResultLink: unknown; chosenOpenInNewTab: unknown };
 
 const LINK_KEYS = new Set<string>([
@@ -78,7 +78,7 @@ const LEGACY_MENTION_KEYS = new Set<string>([
 
 const DEFAULT_BUTTON_APPEARANCE: LinkAppearance = 'primary';
 
-const LINK_REVIEW_CODES: Record<LinkReading['status'], LegacyRichTextReviewCode | null> = {
+const LINK_REVIEW_CODES: Record<LinkReading['status'], LegacyRichTextReaderCode | null> = {
     linked: null,
     'button-style-unknown': 'button-style-unknown',
     'target-unknown': 'unknown-property',
@@ -199,7 +199,11 @@ const readButton = (element: LegacyElement): LinkReading => {
     return readLinkedStatus(element, link);
 };
 
-const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenInline => {
+const reportUnknownMentionProperties = (
+    element: LegacyElement,
+    path: LegacyRichTextPath,
+    context: MappingContext,
+): void => {
     const keys = Object.keys(element);
     for (const key of keys) {
         if (!LEGACY_MENTION_KEYS.has(key)) {
@@ -207,14 +211,32 @@ const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: M
         }
     }
 
-    const legacyValue = element[LEGACY_VALUE_KEY];
-    if (keys.includes(LEGACY_VALUE_KEY) && typeof legacyValue !== 'string') {
+    if (keys.includes(LEGACY_VALUE_KEY) && typeof element[LEGACY_VALUE_KEY] !== 'string') {
         report(context, 'unknown-property', path);
     }
+};
+
+const appendMention = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
+    const { path, context } = options;
+    reportUnknownMentionProperties(element, path, context);
 
     const reference = readMentionReference(element);
     if (reference.status === 'unknown') {
-        return keepWhole(element, path, context);
+        output.push(keepWhole(element, path, context));
+
+        return;
+    }
+
+    const legacyValue = element[LEGACY_VALUE_KEY];
+    const { resolveMention } = context;
+    if (resolveMention === undefined) {
+        // A host without mentions has nowhere to show one, so it reads as the text legacy stored for it.
+        report(context, 'mention-unresolved', path);
+        if (typeof legacyValue === 'string') {
+            appendTextLeaf(output, { text: legacyValue }, options);
+        }
+
+        return;
     }
 
     const mention: MentionInline = { type: 'mention', id: reference.id, username: '', name: '' };
@@ -222,11 +244,7 @@ const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: M
         mention.name = legacyValue;
     }
 
-    let lookup: MentionLookup = { status: 'unresolved' };
-    if (context.resolveMention !== undefined) {
-        lookup = context.resolveMention(reference.kind, reference.id);
-    }
-
+    const lookup = resolveMention(reference.kind, reference.id);
     switch (lookup.status) {
         case 'resolved':
             mention.username = lookup.username;
@@ -241,7 +259,7 @@ const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: M
         mention.kind = reference.kind;
     }
 
-    return mention;
+    output.push(mention);
 };
 
 // A link lives on text leaves, so one with no text to put it on would lose its url and style.
@@ -282,7 +300,7 @@ const readLinkDecision = (
         allowedKeys = BUTTON_KEYS;
     }
 
-    const diagnostics: LegacyRichTextReviewDiagnostic[] = [];
+    const diagnostics: LegacyRichTextReaderDiagnostic[] = [];
     for (const key of Object.keys(element)) {
         if (!allowedKeys.has(key)) {
             diagnostics.push({ code: 'unknown-property', path });
@@ -349,6 +367,23 @@ export const isInlineKeptWhole = (type: string): boolean => {
     return !MAPPED_INLINE_TYPES.has(type);
 };
 
+// An unknown inline element is replaced by its content, so the text it held keeps its marks.
+const flattenInlineElement = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
+    const { path, blockStyle, styleSource, context } = options;
+    report(context, 'unknown-element', path);
+
+    for (let index = 0; index < element.children.length; index++) {
+        const child = element.children[index]!;
+        const childPath = [...path, index];
+
+        if (isLegacyText(child)) {
+            appendTextLeaf(output, child, { path: childPath, blockStyle, styleSource, context });
+        } else {
+            appendInlineElement(output, child, { path: childPath, blockStyle, styleSource, context });
+        }
+    }
+};
+
 export const appendInlineElement = (
     output: OpenInline[],
     element: LegacyElement,
@@ -356,13 +391,20 @@ export const appendInlineElement = (
 ): void => {
     const { path, context } = options;
 
-    if (isInlineKeptWhole(element.type)) {
+    if (KEPT_WHOLE_TYPES.has(element.type)) {
         output.push(keepWhole(element, path, context));
+
+        return;
+    }
+
+    if (isInlineKeptWhole(element.type)) {
+        flattenInlineElement(output, element, options);
+
         return;
     }
 
     if (element.type === LEGACY_MENTION_TYPE) {
-        output.push(mapMention(element, path, context));
+        appendMention(output, element, options);
 
         return;
     }

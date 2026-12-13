@@ -50,18 +50,22 @@ export type LegacyRichTextTree = LegacyNode[];
 export type LegacyRichTextPath = readonly number[];
 
 /**
- * What the reader changed or kept without a mapping, so a person should check it:
- * - `indent-jump`: a check item is more than one level deeper than the one before, or the first item is above level 0.
+ * What the reader kept without a mapping, so a person should check it:
+ * - `unknown-property`: an element or text leaf has a property the reader does not map; it is kept unless its key is reserved.
+ */
+export type LegacyRichTextReviewCode = 'unknown-property';
+/**
+ * What the reader changed so the value fits the new format; the document stays editable and each diagnostic says what changed:
+ * - `indent-jump`: a check item is more than one level deeper than the one before, or the first item is above level 0, so it sits one level below the one before, or at level 0.
  * - `link-unsafe`: an address is not safe, so it is dropped; a link's text stays without the link.
  * - `link-conflict`: an anchor's url or target differs from its chosen link, so the chosen link wins.
  * - `button-style-unknown`: a button style is not one the new format has, so the link has no appearance.
- * - `mention-unresolved`: a mention's names cannot be looked up, so it keeps its stored name and an empty username.
+ * - `mention-unresolved`: a mention's names cannot be looked up, so it reads as its stored text, or keeps its stored name and an empty username when the host looks mentions up.
  * - `excluded-marks`: a text leaf has subscript and superscript, so superscript is dropped.
  * - `color-unparsed`: a colour value cannot be read, so it is dropped.
- * - `unknown-element`: an element is kept whole because the reader does not map it.
- * - `unknown-property`: an element or text leaf has a property the reader does not map; it is kept unless its key is reserved.
+ * - `unknown-element`: an element is not one the reader maps, so it is replaced by its content.
  */
-export type LegacyRichTextReviewCode =
+export type LegacyRichTextNormalizedCode =
     | 'indent-jump'
     | 'link-unsafe'
     | 'link-conflict'
@@ -69,8 +73,9 @@ export type LegacyRichTextReviewCode =
     | 'mention-unresolved'
     | 'excluded-marks'
     | 'color-unparsed'
-    | 'unknown-element'
-    | 'unknown-property';
+    | 'unknown-element';
+/** Every code the reader reports for a value it converts. */
+export type LegacyRichTextReaderCode = LegacyRichTextReviewCode | LegacyRichTextNormalizedCode;
 /**
  * Why the value is left unconverted, though it is well formed:
  * - `limit-exceeded`: the value goes over a size, depth, node or copy limit.
@@ -105,7 +110,8 @@ export type LegacyRichTextNotReversibleCode =
 
 /** A finding about the input. It holds a code and a path only, never content from the source. */
 export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTextPath };
-export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReviewCode>;
+export type LegacyRichTextNormalizedDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextNormalizedCode>;
+export type LegacyRichTextReaderDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReaderCode>;
 /** A loss inside a written tree; `lost-document` comes only with `not-reversible`, which has no tree. */
 export type LegacyRichTextLostDiagnostic = LegacyRichTextDiagnostic<Exclude<LegacyRichTextLostCode, 'lost-document'>>;
 export type LegacyRichTextParityDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextParityCode>;
@@ -119,7 +125,8 @@ export type ResolveMention = (kind: MentionInline['kind'], id: string) => Mentio
 export type ConvertLegacyRichTextOptions = {
     /**
      * Looks up a mention's display names.
-     * Unresolved or absent: an empty username, the legacy `value` as the name and a mention-unresolved review.
+     * Unresolved: an empty username, the legacy `value` as the name and a mention-unresolved diagnostic.
+     * Left out: the host has no mentions, so a mention reads as its legacy `value` text, or is dropped without one, with a mention-unresolved diagnostic.
      */
     resolveMention?: ResolveMention;
 };
@@ -127,6 +134,7 @@ export type ConvertLegacyRichTextOptions = {
 /**
  * The result of converting a legacy value. Each outcome tells a host what to do:
  * - `exact`: `document` is a closed document. Save it.
+ * - `normalized`: `document` is editable, and the diagnostics say what the reader changed.
  * - `requires-review`: `document` is the open document, with at least one review diagnostic. Show it for a person to check.
  * - `unsupported`: no document. Keep the legacy value.
  * - `invalid`: no document. Keep the legacy value.
@@ -134,9 +142,14 @@ export type ConvertLegacyRichTextOptions = {
 export type ConvertLegacyRichTextResult =
     | { outcome: 'exact'; document: RteDocument; diagnostics: [] }
     | {
+          outcome: 'normalized';
+          document: RteDocument;
+          diagnostics: [LegacyRichTextNormalizedDiagnostic, ...LegacyRichTextNormalizedDiagnostic[]];
+      }
+    | {
           outcome: 'requires-review';
           document: OpenRichTextDocument;
-          diagnostics: [LegacyRichTextReviewDiagnostic, ...LegacyRichTextReviewDiagnostic[]];
+          diagnostics: [LegacyRichTextReaderDiagnostic, ...LegacyRichTextReaderDiagnostic[]];
       }
     | {
           outcome: 'unsupported';

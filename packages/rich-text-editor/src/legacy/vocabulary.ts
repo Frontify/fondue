@@ -154,6 +154,9 @@ export const isReservedType = (type: string): boolean => {
     return isNewFormatBlockType(type) || Object.keys(NEW_FORMAT_INLINE_TYPES).includes(type);
 };
 
+/** Element types the reader keeps whole, for the census to promote a type it proves real. */
+export const KEPT_WHOLE_TYPES: ReadonlySet<string> = new Set<string>([]);
+
 const isLegacyMentionCategory = (value: string): value is LegacyMentionCategory => {
     return Object.keys(KIND_BY_LEGACY_CATEGORY).includes(value);
 };

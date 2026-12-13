@@ -87,7 +87,7 @@ describe('convertLegacyRichText mapping', () => {
         expect(readNested(marks[0])).not.toBe(readNested(marks[1]));
     });
 
-    it('should keep a tree of many unknown inline elements with extra keys under the copy limit', () => {
+    it('should flatten a tree of many unknown inline elements with extra keys under the copy limit', () => {
         const children = Array.from({ length: UNKNOWN_INLINE_COUNT }, (_, index) => ({
             type: 'emoji',
             first: index,
@@ -97,7 +97,7 @@ describe('convertLegacyRichText mapping', () => {
         }));
         const result = convertTree([{ type: 'p', children }]);
 
-        expect(result.outcome).toBe('requires-review');
+        expect(result.outcome).toBe('normalized');
         expect(result.diagnostics).toHaveLength(UNKNOWN_INLINE_COUNT);
     });
 });
@@ -122,12 +122,15 @@ describe('convertLegacyRichText prototype keys', () => {
         },
     );
 
-    it('should keep a __proto__ key inside an unknown element as plain data', () => {
-        const value = '[{"type":"emoji","__proto__":{"polluted":true},"children":[{"text":""}]}]';
-        const block = convertLegacyRichText(value).document?.blocks[0];
+    it('should keep a __proto__ key inside an element kept whole as plain data', () => {
+        const value =
+            '[{"type":"p","children":[{"type":"a","__proto__":{"polluted":true},"children":[{"text":"Lorem"}]}]}]';
+        const paragraph = convertLegacyRichText(value).document?.blocks[0];
+        const children: unknown = Reflect.get(Object(paragraph), 'children');
+        const first: unknown = Reflect.get(Object(children), 0);
 
-        expect(Object.getPrototypeOf(block)).toBe(Object.prototype);
-        expect(Object.keys(block ?? {})).toEqual(['type', '__proto__', 'children']);
+        expect(Object.getPrototypeOf(first)).toBe(Object.prototype);
+        expect(JSON.stringify(first)).toBe('{"type":"a","__proto__":{"polluted":true},"children":[{"text":"Lorem"}]}');
         expect(Reflect.get({}, 'polluted')).toBeUndefined();
     });
 });

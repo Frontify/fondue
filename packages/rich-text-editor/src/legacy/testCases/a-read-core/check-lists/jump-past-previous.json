@@ -1,0 +1,5 @@
+{"rule": "code-indent-jump", "description": "nest a check item that is more than one indent deeper only one level below the item before it",
+"legacy": [{"type": "checkbox-item", "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "indent": 3, "children": [{"text": "ipsum"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}, {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}]}]}],
+"outcome": "normalized", "diagnostics": [{"code": "indent-jump", "path": [1]}]}

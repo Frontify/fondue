@@ -1,4 +1,4 @@
-{"rule": "code-reserved-type", "description": "refuse a reserved type inside an element kept whole",
-"legacy": [{"type": "div", "children": [{"type": "horizontalRule", "children": [{"text": ""}]}]}],
+{"rule": "code-reserved-type", "description": "refuse a reserved type inside a link kept whole for an unknown key",
+"legacy": [{"type": "p", "children": [{"type": "a", "extra": 1, "children": [{"type": "horizontalRule", "children": [{"text": ""}]}]}]}],
 "outcome": "unsupported",
-"diagnostics": [{"code": "reserved-type", "path": [0, 0]}]}
+"diagnostics": [{"code": "reserved-type", "path": [0, 0, 0]}]}
