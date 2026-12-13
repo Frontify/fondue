@@ -4,21 +4,22 @@ import { autoJoin } from 'prosemirror-commands';
 import {
     type Attrs,
     type Node as PmNode,
+    type NodeRange,
     type NodeType as PmNodeType,
     type ResolvedPos,
     type Schema,
 } from 'prosemirror-model';
-import { liftListItem, sinkListItem, splitListItem as pmSplitListItem, wrapInList } from 'prosemirror-schema-list';
+import { liftListItem, sinkListItem, splitListItem as pmSplitListItem, wrapRangeInList } from 'prosemirror-schema-list';
 import { type Command, type EditorState, Selection, TextSelection, type Transaction } from 'prosemirror-state';
-import { Mapping } from 'prosemirror-transform';
+import { findWrapping, Mapping } from 'prosemirror-transform';
 import { type EditorView } from 'prosemirror-view';
 
-import { type EditorControlApi, type PluginRegistry } from '#/core';
+import { type EditorControlApi, PARAGRAPH, type PluginRegistry } from '#/core';
 
 import { mapChildren } from '../schema/documentConversion';
 import { warnUnknownType } from '../schema/warnings';
 
-import { withCarriedAttrs } from './carriedAttrs';
+import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
 
 /**
@@ -132,6 +133,65 @@ const splitListItem =
 const joiningLists = (command: Command, itemTypeByList: Map<string, string>): Command =>
     autoJoin(command, (before, after) => itemTypeByList.has(before.type.name) && before.sameMarkup(after));
 
+// Wrapping
+
+/**
+ * The range to wrap in `listType`. When only its blocks' type stops the wrapping, they become paragraphs in
+ * `transaction` first, keeping their carried attributes, as the legacy editor did. Null when no wrapping fits;
+ * the caller then drops `transaction`.
+ */
+export const rangeForList = (
+    transaction: Transaction,
+    range: NodeRange,
+    listType: PmNodeType,
+    registry: PluginRegistry,
+): NodeRange | null => {
+    if (findWrapping(range, listType)) {
+        return range;
+    }
+
+    const paragraphType = listType.schema.nodes[PARAGRAPH];
+    if (!paragraphType) {
+        return null;
+    }
+
+    transaction.setBlockType(
+        range.start,
+        range.end,
+        paragraphType,
+        keepCarriedAttrs(registry, paragraphType, undefined),
+    );
+
+    const $from = transaction.doc.resolve(transaction.mapping.map(range.$from.pos));
+    const $to = transaction.doc.resolve(transaction.mapping.map(range.$to.pos));
+    const wrapped = $from.blockRange($to);
+    if (!wrapped || !findWrapping(wrapped, listType)) {
+        return null;
+    }
+
+    return wrapped;
+};
+
+/** Wraps the blocks the selection touches in `listType`, one item each, turning blocks that cannot be items into paragraphs. */
+const wrapSelectionInList =
+    (listType: PmNodeType, registry: PluginRegistry): Command =>
+    (state, dispatch) => {
+        const { $from, $to } = state.selection;
+        const blocks = $from.blockRange($to);
+        if (!blocks) {
+            return false;
+        }
+
+        const transaction = state.tr;
+        const range = rangeForList(transaction, blocks, listType, registry);
+        if (!range || !wrapRangeInList(transaction, range, listType)) {
+            return false;
+        }
+
+        dispatch?.(transaction.scrollIntoView());
+        return true;
+    };
+
 // The list half of the control API
 
 /** Implements `EditorControlApi['lists']` against the live view. */
@@ -165,7 +225,7 @@ export const createListApi = (
             const current = findList(view.state, itemTypeByList);
 
             if (!current) {
-                joiningLists(wrapInList(listType), itemTypeByList)(view.state, dispatch);
+                joiningLists(wrapSelectionInList(listType, registry), itemTypeByList)(view.state, dispatch);
             } else if (current.node.type === listType) {
                 runListCommand(liftListItem);
             } else {

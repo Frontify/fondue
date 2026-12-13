@@ -78,6 +78,20 @@ describe('toggling a list', () => {
         ]);
     });
 
+    it('turns a styled block into a bullet list item holding a paragraph, and one undo restores the block', () => {
+        const styledBlock = { type: 'textStyle', style: 'heading1', children: [text('Note')] };
+        const editor = editorWith([...shipped('history', 'text-style'), ...plugins], [styledBlock]);
+        editor.caretAfter('No');
+
+        editor.api.lists.toggle('bulletList');
+
+        expect(editor.stored()).toEqual([bullets('Note')]);
+
+        undo(editor.view.state, editor.view.dispatch);
+
+        expect(editor.stored()).toEqual([styledBlock]);
+    });
+
     it('unwraps the item when the list is already of that type', () => {
         const editor = editorWith(plugins, [bullets('one')]);
         editor.caretAfter('on');
