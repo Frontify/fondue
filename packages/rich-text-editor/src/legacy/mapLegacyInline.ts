@@ -48,7 +48,7 @@ import {
     readMentionReference,
 } from './vocabulary';
 
-export type InlineElementOptions = Pick<TextLeafOptions, 'path' | 'blockStyle' | 'context'>;
+export type InlineElementOptions = Pick<TextLeafOptions, 'path' | 'blockStyle' | 'styleSource' | 'context'>;
 
 type LinkReading =
     | { status: 'linked'; link: ReadLinkValue }
@@ -301,7 +301,7 @@ const readLinkDecision = (
 };
 
 const appendLink = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
-    const { path, blockStyle, context } = options;
+    const { path, blockStyle, styleSource, context } = options;
     let reading: LinkReading;
     if (element.type === LEGACY_BUTTON_TYPE) {
         reading = readButton(element);
@@ -334,7 +334,7 @@ const appendLink = (output: OpenInline[], element: LegacyElement, options: Inlin
         const childPath = [...path, index];
 
         if (isLegacyText(child)) {
-            appendTextLeaf(output, child, { path: childPath, blockStyle, link, context });
+            appendTextLeaf(output, child, { path: childPath, blockStyle, styleSource, link, context });
         } else {
             output.push(keepWhole(child, childPath, context));
         }
