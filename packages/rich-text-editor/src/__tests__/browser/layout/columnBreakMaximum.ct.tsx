@@ -13,6 +13,9 @@ const COLUMN_BREAK = '[data-column-break]';
 const UNDO_HOTKEY = 'ControlOrMeta+z';
 const COMMAND_QUERY = '/column';
 
+// The first paragraph, not the editable's centre: in WebKit a click there on an empty multi-column editable lands on the page.
+const FIRST_PARAGRAPH = 'p';
+
 test.describe('with one column', () => {
     test('the button is disabled and says why', async ({ mount }) => {
         const component = await mount(<ColumnBreakMaximumFrame columns={1} />);
@@ -24,7 +27,7 @@ test.describe('with one column', () => {
 
     test('the slash menu has no column break entry', async ({ mount, page }) => {
         await mount(<ColumnBreakMaximumFrame columns={1} />);
-        await page.getByRole('textbox').click();
+        await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
         await page.keyboard.type(COMMAND_QUERY);
 
         await expect(page.getByRole('option', { name: BUTTON_NAME })).toHaveCount(0);
@@ -32,7 +35,7 @@ test.describe('with one column', () => {
 
     test('the shortcut inserts nothing', async ({ mount, page }) => {
         await mount(<ColumnBreakMaximumFrame columns={1} />);
-        await page.getByRole('textbox').click();
+        await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
         await page.keyboard.press(INSERT_HOTKEY);
 
         await expect(page.locator(COLUMN_BREAK)).toHaveCount(0);
@@ -43,7 +46,7 @@ test.describe('with two columns', () => {
     test('the button inserts one break, then is disabled', async ({ mount, page }) => {
         const component = await mount(<ColumnBreakMaximumFrame columns={2} />);
         const button = component.getByRole('button', { name: BUTTON_NAME });
-        await page.getByRole('textbox').click();
+        await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
 
         await expect(button).toBeEnabled();
         await button.click();
@@ -56,7 +59,7 @@ test.describe('with two columns', () => {
     test('the button is enabled again once the break is undone', async ({ mount, page }) => {
         const component = await mount(<ColumnBreakMaximumFrame columns={2} />);
         const button = component.getByRole('button', { name: BUTTON_NAME });
-        await page.getByRole('textbox').click();
+        await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
         await button.click();
 
         await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
@@ -70,7 +73,7 @@ test.describe('with two columns', () => {
 
     test('the slash menu has a column break entry while one more fits',async ({ mount, page }) => {
         await mount(<ColumnBreakMaximumFrame columns={2} />);
-        await page.getByRole('textbox').click();
+        await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
         await page.keyboard.type(COMMAND_QUERY);
 
         await expect(page.getByRole('option', { name: BUTTON_NAME })).toHaveCount(1);
@@ -78,7 +81,7 @@ test.describe('with two columns', () => {
 
     test('the slash menu has no column break entry once the break is in', async ({ mount, page }) => {
         const component = await mount(<ColumnBreakMaximumFrame columns={2} />);
-        await page.getByRole('textbox').click();
+        await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
         await page.keyboard.type('a');
         await page.keyboard.press('Enter');
         await page.keyboard.press('ArrowUp');
@@ -95,7 +98,7 @@ test.describe('with two columns', () => {
 
     test('the shortcut inserts a break, then nothing more', async ({ mount, page }) => {
         await mount(<ColumnBreakMaximumFrame columns={2} />);
-        await page.getByRole('textbox').click();
+        await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
         await page.keyboard.press(INSERT_HOTKEY);
 
         await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
