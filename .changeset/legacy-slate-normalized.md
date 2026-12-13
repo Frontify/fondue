@@ -2,12 +2,14 @@
 "@frontify/fondue-rich-text-editor": minor
 ---
 
-feat(RichTextEditor)!: `convertLegacyRichText` reads every well-formed legacy value into an editable document. A new outcome, `normalized`, gives an editable `document` and diagnostics that say what the reader changed. Codes that used to need review now normalize: `indent-jump`, `link-unsafe`, `link-conflict`, `button-style-unknown`, `mention-unresolved`, `excluded-marks`, `color-unparsed`, `unknown-element` and `unknown-property`. New normalized codes: `text-coerced`, `type-missing`, `paragraph-type`, `column-break-moved`, `list-empty`, `button-line-break`, `button-repeated`, `link-merged` and `link-empty`. `requires-review` now comes only with `list-item-style`, for a text style on a list or check item's text. The `reserved-type` refusal is removed: an element the reader does not map is replaced by its content. Without `resolveMention`, a mention reads as its stored text.
+feat(RichTextEditor)!: `convertLegacyRichText` reads every well-formed legacy value into an editable document. A new outcome, `normalized`, gives an editable `document` and diagnostics that say what the reader changed. Codes that used to need review now normalize: `indent-jump`, `link-unsafe`, `link-conflict`, `button-style-unknown`, `mention-unresolved`, `excluded-marks`, `color-unparsed`, `unknown-element` and `unknown-property`. New normalized codes: `text-coerced`, `type-missing`, `paragraph-type`, `column-break-moved`, `list-empty`, `check-item-flattened`, `button-line-break`, `button-repeated`, `link-merged`, `link-empty` and `property-dropped`. `requires-review` now comes only with `list-item-style`, for a text style on a list or check item's text. The `reserved-type` refusal is removed: an element the reader does not map is replaced by its content. Without `resolveMention`, a mention reads as its stored text.
+
+`convertLegacyRichText` takes the `columns` option of `toLegacyRichText`, with the same default of 1. Only the first `columns - 1` stored active column breaks read as column breaks; a later one stays on its block and is written back unchanged. A host that lays text out in columns must now pass its column count to read, as it already does to save, or its breaks no longer read as column breaks.
 
 A host that switches over `outcome` must handle `normalized`, or its exhaustive switch stops compiling:
 
 ```ts
-const result = convertLegacyRichText(storedValue, { resolveMention });
+const result = convertLegacyRichText(storedValue, { columns, resolveMention });
 switch (result.outcome) {
     case 'exact':
     case 'normalized':
@@ -20,3 +22,5 @@ switch (result.outcome) {
         return null; // Keep the legacy value.
 }
 ```
+
+Save with the same options: `toLegacyRichText(document, { columns })`.

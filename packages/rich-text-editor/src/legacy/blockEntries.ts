@@ -3,15 +3,21 @@
 import { type TextStyleName } from './types';
 import {
     LEGACY_BULLET_LIST_TYPE,
+    LEGACY_CHECKBOX_ITEM_TYPE,
     LEGACY_LIST_ITEM_PARAGRAPH_TYPE,
+    LEGACY_LIST_ITEM_TYPE,
     LEGACY_NUMBERED_LIST_TYPE,
     LEGACY_PARAGRAPH_ALIAS_TYPE,
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
+    LEGACY_SAME_LINE_TYPES,
     TEXT_STYLE_NAME_LIST,
+    isTextStyleName,
 } from './vocabulary';
 
 export type BlockPosition = 'topLevel' | 'nested';
+/** Where a legacy block sits: at the top level, inside a list item, or as a child of a list. */
+export type LegacyBlockPosition = BlockPosition | 'listChild';
 export type TextBlockSpec = { type: 'paragraph' } | { type: 'quote' } | { type: 'textStyle'; style: TextStyleName };
 export type ListType = 'bulletList' | 'numberedList';
 export type BlockEntry = { positions: readonly BlockPosition[] } & (
@@ -35,3 +41,78 @@ export const BLOCK_ENTRIES = new Map<string, BlockEntry>([
         return [style, { positions: TOP_LEVEL_ONLY, kind: 'text', spec: { type: 'textStyle', style } }];
     }),
 ]);
+
+/** What the reader does with an element at a position, and the one place that decides it. */
+export type BlockReading =
+    | { kind: 'mapped'; entry: BlockEntry }
+    | { kind: 'inline' }
+    | { kind: 'headingInItem' }
+    | { kind: 'checkRun' }
+    | { kind: 'listItem' }
+    | { kind: 'lifted' };
+type MappedReading = Extract<BlockReading, { kind: 'mapped' }>;
+type ListChildReading = Extract<BlockReading, { kind: 'listItem' | 'lifted' }>;
+type TopLevelReading = Extract<BlockReading, { kind: 'mapped' | 'checkRun' | 'lifted' }>;
+type BlockCandidate = { type: string };
+
+const readMappedEntry = (type: string, position: BlockPosition): MappedReading | undefined => {
+    const entry = BLOCK_ENTRIES.get(type);
+    if (!entry?.positions.includes(position)) {
+        return undefined;
+    }
+
+    return { kind: 'mapped', entry };
+};
+
+const readTopLevelReading = (type: string): TopLevelReading => {
+    if (type === LEGACY_CHECKBOX_ITEM_TYPE) {
+        return { kind: 'checkRun' };
+    }
+
+    const mapped = readMappedEntry(type, 'topLevel');
+    if (mapped !== undefined) {
+        return mapped;
+    }
+
+    return { kind: 'lifted' };
+};
+
+const readNestedReading = (type: string): BlockReading => {
+    // The reader takes a same-line type in a list item as inline content of a paragraph.
+    if (LEGACY_SAME_LINE_TYPES.includes(type)) {
+        return { kind: 'inline' };
+    }
+
+    const mapped = readMappedEntry(type, 'nested');
+    if (mapped !== undefined) {
+        return mapped;
+    }
+
+    if (isTextStyleName(type)) {
+        return { kind: 'headingInItem' };
+    }
+
+    return { kind: 'lifted' };
+};
+
+const readListChildReading = (type: string): ListChildReading => {
+    if (type === LEGACY_LIST_ITEM_TYPE) {
+        return { kind: 'listItem' };
+    }
+
+    return { kind: 'lifted' };
+};
+
+export function readBlockReading(element: BlockCandidate, position: 'topLevel'): TopLevelReading;
+export function readBlockReading(element: BlockCandidate, position: 'listChild'): ListChildReading;
+export function readBlockReading(element: BlockCandidate, position: LegacyBlockPosition): BlockReading;
+export function readBlockReading(element: BlockCandidate, position: LegacyBlockPosition): BlockReading {
+    switch (position) {
+        case 'topLevel':
+            return readTopLevelReading(element.type);
+        case 'nested':
+            return readNestedReading(element.type);
+        case 'listChild':
+            return readListChildReading(element.type);
+    }
+}

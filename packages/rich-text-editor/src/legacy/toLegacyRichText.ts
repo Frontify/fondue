@@ -1,5 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { type LegacyBlockPosition, readBlockReading } from './blockEntries';
 import { readCheckIndent } from './checkIndent';
 import { parseLegacyColor, toLegacyColor } from './color';
 import { DEFAULT_COLUMNS, hasColumnLeft } from './columnBreaks';
@@ -12,7 +13,6 @@ import {
     isDeepEqual,
     setOwn,
 } from './copyValue';
-import { type LegacyBlockPosition, isLiftedAt } from './fromLegacyTree';
 import { inspectLegacyTree } from './inspectLegacyTree';
 import { isLegacyElement } from './legacyNode';
 import { exceedsDocumentBytes, MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
@@ -535,7 +535,7 @@ const isLiftedByReader = (element: { type: string; children: unknown[] }, positi
         return isFlattenedInlineType(element.type);
     }
 
-    return isLiftedAt(element, position);
+    return readBlockReading(element, position).kind === 'lifted';
 };
 
 /** What a checked copy has yet to visit, and the paths of the unsafe targets it dropped. */
