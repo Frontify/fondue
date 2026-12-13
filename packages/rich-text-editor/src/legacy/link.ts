@@ -7,6 +7,9 @@ import { LEGACY_CHOSEN_LINK_KEY, LEGACY_URL_KEY } from './vocabulary';
 
 const NEW_TAB_TARGET = '_blank';
 const NEW_TAB_TARGETS = new Set<string>([NEW_TAB_TARGET, '_new']);
+const SAME_TAB_BUTTON_TARGET = '_self';
+// A browsing-context name or keyword; legacy serializers print a stored target raw, so nothing else is kept.
+const TARGET_NAME_PATTERN = /^[\w-]{1,64}$/;
 const MAX_HREF_LENGTH = 2048;
 const ALLOWED_SCHEMES = new Set<string>(['http', 'https', 'mailto', 'tel']);
 const CREDENTIAL_SCHEMES = new Set<string>(['http', 'https']);
@@ -21,7 +24,16 @@ const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F-\u009F]/;
 // A browser never needs these raw in an address, and they can end the attribute or tag a link is written into.
 const MARKUP_CHARACTER_PATTERN = /["<>]/;
 
-type LinkParts = Pick<LinkValue, 'href'> & { openInNewTab: boolean; appearance: LinkAppearance | undefined };
+/** A link value of the new format, plus the legacy `target` the reader keeps when the usual write would differ. */
+export type ReadLinkValue = LinkValue & { target?: string };
+
+type LinkParts = Pick<LinkValue, 'href'> & {
+    openInNewTab: boolean;
+    appearance: LinkAppearance | undefined;
+    target: string | undefined;
+};
+
+export type LinkTargetKind = 'anchor' | 'button';
 
 // Every button appearance the new format has; a release that adds one fails typecheck here.
 const BUTTON_STYLES: Record<LinkAppearance, true> = {
@@ -43,11 +55,11 @@ export const readButtonAppearance = (value: unknown): LinkAppearance | undefined
     return value;
 };
 
-/** Builds the new format's link value; it stores `openInNewTab` only when set. */
-export const createLinkValue = (parts: LinkParts): LinkValue => {
-    const { href, openInNewTab, appearance } = parts;
+/** Builds the new format's link value; it stores `openInNewTab` and `target` only when set. */
+export const createLinkValue = (parts: LinkParts): ReadLinkValue => {
+    const { href, openInNewTab, appearance, target } = parts;
 
-    let link: LinkValue = { href };
+    let link: ReadLinkValue = { href };
     if (appearance !== undefined) {
         link = { href, appearance };
     }
@@ -56,12 +68,48 @@ export const createLinkValue = (parts: LinkParts): LinkValue => {
         link.openInNewTab = true;
     }
 
+    if (target !== undefined) {
+        link.target = target;
+    }
+
     return link;
 };
 
 /** Reads a legacy `target`: `_blank` and `_new` open a new tab, every other value and a missing one the same tab. */
 export const readsAsNewTab = (target: unknown): boolean => {
     return typeof target === 'string' && NEW_TAB_TARGETS.has(target);
+};
+
+/** Accepts a stored `target` that is a browsing-context name or keyword, which is safe to print raw. */
+export const isKeepableTarget = (target: unknown): target is string => {
+    return typeof target === 'string' && TARGET_NAME_PATTERN.test(target);
+};
+
+// The value the writer gives a link of this kind and tab state when it has no stored target to write back.
+const readUsualTarget = (kind: LinkTargetKind, openInNewTab: boolean): string | undefined => {
+    switch (kind) {
+        case 'anchor':
+            if (openInNewTab) {
+                return NEW_TAB_TARGET;
+            }
+
+            return undefined;
+        case 'button':
+            if (openInNewTab) {
+                return undefined;
+            }
+
+            return SAME_TAB_BUTTON_TARGET;
+    }
+};
+
+/** Reads the stored `target` to keep: a keepable one that is not what the writer gives this kind and tab state. */
+export const readKeptTarget = (target: unknown, kind: LinkTargetKind, openInNewTab: boolean): string | undefined => {
+    if (!isKeepableTarget(target) || target === readUsualTarget(kind, openInNewTab)) {
+        return undefined;
+    }
+
+    return target;
 };
 
 const trimSpaces = (href: string): string => {

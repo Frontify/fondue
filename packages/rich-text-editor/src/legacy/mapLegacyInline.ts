@@ -2,7 +2,16 @@
 
 import { isDeepEqual } from './copyValue';
 import { isLegacyText } from './legacyNode';
-import { createLinkValue, isSafeHref, readButtonAppearance, readSearchResultLink, readsAsNewTab } from './link';
+import {
+    type ReadLinkValue,
+    createLinkValue,
+    isKeepableTarget,
+    isSafeHref,
+    readButtonAppearance,
+    readKeptTarget,
+    readSearchResultLink,
+    readsAsNewTab,
+} from './link';
 import {
     type MappingContext,
     type TextLeafOptions,
@@ -42,10 +51,11 @@ import {
 export type InlineElementOptions = Pick<TextLeafOptions, 'path' | 'blockStyle' | 'context'>;
 
 type LinkReading =
-    | { status: 'linked'; link: LinkValue }
-    | { status: 'button-style-unknown'; link: LinkValue }
-    | { status: 'chosen-link-dropped'; link: LinkValue }
-    | { status: 'link-conflict'; link: LinkValue }
+    | { status: 'linked'; link: ReadLinkValue }
+    | { status: 'button-style-unknown'; link: ReadLinkValue }
+    | { status: 'target-unknown'; link: ReadLinkValue }
+    | { status: 'chosen-link-dropped'; link: ReadLinkValue }
+    | { status: 'link-conflict'; link: ReadLinkValue }
     | { status: 'unsafe' };
 type LinkDecision = { status: 'link' } | { status: 'kept-whole'; diagnostics: LegacyRichTextReviewDiagnostic[] };
 type EditorView = { url: unknown; target: unknown; searchResultLink: unknown; chosenOpenInNewTab: unknown };
@@ -71,9 +81,15 @@ const DEFAULT_BUTTON_APPEARANCE: LinkAppearance = 'primary';
 const LINK_REVIEW_CODES: Record<LinkReading['status'], LegacyRichTextReviewCode | null> = {
     linked: null,
     'button-style-unknown': 'button-style-unknown',
+    'target-unknown': 'unknown-property',
     'chosen-link-dropped': 'unknown-property',
     'link-conflict': 'link-conflict',
     unsafe: 'link-unsafe',
+};
+
+// A missing target is a valid link; any other value must be a name the reader can keep.
+const isUnknownTarget = (target: unknown): boolean => {
+    return target !== undefined && target !== null && !isKeepableTarget(target);
 };
 
 // The legacy editor reads the url and target of an anchor; the legacy display reads its chosen link.
@@ -86,7 +102,7 @@ const editorViewDiffers = (view: EditorView): boolean => {
 };
 
 // The new format's link has no place for a chosen link, so a link that held one loses it.
-const readLinkedStatus = (element: LegacyElement, link: LinkValue): LinkReading => {
+const readLinkedStatus = (element: LegacyElement, link: ReadLinkValue): LinkReading => {
     if (element[LEGACY_CHOSEN_LINK_KEY]) {
         return { status: 'chosen-link-dropped', link };
     }
@@ -129,11 +145,20 @@ const readAnchor = (element: LegacyElement): LinkReading => {
         return { status: 'unsafe' };
     }
 
-    const link = createLinkValue({ href, openInNewTab, appearance: undefined });
+    const link = createLinkValue({
+        href,
+        openInNewTab,
+        appearance: undefined,
+        target: readKeptTarget(target, 'anchor', openInNewTab),
+    });
 
     // An unreadable chosen link is reviewed as dropped, not as a conflict.
     if (hasEditorConflict && hasKnownChosenLink) {
         return { status: 'link-conflict', link };
+    }
+
+    if (isUnknownTarget(target)) {
+        return { status: 'target-unknown', link };
     }
 
     return readLinkedStatus(element, link);
@@ -157,9 +182,18 @@ const readButton = (element: LegacyElement): LinkReading => {
         appearance = readButtonAppearance(buttonStyle);
     }
 
-    const link = createLinkValue({ href, openInNewTab, appearance });
+    const link = createLinkValue({
+        href,
+        openInNewTab,
+        appearance,
+        target: readKeptTarget(target, 'button', openInNewTab),
+    });
     if (appearance === undefined) {
         return { status: 'button-style-unknown', link };
+    }
+
+    if (isUnknownTarget(target)) {
+        return { status: 'target-unknown', link };
     }
 
     return readLinkedStatus(element, link);
