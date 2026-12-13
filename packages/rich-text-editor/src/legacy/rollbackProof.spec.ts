@@ -80,10 +80,6 @@ const COMMENT_LINE_HEIGHT = '16px';
 const PLAIN_TEXT_SEPARATOR = ' ';
 const EDITOR_SETTLE_MS = 50;
 const UNPADDED_MENTION_ID = 'unpadded-mention';
-const LEAF_SPLIT_CASE_ID = 'proofCases/rollback/leaves-differing-by-body-text-style';
-// Convert merges the leaves of that case, and the server joins leaves with a space, so its plain text loses one space.
-const LEAF_SPLIT_ORIGINAL_PLAIN_TEXT = 'Lorem  ipsum';
-const LEAF_SPLIT_ROLLBACK_PLAIN_TEXT = 'Lorem ipsum';
 
 /** Gives each case the id of its path and checks that its rule is one of the proof rule ids. */
 const readProofCases = <TFile extends ProofCaseFile>(files: Record<string, TFile>): ({ id: string } & TFile)[] => {
@@ -110,11 +106,9 @@ const DOCUMENT_ROLLBACK_CASES = ROLLBACK_FILES.filter((file) => 'document' in fi
 const ROLLBACK_PROBE_CASES = readProofCases(
     import.meta.glob<RollbackProbeFile>('./proofCases/editor-probe/*.json', { eager: true, import: 'default' }),
 );
-const LEAF_SPLIT_CASE = ROLLBACK_CASES.find((rollbackCase) => rollbackCase.id === LEAF_SPLIT_CASE_ID);
 // Replacing the editor content with an empty tree inserts nothing, so the editor reports no value.
 const NON_EMPTY_CASES = ROLLBACK_CASES.filter((rollbackCase) => rollbackCase.stored.length > 0);
 const EMPTY_CASES = ROLLBACK_CASES.filter((rollbackCase) => rollbackCase.stored.length === 0);
-const SAME_LEAF_SPLIT_CASES = ROLLBACK_CASES.filter((rollbackCase) => rollbackCase.id !== LEAF_SPLIT_CASE_ID);
 
 // The comment editor's plugin set, without the blur and focus behaviour that does not touch the value.
 const createCommentPlugins = (): PluginComposer => {
@@ -277,10 +271,8 @@ describe('rollback of comments to the legacy editor', () => {
         expect(ROLLBACK_CASES.length).toBeGreaterThan(0);
         expect(NON_EMPTY_CASES.length).toBeGreaterThan(0);
         expect(EMPTY_CASES.length).toBeGreaterThan(0);
-        expect(SAME_LEAF_SPLIT_CASES.length).toBeGreaterThan(0);
         expect(DOCUMENT_ROLLBACK_CASES.length).toBeGreaterThan(0);
         expect(ROLLBACK_PROBE_CASES.length).toBeGreaterThan(0);
-        expect(LEAF_SPLIT_CASE).toBeDefined();
     });
 
     describe('convert and write outcomes', () => {
@@ -402,26 +394,10 @@ describe('rollback of comments to the legacy editor', () => {
             });
         }
 
-        for (const { id, description, stored } of SAME_LEAF_SPLIT_CASES) {
+        for (const { id, description, stored } of ROLLBACK_CASES) {
             it(`should give the written tree of ${description} the plain text of the stored tree with the mirror of the server (${id})`, () => {
                 expect(serializeToPlainText(writtenTree(stored))).toEqual(serializeToPlainText(stored));
             });
         }
-
-        it('should give the mirror of the plain text of the server one space fewer for the written tree of the leaves that differ by text style', async () => {
-            if (LEAF_SPLIT_CASE === undefined) {
-                expect.unreachable(`The case ${LEAF_SPLIT_CASE_ID} is missing`);
-            }
-
-            const { stored } = LEAF_SPLIT_CASE;
-            const written = writtenTree(stored);
-            const originalHtml = await toLegacyHtml(stored);
-            const writtenHtml = await toLegacyHtml(written);
-
-            expect(serializeToPlainText(stored)).toBe(LEAF_SPLIT_ORIGINAL_PLAIN_TEXT);
-            expect(serializeToPlainText(written)).toBe(LEAF_SPLIT_ROLLBACK_PLAIN_TEXT);
-            expect(writtenHtml).toBe(originalHtml);
-            expect(writtenHtml).toContain(LEAF_SPLIT_ROLLBACK_PLAIN_TEXT);
-        });
     });
 });
