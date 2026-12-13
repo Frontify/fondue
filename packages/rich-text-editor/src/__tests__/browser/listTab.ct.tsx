@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { type Locator, type Page } from '@playwright/test';
 
-import { type RteBlock, type RteDocument, type ToLegacyRichTextResult } from '../../index';
+import { type RteBlock, type LegacyRichTextTree, type RteDocument, type ToLegacyRichTextResult } from '../../index';
 
 import { ListTabFrame } from './ListTabFrame';
 
@@ -15,10 +15,11 @@ type Build = 'one toggle per line' | 'one toggle for all lines';
 
 type Outline = { text: string; depth: number }[];
 
-const LIST_KINDS: ListKind[] = [
-    { type: 'checkList', button: 'To-do list' },
-    { type: 'bulletList', button: 'Bulleted list' },
-];
+const CHECK_LIST: ListKind = { type: 'checkList', button: 'To-do list' };
+
+const BULLET_LIST: ListKind = { type: 'bulletList', button: 'Bulleted list' };
+
+const LIST_KINDS: ListKind[] = [CHECK_LIST, BULLET_LIST];
 
 const BUILDS: Build[] = ['one toggle per line', 'one toggle for all lines'];
 
@@ -35,23 +36,30 @@ const readDocument = async (page: Page): Promise<RteDocument> => {
     return JSON.parse(json ?? '') as RteDocument;
 };
 
-const readLegacy = async (page: Page): Promise<ToLegacyRichTextResult> => {
+/** The legacy tree the editor's document writes to, failing the spec when the write is not exact. */
+const readExactLegacy = async (page: Page): Promise<LegacyRichTextTree> => {
     const json = await page.getByTestId(LEGACY_TEST_ID).textContent();
-    return JSON.parse(json ?? '') as ToLegacyRichTextResult;
+    const result = JSON.parse(json ?? '') as ToLegacyRichTextResult;
+    if (result.outcome !== 'exact') {
+        throw new Error(`Expected an exact legacy write, got "${result.outcome}".`);
+    }
+
+    return result.value;
 };
 
 /** The items of a list in document order, each with how deep it is nested. */
-const outlineOf = (block: RteBlock, depth = 0): Outline => {
-    if (block.type !== 'bulletList' && block.type !== 'checkList') {
+const outlineOf = (block: RteBlock | undefined, depth = 0): Outline => {
+    if (block === undefined || (block.type !== 'bulletList' && block.type !== 'checkList')) {
         return [];
     }
     const outline: Outline = [];
     for (const item of block.children) {
         const [first, ...rest] = item.children;
-        const text =
-            first.type === 'paragraph'
-                ? first.children.map((child) => ('text' in child ? child.text : '')).join('')
-                : '';
+        let text = '';
+        if (first?.type === 'paragraph') {
+            text = first.children.map((child) => ('text' in child ? child.text : '')).join('');
+        }
+
         outline.push({ text, depth });
         for (const nested of rest) {
             outline.push(...outlineOf(nested, depth + 1));
@@ -62,9 +70,10 @@ const outlineOf = (block: RteBlock, depth = 0): Outline => {
 
 const typeLines = async (page: Page, editable: Locator): Promise<void> => {
     await editable.click();
-    await page.keyboard.type(LINES[0]);
-    for (const line of LINES.slice(1)) {
-        await page.keyboard.press('Enter');
+    for (const [index, line] of LINES.entries()) {
+        if (index > 0) {
+            await page.keyboard.press('Enter');
+        }
         await page.keyboard.type(line);
     }
 };
@@ -184,22 +193,19 @@ for (const build of BUILDS) {
     test(`writes the nested check items with their indent when built with ${build}`, async ({ mount, page }) => {
         const component = await mount(<ListTabFrame />);
         const editable = component.locator(EDITABLE);
-        await buildList(page, editable, LIST_KINDS[0], build);
+        await buildList(page, editable, CHECK_LIST, build);
         await placeCaretIn(page, editable, 'two');
         await page.keyboard.press('Tab');
         await placeCaretIn(page, editable, 'three');
         await page.keyboard.press('Tab');
 
-        const result = await readLegacy(page);
+        const legacy = await readExactLegacy(page);
 
-        expect(result.outcome).toBe('exact');
-        expect(result).toMatchObject({
-            value: [
-                { type: 'checkbox-item' },
-                { type: 'checkbox-item', indent: 1 },
-                { type: 'checkbox-item', indent: 1 },
-            ],
-        });
+        expect(legacy).toMatchObject([
+            { type: 'checkbox-item' },
+            { type: 'checkbox-item', indent: 1 },
+            { type: 'checkbox-item', indent: 1 },
+        ]);
     });
 }
 
@@ -207,23 +213,20 @@ for (const build of BUILDS) {
     test(`writes check items nested two deep with indent 1 and 2 when built with ${build}`, async ({ mount, page }) => {
         const component = await mount(<ListTabFrame />);
         const editable = component.locator(EDITABLE);
-        await buildList(page, editable, LIST_KINDS[0], build);
+        await buildList(page, editable, CHECK_LIST, build);
         await placeCaretIn(page, editable, 'two');
         await page.keyboard.press('Tab');
         await placeCaretIn(page, editable, 'three');
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
 
-        const result = await readLegacy(page);
+        const legacy = await readExactLegacy(page);
 
-        expect(result.outcome).toBe('exact');
-        expect(result.value[0]).not.toHaveProperty('indent');
-        expect(result).toMatchObject({
-            value: [
-                { type: 'checkbox-item' },
-                { type: 'checkbox-item', indent: 1 },
-                { type: 'checkbox-item', indent: 2 },
-            ],
-        });
+        expect(legacy[0]).not.toHaveProperty('indent');
+        expect(legacy).toMatchObject([
+            { type: 'checkbox-item' },
+            { type: 'checkbox-item', indent: 1 },
+            { type: 'checkbox-item', indent: 2 },
+        ]);
     });
 }
