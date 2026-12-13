@@ -28,7 +28,7 @@ export const useDestinationSearch = (search: LinkSearch | undefined, query: stri
     // A new function applies from the next query, so one built on every render does not search again.
     const searchRef = useRef(search);
     searchRef.current = search;
-    const isEnabled = search !== undefined;
+    const hasSearch = search !== undefined;
     // Tagged with its query, so an answer is never shown for a query that has since changed.
     const [answer, setAnswer] = useState<Answer | null>(null);
 
@@ -56,9 +56,9 @@ export const useDestinationSearch = (search: LinkSearch | undefined, query: stri
             clearTimeout(timer);
             controller.abort();
         };
-    }, [isEnabled, wanted]);
+    }, [hasSearch, wanted]);
 
-    if (search === undefined || wanted === '') {
+    if (!hasSearch || wanted === '') {
         return { status: 'idle' };
     }
     if (answer?.query !== wanted) {

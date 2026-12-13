@@ -12,11 +12,12 @@ export type MentionContentOptions = {
     /**
      * Returns where a mention links to, such as the profile of a person or group.
      * Without it, or where it returns `undefined`, the mention is plain text.
-     * It also shapes the stored mention's link, read when the editor is built, so change it by remounting the editor with a new `key`.
+     * Read when the editor is built: change it by remounting the editor with a new `key`.
      */
     href?: MentionHref;
     /**
-     * The single character that starts a mention. It is a hotkey, read when the editor is built, so change it by remounting the editor with a new `key`.
+     * The single character that starts a mention.
+     * Read when the editor is built: change it by remounting the editor with a new `key`.
      * @default '@'
      */
     trigger?: string;

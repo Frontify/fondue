@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { type EditorControlApi } from '#/core';
 import { type ViewPortals } from '#/editor/port';
 
-import { EditSlot, type EditViewStore } from './editViews';
+import { LatestEditView, type EditViewStore } from './editViews';
 import { type OpenEditors } from './openEditors';
 
 /** What a live view last handed its component; the callbacks are stable, so this is all that changes. */
@@ -187,7 +187,7 @@ export abstract class ReactEditView<TCurrent> implements Repaintable {
         this.live.portals.set(
             this,
             createPortal(
-                <EditSlot
+                <LatestEditView
                     type={type}
                     views={this.live.editViews}
                     value={value}
@@ -200,7 +200,7 @@ export abstract class ReactEditView<TCurrent> implements Repaintable {
                     remove={this.remove}
                 >
                     {this.children()}
-                </EditSlot>,
+                </LatestEditView>,
                 this.container,
             ),
         );

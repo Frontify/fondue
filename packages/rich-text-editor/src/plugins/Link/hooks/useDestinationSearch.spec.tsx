@@ -31,8 +31,8 @@ afterEach(() => {
 });
 
 type ProbeProps = {
-    query: string;
     search: LinkSearch | undefined;
+    query: string;
 };
 
 const mountHook = (search: LinkSearch | undefined, initialQuery: string) => {
@@ -41,11 +41,11 @@ const mountHook = (search: LinkSearch | undefined, initialQuery: string) => {
     let latest: DestinationSearch = { status: 'idle' };
     let currentQuery = initialQuery;
     let currentSearch = search;
-    const Probe = ({ query, search: current }: ProbeProps) => {
-        latest = useDestinationSearch(current, query);
+    const Probe = ({ search: latestSearch, query }: ProbeProps) => {
+        latest = useDestinationSearch(latestSearch, query);
         return null;
     };
-    act(() => root.render(<Probe query={currentQuery} search={currentSearch} />));
+    act(() => root.render(<Probe search={currentSearch} query={currentQuery} />));
     const unmount = (): void => act(() => root.unmount());
     teardown.push(() => {
         // Already unmounted by a test that checks that.
@@ -57,11 +57,11 @@ const mountHook = (search: LinkSearch | undefined, initialQuery: string) => {
         current: () => latest,
         setQuery: (query: string) => {
             currentQuery = query;
-            act(() => root.render(<Probe query={query} search={currentSearch} />));
+            act(() => root.render(<Probe search={currentSearch} query={query} />));
         },
         setSearch: (next: LinkSearch) => {
             currentSearch = next;
-            act(() => root.render(<Probe query={currentQuery} search={currentSearch} />));
+            act(() => root.render(<Probe search={currentSearch} query={currentQuery} />));
         },
         unmount,
     };

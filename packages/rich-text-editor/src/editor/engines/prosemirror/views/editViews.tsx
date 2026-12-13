@@ -18,6 +18,7 @@ import { type EditViewMaps } from '#/editor/port';
 export const createEditViewStore = (registry: EditViewMaps) => {
     const listeners = new Set<() => void>();
     let { edits, drafts } = registry;
+
     return {
         subscribe: (onChange: () => void): (() => void) => {
             listeners.add(onChange);
@@ -40,6 +41,7 @@ export type EditViewStore = ReturnType<typeof createEditViewStore>;
 
 const isClassComponent = (view: RteEditView): boolean => {
     const prototype: unknown = view.prototype;
+
     return typeof prototype === 'object' && prototype !== null && 'isReactComponent' in prototype;
 };
 
@@ -56,7 +58,7 @@ const renderEditView = (view: RteEditView, props: ComponentProps<RteEditView>): 
     return createElement(view, props);
 };
 
-type EditSlotProps = {
+type LatestEditViewProps = {
     type: string;
     views: EditViewStore;
 } & EditProps<Record<string, unknown>, unknown>;
@@ -65,7 +67,7 @@ type EditSlotProps = {
  * What a React-hosted view renders for its whole life: it reads the latest view for its type
  * and calls it, so the plugin list can change without the view being rebuilt.
  */
-export const EditSlot = ({ type, views, ...props }: EditSlotProps): ReactNode => {
+export const LatestEditView = ({ type, views, ...props }: LatestEditViewProps): ReactNode => {
     const view = useSyncExternalStore(views.subscribe, () => views.viewOf(type));
 
     if (view === undefined) {

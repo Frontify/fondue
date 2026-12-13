@@ -51,16 +51,16 @@ export type UsePeopleResult = {
 export const usePeople = (items: MentionSource, query: string): UsePeopleResult => {
     const [answer, setAnswer] = useState<Answer | null>(null);
     const [attempt, setAttempt] = useState(0);
-    // A new function applies from the next query, so one built on every render does not search again.
-    const searchRef = useRef(searchOf(items));
-    searchRef.current = searchOf(items);
-    let list: readonly MentionItem[] | undefined;
+    const search = searchOf(items);
+    const searchRef = useRef(search);
+    searchRef.current = search;
+    let fixedList: readonly MentionItem[] | undefined;
     if (typeof items !== 'function') {
-        list = items;
+        fixedList = items;
     }
 
     useEffect(() => {
-        const search = searchRef.current;
+        const latestSearch = searchRef.current;
         let current = true;
         const settle = (outcome: PeopleOutcome): void => {
             if (current) {
@@ -69,7 +69,7 @@ export const usePeople = (items: MentionSource, query: string): UsePeopleResult 
         };
         // Called inside `then`, so a lookup that throws at once fails like one that rejects.
         Promise.resolve()
-            .then(() => search(query))
+            .then(() => latestSearch(query))
             .then((people) => settle({ status: 'found', people: people.slice(0, SUGGESTION_LIMIT) }))
             .catch((error: unknown) => {
                 settle({ status: 'failed' });
@@ -81,7 +81,7 @@ export const usePeople = (items: MentionSource, query: string): UsePeopleResult 
         };
         // Intentional: a search function is read through the ref, so only a list is a dependency.
         // eslint-disable-next-line @eslint-react/exhaustive-deps
-    }, [list, query, attempt]);
+    }, [fixedList, query, attempt]);
 
     const retry = (): void => {
         setAttempt((previous) => previous + 1);
