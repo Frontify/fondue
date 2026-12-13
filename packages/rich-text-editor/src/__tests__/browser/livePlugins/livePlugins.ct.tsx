@@ -63,12 +63,13 @@ test.describe('a host that fills the mention list after mount', () => {
 
     test('undo steps back through edits made before and after people load', async ({ mount, page }) => {
         await mount(<LivePluginsFrame />);
+        await page.clock.install();
         const textbox = page.getByRole('textbox');
         await textbox.click();
         await page.keyboard.type('abc');
 
         await loadPeople(page);
-        await page.waitForTimeout(HISTORY_GROUPING_PAUSE_MS);
+        await page.clock.fastForward(HISTORY_GROUPING_PAUSE_MS);
         await page.keyboard.type('d');
         await page.keyboard.press('ControlOrMeta+z');
 
