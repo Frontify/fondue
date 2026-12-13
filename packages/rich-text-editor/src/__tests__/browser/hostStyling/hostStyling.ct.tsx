@@ -34,6 +34,7 @@ import {
     GAP_ITEM_TEXT,
     H1_COLOR_VARIABLE,
     HOST_ANCHOR_CSS,
+    HOST_LINK_DECORATION_CSS,
     HOST_RESET_CSS,
     HOST_SCOPED_CSS,
     LAST_QUOTE_TEXT,
@@ -697,6 +698,16 @@ test.describe('host styling of body text, quotes and links', () => {
 
             await expect(link).toHaveCSS('text-decoration-line', 'none');
             await expect(colouredRun).toHaveCSS('text-decoration-line', 'none');
+        }
+    });
+
+    test("leaves a link's underline to a host rule for anchors when the look sets none", async ({ mount }) => {
+        const component = await mount(<HostResetPair hostCss={HOST_LINK_DECORATION_CSS} />);
+
+        for (const surface of SURFACES) {
+            const link = component.getByTestId(surface).getByRole('link', { name: LOOKED_TEXTS.link, exact: true });
+
+            await expect(link).toHaveCSS('text-decoration-line', 'none');
         }
     });
 

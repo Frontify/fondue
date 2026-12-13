@@ -22,13 +22,13 @@ $border-width: 1px;
             'link',
             (
                 color: var(--color-highlight-default),
-                text-decoration: underline,
             ),
-            $except: (margin-top, margin-bottom)
+            $except: (text-decoration, margin-top, margin-bottom)
         );
     }
 
-    @include link.underline-offset;
+    // At the rank of a bare class, so a host's own rule for anchors still outranks it where no look is set.
+    @include link.underline(var(--rte-link-text-decoration, underline));
 
     /**
      * A run that sets its own colour (the font-colour mark) draws the line

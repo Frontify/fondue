@@ -159,6 +159,9 @@ export const HOST_SCOPED_CSS = `.${HOST_PAGE_CLASS} p { margin-bottom: 50px; }`;
 /** A host rule for anchors, which reaches a link's box and margins until a look sets them. */
 export const HOST_ANCHOR_CSS = `.${HOST_PAGE_CLASS} a { padding: 5px; background-color: rgb(0, 200, 0); border: 3px solid rgb(200, 0, 0); margin: 7px; border-radius: 9px; }`;
 
+/** A host rule that takes the underline off links, which a link's own underline must not outrank. */
+export const HOST_LINK_DECORATION_CSS = 'a:link { text-decoration: none; }';
+
 /** A bulleted list five levels deep and a numbered list four deep, past the three levels whose looks repeat. */
 export const NESTED_LISTS_DOCUMENT: RteDocument = {
     version: 1,

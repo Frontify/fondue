@@ -1,13 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-// The gap between the glyphs and the line; a literal, which no token category covers.
-@mixin underline-offset {
-    text-underline-offset: 2px;
-}
-
-/** The underline a coloured run in a link and the panel's target draw; a mixin-only partial, so it emits no CSS. */
+/** The underline shared by the anchor and the panel's target; a mixin-only partial, so it emits no CSS. */
 @mixin underline($decoration: underline) {
     text-decoration: $decoration;
-
-    @include underline-offset;
+    // A literal: the offset is the gap between the glyphs and the line, which no
+    // token category covers.
+    text-underline-offset: 2px;
 }

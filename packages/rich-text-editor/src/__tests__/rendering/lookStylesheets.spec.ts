@@ -174,8 +174,9 @@ describe('the link stylesheet', () => {
 
     // The box and the margins sit in rules under a content class, which the link plugin adds where a look sets them.
     const TEXT_LINK_BOX_PROPERTIES: string[] = Object.values(TEXT_LINK_BOX_FIELDS);
+    // The anchor's own rule reads the decoration at the anchor's base specificity, below the look rule's.
     const TEXT_LINK_FONT_PROPERTIES = Object.values(TEXT_LINK_LOOK_FIELDS).filter(
-        (property) => !TEXT_LINK_BOX_PROPERTIES.includes(property),
+        (property) => !TEXT_LINK_BOX_PROPERTIES.includes(property) && property !== LOOK_PROPERTIES.textDecoration,
     );
 
     const BUTTON_MARGIN_PROPERTIES: string[] = [LOOK_PROPERTIES.marginTop, LOOK_PROPERTIES.marginBottom];
@@ -190,6 +191,13 @@ describe('the link stylesheet', () => {
         expect(lookDeclarationsIn(ruleBodyForSelector('.link, .link:link, .link:visited'))).toEqual(
             declarationsOf('link', TEXT_LINK_FONT_PROPERTIES),
         );
+    });
+
+    it('reads the text link underline from its variable, falling back to underline, on the bare anchor rule', () => {
+        const variable = lookVariableName('link', LOOK_PROPERTIES.textDecoration);
+
+        // The anchor's declarations follow its nested rules, so the rule is found by its first declaration.
+        expect(css).toMatch(new RegExp(`\\n\\.link\\s*\\{\\s*text-decoration:\\s*var\\(${variable},\\s*underline\\)`));
     });
 
     it('reads the text link box from the variables the link plugin sets, under its content class', () => {
