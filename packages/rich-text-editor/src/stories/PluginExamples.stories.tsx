@@ -1023,14 +1023,19 @@ export const ColumnBreak: Story = {
                 { type: 'paragraph', children: [{ text: 'First column.' }] },
                 { type: 'columnBreak' },
                 { type: 'paragraph', children: [{ text: 'Second column, after the break.' }] },
+                { type: 'columnBreak' },
+                { type: 'paragraph', children: [{ text: 'Third, after a break past the column count.' }] },
+                { type: 'columnBreak' },
+                { type: 'paragraph', children: [{ text: 'Fourth, after another.' }] },
             ],
         });
 
         return (
             <div className={LAYOUT}>
                 <p className={HINT}>
-                    The column-break button inserts a break where the caret is. The box under the editor shows the
-                    rendered output.
+                    Two columns: only the first break starts a column, so the later two show as dotted lines in the
+                    editor and draw nothing in the rendered output under it. The column-break button is disabled
+                    while a break is already in; delete them all and it works again.
                 </p>
                 <div className="tw-flex tw-flex-col tw-gap-4">
                     <div className={FRAME}>
