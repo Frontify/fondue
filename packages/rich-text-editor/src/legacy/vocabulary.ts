@@ -22,6 +22,10 @@ const LEGACY_EMOJI_TYPE = 'emoji';
 export const LEGACY_BUTTON_TYPE = 'button';
 export const LEGACY_MENTION_TYPE = 'mention';
 export const LEGACY_CHECKBOX_ITEM_TYPE = 'checkbox-item';
+/** Legacy's check list button (toggleCheckboxList) leaves the item's own type as the text style of the block and its text, and toggling the line back keeps it; it means no style. */
+export const isCheckListTextStyle = (value: unknown): boolean => {
+    return value === LEGACY_CHECKBOX_ITEM_TYPE;
+};
 /** The element types the legacy editors render inside a line of text. */
 export const LEGACY_SAME_LINE_TYPES = [
     LEGACY_LINK_TYPE,
