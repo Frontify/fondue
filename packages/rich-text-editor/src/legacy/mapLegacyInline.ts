@@ -256,7 +256,8 @@ const appendMention = (output: OpenInline[], element: LegacyElement, options: In
     }
 
     const legacyValue = element[LEGACY_VALUE_KEY];
-    let legacyName = '';
+    // Legacy showed a mention its lookup missed by its id.
+    let legacyName = reference.id;
     if (typeof legacyValue === 'string') {
         legacyName = legacyValue;
     }

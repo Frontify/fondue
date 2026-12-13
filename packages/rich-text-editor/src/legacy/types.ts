@@ -64,7 +64,7 @@ export type LegacyRichTextReviewCode = 'list-item-style';
  * - `button-repeated`: two equal buttons sit side by side, so a space between them keeps them two buttons.
  * - `link-merged`: two equal links sit side by side, so they read as one link.
  * - `link-empty`: a link or button has no text to hold it, so it is dropped.
- * - `mention-unresolved`: a mention's names cannot be looked up, so it reads as its stored text, or keeps its stored name and an empty username when the host looks mentions up; a mention with an unknown category always reads as its stored text.
+ * - `mention-unresolved`: a mention's names cannot be looked up, so it reads as its stored text, or keeps its stored name, or its id without one, and an empty username when the host looks mentions up; a mention with an unknown category always reads as its stored text.
  * - `excluded-marks`: a text leaf has subscript and superscript, so superscript is dropped.
  * - `color-unparsed`: a colour value cannot be read, so it is dropped.
  * - `unknown-element`: an element is not one the reader maps, so it is replaced by its content.
@@ -150,7 +150,7 @@ export type ResolveMention = (kind: MentionInline['kind'], id: string) => Mentio
 export type ConvertLegacyRichTextOptions = Pick<ToLegacyRichTextOptions, 'columns'> & {
     /**
      * Looks up a mention's display names.
-     * Unresolved: an empty username, the legacy `value` as the name and a mention-unresolved diagnostic.
+     * Unresolved: an empty username, the legacy `value` as the name, or the mention id without one, and a mention-unresolved diagnostic.
      * Left out: the host has no mentions, so a mention reads as its legacy `value` text, or is dropped without one, with a mention-unresolved diagnostic.
      */
     resolveMention?: ResolveMention;
