@@ -2,7 +2,13 @@
 
 import { isLegacyElement, isLegacyText, isUntypedLegacyElement, readCoercedLeafText } from './legacyNode';
 import { MAX_DEPTH, MAX_NODES, MAX_TEXT_LENGTH } from './limits';
-import { type LegacyNode, type LegacyRichTextPath, type LegacyRichTextTree } from './types';
+import {
+    type LegacyElement,
+    type LegacyNode,
+    type LegacyRichTextPath,
+    type LegacyRichTextTree,
+    type LegacyText,
+} from './types';
 import { LEGACY_CHILDREN_KEY, LEGACY_PARAGRAPH_TYPE } from './vocabulary';
 
 /** A node the reader takes for what legacy drew: a leaf whose text is not a string, or an element with no type. */
@@ -18,6 +24,12 @@ type PendingRole = 'node' | 'leafChild';
 type PendingNode = { role: PendingRole; value: unknown; path: LegacyRichTextPath };
 type ChildRun = { role: PendingRole; children: unknown[] };
 type PendingValue = { value: unknown; depth: number };
+type NodeClass =
+    | { kind: 'text'; node: LegacyText }
+    | { kind: 'element'; node: LegacyElement }
+    | { kind: 'coercedText'; node: LegacyNode; text: string }
+    | { kind: 'untypedElement'; node: LegacyNode }
+    | { kind: 'invalid' };
 type PendingInspection =
     | Exclude<TreeInspection, { status: 'valid' }>
     | { status: 'node'; node: LegacyNode; childRun: ChildRun }
@@ -31,13 +43,25 @@ const PATH_MISMATCH_MESSAGE = 'The repair paths do not match the tree';
 const NO_CHILDREN: ChildRun = { role: 'leafChild', children: [] };
 
 // A leaf with a coercible text or an element with no type is typed as a node until `repairLegacyTree` repairs it.
-const isLegacyNode = (value: unknown): value is LegacyNode => {
-    return (
-        isLegacyText(value) ||
-        isLegacyElement(value) ||
-        readCoercedLeafText(value) !== undefined ||
-        isUntypedLegacyElement(value)
-    );
+const classifyNode = (value: unknown): NodeClass => {
+    if (isLegacyText(value)) {
+        return { kind: 'text', node: value };
+    }
+
+    if (isLegacyElement(value)) {
+        return { kind: 'element', node: value };
+    }
+
+    const coercedText = readCoercedLeafText(value);
+    if (coercedText !== undefined) {
+        return { kind: 'coercedText', node: value as LegacyNode, text: coercedText };
+    }
+
+    if (isUntypedLegacyElement(value)) {
+        return { kind: 'untypedElement', node: value as LegacyNode };
+    }
+
+    return { kind: 'invalid' };
 };
 
 // A consumer that walks `children` also walks them on a text leaf, so they count toward the depth limit.
@@ -80,6 +104,35 @@ const exceedsValueDepth = (node: object, depth: number): boolean => {
     return false;
 };
 
+const inspectNode = (value: unknown, path: LegacyRichTextPath): PendingInspection => {
+    const nodeClass = classifyNode(value);
+
+    switch (nodeClass.kind) {
+        case 'invalid':
+            return { status: 'invalid-node', path };
+        case 'coercedText':
+            if (nodeClass.text.length > MAX_TEXT_LENGTH) {
+                return { status: 'limit-exceeded' };
+            }
+
+            return { status: 'coercedLeaf', node: nodeClass.node, childRun: readChildRun(value, 'leafChild') };
+        case 'text':
+            if (nodeClass.node.text.length > MAX_TEXT_LENGTH) {
+                return { status: 'limit-exceeded' };
+            }
+
+            return { status: 'node', node: nodeClass.node, childRun: readChildRun(value, 'leafChild') };
+        case 'element':
+            return {
+                status: 'node',
+                node: nodeClass.node,
+                childRun: { role: 'node', children: nodeClass.node.children },
+            };
+        case 'untypedElement':
+            return { status: 'untypedElement', node: nodeClass.node, childRun: readChildRun(value, 'node') };
+    }
+};
+
 const inspectPending = (pending: PendingNode, startDepth: number): PendingInspection => {
     const { role, value, path } = pending;
     const depth = path.length + startDepth;
@@ -92,35 +145,8 @@ const inspectPending = (pending: PendingNode, startDepth: number): PendingInspec
     }
 
     switch (role) {
-        case 'node': {
-            if (!isLegacyNode(value)) {
-                return { status: 'invalid-node', path };
-            }
-
-            const coercedText = readCoercedLeafText(value);
-            if (coercedText !== undefined) {
-                if (coercedText.length > MAX_TEXT_LENGTH) {
-                    return { status: 'limit-exceeded' };
-                }
-
-                return { status: 'coercedLeaf', node: value, childRun: readChildRun(value, 'leafChild') };
-            }
-
-            if (isLegacyText(value)) {
-                if (value.text.length > MAX_TEXT_LENGTH) {
-                    return { status: 'limit-exceeded' };
-                }
-
-                return { status: 'node', node: value, childRun: readChildRun(value, 'leafChild') };
-            }
-
-            if (isLegacyElement(value)) {
-                return { status: 'node', node: value, childRun: { role: 'node', children: value.children } };
-            }
-
-            // `isLegacyNode` accepted the value, so what is left is an element with no type.
-            return { status: 'untypedElement', node: value, childRun: readChildRun(value, 'node') };
-        }
+        case 'node':
+            return inspectNode(value, path);
         case 'leafChild':
             return { status: 'leafChild', childRun: readChildRun(value, 'leafChild') };
     }
@@ -161,26 +187,17 @@ export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInsp
                 return inspection;
             case 'coercedLeaf':
                 repairs.push({ kind: 'text', path });
-                if (path.length === 1) {
-                    roots.push(inspection.node);
-                }
-
                 break;
             case 'untypedElement':
                 repairs.push({ kind: 'type', path });
-                if (path.length === 1) {
-                    roots.push(inspection.node);
-                }
-
                 break;
             case 'node':
-                if (path.length === 1) {
-                    roots.push(inspection.node);
-                }
-
-                break;
             case 'leafChild':
                 break;
+        }
+
+        if (path.length === 1 && inspection.status !== 'leafChild') {
+            roots.push(inspection.node);
         }
 
         const { childRun } = inspection;

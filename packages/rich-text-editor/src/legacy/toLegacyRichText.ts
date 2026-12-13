@@ -130,6 +130,12 @@ type CheckItemOptions = NestedOptions & { level: number; writes: CheckItemWrite[
 type TextFrame = { node: StoredNode; line: number | undefined };
 /** The last paragraph of a list, with the children it sits in and its index there. */
 type ListParagraph = { children: LegacyNode[]; index: number; paragraph: LegacyElement };
+/** The indent entry a check item is written with: the one the reader kept, or one of its own. */
+type CheckIndent = { kind: 'stored'; entry: UndeclaredEntry } | { kind: 'own'; entry: PropertyEntry };
+type ListBreakPlace =
+    | { on: 'none' }
+    | { on: 'list'; columnBreak: ColumnBreak }
+    | { on: 'lastParagraph'; columnBreak: ColumnBreak; lastParagraph: ListParagraph };
 type CopyFrame = { source: object; target: object; path: LegacyRichTextPath; isChildList: boolean };
 /** What a checked copy is of: a node kept whole, or an undeclared key copied onto a node the reader maps. */
 type CheckedCopyKind = 'whole' | 'property';
@@ -500,19 +506,16 @@ const hasSafeAddresses = (node: object, kind: CheckedCopyKind): boolean => {
 };
 
 // The reader keeps the break value it does not read as a column break (inactive, past the last column or unknown), so it is written back unless the block gets a break of its own.
-const isKeptBreak = (entry: PropertyEntry, declared: PropertyEntry[]): boolean => {
-    return (
-        entry.key === LEGACY_BREAK_AFTER_COLUMN_KEY &&
-        !declared.some((declaredEntry) => declaredEntry.key === LEGACY_BREAK_AFTER_COLUMN_KEY)
-    );
+const isKeptBreak = (entry: PropertyEntry, hasOwnBreak: boolean): boolean => {
+    return entry.key === LEGACY_BREAK_AFTER_COLUMN_KEY && !hasOwnBreak;
 };
 
-const isWritableEntry = (entry: UndeclaredEntry, legacyKeys: readonly string[], declared: PropertyEntry[]): boolean => {
+const isWritableEntry = (entry: UndeclaredEntry, legacyKeys: readonly string[], hasOwnBreak: boolean): boolean => {
     if (!entry.hasSafeAddresses) {
         return false;
     }
 
-    return !legacyKeys.includes(entry.key) || isKeptBreak(entry, declared);
+    return !legacyKeys.includes(entry.key) || isKeptBreak(entry, hasOwnBreak);
 };
 
 /** Keeps the undeclared entries legacy can hold: none that clashes with a key legacy reads, none with an unsafe address. */
@@ -522,7 +525,8 @@ const keepWritableEntries = (
     declared: PropertyEntry[],
     options: NestedOptions,
 ): PropertyEntry[] => {
-    const writable = undeclared.filter((entry) => isWritableEntry(entry, legacyKeys, declared));
+    const hasOwnBreak = declared.some((entry) => entry.key === LEGACY_BREAK_AFTER_COLUMN_KEY);
+    const writable = undeclared.filter((entry) => isWritableEntry(entry, legacyKeys, hasOwnBreak));
     if (writable.length < undeclared.length) {
         report(options.context, 'lost-property', options.path);
     }
@@ -1168,16 +1172,11 @@ const isKeptActiveBreak = (entry: UndeclaredEntry): boolean => {
 const readListUndeclaredEntries = (list: StoredNode, form: LegacyForm, options: BlockOptions): UndeclaredEntry[] => {
     const { columnBreak, position, context } = options;
     const entries = readUndeclaredEntries(list, form.declaredKeys, context.copyBudget);
-    if (position !== 'topLevel') {
-        return entries;
-    }
-
     // Past the last column the reader keeps the active break as stored, with no break block after it.
-    if (columnBreak === undefined && !hasColumnLeft(context.columnBreaks, context.columns)) {
-        return entries;
-    }
+    const isPastLastColumn = columnBreak === undefined && !hasColumnLeft(context.columnBreaks, context.columns);
+    const keepsStoredActiveBreak = position !== 'topLevel' || isPastLastColumn;
 
-    return entries.filter((entry) => !isKeptActiveBreak(entry));
+    return entries.filter((entry) => keepsStoredActiveBreak || !isKeptActiveBreak(entry));
 };
 
 const readLastParagraph = (items: LegacyNode[]): ListParagraph | undefined => {
@@ -1215,28 +1214,38 @@ const withColumnBreak = (paragraph: LegacyElement, columnBreak: ColumnBreak): Le
     );
 };
 
-/**
- * Writes the column break that follows a list where the reader reads it back: on the list when the reader kept an active break there, else on the list's last paragraph, else on the list.
- *
- * @returns The break entries the list itself carries.
- */
-const writeListBreak = (
+/** Where the column break that follows a list is written so the reader reads it back: on the list when it kept an active break there, else on the list's last paragraph, else on the list. */
+const readListBreakPlace = (
     list: StoredNode,
     items: LegacyNode[],
     columnBreak: ColumnBreak | undefined,
-): PropertyEntry[] => {
-    const lastParagraph = readLastParagraph(items);
-    if (
-        columnBreak === undefined ||
-        lastParagraph === undefined ||
-        Reflect.get(list, LEGACY_BREAK_AFTER_COLUMN_KEY) === ACTIVE_COLUMN_BREAK
-    ) {
-        return readBreakEntries(columnBreak);
+): ListBreakPlace => {
+    if (columnBreak === undefined) {
+        return { on: 'none' };
     }
 
-    lastParagraph.children[lastParagraph.index] = withColumnBreak(lastParagraph.paragraph, columnBreak);
+    const lastParagraph = readLastParagraph(items);
+    if (lastParagraph === undefined || Reflect.get(list, LEGACY_BREAK_AFTER_COLUMN_KEY) === ACTIVE_COLUMN_BREAK) {
+        return { on: 'list', columnBreak };
+    }
 
-    return [];
+    return { on: 'lastParagraph', columnBreak, lastParagraph };
+};
+
+/** @returns The break entries the list itself carries. */
+const writeListBreak = (place: ListBreakPlace): PropertyEntry[] => {
+    switch (place.on) {
+        case 'none':
+            return [];
+        case 'list':
+            return readBreakEntries(place.columnBreak);
+        case 'lastParagraph': {
+            const { children, index, paragraph } = place.lastParagraph;
+            children[index] = withColumnBreak(paragraph, place.columnBreak);
+
+            return [];
+        }
+    }
 };
 
 const mapList = (list: StoredNode, form: LegacyForm, options: BlockOptions): LegacyElement[] => {
@@ -1297,7 +1306,7 @@ const mapList = (list: StoredNode, form: LegacyForm, options: BlockOptions): Leg
         items.push(createClosestBlock('listChild', '', []));
     }
 
-    const declared = writeListBreak(list, items, columnBreak);
+    const declared = writeListBreak(readListBreakPlace(list, items, columnBreak));
     const undeclaredEntries = readListUndeclaredEntries(list, form, options);
     const undeclared = keepWritableEntries(form.legacyKeys, undeclaredEntries, declared, { path, context });
 
@@ -1392,16 +1401,16 @@ const collectCheckItem = (item: StoredNode, options: CheckItemOptions): void => 
 };
 
 /** Writes the indent of a check item: the entry the reader kept while the item sits at the indent the reader read from it, else the indent of its level. */
-const writeCheckIndent = (indent: number, storedIndent: UndeclaredEntry | undefined): PropertyEntry | undefined => {
+const writeCheckIndent = (indent: number, storedIndent: UndeclaredEntry | undefined): CheckIndent | undefined => {
     if (
         storedIndent?.hasSafeAddresses === true &&
         indent === (readCheckIndent(storedIndent.value) ?? BASE_CHECK_INDENT)
     ) {
-        return storedIndent;
+        return { kind: 'stored', entry: storedIndent };
     }
 
     if (indent > BASE_CHECK_INDENT) {
-        return { key: LEGACY_INDENT_KEY, value: indent };
+        return { kind: 'own', entry: { key: LEGACY_INDENT_KEY, value: indent } };
     }
 
     return undefined;
@@ -1415,9 +1424,9 @@ const createCheckboxItem = (
     const declared = [...write.align];
 
     const storedIndent = write.undeclared.find((entry) => entry.key === LEGACY_INDENT_KEY);
-    const indentEntry = writeCheckIndent(write.level - MIN_CHECK_LEVEL, storedIndent);
-    if (indentEntry !== undefined) {
-        declared.push({ key: indentEntry.key, value: indentEntry.value });
+    const checkIndent = writeCheckIndent(write.level - MIN_CHECK_LEVEL, storedIndent);
+    if (checkIndent !== undefined) {
+        declared.push({ key: checkIndent.entry.key, value: checkIndent.entry.value });
     }
 
     if (write.checked) {
@@ -1426,7 +1435,11 @@ const createCheckboxItem = (
 
     declared.push(...readBreakEntries(columnBreak));
     // A stored indent written as the item's own is not undeclared, and one that is not stays to be reported lost.
-    const undeclaredEntries = write.undeclared.filter((entry) => entry !== indentEntry);
+    let undeclaredEntries = write.undeclared;
+    if (checkIndent?.kind === 'stored') {
+        undeclaredEntries = write.undeclared.filter((entry) => entry.key !== LEGACY_INDENT_KEY);
+    }
+
     const undeclared = keepWritableEntries(CHECKBOX_ITEM_LEGACY_KEYS, undeclaredEntries, declared, {
         path: write.path,
         context,

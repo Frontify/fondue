@@ -39,14 +39,15 @@ export type MappingContext = {
     /** The column breaks read so far, which the writer counts the same way. */
     columnBreaks: number;
 };
-/** `'item'` when legacy draws the line in its text's style (list item and check item), `'block'` when the block's type decides and a leaf style is not drawn. */
-export type TextStyleSource = 'block' | 'item';
+/**
+ * `item` when legacy draws the line in its text's style (list item and check item), `block` when the block's type decides
+ * and a leaf style is not drawn, and `impliedItem` for an item line whose leaf without a style takes `style`, from a heading that reads as the paragraph of a list item.
+ */
+export type TextStyleSource = { kind: 'block' } | { kind: 'item' } | { kind: 'impliedItem'; style: string };
 export type TextLeafOptions = {
     path: LegacyRichTextPath;
     blockStyle: string;
     styleSource: TextStyleSource;
-    /** The text style a leaf without its own takes, from a heading that reads as the paragraph of a list item. */
-    impliedTextStyle?: string;
     link?: LinkValue;
     context: MappingContext;
 };
@@ -111,9 +112,11 @@ export const findReservedType = (element: object, path: LegacyRichTextPath): Leg
     return undefined;
 };
 
-/** Copies each key of an element that is not accepted onto the node it maps to, unless the key is reserved, and reports it. */
-export const copyUndeclaredProperties = (options: UndeclaredPropertiesOptions): void => {
-    const { element, acceptedKeys, reservedKeys, target, path, context } = options;
+type UndeclaredKey = { key: string; code: Extract<LegacyRichTextReaderCode, 'property-dropped' | 'unknown-property'> };
+
+const readUndeclaredKeys = (options: Omit<UndeclaredPropertiesOptions, 'target'>): UndeclaredKey[] => {
+    const { element, acceptedKeys, reservedKeys } = options;
+    const undeclared: UndeclaredKey[] = [];
 
     for (const key of Object.keys(element)) {
         if (acceptedKeys.includes(key)) {
@@ -121,12 +124,34 @@ export const copyUndeclaredProperties = (options: UndeclaredPropertiesOptions): 
         }
 
         if (reservedKeys.includes(key)) {
-            report(context, 'property-dropped', path);
-            continue;
+            undeclared.push({ key, code: 'property-dropped' });
+        } else {
+            undeclared.push({ key, code: 'unknown-property' });
         }
+    }
 
-        report(context, 'unknown-property', path);
-        setOwn(target, key, copyValue(element[key], context.copyBudget));
+    return undeclared;
+};
+
+/** Reports each key of an element that is not accepted, as dropped when the key is reserved. */
+export const reportUndeclaredProperties = (options: Omit<UndeclaredPropertiesOptions, 'target'>): void => {
+    const { path, context } = options;
+
+    for (const { code } of readUndeclaredKeys(options)) {
+        report(context, code, path);
+    }
+};
+
+/** Copies each key of an element that is not accepted onto the node it maps to, unless the key is reserved, and reports it. */
+export const copyUndeclaredProperties = (options: UndeclaredPropertiesOptions): void => {
+    const { element, target, path, context } = options;
+
+    for (const { key, code } of readUndeclaredKeys(options)) {
+        report(context, code, path);
+
+        if (code === 'unknown-property') {
+            setOwn(target, key, copyValue(element[key], context.copyBudget));
+        }
     }
 };
 
@@ -178,17 +203,25 @@ const createText = (text: string, marks: MarkEntry[], context: MappingContext): 
     return leaf;
 };
 
-// Legacy draws a leaf's text style in an item, which the new format does not, so a person checks it.
-const readUndeclaredKeyCode = (key: string, styleSource: TextStyleSource): LegacyRichTextReaderCode => {
+type UndeclaredLeafKey = 'dropped' | 'kept-for-review' | 'kept';
+
+const readUndeclaredLeafKey = (key: string, styleSource: TextStyleSource): UndeclaredLeafKey => {
     if (RESERVED_TEXT_KEYS.has(key)) {
-        return 'property-dropped';
+        return 'dropped';
     }
 
-    if (key === LEGACY_TEXT_STYLE_KEY && styleSource === 'item') {
-        return 'list-item-style';
+    if (key !== LEGACY_TEXT_STYLE_KEY) {
+        return 'kept';
     }
 
-    return 'unknown-property';
+    // Legacy draws a leaf's text style in an item, which the new format does not, so a person checks it.
+    switch (styleSource.kind) {
+        case 'block':
+            return 'kept';
+        case 'item':
+        case 'impliedItem':
+            return 'kept-for-review';
+    }
 };
 
 const readUnknownProperties = (
@@ -204,9 +237,18 @@ const readUnknownProperties = (
             continue;
         }
 
-        report(context, readUndeclaredKeyCode(key, styleSource), path);
-        if (!RESERVED_TEXT_KEYS.has(key)) {
-            entries.push({ key, value: leaf[key] });
+        switch (readUndeclaredLeafKey(key, styleSource)) {
+            case 'dropped':
+                report(context, 'property-dropped', path);
+                break;
+            case 'kept-for-review':
+                report(context, 'list-item-style', path);
+                entries.push({ key, value: leaf[key] });
+                break;
+            case 'kept':
+                report(context, 'unknown-property', path);
+                entries.push({ key, value: leaf[key] });
+                break;
         }
     }
 
@@ -214,7 +256,7 @@ const readUnknownProperties = (
 };
 
 const readTextStyleEntries = (leaf: LegacyText, options: TextLeafOptions, acceptedKeys: string[]): MarkEntry[] => {
-    const { blockStyle, styleSource, impliedTextStyle } = options;
+    const { blockStyle, styleSource } = options;
     const textStyle = leaf[LEGACY_TEXT_STYLE_KEY];
 
     if (textStyle === blockStyle) {
@@ -229,13 +271,15 @@ const readTextStyleEntries = (leaf: LegacyText, options: TextLeafOptions, accept
         return [{ key: LEGACY_TEXT_STYLE_KEY, value: LEGACY_CHECKBOX_ITEM_TYPE }];
     }
 
-    if (impliedTextStyle !== undefined && (textStyle === undefined || textStyle === impliedTextStyle)) {
-        acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
+    switch (styleSource.kind) {
+        case 'impliedItem':
+            if (textStyle === undefined || textStyle === styleSource.style) {
+                acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
 
-        return [{ key: LEGACY_TEXT_STYLE_KEY, value: impliedTextStyle }];
-    }
+                return [{ key: LEGACY_TEXT_STYLE_KEY, value: styleSource.style }];
+            }
 
-    switch (styleSource) {
+            return [];
         case 'block':
             // Legacy draws a leaf text style only in list and check items.
             if (typeof textStyle === 'string') {

@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type TextStyleName } from './types';
+import { type LegacyElement, type LegacyRichTextNormalizedCode, type TextStyleName } from './types';
 import {
     LEGACY_BULLET_LIST_TYPE,
     LEGACY_CHECKBOX_ITEM_TYPE,
@@ -49,11 +49,23 @@ export type BlockReading =
     | { kind: 'headingInItem' }
     | { kind: 'checkRun' }
     | { kind: 'listItem' }
-    | { kind: 'lifted' };
+    | { kind: 'lifted'; code: LiftedCode };
+/** The code a lifted element is reported with: a check item in a list or in the content of a block, or any other element. */
+export type LiftedCode = Extract<LegacyRichTextNormalizedCode, 'check-item-flattened' | 'unknown-element'>;
 type MappedReading = Extract<BlockReading, { kind: 'mapped' }>;
+type LiftedReading = Extract<BlockReading, { kind: 'lifted' }>;
 type ListChildReading = Extract<BlockReading, { kind: 'listItem' | 'lifted' }>;
+type NestedReading = Extract<BlockReading, { kind: 'mapped' | 'inline' | 'headingInItem' | 'lifted' }>;
 type TopLevelReading = Extract<BlockReading, { kind: 'mapped' | 'checkRun' | 'lifted' }>;
-type BlockCandidate = { type: string };
+type BlockCandidate = Pick<LegacyElement, 'type'>;
+
+const readLiftedReading = (type: string): LiftedReading => {
+    if (type === LEGACY_CHECKBOX_ITEM_TYPE) {
+        return { kind: 'lifted', code: 'check-item-flattened' };
+    }
+
+    return { kind: 'lifted', code: 'unknown-element' };
+};
 
 const readMappedEntry = (type: string, position: BlockPosition): MappedReading | undefined => {
     const entry = BLOCK_ENTRIES.get(type);
@@ -74,10 +86,10 @@ const readTopLevelReading = (type: string): TopLevelReading => {
         return mapped;
     }
 
-    return { kind: 'lifted' };
+    return readLiftedReading(type);
 };
 
-const readNestedReading = (type: string): BlockReading => {
+const readNestedReading = (type: string): NestedReading => {
     // The reader takes a same-line type in a list item as inline content of a paragraph.
     if (LEGACY_SAME_LINE_TYPES.includes(type)) {
         return { kind: 'inline' };
@@ -92,7 +104,7 @@ const readNestedReading = (type: string): BlockReading => {
         return { kind: 'headingInItem' };
     }
 
-    return { kind: 'lifted' };
+    return readLiftedReading(type);
 };
 
 const readListChildReading = (type: string): ListChildReading => {
@@ -100,10 +112,12 @@ const readListChildReading = (type: string): ListChildReading => {
         return { kind: 'listItem' };
     }
 
-    return { kind: 'lifted' };
+    return readLiftedReading(type);
 };
 
 export function readBlockReading(element: BlockCandidate, position: 'topLevel'): TopLevelReading;
+export function readBlockReading(element: BlockCandidate, position: 'nested'): NestedReading;
+export function readBlockReading(element: BlockCandidate, position: BlockPosition): TopLevelReading | NestedReading;
 export function readBlockReading(element: BlockCandidate, position: 'listChild'): ListChildReading;
 export function readBlockReading(element: BlockCandidate, position: LegacyBlockPosition): BlockReading;
 export function readBlockReading(element: BlockCandidate, position: LegacyBlockPosition): BlockReading {

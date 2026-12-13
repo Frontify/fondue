@@ -133,16 +133,16 @@ export const convertLegacyRichText = (
     const { blocks } = mapping;
     const diagnostics = [...repairDiagnostics, ...mapping.diagnostics];
     const [firstDiagnostic, ...otherDiagnostics] = diagnostics;
+    // The document has the closed format's shape; undeclared keys the reader kept ride along so the writer can write them back, and the editor keeps them.
+    const closedDocument = { version: DOCUMENT_VERSION, blocks } as RteDocument;
     if (firstDiagnostic === undefined) {
-        // The document has the closed format's shape; undeclared keys the reader kept ride along so the writer can write them back, and the editor keeps them.
-        return { outcome: 'exact', document: { version: DOCUMENT_VERSION, blocks } as RteDocument, diagnostics: [] };
+        return { outcome: 'exact', document: closedDocument, diagnostics: [] };
     }
 
-    // The document has the closed format's shape; undeclared keys the reader kept ride along so the writer can write them back, and the editor keeps them.
     if (isNormalizedDiagnostic(firstDiagnostic) && otherDiagnostics.every(isNormalizedDiagnostic)) {
         return {
             outcome: 'normalized',
-            document: { version: DOCUMENT_VERSION, blocks } as RteDocument,
+            document: closedDocument,
             diagnostics: [firstDiagnostic, ...otherDiagnostics],
         };
     }
