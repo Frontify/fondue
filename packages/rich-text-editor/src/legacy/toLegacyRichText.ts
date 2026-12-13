@@ -75,7 +75,7 @@ import {
     LEGACY_QUOTE_TYPE,
     LEGACY_SAME_LINE_TYPES,
     LEGACY_TARGET_KEY,
-    LEGACY_TEXT_STYLE_KEY,
+    type LEGACY_TEXT_STYLE_KEY,
     LEGACY_TYPE_KEY,
     LEGACY_URL_KEY,
     LEGACY_VALUE_KEY,
@@ -110,8 +110,8 @@ type NestedOptions = { path: LegacyRichTextPath; context: ToLegacyContext };
 /** Where a node kept whole is written, as the reader reads that place back. */
 type WholePosition = LegacyBlockPosition | 'inline';
 type WholeOptions = NestedOptions & { position: WholePosition };
-/** Where the inline content of a block sits: the depth of the block and the style the reader gives it. */
-type InlineBlock = { depth: number; style: string };
+/** Where the inline content of a block sits: the depth of the block. */
+type InlineBlock = { depth: number };
 type FontColorValue = NonNullable<RteText['fontColor']>;
 type WriteCode = LegacyRichTextWriteDiagnostic['code'];
 type LostCode = Exclude<WriteCode, LegacyRichTextParityDiagnostic['code']>;
@@ -715,7 +715,7 @@ const readColorEntries = (fontColor: unknown, options: NestedOptions): PropertyE
     return [{ key: LEGACY_COLOR_KEY, value: color }];
 };
 
-const readMarkEntries = (leaf: StoredNode, options: NestedOptions, blockStyle: string): PropertyEntry[] => {
+const readMarkEntries = (leaf: StoredNode, options: NestedOptions): PropertyEntry[] => {
     const entries: PropertyEntry[] = [];
 
     for (const key of TEXT_MARK_KEYS) {
@@ -735,11 +735,6 @@ const readMarkEntries = (leaf: StoredNode, options: NestedOptions, blockStyle: s
         }
 
         entries.push({ key, value: true });
-    }
-
-    // The reader drops a leaf text style equal to the style of its block.
-    if (leaf[LEGACY_TEXT_STYLE_KEY] === blockStyle) {
-        report(options.context, 'lost-property', options.path);
     }
 
     const color = readColorEntries(leaf.fontColor, options);
@@ -794,7 +789,7 @@ const readLostInline = (node: StoredNode, options: NestedOptions): TextItem => {
     return { kind: 'text', text, marks: [], link: undefined, path: options.path };
 };
 
-const readTextItem = (leaf: StoredNode, options: NestedOptions, blockStyle: string): TextItem => {
+const readTextItem = (leaf: StoredNode, options: NestedOptions): TextItem => {
     const { text } = leaf;
     if (typeof text !== 'string') {
         return readLostInline(leaf, options);
@@ -805,7 +800,7 @@ const readTextItem = (leaf: StoredNode, options: NestedOptions, blockStyle: stri
         report(options.context, 'lost-inline', options.path);
     }
 
-    const marks = readMarkEntries(leaf, options, blockStyle);
+    const marks = readMarkEntries(leaf, options);
     const link = readLeafLink(leaf.link, options);
 
     return { kind: 'text', text, marks, link, path: options.path };
@@ -873,7 +868,7 @@ const readInlineItems = (children: StoredChild[], context: ToLegacyContext, bloc
         const options: NestedOptions = { path: child.path, context };
 
         if (node.type === undefined) {
-            items.push(readTextItem(node, options, block.style));
+            items.push(readTextItem(node, options));
             continue;
         }
 
@@ -1081,20 +1076,11 @@ const mapInline = (block: StoredNode, options: NestedOptions, inlineBlock: Inlin
     return surroundInlinesWithText(nodes);
 };
 
-// The reader gives a list item paragraph the paragraph style.
-const readBlockStyle = (form: LegacyForm): string => {
-    if (form.legacyType === LEGACY_LIST_ITEM_PARAGRAPH_TYPE) {
-        return LEGACY_PARAGRAPH_TYPE;
-    }
-
-    return form.legacyType;
-};
-
 const mapTextBlock = (block: StoredNode, form: LegacyForm, options: BlockOptions): LegacyElement[] => {
     const { path, columnBreak, context } = options;
     const nestedOptions: NestedOptions = { path, context };
     const align = readAlignEntries(block, nestedOptions);
-    const children = mapInline(block, nestedOptions, { depth: path.length, style: readBlockStyle(form) });
+    const children = mapInline(block, nestedOptions, { depth: path.length });
 
     const declared = [...align, ...readBreakEntries(columnBreak)];
     const undeclaredEntries = readUndeclaredEntries(block, form.declaredKeys, context.copyBudget);
@@ -1394,10 +1380,7 @@ const collectCheckItem = (item: StoredNode, options: CheckItemOptions): void => 
         align,
         checked,
         undeclared: readUndeclaredEntries(item, CHECK_ITEM_KEYS, context.copyBudget),
-        children: mapInline(paragraph.node, paragraphOptions, {
-            depth: CHECKBOX_ITEM_DEPTH,
-            style: LEGACY_PARAGRAPH_TYPE,
-        }),
+        children: mapInline(paragraph.node, paragraphOptions, { depth: CHECKBOX_ITEM_DEPTH }),
     });
 
     if (nestedList !== undefined) {
