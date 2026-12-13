@@ -15,12 +15,15 @@ import {
     type OpenInline,
 } from './types';
 import {
+    LEGACY_CHECKBOX_ITEM_TYPE,
     LEGACY_CHILDREN_KEY,
     LEGACY_COLOR_KEY,
+    LEGACY_PARAGRAPH_TYPE,
     LEGACY_TEXT_STYLE_KEY,
     LEGACY_TYPE_KEY,
     LINE_BREAK,
     TEXT_MARK_KEYS,
+    isCheckListTextStyle,
     isReservedType,
     isSuperscriptBesideSubscript,
 } from './vocabulary';
@@ -217,6 +220,22 @@ const readUnknownProperties = (
     return entries;
 };
 
+const readTextStyleEntries = (leaf: LegacyText, blockStyle: string, acceptedKeys: string[]): MarkEntry[] => {
+    if (leaf[LEGACY_TEXT_STYLE_KEY] === blockStyle) {
+        acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
+
+        return [];
+    }
+
+    if (blockStyle === LEGACY_PARAGRAPH_TYPE && isCheckListTextStyle(leaf[LEGACY_TEXT_STYLE_KEY])) {
+        acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
+
+        return [{ key: LEGACY_TEXT_STYLE_KEY, value: LEGACY_CHECKBOX_ITEM_TYPE }];
+    }
+
+    return [];
+};
+
 const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] => {
     const { path, blockStyle, link, context } = options;
     const entries: MarkEntry[] = [];
@@ -256,9 +275,7 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
         entries.push({ key: LINK_KEY, value: link });
     }
 
-    if (leaf[LEGACY_TEXT_STYLE_KEY] === blockStyle) {
-        acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
-    }
+    entries.push(...readTextStyleEntries(leaf, blockStyle, acceptedKeys));
 
     return [...entries, ...readUnknownProperties(leaf, new Set(acceptedKeys), path, context)];
 };
