@@ -105,7 +105,7 @@ describe('the emoji picker', () => {
         expect(container.textContent).toContain('No results');
     });
 
-    it('announces the result count once typing pauses', () => {
+    it('announces the result count, or no results, once typing pauses', () => {
         vi.useFakeTimers();
         teardown.push(() => vi.useRealTimers());
         const { container, type } = mountPicker();
@@ -149,7 +149,7 @@ describe('the emoji picker', () => {
         act(() => {
             vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
         });
-        expect(status()).toBe(deDE.RichTextEditor_results.replace('${count}', '2'));
+        expect(status()).toBe(translatorFor(deDE)('RichTextEditor_results', { count: '2' }));
     });
 
     it('picks an emoji on a click', () => {
