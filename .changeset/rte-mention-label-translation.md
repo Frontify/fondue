@@ -18,3 +18,5 @@ mentionPlugin({
 ```
 
 `mentionContent` takes the same option for a host that renders without the plugin.
+
+The option is not tied to the editor's `locale`. A host that sets `locale` passes its labels once, here.
