@@ -468,6 +468,19 @@ export const deleteEmptyBlockBesideList = (itemTypeByList: Map<string, string>, 
         return true;
     }, itemTypeByList);
 
+/** In a list the key is always handled, so a command that does nothing (a first item cannot nest) keeps focus in the editor. */
+const keepingFocusInList =
+    (command: () => boolean, itemTypeByList: Map<string, string>): Command =>
+    (state) => {
+        if (findList(state, itemTypeByList) === null) {
+            return false;
+        }
+
+        command();
+
+        return true;
+    };
+
 /**
  * Enter, Tab, Shift-Tab and Backspace inside a list. They belong to being in a
  * list, so any feature declaring `content: { items }` gets them. Outside a list
@@ -476,8 +489,8 @@ export const deleteEmptyBlockBesideList = (itemTypeByList: Map<string, string>, 
 export const listKeys = (api: EditorControlApi, itemTypeByList: Map<string, string>): Record<string, Command> => ({
     // Refuses a range across blocks or a selected node; those go to the baseline keymap.
     Enter: () => api.lists.split(),
-    Tab: () => api.lists.indent(),
-    'Shift-Tab': () => api.lists.outdent(),
+    Tab: keepingFocusInList(() => api.lists.indent(), itemTypeByList),
+    'Shift-Tab': keepingFocusInList(() => api.lists.outdent(), itemTypeByList),
     // At the start of an item, lift it out one level (out of the list at the
     // top) — the engine's own Backspace would join it into the item above as a
     // bare paragraph.

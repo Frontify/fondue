@@ -794,6 +794,17 @@ describe('the list keys', () => {
         ]);
     });
 
+    it('handle Tab on the first item and change nothing, so focus stays', () => {
+        const editor = inList();
+        editor.caretAfter('on');
+        const before = editor.view.state.doc;
+
+        expect(press(editor.view, 'Tab')).toBe(true);
+
+        expect(editor.view.state.doc.eq(before)).toBe(true);
+        expect(editor.view.state.selection.$from.parent.textContent).toBe('one');
+    });
+
     it('take an item out of the list on Backspace at its start, rather than joining it into the one above', () => {
         const editor = inList();
         editor.caretBefore('two');
