@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/experimental-ct-react';
 import { type Page } from '@playwright/test';
 
 import { type RteBlock } from '../../../index';
-import { toLegacyRichText } from '../../../legacy';
+import { toLegacyRichText } from '../../../legacy/toLegacyRichText';
 
 import { ColumnBreakMaximumFrame, type ColumnBreakMaximumDocument } from './ColumnBreakMaximumFrame';
 
@@ -57,6 +57,24 @@ const BREAK_AFTER_FIRST: ColumnBreakMaximumDocument = {
     blocks: [paragraph(FIRST), { type: COLUMN_BREAK_TYPE }, paragraph(SECOND)],
 };
 
+type CaretPosition = { paragraph: string | null; offset: number };
+
+const readCaret = (paragraphSelector: string): CaretPosition => {
+    const selection = window.getSelection();
+
+    if (!selection || !selection.isCollapsed || !selection.anchorNode) {
+        return { paragraph: null, offset: -1 };
+    }
+
+    const paragraphElement = selection.anchorNode.parentElement?.closest(paragraphSelector);
+
+    return { paragraph: paragraphElement?.textContent ?? null, offset: selection.anchorOffset };
+};
+
+const expectCaretAt = async (page: Page, paragraphText: string, offset: number): Promise<void> => {
+    await expect.poll(() => page.evaluate(readCaret, FIRST_PARAGRAPH)).toEqual({ paragraph: paragraphText, offset });
+};
+
 // Arrow keys rather than Home: on macOS WebKit Home scrolls instead of moving the caret.
 const placeCaretInFirst = async (page: Page, offset: number): Promise<void> => {
     await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
@@ -68,6 +86,8 @@ const placeCaretInFirst = async (page: Page, offset: number): Promise<void> => {
     for (let step = 0; step < offset; step++) {
         await page.keyboard.press(RIGHT_KEY);
     }
+
+    await expectCaretAt(page, FIRST, offset);
 };
 
 const readDocument = async (page: Page): Promise<ColumnBreakMaximumDocument> => {
@@ -327,6 +347,7 @@ test('with the caret at the end of the last paragraph, the caret stays in it aft
         await page.keyboard.press(RIGHT_KEY);
     }
 
+    await expectCaretAt(page, SECOND, SECOND.length);
     await page.keyboard.press(INSERT_HOTKEY);
     await page.keyboard.type(TYPED_CHARACTER);
 
