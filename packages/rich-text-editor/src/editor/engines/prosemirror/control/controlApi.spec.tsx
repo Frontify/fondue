@@ -1003,6 +1003,31 @@ describe('blocks.typeAfter', () => {
     });
 });
 
+describe('blocks.typeBefore', () => {
+    it('is the type of the block the caret is in', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
+        editor.caretAfter('b');
+
+        expect(editor.api.blocks.typeBefore()).toBe('paragraph');
+    });
+
+    it('is the divider when it is selected as a node', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
+        const { view } = editor;
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 3)));
+
+        expect(editor.api.blocks.typeBefore()).toBe('divider');
+    });
+
+    it('is null with the selection at the document start, before any block', () => {
+        const editor = editorWith(plugins, [paragraph(text('a'))]);
+        const { view } = editor;
+        view.dispatch(view.state.tr.setSelection(new TextSelection(view.state.doc.resolve(0))));
+
+        expect(editor.api.blocks.typeBefore()).toBeNull();
+    });
+});
+
 /** Shift-Enter is the code block's newline key and runs before feature hotkeys, so it cannot show the code case. */
 const SPLIT_KEY = 'Mod-Shift-Enter';
 

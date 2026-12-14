@@ -110,9 +110,9 @@ const COLUMN_BREAK = 'columnBreak';
 const COLUMN_BREAK_HOTKEY = 'Ctrl-Shift-Enter';
 const DEFAULT_MAXIMUM_REACHED_DESCRIPTION = 'Already at the maximum number of columns';
 
-// A second break in a row would start an empty column, and legacy keeps a break only on the block before it.
+// A break next to the insert position, before or after, would be a second in a row: it would start an empty column, and legacy keeps a break only on the block before it.
 const canInsertIn = (columns: number, api: EditorControlApi): boolean => {
-    if (api.selection.get().block?.type === COLUMN_BREAK) {
+    if (api.blocks.typeBefore() === COLUMN_BREAK) {
         return false;
     }
 

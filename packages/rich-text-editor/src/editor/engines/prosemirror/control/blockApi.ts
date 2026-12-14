@@ -296,6 +296,15 @@ export const createBlockApi = (
 
             return nodeAfter.type.name;
         },
+        typeBefore() {
+            const { state } = getView();
+            const nodeBefore = state.doc.resolve(endOfTopLevelBlock(state)).nodeBefore;
+            if (nodeBefore === null) {
+                return null;
+            }
+
+            return nodeBefore.type.name;
+        },
         updateAttributes(attributes) {
             applyToTextBlocks(getView(), dispatch, attributes);
         },

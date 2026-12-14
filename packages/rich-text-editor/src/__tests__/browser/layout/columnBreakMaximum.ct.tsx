@@ -17,6 +17,8 @@ const COLUMN_BREAK = '[data-column-break]';
 const UNDO_HOTKEY = 'ControlOrMeta+z';
 const COMMAND_QUERY = '/column';
 const SELECT_LINE_HOTKEY = 'Shift+Home';
+const SELECT_ALL_HOTKEY = 'ControlOrMeta+a';
+const SELECTED_NODE_CLASS = /ProseMirror-selectednode/;
 const TYPED_WORD = 'word';
 
 // The first paragraph, not the editable's centre: in WebKit a click there on an empty multi-column editable lands on the page.
@@ -38,6 +40,11 @@ const paragraph = (text: string): RteBlock => ({ type: 'paragraph', children: [{
 const TWO_PARAGRAPHS: ColumnBreakMaximumDocument = {
     version: 1,
     blocks: [paragraph(FIRST), paragraph(SECOND)],
+};
+
+const BREAK_AT_END: ColumnBreakMaximumDocument = {
+    version: 1,
+    blocks: [paragraph(FIRST), paragraph(SECOND), { type: COLUMN_BREAK_TYPE }],
 };
 
 const EMPTY_THEN_PARAGRAPH: ColumnBreakMaximumDocument = {
@@ -285,11 +292,27 @@ test('with the break itself selected, the button is disabled and the shortcut ad
     const button = component.getByRole('button', { name: BUTTON_NAME });
     await page.locator(COLUMN_BREAK).click();
 
+    await expect(page.locator(COLUMN_BREAK)).toHaveClass(SELECTED_NODE_CLASS);
     await expect(button).toBeDisabled();
 
     await page.keyboard.press(INSERT_HOTKEY);
 
     await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+});
+
+test('with everything selected after a break, the shortcut adds no second break', async ({ mount, page }) => {
+    await mount(<ColumnBreakMaximumFrame columns={3} value={BREAK_AT_END} />);
+    await page.getByRole('textbox').getByText(SECOND).click();
+    await page.keyboard.press(SELECT_ALL_HOTKEY);
+    await page.keyboard.press(INSERT_HOTKEY);
+
+    await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+
+    const document = await readDocument(page);
+    const result = toLegacyRichText(document, { columns: 3 });
+    const codes = result.diagnostics.map((diagnostic) => diagnostic.code);
+
+    expect(codes).not.toContain(LOST_BLOCK);
 });
 
 test('with the caret at the end of the last paragraph, the caret stays in it after the break', async ({

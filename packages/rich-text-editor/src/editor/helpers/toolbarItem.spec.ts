@@ -94,6 +94,7 @@ const fakeEditor = (initial: Partial<RteSelectionSnapshot> = {}) => {
             count: () => 0,
             insertAfter: () => {},
             typeAfter: () => null,
+            typeBefore: () => null,
             updateAttributes: () => {},
             resetAttributes: () => {},
         },

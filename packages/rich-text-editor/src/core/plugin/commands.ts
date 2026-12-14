@@ -145,6 +145,8 @@ export type EditorControlApi = {
         insertAfter(type: string, value?: Record<string, unknown>): void;
         /** The type of the top-level block after the one holding the selection's end; null at the document's end. */
         typeAfter(): string | null;
+        /** The type of the top-level block before the insert position of `insertAfter`, which is the one holding the selection's end; null at the document's start. */
+        typeBefore(): string | null;
         /** Set attributes on every block the selection touches — how alignment is applied. */
         updateAttributes(attributes: Record<string, unknown>): void;
         /** Reset every `blockAttributes` attribute (alignment) to its default across the selection. */
