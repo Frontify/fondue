@@ -204,14 +204,29 @@ const hasSafeTarget = (href: string): boolean => {
     return true;
 };
 
-/** Accepts a non-empty relative reference or an http, https, mailto or tel link without credentials, both as stored and as an HTML attribute decodes it; the stored value has no control characters, `"`, `<` or `>`. */
+/** Accepts a non-empty relative reference or an http, https, mailto or tel link without credentials, both as stored and as an HTML attribute decodes it; the stored value has no control characters, `"`, `<` or `>`, and its decoded form has no control character. */
 export const isSafeHref = (href: unknown): href is string => {
     if (typeof href !== 'string' || !hasSafeCharacters(href)) {
         return false;
     }
 
     // Legacy button HTML prints the address unescaped, so the address a browser decodes from it must go somewhere safe too.
-    return hasSafeTarget(href) && hasSafeTarget(decodeHTMLAttribute(href));
+    const decoded = decodeHTMLAttribute(href);
+    // Browsers strip a tab or line feed from an address, so one that decoding adds could hide a network path.
+    if (hasControlCharacter(decoded)) {
+        return false;
+    }
+
+    return hasSafeTarget(href) && hasSafeTarget(decoded);
+};
+
+/** Reads the address a browser reaches from a legacy button `url`, which the button HTML prints unescaped, or undefined when it is not safe. */
+export const readButtonHref = (stored: unknown): string | undefined => {
+    if (!isSafeHref(stored)) {
+        return undefined;
+    }
+
+    return decodeHTMLAttribute(stored);
 };
 
 /** Reads the `url` the writer gives a link: a button address is entity-encoded, an anchor address stays as it is; undefined when it is not safe. */

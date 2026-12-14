@@ -8,6 +8,7 @@ import {
     isKeepableTarget,
     isSafeHref,
     readButtonAppearance,
+    readButtonHref,
     readKeptTarget,
     readSearchResultLink,
     readsAsNewTab,
@@ -30,6 +31,7 @@ import {
     type MentionInline,
     type MentionLookup,
     type OpenInline,
+    type ResolveMention,
 } from './types';
 import {
     LEGACY_BUTTON_STYLE_KEY,
@@ -165,8 +167,8 @@ const readAnchor = (element: LegacyElement): LinkReading => {
 };
 
 const readButton = (element: LegacyElement): LinkReading => {
-    const href = element[LEGACY_URL_KEY];
-    if (!isSafeHref(href)) {
+    const href = readButtonHref(element[LEGACY_URL_KEY]);
+    if (href === undefined) {
         return { status: 'unsafe' };
     }
 
@@ -199,6 +201,29 @@ const readButton = (element: LegacyElement): LinkReading => {
     return readLinkedStatus(element, link);
 };
 
+const UNRESOLVED_MENTION: MentionLookup = { status: 'unresolved' };
+
+// A host's failing lookup, or a result that throws when read, must not lose the whole document, so it reads as unresolved and is reported for review.
+const readMentionLookup = (resolveMention: ResolveMention, kind: MentionInline['kind'], id: string): MentionLookup => {
+    try {
+        const lookup: unknown = resolveMention(kind, id);
+        if (typeof lookup !== 'object' || lookup === null) {
+            return UNRESOLVED_MENTION;
+        }
+
+        const status: unknown = Reflect.get(lookup, 'status');
+        const username: unknown = Reflect.get(lookup, 'username');
+        const name: unknown = Reflect.get(lookup, 'name');
+        if (status === 'resolved' && typeof username === 'string' && typeof name === 'string') {
+            return { status, username, name };
+        }
+
+        return UNRESOLVED_MENTION;
+    } catch {
+        return UNRESOLVED_MENTION;
+    }
+};
+
 const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenInline => {
     const keys = Object.keys(element);
     for (const key of keys) {
@@ -224,7 +249,7 @@ const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: M
 
     let lookup: MentionLookup = { status: 'unresolved' };
     if (context.resolveMention !== undefined) {
-        lookup = context.resolveMention(reference.kind, reference.id);
+        lookup = readMentionLookup(context.resolveMention, reference.kind, reference.id);
     }
 
     switch (lookup.status) {

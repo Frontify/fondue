@@ -234,6 +234,11 @@ describe('isSafeHref with hostile input', () => {
         expect(isSafeHref('https://user&#64;evil.test/')).toBe(false);
     });
 
+    it('should refuse an address that decodes to a control character before a network path with credentials', () => {
+        expect(isSafeHref('&#9;//user@evil.test/')).toBe(false);
+        expect(isSafeHref('&#10;//user@evil.test/')).toBe(false);
+    });
+
     it('should refuse an address whose decoded form has an unsafe scheme', () => {
         expect(isSafeHref('&#106;avascript:alert(1)')).toBe(false);
         expect(isSafeHref('&#x6A;avascript:alert(1)')).toBe(false);
