@@ -14,6 +14,7 @@ import {
     type RtePlugin,
 } from '#/core';
 import { RegistryRenderer } from '#/renderer';
+import { contentTranslatorFor, ContentTranslationContext } from '#/ui/contentTranslation';
 import {
     type EditorLabelContext,
     labelContextOf,
@@ -195,6 +196,7 @@ export const RichTextEditor = <TBlock extends RteBlockNode = RteBlockNode>({
     // The language comes with the components' strings, in the `ThemeProvider`'s `locale`.
     const { lang, strings } = useEditorStrings();
     const translate = useMemo(() => translatorFor(strings), [strings]);
+    const contentTranslate = useMemo(() => contentTranslatorFor(strings), [strings]);
     const labelContext = useMemo(() => labelContextOf(lang, translate), [lang, translate]);
     const registry = useMemo(() => buildPluginRegistry(plugins), [plugins]);
 
@@ -207,35 +209,37 @@ export const RichTextEditor = <TBlock extends RteBlockNode = RteBlockNode>({
 
     return (
         <TranslationContext.Provider value={translate}>
-            <EditorErrorBoundary
-                key={attempt}
-                onCatch={onError}
-                fallback={
-                    <EditorFallback
-                        value={value}
-                        shownDocument={shownDocument}
+            <ContentTranslationContext.Provider value={contentTranslate}>
+                <EditorErrorBoundary
+                    key={attempt}
+                    onCatch={onError}
+                    fallback={
+                        <EditorFallback
+                            value={value}
+                            shownDocument={shownDocument}
+                            onShown={onShown}
+                            registry={registry}
+                            onRetry={onRetry}
+                            focusWasWithin={focusWasWithin}
+                            groupAttributes={fallbackGroupAttributes}
+                            id={shellProps.id}
+                            dataTestId={dataTestId}
+                            onCatch={onFallbackCatch}
+                        />
+                    }
+                >
+                    <Shell
+                        {...shellProps}
+                        retryFocus={retryFocus}
+                        onFocusWithinChange={onFocusWithinChange}
+                        document={shellDocument}
                         onShown={onShown}
                         registry={registry}
-                        onRetry={onRetry}
-                        focusWasWithin={focusWasWithin}
-                        groupAttributes={fallbackGroupAttributes}
-                        id={shellProps.id}
+                        labelContext={labelContext}
                         dataTestId={dataTestId}
-                        onCatch={onFallbackCatch}
                     />
-                }
-            >
-                <Shell
-                    {...shellProps}
-                    retryFocus={retryFocus}
-                    onFocusWithinChange={onFocusWithinChange}
-                    document={shellDocument}
-                    onShown={onShown}
-                    registry={registry}
-                    labelContext={labelContext}
-                    dataTestId={dataTestId}
-                />
-            </EditorErrorBoundary>
+                </EditorErrorBoundary>
+            </ContentTranslationContext.Provider>
         </TranslationContext.Provider>
     );
 };
