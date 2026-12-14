@@ -78,12 +78,12 @@ const expectWriteSide = (row: WriteRow): void => {
 const readsEditable = (row: ReadRow): boolean => {
     const { outcome } = convertLegacyRichText(toStoredValue(row), toReadOptions(row));
 
-    return outcome === 'exact' || outcome === 'normalized';
+    return outcome === 'exact';
 };
 
 const expectOpensEditable = (row: ReadRow): void => {
     const read = convertLegacyRichText(toStoredValue(row), toReadOptions(row));
-    if (read.outcome !== 'exact' && read.outcome !== 'normalized') {
+    if (read.outcome !== 'exact') {
         return expect.fail(`the read is ${read.outcome}`);
     }
 
