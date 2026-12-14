@@ -15,8 +15,8 @@ import {
 export type RichTextDocumentPath = readonly number[];
 
 /**
- * Content the given plugins cannot edit: the editor keeps it as a placeholder and writes it back unchanged.
- * A key the editor carries as it is, on a block or on a text run, is covered and not listed.
+ * Content the given plugins cannot hold: the editor keeps it as a placeholder and writes it back unchanged.
+ * A key the editor carries as it is, on a block or on a text run, is held and not listed.
  * A block of code with any child that is not a bare text run is reported whole, as a `block`, because the editor keeps the whole block as a placeholder.
  */
 export type UncoveredContent =
@@ -33,7 +33,6 @@ type ChildKind = 'inlines' | 'code' | 'blocks' | 'none';
 type StoredChild = RteInlineNode | RteBlockNode;
 
 const TEXT_KEY = 'text';
-
 const childKindOf = (content: ContentModel | undefined): ChildKind => {
     if (typeof content === 'object') {
         return 'blocks';
@@ -152,9 +151,9 @@ export type FindUncoveredContentOptions = {
 };
 
 /**
- * Lists the blocks, inlines, misplaced blocks and misplaced text runs of a document that the given plugins cannot edit.
+ * Lists the blocks, inlines, misplaced blocks and misplaced text runs of a document that the given plugins cannot hold.
+ * A key the editor carries as it is, such as an undeclared key on a block or an unknown mark on a text run, is held.
  * A block of code is listed once, as a block, when any child is not a bare text run.
- * A key the editor carries as it is, such as an undeclared key on a block or an unknown mark on a text run, is covered.
  *
  * @example
  * const uncovered = findUncoveredContent(converted.document, { plugins });

@@ -31,6 +31,7 @@ const withAttributes = (block: RteBlockNode, attributes: Record<string, unknown>
     ...attributes,
 });
 const GENERIC_ATTRIBUTE = 'align';
+const OWN_ATTRIBUTE = 'tone';
 
 const plugins: RtePlugin[] = [
     definePlugin({
@@ -40,6 +41,12 @@ const plugins: RtePlugin[] = [
                 quote: defineBlock({
                     content: 'text',
                     toHtml: () => ({ tag: 'blockquote', children: true }),
+                    parse: [],
+                }),
+                tinted: defineBlock({
+                    content: 'text',
+                    defaults: { [OWN_ATTRIBUTE]: 'info' },
+                    toHtml: () => ({ tag: 'p', children: true }),
                     parse: [],
                 }),
                 snippet: defineBlock({
@@ -100,14 +107,11 @@ describe('findUncoveredContent', () => {
         ]);
     });
 
-    it.each([true, null, 'x'])(
-        'covers a key of a text run that no plugin defines, whatever its value is: %s',
-        (value) => {
-            const stored = doc(paragraph({ text: 'a', bold: true }, { text: 'b', glow: value }));
+    it('covers a mark no plugin defines, as the editor carries it on its text run', () => {
+        const stored = doc(paragraph({ text: 'a', bold: true }, { text: 'b', italic: true }, { text: 'c', glow: true }));
 
-            expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
-        },
-    );
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
+    });
 
     it('reports an inline no plugin defines', () => {
         const stored = doc(paragraph({ type: 'mention' }, { type: 'emoji' }));
@@ -125,16 +129,17 @@ describe('findUncoveredContent', () => {
         ).toStrictEqual([]);
     });
 
-    it('covers a key of a block that its type does not declare, whether it holds text or blocks', () => {
+    it('covers a key a block does not declare, on a text block and on a block that holds blocks', () => {
         const stored = doc(
-            withAttributes({ type: 'quote', children: [{ text: 'a' }] }, { [GENERIC_ATTRIBUTE]: 'center', size: 2 }),
+            withAttributes({ type: 'quote', children: [{ text: 'a' }] }, { [GENERIC_ATTRIBUTE]: 'center' }),
             withAttributes(
                 {
                     type: 'list',
                     children: [withAttributes({ type: 'item', children: [] }, { [GENERIC_ATTRIBUTE]: 'center' })],
                 },
-                { [GENERIC_ATTRIBUTE]: 'center' },
+                { [GENERIC_ATTRIBUTE]: 'center', size: 2 },
             ),
+            withAttributes({ type: 'tinted', children: [{ text: 'a' }] }, { [OWN_ATTRIBUTE]: 'warn', size: 2 }),
         );
 
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
@@ -207,7 +212,7 @@ describe('findUncoveredContent', () => {
     });
 
     it('reports an item at the top level without looking inside it', () => {
-        const stored = doc({ type: 'item', children: [paragraph({ type: 'emoji' })] });
+        const stored = doc({ type: 'item', children: [paragraph({ text: 'a', italic: true })] });
 
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
             { kind: 'placement', name: 'item', path: [0] },

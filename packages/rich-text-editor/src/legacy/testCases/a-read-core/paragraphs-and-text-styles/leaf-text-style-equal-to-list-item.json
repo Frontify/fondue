@@ -1,0 +1,7 @@
+{"rule": "read-leaf-text-style", "description": "keep a leaf text style equal to the paragraph style in a list item and in a check item",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Item", "textStyle": "p"}]}]}]},
+    {"type": "checkbox-item", "children": [{"text": "Task", "textStyle": "p"}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Item", "textStyle": "p"}]}]}]},
+    {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Task", "textStyle": "p"}]}]}]}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Item", "textStyle": "p"}]}]}]},
+    {"type": "checkbox-item", "children": [{"text": "Task", "textStyle": "p"}]}]}

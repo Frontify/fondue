@@ -75,7 +75,6 @@ import {
     LEGACY_QUOTE_TYPE,
     LEGACY_SAME_LINE_TYPES,
     LEGACY_TARGET_KEY,
-    type LEGACY_TEXT_STYLE_KEY,
     LEGACY_TYPE_KEY,
     LEGACY_URL_KEY,
     LEGACY_VALUE_KEY,
@@ -95,7 +94,7 @@ import {
 } from './vocabulary';
 
 /** A stored node of the new format: any object, whose declared keys hold values that are not yet checked. */
-type StoredNode = { [Key in NewFormatNodeKey | typeof LEGACY_TEXT_STYLE_KEY]?: unknown };
+type StoredNode = { [Key in NewFormatNodeKey]?: unknown };
 type StoredChild = { node: StoredNode; path: LegacyRichTextPath };
 type PropertyEntry = { key: string; value: unknown };
 

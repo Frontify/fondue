@@ -154,6 +154,12 @@ const expectSavesAfterEdit = (row: ReadRow): void => {
     expect(savedAfterEdit).toStrictEqual(withMarkedFirstText(saved));
 };
 
+const readsEditable = (row: ReadRow): boolean => {
+    const { outcome } = convertLegacyRichText(toStoredValue(row), toReadOptions(row));
+
+    return outcome === 'exact' || outcome === 'normalized';
+};
+
 const expectOpensEditable = (row: ReadRow): void => {
     const read = convertLegacyRichText(toStoredValue(row), toReadOptions(row));
     if (read.outcome !== 'exact' && read.outcome !== 'normalized') {
@@ -174,6 +180,12 @@ describe('legacy rich text test case rows', () => {
                 expectWriteSide(row);
             }
         });
+
+        if ('legacy' in row && readsEditable(row)) {
+            it(`should open ${row.description} in an editor without uncovered content (${row.id})`, () => {
+                expectOpensEditable(row);
+            });
+        }
     }
 
     const editableRows = readRows().filter(isEditableRead);
