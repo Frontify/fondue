@@ -7,8 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { type EditorControlApi } from '#/core';
-import { enUS } from '#/locales/en-US';
-import { translatorFor } from '#/ui/translation';
+import { ENGLISH_TRANSLATE } from '#/ui/translation';
 
 import { mentionDisplay } from '../helpers/display';
 import { mentionContent } from '../Mention';
@@ -24,9 +23,6 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const JANE = { id: 'jane', username: 'jane', name: 'Jane Doe' };
-const ENGLISH = translatorFor(enUS);
-// The views under test never call the editor API.
-const NO_API = {} as EditorControlApi;
 
 const teardown: (() => void)[] = [];
 afterEach(() => {
@@ -52,7 +48,7 @@ describe('a mention with nowhere to link to', () => {
         const container = mount(
             <MentionLink
                 value={JANE}
-                display={mentionDisplay(JANE, { trigger: '@', translate: ENGLISH })}
+                display={mentionDisplay(JANE, { trigger: '@', translate: ENGLISH_TRANSLATE })}
                 placesCaret={false}
             />,
         );
@@ -95,7 +91,8 @@ describe('a click on a linked mention', () => {
                 isOpen={false}
                 setOpen={() => {}}
                 remove={() => {}}
-                api={NO_API}
+                // The click never reaches the editor's commands.
+                api={{} as EditorControlApi}
                 items={() => []}
                 trigger="@"
                 href={href}
@@ -121,7 +118,7 @@ describe('a mention stored with a field of the wrong type', () => {
     it('is drawn without throwing, named by its kind and with no kind attribute', () => {
         // Stored documents are not validated, so a field can be missing or the wrong type.
         const wrongType = { id: 'x', username: 7, name: 'X', kind: 7 } as unknown as MentionValue;
-        const display = mentionDisplay(wrongType, { trigger: '@', translate: ENGLISH });
+        const display = mentionDisplay(wrongType, { trigger: '@', translate: ENGLISH_TRANSLATE });
         const container = mount(<MentionLink value={wrongType} display={display} placesCaret={false} />);
 
         expect(container.querySelector('[data-mention-id]')?.textContent).toBe('Unknown person');

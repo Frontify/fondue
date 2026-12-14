@@ -1,17 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { defineContent, defineInline, definePlugin, type RtePlugin } from '#/core';
-import { enUS } from '#/locales/en-US';
-import { translatorFor } from '#/ui/translation';
+import { ENGLISH_TRANSLATE } from '#/ui/translation';
 
 import { MentionEditor } from './components/MentionEditor';
 import { MentionRendered } from './components/MentionRendered';
 import { mentionAttributes, mentionDisplay } from './helpers/display';
 import styles from './mention.module.scss';
 import { type MentionHref, type MentionItem, type MentionItems, type MentionValue } from './types';
-
-// The exports know no language.
-const ENGLISH = translatorFor(enUS);
 
 export type MentionContentOptions = {
     /**
@@ -47,7 +43,8 @@ export const mentionContent = ({ href, trigger = '@' }: MentionContentOptions = 
                 // Portable markup for the clipboard: a plain link (or text, with
                 // nowhere to link to), no tooltip.
                 toHtml: (mention) => {
-                    const shown = mentionDisplay(mention, { href, trigger, translate: ENGLISH });
+                    // The exports know no language.
+                    const shown = mentionDisplay(mention, { href, trigger, translate: ENGLISH_TRANSLATE });
                     return {
                         tag: shown.href === undefined ? 'span' : 'a',
                         attrs: {
@@ -69,7 +66,7 @@ export const mentionContent = ({ href, trigger = '@' }: MentionContentOptions = 
                     read: [],
                     write: (mention) => ({
                         kind: 'text',
-                        text: mentionDisplay(mention, { trigger, translate: ENGLISH }).label,
+                        text: mentionDisplay(mention, { trigger, translate: ENGLISH_TRANSLATE }).label,
                     }),
                 },
 

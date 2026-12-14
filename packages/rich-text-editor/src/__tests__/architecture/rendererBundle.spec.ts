@@ -12,10 +12,31 @@ const SHARED_PLUGIN_CODE = String.raw`defaultContent\.ts$|shared/helpers/`;
 const PLUGIN_FILES = String.raw`(?<plugin>[A-Za-z]+)/(\k<plugin>\.tsx?$|helpers/|types\.ts$|\w+\.module\.scss$)`;
 const CONTENT_CODE = new RegExp(`^src/(${OWN_LAYERS}|plugins/(${SHARED_PLUGIN_CODE}|${PLUGIN_FILES}))`);
 const MENTION_READ_VIEW = 'src/plugins/Mention/components/MentionLink.tsx';
+// Reads the translator, so a mention with no username shows its label in the language of the renderer
+const MENTION_RENDERED_VIEW = 'src/plugins/Mention/components/MentionRendered.tsx';
+// The strings and the translator that turn a string key into text
+const TRANSLATION_CODE = /^src\/(ui\/translation\.ts$|locales\/)/;
+// The renderer's wrapper that gives the content the strings of the ThemeProvider's language, with the check of that language
+const TRANSLATED_RENDERER_CODE = /^src\/editor\/(TranslatedRenderer\.tsx$|hooks\/useEditorStrings\.ts$|warnings\.ts$)/;
+// The packages pulled by `useFondueTheme`, which reads the language from the ThemeProvider
+const THEME_PACKAGES = ['@radix-ui/react-compose-refs', '@radix-ui/react-slot', 'date-fns'];
+// The workspace components package, pulled by `useFondueTheme`
+const COMPONENTS_PACKAGE_DIST = '../components/dist/';
 const RENDERER_ENTRY = `export { RichTextRenderer, serializeToHtml, toPlainText } from './src/index.ts';
 export { columnBreakContent } from './src/plugins/index.ts';`;
 const DEFAULT_CONTENT_FILE = 'src/plugins/defaultContent.ts';
 const CORE_EDITING_LAYER = /^src\/core\/plugin\//;
+const GERMAN_STRINGS_FILE = 'src/locales/de-DE.ts';
+
+const isThemePackageCode = (path: string): boolean =>
+    path.startsWith(COMPONENTS_PACKAGE_DIST) || THEME_PACKAGES.some((name) => path.includes(`/node_modules/${name}/`));
+
+const isRendererCode = (path: string): boolean =>
+    CONTENT_CODE.test(path) ||
+    TRANSLATION_CODE.test(path) ||
+    TRANSLATED_RENDERER_CODE.test(path) ||
+    isThemePackageCode(path) ||
+    path === MENTION_RENDERED_VIEW;
 
 const bundleInputs = async (exportLine: string): Promise<string[]> => {
     const result = await build({
@@ -46,12 +67,12 @@ const bundleInputs = async (exportLine: string): Promise<string[]> => {
 
 // An allowlist, not a blocklist: a side effect in a plugin file keeps the plugin and its editing UI in the renderer.
 it(
-    'bundles the renderer, serializeToHtml, toPlainText and columnBreakContent from content code only',
+    'bundles the renderer, serializeToHtml, toPlainText and columnBreakContent from content and translation code only',
     { timeout: 30_000 },
     async () => {
         const inputs = await bundleInputs(RENDERER_ENTRY);
 
-        expect(inputs.filter((path) => !CONTENT_CODE.test(path))).toEqual([]);
+        expect(inputs.filter((path) => !isRendererCode(path))).toEqual([]);
     },
 );
 
@@ -79,9 +100,27 @@ it(
 it('bundles mentionContent without the mention picker', { timeout: 30_000 }, async () => {
     const inputs = await bundleInputs(`export { mentionContent } from './src/plugins/index.ts';`);
 
-    const isAllowed = (path: string): boolean => CONTENT_CODE.test(path) || path === MENTION_READ_VIEW;
+    const isAllowed = (path: string): boolean =>
+        CONTENT_CODE.test(path) ||
+        TRANSLATION_CODE.test(path) ||
+        path === MENTION_READ_VIEW ||
+        path === MENTION_RENDERED_VIEW;
     const sourceInputs = inputs.filter((path) => path.startsWith('src/'));
     expect(sourceInputs.filter((path) => !isAllowed(path))).toEqual([]);
+});
+
+it('rejects a package that useFondueTheme does not pull', () => {
+    const unlisted = 'node_modules/.pnpm/lodash@4.17.21/node_modules/lodash/lodash.js';
+    const listed = '../../node_modules/.pnpm/date-fns@3.6.0/node_modules/date-fns/locale/en-US.mjs';
+
+    expect(isRendererCode(unlisted)).toBe(false);
+    expect(isRendererCode(listed)).toBe(true);
+});
+
+it('bundles src/locales/de-DE.ts in the public renderer, which it translates with', { timeout: 30_000 }, async () => {
+    const inputs = await bundleInputs(`export { RichTextRenderer } from './src/index.ts';`);
+
+    expect(inputs).toContain(GERMAN_STRINGS_FILE);
 });
 
 // Proves the allowlist can reject, so the renderer checks cannot pass by matching everything

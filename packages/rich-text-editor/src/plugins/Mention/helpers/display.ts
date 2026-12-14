@@ -46,8 +46,10 @@ export const mentionAttributes = (mention: MentionValue) => ({
 const storedText = (field: unknown): string => withoutControlCharacters(storedString(field));
 
 /** The string that names a mention stored without a username, for each kind. */
-const unknownLabelKey = (kind: MentionKind): PlainStringKey => {
+const unknownLabelKey = (kind: MentionKind | undefined): PlainStringKey => {
     switch (kind) {
+        // A stored mention without a kind names a person.
+        case undefined:
         case 'user':
             return 'RichTextEditor_mentionUnknownPerson';
         case 'group':
@@ -58,14 +60,9 @@ const unknownLabelKey = (kind: MentionKind): PlainStringKey => {
 };
 
 /** Shown in place of a stored username that is empty or not text. */
-const unknownLabel = (kind: MentionKind | undefined, translate: Translate): string => {
-    // A stored mention without a kind names a person.
-    return translate(unknownLabelKey(kind ?? 'user'));
-};
-
 const labelOf = (username: string, trigger: string, kind: MentionKind | undefined, translate: Translate): string => {
     if (username === '') {
-        return unknownLabel(kind, translate);
+        return translate(unknownLabelKey(kind));
     }
     return `${trigger}${username}`;
 };
