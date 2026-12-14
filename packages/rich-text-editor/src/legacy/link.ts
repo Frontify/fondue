@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { decodeHTMLAttribute } from 'entities';
+import { decodeHTMLAttribute, escapeUTF8 } from 'entities';
 
 import { type LinkAppearance, type LinkValue } from './types';
 import { LEGACY_CHOSEN_LINK_KEY, LEGACY_TARGET_KEY, LEGACY_URL_KEY } from './vocabulary';
@@ -214,6 +214,24 @@ export const isSafeHref = (href: unknown): href is string => {
     return hasSafeTarget(href) && hasSafeTarget(decodeHTMLAttribute(href));
 };
 
+/** Reads the `url` the writer gives a link: a button address is entity-encoded, an anchor address stays as it is; undefined when it is not safe. */
+const readWrittenHref = (href: unknown, appearance: LinkAppearance | undefined): string | undefined => {
+    if (typeof href !== 'string') {
+        return undefined;
+    }
+
+    let written = href;
+    if (appearance !== undefined) {
+        written = escapeUTF8(href);
+    }
+
+    if (!isSafeHref(written)) {
+        return undefined;
+    }
+
+    return written;
+};
+
 const readStoredTarget = (target: unknown): string | undefined => {
     if (typeof target === 'string') {
         return target;
@@ -232,14 +250,14 @@ export const readLinkValue = (value: unknown): LinkReading => {
         return { status: 'unwritable' };
     }
 
-    const href: unknown = Reflect.get(value, HREF_KEY);
-    if (!isSafeHref(href)) {
+    const appearance: unknown = Reflect.get(value, 'appearance');
+    const buttonAppearance = readButtonAppearance(appearance);
+    const href = readWrittenHref(Reflect.get(value, HREF_KEY), buttonAppearance);
+    if (href === undefined) {
         return { status: 'unwritable' };
     }
 
     const openInNewTab: unknown = Reflect.get(value, 'openInNewTab');
-    const appearance: unknown = Reflect.get(value, 'appearance');
-    const buttonAppearance = readButtonAppearance(appearance);
     const target: unknown = Reflect.get(value, LEGACY_TARGET_KEY);
     const parts: LinkParts = {
         href,
