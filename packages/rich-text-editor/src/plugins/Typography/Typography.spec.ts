@@ -34,8 +34,8 @@ describe('typographyPlugin', () => {
         const count = (groups: Parameters<typeof typographyPlugin>[0]) =>
             (typographyPlugin(groups).inputRules ?? []).length;
 
-        expect(count({ groups: ['dashes'] })).toBe(1);
-        expect(count({ groups: ['dashes', 'ellipsis'] })).toBe(2);
+        expect(count({ groups: ['dashes'] })).toBe(2);
+        expect(count({ groups: ['dashes', 'ellipsis'] })).toBe(3);
         expect(count({ groups: [] })).toBe(0);
         expect(count({ groups: ['dashes'] })).toBeLessThan(count({}));
     });
