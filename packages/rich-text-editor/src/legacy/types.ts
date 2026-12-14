@@ -82,6 +82,7 @@ export type LegacyRichTextInvalidCode = 'invalid-value' | 'invalid-node';
 export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTextPath };
 export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReviewCode>;
 
+/** What a host's lookup returns for a mention; a lookup that throws or returns anything else counts as unresolved. */
 export type MentionLookup =
     | ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>)
     | { status: 'unresolved' };

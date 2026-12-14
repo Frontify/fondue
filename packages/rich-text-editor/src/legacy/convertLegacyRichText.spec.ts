@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { readRows, toStoredValue } from './testCases';
-import { type LegacyRichTextTree } from './types';
+import { type LegacyRichTextTree, type ResolveMention } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 const MAX_DOCUMENT_MEBIBYTES = 5;
@@ -56,6 +56,39 @@ const readTextLeafMarks = (block: unknown, key: string): unknown[] => {
 
 const readNested = (mark: unknown): unknown => Reflect.get(Object(mark), 'nested');
 
+const MENTION_ID = 'user-1';
+const MENTION_NAME = 'Ada Lovelace';
+const MENTION_PATH = [0, 0];
+
+const convertMention = (resolveMention: ResolveMention) => {
+    const mention = { type: 'mention', category: 'user', id: MENTION_ID, value: MENTION_NAME, children: [{ text: '' }] };
+
+    return convertLegacyRichText(JSON.stringify([{ type: 'p', children: [mention] }]), { resolveMention });
+};
+
+const throwingLookup: ResolveMention = () => {
+    throw new Error('lookup failed');
+};
+
+// A host without types can hand back anything, so these results are cast on purpose.
+const lookupWithoutUsername = (() => ({ status: 'resolved', name: 'Ada' })) as unknown as ResolveMention;
+const lookupWithNumericName = (() => ({ status: 'resolved', username: 'ada', name: 42 })) as unknown as ResolveMention;
+const lookupWithUnknownStatus = (() => ({ status: 'pending' })) as unknown as ResolveMention;
+const lookupWithoutObject = (() => 'resolved') as unknown as ResolveMention;
+const lookupWithThrowingUsername = (() => ({
+    status: 'resolved',
+    get username() {
+        throw new Error('username failed');
+    },
+    name: 'Ada',
+})) as unknown as ResolveMention;
+const lookupWithRevokedProxy = (() => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+
+    return proxy;
+}) as unknown as ResolveMention;
+
 const rows = readRows();
 const treeRows = rows.filter((row) => Array.isArray(row.legacy));
 
@@ -99,6 +132,29 @@ describe('convertLegacyRichText mapping', () => {
 
         expect(result.outcome).toBe('requires-review');
         expect(result.diagnostics).toHaveLength(UNKNOWN_INLINE_COUNT);
+    });
+});
+
+describe('convertLegacyRichText mention lookup', () => {
+    it.each([
+        ['throws', throwingLookup],
+        ['returns no object', lookupWithoutObject],
+        ['has a status that is neither resolved nor unresolved', lookupWithUnknownStatus],
+        ['resolves without a username', lookupWithoutUsername],
+        ['resolves with a name that is not a string', lookupWithNumericName],
+        ['resolves with a username that throws when read', lookupWithThrowingUsername],
+        ['resolves with a revoked proxy', lookupWithRevokedProxy],
+    ])('should read a mention as unresolved when the lookup %s', (_name, resolveMention) => {
+        const result = convertMention(resolveMention);
+
+        expect(result.outcome).toBe('requires-review');
+        expect(result.diagnostics).toEqual([{ code: 'mention-unresolved', path: MENTION_PATH }]);
+        expect(result.document?.blocks).toEqual([
+            {
+                type: 'paragraph',
+                children: [{ type: 'mention', id: MENTION_ID, username: '', name: MENTION_NAME }],
+            },
+        ]);
     });
 });
 
