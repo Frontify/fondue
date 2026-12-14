@@ -1,5 +1,17 @@
 # @frontify/fondue-components
 
+## 37.0.0-rc.8
+
+### Minor Changes
+
+- [#3213](https://github.com/Frontify/fondue/pull/3213) [`b8ecbd5`](https://github.com/Frontify/fondue/commit/b8ecbd576a6b67c0a8dcc9dfca1a539fbc22339d) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Card)!: move `dropTarget` from `Card.Banner` to `Card.Root`. A drop target card now takes the secondary container color as a whole, the banner drops its background and border, and the banner icon shows in the primary color. Pass `dropTarget` to `Card.Root` instead of `Card.Banner`.
+
+### Patch Changes
+
+- [#3212](https://github.com/Frontify/fondue/pull/3212) [`5663e09`](https://github.com/Frontify/fondue/commit/5663e09213348ae86dd0e2ed055f21910fc376fa) Thanks [@noahwaldner](https://github.com/noahwaldner)! - fix(Label): keep the required asterisk out of the field's accessible name
+
+  Screen readers read the asterisk of a required `Label` as part of the field's name, as in "Name star". The asterisk is still shown, but it has empty alt text now, so the name is just "Name".
+
 ## 37.0.0-rc.7
 
 ### Patch Changes
