@@ -1,8 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { plPLContent } from './content/pl-PL';
 import { type RichTextStrings } from './types';
 
 export const plPL: RichTextStrings = {
+    ...plPLContent,
     RichTextEditor_alignCenter: 'Wyśrodkuj',
     RichTextEditor_alignJustify: 'Wyjustuj',
     RichTextEditor_alignLeft: 'Wyrównaj do lewej',
@@ -59,9 +61,6 @@ export const plPL: RichTextStrings = {
     RichTextEditor_linkTo: 'Link do',
     RichTextEditor_mentionFailed: 'Nie udało się wczytać osób.',
     RichTextEditor_mentionSomeone: 'Oznacz kogoś',
-    RichTextEditor_mentionUnknownGroup: 'Nieznana grupa',
-    RichTextEditor_mentionUnknownMention: 'Nieznane oznaczenie',
-    RichTextEditor_mentionUnknownPerson: 'Nieznana osoba',
     RichTextEditor_more: 'Więcej',
     RichTextEditor_newerVersion: 'Ta treść została zapisana w nowszej wersji edytora. Odśwież stronę, aby ją edytować.',
     RichTextEditor_noResults: 'Brak wyników',

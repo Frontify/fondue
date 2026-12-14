@@ -1,8 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { frCHContent } from './content/fr-CH';
 import { type RichTextStrings } from './types';
 
 export const frCH: RichTextStrings = {
+    ...frCHContent,
     RichTextEditor_alignCenter: 'Centrer',
     RichTextEditor_alignJustify: 'Justifier',
     RichTextEditor_alignLeft: 'Aligner à gauche',
@@ -60,9 +62,6 @@ export const frCH: RichTextStrings = {
     RichTextEditor_linkTo: 'Lien vers',
     RichTextEditor_mentionFailed: 'Impossible de charger les personnes.',
     RichTextEditor_mentionSomeone: 'Mentionner quelqu’un',
-    RichTextEditor_mentionUnknownGroup: 'Groupe inconnu',
-    RichTextEditor_mentionUnknownMention: 'Mention inconnue',
-    RichTextEditor_mentionUnknownPerson: 'Personne inconnue',
     RichTextEditor_more: 'Plus',
     RichTextEditor_newerVersion:
         'Ce contenu a été enregistré avec une version plus récente de l’éditeur. Rechargez la page pour le modifier.',

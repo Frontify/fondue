@@ -8,4 +8,4 @@ The labels of a mention with no stored username ("Unknown person", "Unknown grou
 
 The HTML and markdown exports stay English, because they know no language.
 
-`RichTextRenderer` now ships the editor's strings so that it can translate, which adds about 8 KB gzip to a page that uses it.
+`RichTextRenderer` ships a small table of the strings its content shows, which adds about 5 KB gzip.

@@ -1,8 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { nlNLContent } from './content/nl-NL';
 import { type RichTextStrings } from './types';
 
 export const nlNL: RichTextStrings = {
+    ...nlNLContent,
     RichTextEditor_alignCenter: 'Centreren',
     RichTextEditor_alignJustify: 'Uitvullen',
     RichTextEditor_alignLeft: 'Links uitlijnen',
@@ -59,9 +61,6 @@ export const nlNL: RichTextStrings = {
     RichTextEditor_linkTo: 'Link naar',
     RichTextEditor_mentionFailed: 'Kan personen niet laden.',
     RichTextEditor_mentionSomeone: 'Iemand vermelden',
-    RichTextEditor_mentionUnknownGroup: 'Onbekende groep',
-    RichTextEditor_mentionUnknownMention: 'Onbekende vermelding',
-    RichTextEditor_mentionUnknownPerson: 'Onbekende persoon',
     RichTextEditor_more: 'Meer',
     RichTextEditor_newerVersion:
         'Deze inhoud is opgeslagen met een nieuwere versie van de editor. Laad de pagina opnieuw om hem te bewerken.',

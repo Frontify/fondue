@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type PlainStringKey } from '#/locales/types';
-import { type Translate } from '#/ui/translation';
+import { type ContentStringKey } from '#/locales/types';
+import { type ContentTranslate } from '#/ui/contentTranslation';
 
 import { MENTION_KINDS, type MentionHref, type MentionKind, type MentionValue } from '../types';
 
@@ -20,7 +20,7 @@ export type MentionDisplay = { label: string; title: string; href?: string };
 type MentionDisplayOptions = {
     href?: MentionHref;
     trigger: string;
-    translate: Translate;
+    translate: ContentTranslate;
 };
 
 /**
@@ -46,7 +46,7 @@ export const mentionAttributes = (mention: MentionValue) => ({
 const storedText = (field: unknown): string => withoutControlCharacters(storedString(field));
 
 /** The string that names a mention stored without a username, for each kind. */
-const unknownLabelKey = (kind: MentionKind | undefined): PlainStringKey => {
+const unknownLabelKey = (kind: MentionKind | undefined): ContentStringKey => {
     switch (kind) {
         // A stored mention without a kind names a person.
         case undefined:
@@ -60,7 +60,12 @@ const unknownLabelKey = (kind: MentionKind | undefined): PlainStringKey => {
 };
 
 /** Shown in place of a stored username that is empty or not text. */
-const labelOf = (username: string, trigger: string, kind: MentionKind | undefined, translate: Translate): string => {
+const labelOf = (
+    username: string,
+    trigger: string,
+    kind: MentionKind | undefined,
+    translate: ContentTranslate,
+): string => {
     if (username === '') {
         return translate(unknownLabelKey(kind));
     }

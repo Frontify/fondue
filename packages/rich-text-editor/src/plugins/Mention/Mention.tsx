@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { defineContent, defineInline, definePlugin, type RtePlugin } from '#/core';
-import { ENGLISH_TRANSLATE } from '#/ui/translation';
+import { ENGLISH_CONTENT_TRANSLATE } from '#/ui/contentTranslation';
 
 import { MentionEditor } from './components/MentionEditor';
 import { MentionRendered } from './components/MentionRendered';
@@ -44,7 +44,7 @@ export const mentionContent = ({ href, trigger = '@' }: MentionContentOptions = 
                 // nowhere to link to), no tooltip.
                 toHtml: (mention) => {
                     // The exports know no language.
-                    const shown = mentionDisplay(mention, { href, trigger, translate: ENGLISH_TRANSLATE });
+                    const shown = mentionDisplay(mention, { href, trigger, translate: ENGLISH_CONTENT_TRANSLATE });
                     return {
                         tag: shown.href === undefined ? 'span' : 'a',
                         attrs: {
@@ -66,7 +66,7 @@ export const mentionContent = ({ href, trigger = '@' }: MentionContentOptions = 
                     read: [],
                     write: (mention) => ({
                         kind: 'text',
-                        text: mentionDisplay(mention, { trigger, translate: ENGLISH_TRANSLATE }).label,
+                        text: mentionDisplay(mention, { trigger, translate: ENGLISH_CONTENT_TRANSLATE }).label,
                     }),
                 },
 

@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type EditProps } from '#/core';
-import { useTranslate } from '#/ui/translation';
+import { useContentTranslate } from '#/ui/contentTranslation';
 
 import { mentionDisplay } from '../helpers/display';
 import { mentionValueOf } from '../helpers/mention';
@@ -30,7 +30,7 @@ export const MentionEditor = ({
     trigger,
     href,
 }: MentionEditorProps) => {
-    const translate = useTranslate();
+    const translate = useContentTranslate();
 
     if (value === null) {
         return (

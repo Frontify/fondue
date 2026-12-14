@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { deDE } from '#/locales/de-DE';
-import { ENGLISH_TRANSLATE, translatorFor } from '#/ui/translation';
+import { deDEContent } from '#/locales/content/de-DE';
+import { contentTranslatorFor, ENGLISH_CONTENT_TRANSLATE } from '#/ui/contentTranslation';
 
 import { type MentionValue } from '../types';
 
@@ -11,8 +11,8 @@ import { mentionAttributes, mentionDisplay } from './display';
 
 const JANE: MentionValue = { id: 'jane', username: 'jane', name: 'Jane Doe' };
 const EMPTY: MentionValue = { id: 'x', username: '', name: '' };
-const ENGLISH_OPTIONS = { trigger: '@', translate: ENGLISH_TRANSLATE };
-const GERMAN_OPTIONS = { trigger: '@', translate: translatorFor(deDE) };
+const ENGLISH_OPTIONS = { trigger: '@', translate: ENGLISH_CONTENT_TRANSLATE };
+const GERMAN_OPTIONS = { trigger: '@', translate: contentTranslatorFor(deDEContent) };
 const KINDS = [
     { kind: 'user', english: 'Unknown person', german: 'Unbekannte Person' },
     { kind: 'group', english: 'Unknown group', german: 'Unbekannte Gruppe' },

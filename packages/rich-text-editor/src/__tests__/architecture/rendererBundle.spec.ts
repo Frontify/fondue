@@ -14,10 +14,12 @@ const CONTENT_CODE = new RegExp(`^src/(${OWN_LAYERS}|plugins/(${SHARED_PLUGIN_CO
 const MENTION_READ_VIEW = 'src/plugins/Mention/components/MentionLink.tsx';
 // Reads the translator, so a mention with no username shows its label in the language of the renderer
 const MENTION_RENDERED_VIEW = 'src/plugins/Mention/components/MentionRendered.tsx';
-// The strings and the translator that turn a string key into text
-const TRANSLATION_CODE = /^src\/(ui\/translation\.ts$|locales\/)/;
+// The strings that rendered content shows, and the translator that reads them
+const CONTENT_TRANSLATION_CODE = /^src\/(ui\/contentTranslation\.ts$|locales\/content\/)/;
 // The renderer's wrapper that gives the content the strings of the ThemeProvider's language, with the check of that language
-const TRANSLATED_RENDERER_CODE = /^src\/editor\/(TranslatedRenderer\.tsx$|hooks\/useEditorStrings\.ts$|warnings\.ts$)/;
+const TRANSLATED_RENDERER_CODE = /^src\/editor\/(TranslatedRenderer\.tsx$|hooks\/useContentStrings\.ts$|warnings\.ts$)/;
+// The strings and translator of the editor, which the renderer must not ship
+const EDITOR_TRANSLATION_FILES = ['src/locales/de-DE.ts', 'src/ui/translation.ts'];
 // The packages pulled by `useFondueTheme`, which reads the language from the ThemeProvider
 const THEME_PACKAGES = ['@radix-ui/react-compose-refs', '@radix-ui/react-slot', 'date-fns'];
 // The workspace components package, pulled by `useFondueTheme`
@@ -26,14 +28,14 @@ const RENDERER_ENTRY = `export { RichTextRenderer, serializeToHtml, toPlainText 
 export { columnBreakContent } from './src/plugins/index.ts';`;
 const DEFAULT_CONTENT_FILE = 'src/plugins/defaultContent.ts';
 const CORE_EDITING_LAYER = /^src\/core\/plugin\//;
-const GERMAN_STRINGS_FILE = 'src/locales/de-DE.ts';
+const GERMAN_CONTENT_STRINGS_FILE = 'src/locales/content/de-DE.ts';
 
 const isThemePackageCode = (path: string): boolean =>
     path.startsWith(COMPONENTS_PACKAGE_DIST) || THEME_PACKAGES.some((name) => path.includes(`/node_modules/${name}/`));
 
 const isRendererCode = (path: string): boolean =>
     CONTENT_CODE.test(path) ||
-    TRANSLATION_CODE.test(path) ||
+    CONTENT_TRANSLATION_CODE.test(path) ||
     TRANSLATED_RENDERER_CODE.test(path) ||
     isThemePackageCode(path) ||
     path === MENTION_RENDERED_VIEW;
@@ -102,7 +104,7 @@ it('bundles mentionContent without the mention picker', { timeout: 30_000 }, asy
 
     const isAllowed = (path: string): boolean =>
         CONTENT_CODE.test(path) ||
-        TRANSLATION_CODE.test(path) ||
+        CONTENT_TRANSLATION_CODE.test(path) ||
         path === MENTION_READ_VIEW ||
         path === MENTION_RENDERED_VIEW;
     const sourceInputs = inputs.filter((path) => path.startsWith('src/'));
@@ -117,11 +119,16 @@ it('accepts only the packages useFondueTheme pulls', () => {
     expect(isRendererCode(listed)).toBe(true);
 });
 
-it('bundles the German strings in the public renderer', { timeout: 30_000 }, async () => {
-    const inputs = await bundleInputs(`export { RichTextRenderer } from './src/index.ts';`);
+it(
+    'bundles the German content strings in the public renderer, without the German editor strings or the editor translator',
+    { timeout: 30_000 },
+    async () => {
+        const inputs = await bundleInputs(`export { RichTextRenderer } from './src/index.ts';`);
 
-    expect(inputs).toContain(GERMAN_STRINGS_FILE);
-});
+        expect(inputs).toContain(GERMAN_CONTENT_STRINGS_FILE);
+        expect(inputs.filter((path) => EDITOR_TRANSLATION_FILES.includes(path))).toEqual([]);
+    },
+);
 
 // Proves the allowlist can reject, so the renderer checks cannot pass by matching everything
 it('ships code outside content code when the editor is bundled', { timeout: 30_000 }, async () => {

@@ -4,20 +4,20 @@ import { type ReactNode, useMemo } from 'react';
 
 import { type RteBlockNode } from '#/core';
 import { type RendererProps, RichTextRenderer } from '#/renderer';
-import { TranslationContext, translatorFor } from '#/ui/translation';
+import { contentTranslatorFor, ContentTranslationContext } from '#/ui/contentTranslation';
 
-import { useEditorStrings } from './hooks/useEditorStrings';
+import { useContentStrings } from './hooks/useContentStrings';
 
-/** The renderer, with the shipped plugins' content in the language of the `ThemeProvider`'s `locale`. */
+/** The renderer, with the strings its content shows in the language of the `ThemeProvider`'s `locale`. */
 export const TranslatedRenderer = <TBlock extends RteBlockNode = RteBlockNode>(
     props: RendererProps<TBlock>,
 ): ReactNode => {
-    const { strings } = useEditorStrings();
-    const translate = useMemo(() => translatorFor(strings), [strings]);
+    const strings = useContentStrings();
+    const translate = useMemo(() => contentTranslatorFor(strings), [strings]);
 
     return (
-        <TranslationContext.Provider value={translate}>
+        <ContentTranslationContext.Provider value={translate}>
             <RichTextRenderer {...props} />
-        </TranslationContext.Provider>
+        </ContentTranslationContext.Provider>
     );
 };

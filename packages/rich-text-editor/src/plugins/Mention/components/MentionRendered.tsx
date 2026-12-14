@@ -2,7 +2,7 @@
 
 import { type ReactNode } from 'react';
 
-import { useTranslate } from '#/ui/translation';
+import { useContentTranslate } from '#/ui/contentTranslation';
 
 import { mentionDisplay } from '../helpers/display';
 import { type MentionHref, type MentionValue } from '../types';
@@ -17,7 +17,7 @@ type MentionRenderedProps = {
 
 /** A mention in the reading view, in the language of the editor or renderer that shows it. */
 export const MentionRendered = ({ value, href, trigger }: MentionRenderedProps): ReactNode => {
-    const translate = useTranslate();
+    const translate = useContentTranslate();
 
     return (
         <MentionLink value={value} display={mentionDisplay(value, { href, trigger, translate })} placesCaret={false} />

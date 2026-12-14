@@ -1,10 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { enUSContent } from './content/en-US';
+
 /** The language every other locale translates from, and the one shown for a language the editor does not speak. */
 export const ENGLISH = 'en-US';
 
 /** The editor's own strings in English: the keys and wording every other locale translates. */
 export const enUS = {
+    ...enUSContent,
     RichTextEditor_alignCenter: 'Align center',
     RichTextEditor_alignJustify: 'Justify',
     RichTextEditor_alignLeft: 'Align left',
@@ -61,9 +64,6 @@ export const enUS = {
     RichTextEditor_linkTo: 'Link to',
     RichTextEditor_mentionFailed: 'Could not load people.',
     RichTextEditor_mentionSomeone: 'Mention someone',
-    RichTextEditor_mentionUnknownGroup: 'Unknown group',
-    RichTextEditor_mentionUnknownMention: 'Unknown mention',
-    RichTextEditor_mentionUnknownPerson: 'Unknown person',
     RichTextEditor_more: 'More',
     RichTextEditor_newerVersion:
         'This content was saved with a newer version of the editor. Try reloading the page to edit it.',
