@@ -111,6 +111,7 @@ export type LegacyRichTextLostDiagnostic = LegacyRichTextDiagnostic<Exclude<Lega
 export type LegacyRichTextParityDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextParityCode>;
 export type LegacyRichTextWriteDiagnostic = LegacyRichTextLostDiagnostic | LegacyRichTextParityDiagnostic;
 
+/** What a host's lookup returns for a mention; a lookup that throws or returns anything else counts as unresolved. */
 export type MentionLookup =
     | ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>)
     | { status: 'unresolved' };

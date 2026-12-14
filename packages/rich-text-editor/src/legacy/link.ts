@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { decodeHTMLAttribute } from 'entities';
+import { decodeHTMLAttribute, escapeUTF8 } from 'entities';
 
 import { type LinkAppearance, type LinkValue } from './types';
 import { LEGACY_CHOSEN_LINK_KEY, LEGACY_TARGET_KEY, LEGACY_URL_KEY } from './vocabulary';
@@ -86,6 +86,19 @@ export const readsAsNewTab = (target: unknown): boolean => {
 /** Whether a legacy `target` is one legacy serializers print safely: the new tab or the same tab. */
 export const isSafeTarget = (target: unknown): boolean => {
     return target === NEW_TAB_TARGET || target === SAME_TAB_TARGET;
+};
+
+/** The safe target an element kept whole writes for a stored one: the safe ones as stored, any other new-tab target as `_blank`, else none. */
+export const readSafeTarget = (target: unknown): string | undefined => {
+    if (isSafeTarget(target) && typeof target === 'string') {
+        return target;
+    }
+
+    if (readsAsNewTab(target)) {
+        return NEW_TAB_TARGET;
+    }
+
+    return undefined;
 };
 
 /** Accepts a stored `target` that is a browsing-context name or keyword, which is safe to print raw. */
@@ -191,14 +204,47 @@ const hasSafeTarget = (href: string): boolean => {
     return true;
 };
 
-/** Accepts a non-empty relative reference or an http, https, mailto or tel link without credentials, both as stored and as an HTML attribute decodes it; the stored value has no control characters, `"`, `<` or `>`. */
+/** Accepts a non-empty relative reference or an http, https, mailto or tel link without credentials, both as stored and as an HTML attribute decodes it; the stored value has no control characters, `"`, `<` or `>`, and its decoded form has no control character. */
 export const isSafeHref = (href: unknown): href is string => {
     if (typeof href !== 'string' || !hasSafeCharacters(href)) {
         return false;
     }
 
     // Legacy button HTML prints the address unescaped, so the address a browser decodes from it must go somewhere safe too.
-    return hasSafeTarget(href) && hasSafeTarget(decodeHTMLAttribute(href));
+    const decoded = decodeHTMLAttribute(href);
+    // Browsers strip a tab or line feed from an address, so one that decoding adds could hide a network path.
+    if (hasControlCharacter(decoded)) {
+        return false;
+    }
+
+    return hasSafeTarget(href) && hasSafeTarget(decoded);
+};
+
+/** Reads the address a browser reaches from a legacy button `url`, which the button HTML prints unescaped, or undefined when it is not safe. */
+export const readButtonHref = (stored: unknown): string | undefined => {
+    if (!isSafeHref(stored)) {
+        return undefined;
+    }
+
+    return decodeHTMLAttribute(stored);
+};
+
+/** Reads the `url` the writer gives a link: a button address is entity-encoded, an anchor address stays as it is; undefined when it is not safe. */
+const readWrittenHref = (href: unknown, appearance: LinkAppearance | undefined): string | undefined => {
+    if (typeof href !== 'string') {
+        return undefined;
+    }
+
+    let written = href;
+    if (appearance !== undefined) {
+        written = escapeUTF8(href);
+    }
+
+    if (!isSafeHref(written)) {
+        return undefined;
+    }
+
+    return written;
 };
 
 const readStoredTarget = (target: unknown): string | undefined => {
@@ -219,14 +265,14 @@ export const readLinkValue = (value: unknown): LinkReading => {
         return { status: 'unwritable' };
     }
 
-    const href: unknown = Reflect.get(value, HREF_KEY);
-    if (!isSafeHref(href)) {
+    const appearance: unknown = Reflect.get(value, 'appearance');
+    const buttonAppearance = readButtonAppearance(appearance);
+    const href = readWrittenHref(Reflect.get(value, HREF_KEY), buttonAppearance);
+    if (href === undefined) {
         return { status: 'unwritable' };
     }
 
     const openInNewTab: unknown = Reflect.get(value, 'openInNewTab');
-    const appearance: unknown = Reflect.get(value, 'appearance');
-    const buttonAppearance = readButtonAppearance(appearance);
     const target: unknown = Reflect.get(value, LEGACY_TARGET_KEY);
     const parts: LinkParts = {
         href,

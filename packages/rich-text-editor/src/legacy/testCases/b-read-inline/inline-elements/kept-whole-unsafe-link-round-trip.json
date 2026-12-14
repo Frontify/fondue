@@ -1,0 +1,6 @@
+{"rule": "read-kept-whole-unsafe-address", "description": "write a link inside an inline element kept whole back as the reader left it, without its unsafe address",
+"legacy": [{"type": "p", "children": [{"type": "custom", "children": [{"type": "a", "url": "javascript:alert(1)", "children": [{"text": "Lorem"}]}]}]}],
+"outcome": "requires-review",
+"document": [{"type": "paragraph", "children": [{"type": "custom", "children": [{"type": "a", "children": [{"text": "Lorem"}]}]}]}],
+"diagnostics": [{"code": "unknown-element", "path": [0, 0]}, {"code": "link-unsafe", "path": [0, 0, 0]}],
+"written": [{"type": "p", "children": [{"type": "custom", "children": [{"type": "a", "children": [{"text": "Lorem"}]}]}]}]}
