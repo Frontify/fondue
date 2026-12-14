@@ -52,6 +52,48 @@ describe('the mention inline', () => {
     });
 });
 
+describe('a stored mention with an empty username', () => {
+    const unknownLabels = { user: 'Unbekannte Person', group: 'Unbekannte Gruppe', all: 'Unbekannte Erwähnung' };
+    const NO_USERNAME = { id: 'x', username: '', name: '' };
+    const KINDS = [
+        { kind: 'user', english: 'Unknown person', translated: 'Unbekannte Person' },
+        { kind: 'group', english: 'Unknown group', translated: 'Unbekannte Gruppe' },
+        { kind: 'all', english: 'Unknown mention', translated: 'Unbekannte Erwähnung' },
+    ] as const;
+
+    it('is exported with the label of the host for its kind', () => {
+        const mention = mentionContent({ unknownLabels }).inlines?.mention;
+
+        for (const { kind, translated } of KINDS) {
+            expect(mention?.toHtml({ ...NO_USERNAME, kind }).children).toEqual([{ tag: 'bdi', children: translated }]);
+        }
+    });
+
+    it('is exported with the English label when the host gives none', () => {
+        const mention = mentionContent().inlines?.mention;
+
+        for (const { kind, english } of KINDS) {
+            expect(mention?.toHtml({ ...NO_USERNAME, kind }).children).toEqual([{ tag: 'bdi', children: english }]);
+        }
+    });
+
+    it('is written to markdown as the label of the host for its kind', () => {
+        const write = mentionPlugin({ items: [], unknownLabels }).content?.inlines?.mention?.markdown?.write;
+
+        for (const { kind, translated } of KINDS) {
+            expect(write?.({ ...NO_USERNAME, kind })).toEqual({ kind: 'text', text: translated });
+        }
+    });
+
+    it('is written to markdown as the English label when the host gives none', () => {
+        const write = mentionContent().inlines?.mention?.markdown?.write;
+
+        for (const { kind, english } of KINDS) {
+            expect(write?.({ ...NO_USERNAME, kind })).toEqual({ kind: 'text', text: english });
+        }
+    });
+});
+
 describe('a stored mention that is missing a field', () => {
     // Stored documents are not validated, so a field can be missing or the wrong type.
     const wrongType = { id: 'x', username: 7, name: 'X', kind: 7 } as unknown as typeof JANE;

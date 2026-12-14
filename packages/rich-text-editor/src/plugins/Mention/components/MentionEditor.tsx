@@ -4,7 +4,7 @@ import { type EditProps } from '#/core';
 
 import { mentionDisplay } from '../helpers/display';
 import { mentionValueOf } from '../helpers/mention';
-import { type MentionHref, type MentionItems, type MentionValue } from '../types';
+import { type MentionHref, type MentionItems, type MentionUnknownLabels, type MentionValue } from '../types';
 
 import { MentionDraft } from './MentionDraft';
 import { MentionLink } from './MentionLink';
@@ -12,6 +12,7 @@ import { MentionLink } from './MentionLink';
 type MentionEditorProps = EditProps<MentionValue, MentionValue | null> & {
     items: MentionItems;
     trigger: string;
+    unknownLabels: MentionUnknownLabels;
     href: MentionHref | undefined;
 };
 
@@ -27,6 +28,7 @@ export const MentionEditor = ({
     api,
     items,
     trigger,
+    unknownLabels,
     href,
 }: MentionEditorProps) => {
     if (value === null) {
@@ -53,5 +55,5 @@ export const MentionEditor = ({
             />
         );
     }
-    return <MentionLink value={value} display={mentionDisplay(value, { href, trigger })} placesCaret />;
+    return <MentionLink value={value} display={mentionDisplay(value, { href, trigger, unknownLabels })} placesCaret />;
 };

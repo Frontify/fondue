@@ -10,7 +10,7 @@ import { type EditorControlApi } from '#/core';
 
 import { mentionDisplay } from '../helpers/display';
 import { mentionContent } from '../Mention';
-import { type MentionValue } from '../types';
+import { type MentionUnknownLabels, type MentionValue } from '../types';
 
 import { MentionEditor } from './MentionEditor';
 import { MentionLink } from './MentionLink';
@@ -45,7 +45,11 @@ const mount = (node: ReactNode): HTMLElement => {
 describe('a mention with nowhere to link to', () => {
     it('is text with its name isolated, and no tab stop', () => {
         const container = mount(
-            <MentionLink value={JANE} display={mentionDisplay(JANE, { trigger: '@' })} placesCaret={false} />,
+            <MentionLink
+                value={JANE}
+                display={mentionDisplay(JANE, { trigger: '@', unknownLabels: {} })}
+                placesCaret={false}
+            />,
         );
         const mention = container.querySelector('span[data-mention-id]');
 
@@ -90,6 +94,7 @@ describe('a click on a linked mention', () => {
                 api={{} as EditorControlApi}
                 items={() => []}
                 trigger="@"
+                unknownLabels={{}}
                 href={href}
             />,
         );
@@ -113,10 +118,59 @@ describe('a mention stored with a field of the wrong type', () => {
     it('is drawn without throwing, named by its kind and with no kind attribute', () => {
         // Stored documents are not validated, so a field can be missing or the wrong type.
         const wrongType = { id: 'x', username: 7, name: 'X', kind: 7 } as unknown as MentionValue;
-        const display = mentionDisplay(wrongType, { trigger: '@' });
+        const display = mentionDisplay(wrongType, { trigger: '@', unknownLabels: {} });
         const container = mount(<MentionLink value={wrongType} display={display} placesCaret={false} />);
 
         expect(container.querySelector('[data-mention-id]')?.textContent).toBe('Unknown person');
         expect(container.querySelector('[data-mention-kind]')).toBeNull();
+    });
+});
+
+describe('a mention stored with an empty username', () => {
+    const unknownLabels = { user: 'Unbekannte Person', group: 'Unbekannte Gruppe', all: 'Unbekannte Erwähnung' };
+    const NO_USERNAME = { id: 'x', username: '', name: '' };
+
+    const mountEditorWith = (value: MentionValue, labels: MentionUnknownLabels): HTMLElement =>
+        mount(
+            <MentionEditor
+                value={value}
+                setValue={() => {}}
+                isFocused={false}
+                isSelected={false}
+                isOpen={false}
+                setOpen={() => {}}
+                remove={() => {}}
+                api={{} as EditorControlApi}
+                items={() => []}
+                trigger="@"
+                unknownLabels={labels}
+                href={undefined}
+            />,
+        );
+
+    const labelIn = (container: HTMLElement): string | undefined =>
+        container.querySelector('[data-mention-id]')?.textContent ?? undefined;
+
+    it('shows the label of the host in the editor view, for each kind', () => {
+        expect(labelIn(mountEditorWith(NO_USERNAME, unknownLabels))).toBe('Unbekannte Person');
+        expect(labelIn(mountEditorWith({ ...NO_USERNAME, kind: 'group' }, unknownLabels))).toBe('Unbekannte Gruppe');
+        expect(labelIn(mountEditorWith({ ...NO_USERNAME, kind: 'all' }, unknownLabels))).toBe('Unbekannte Erwähnung');
+    });
+
+    it('shows English in the editor view without labels from the host', () => {
+        expect(labelIn(mountEditorWith(NO_USERNAME, {}))).toBe('Unknown person');
+    });
+
+    it('shows the label of the host in the reading view, and English without it', () => {
+        const Translated = mentionContent({ unknownLabels }).inlines?.mention?.render?.component;
+        const Plain = mentionContent().inlines?.mention?.render?.component;
+        if (!Translated || !Plain) {
+            throw new Error('no reading view');
+        }
+
+        expect(labelIn(mount(<Translated value={NO_USERNAME} />))).toBe('Unbekannte Person');
+        expect(labelIn(mount(<Translated value={{ ...NO_USERNAME, kind: 'group' }} />))).toBe('Unbekannte Gruppe');
+        expect(labelIn(mount(<Translated value={{ ...NO_USERNAME, kind: 'all' }} />))).toBe('Unbekannte Erwähnung');
+        expect(labelIn(mount(<Plain value={NO_USERNAME} />))).toBe('Unknown person');
     });
 });
