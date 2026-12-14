@@ -45,8 +45,30 @@ import styles from './textStyle.module.scss';
 // official document union.
 export type { TextStyleBlock, TextStyleName } from './helpers/presets';
 
+/** How block quotes look: a text look, plus the bar and the space at the start of each line. */
+export type QuoteLook = TextLook & {
+    /**
+     * Width of the bar where a line of the quote starts: the left, or the right under a `dir="rtl"` attribute.
+     * `0` draws no bar.
+     * @default var(--border-width-large)
+     */
+    borderInlineStartWidth?: string;
+    /**
+     * Space between the bar and the text.
+     * @default var(--spacing-small)
+     */
+    paddingInlineStart?: string;
+};
+
 /** The look of each kind of text, by name: the 9 text styles, body text and block quotes. */
-export type TextStyleLook = Partial<Record<TextStyleName | 'body' | 'quote', TextLook>>;
+export type TextStyleLook = Partial<Record<TextStyleName | 'body', TextLook>> & { quote?: QuoteLook };
+
+/** The CSS property each field of a quote's look sets. `plugins/Quote/quote.module.scss` reads the two of its own. */
+const QUOTE_LOOK_FIELDS = {
+    ...LOOK_PROPERTIES,
+    borderInlineStartWidth: 'border-inline-start-width',
+    paddingInlineStart: 'padding-inline-start',
+} as const satisfies Record<keyof QuoteLook, string>;
 
 /** How the text-style content looks; what a renderer needs to draw a document the way the editor does. */
 export type TextStyleContentOptions = {
@@ -103,10 +125,16 @@ const ALL_STYLES_BLOCK = textStyleBlockFor(ALL_TEXT_STYLES);
 
 const textStyleContentFor = (options: readonly TextStyleOption[], look: TextStyleLook = {}): RteContent => {
     const contentProperties: Record<string, string> = {};
-    for (const [name, entry] of Object.entries(look)) {
+    const { quote, ...textLooks } = look;
+
+    for (const [name, entry] of Object.entries(textLooks)) {
         if (entry !== undefined) {
             Object.assign(contentProperties, lookProperties(name, entry, LOOK_PROPERTIES));
         }
+    }
+
+    if (quote !== undefined) {
+        Object.assign(contentProperties, lookProperties('quote', quote, QUOTE_LOOK_FIELDS));
     }
 
     let block = ALL_STYLES_BLOCK;
