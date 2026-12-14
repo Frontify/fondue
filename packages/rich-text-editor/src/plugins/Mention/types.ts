@@ -33,3 +33,6 @@ export type MentionInline = { type: 'mention' } & MentionValue;
 
 /** The people matching the text typed after the trigger. May be async; stale answers are dropped. */
 export type MentionItems = (query: string) => readonly MentionItem[] | Promise<readonly MentionItem[]>;
+
+/** Who can be mentioned: a fixed list, or a search over them. */
+export type MentionSource = readonly MentionItem[] | MentionItems;

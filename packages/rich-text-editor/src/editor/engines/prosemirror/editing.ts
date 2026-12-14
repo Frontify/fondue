@@ -23,6 +23,7 @@ import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './
 import { copiedExtrasPlugin } from './schema/extraAttributes';
 import { buildSchema } from './schema/schema';
 import { HOST_DOC } from './schema/transactionMeta';
+import { createEditViewStore } from './views/editViews';
 import { createMarkViews, createNodeViews } from './views/nodeViews';
 import { type OpenEditors } from './views/openEditors';
 import { placeholderPlugin } from './views/placeholder';
@@ -94,7 +95,8 @@ const mount = ({
     // 1. Views with editing UI (blocks, inline elements, link-like marks) follow
     //    the selection, since `isFocused` does. Each state change is offered to
     //    all of them, and each re-renders only when its props changed.
-    const liveViews = new LiveViews(viewPortals);
+    const editViews = createEditViewStore(registry);
+    const liveViews = new LiveViews(viewPortals, editViews);
     const repaintViews = (): void => {
         // The caret left the node whose editing UI was open: it closes and stays
         // closed when the caret returns, so a second pass redraws it closed.
@@ -229,6 +231,9 @@ const mount = ({
             currentPlaceholder = next;
             // An empty props update makes the placeholder decoration be read again.
             editorView.setProps({});
+        },
+        setEditViews(next) {
+            editViews.set(next);
         },
         setAttributes(next) {
             editorView.setProps({ attributes: editableAttributes(next) });

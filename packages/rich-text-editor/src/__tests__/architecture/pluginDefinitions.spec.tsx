@@ -30,7 +30,7 @@ import {
     resetFormattingPlugin,
     textStylePlugin,
 } from '../../plugins';
-import { searchIn } from '../../plugins/Mention/Mention';
+import { searchIn } from '../../plugins/Mention/helpers/searchIn';
 import { ENGLISH_TRANSLATE, labelContextOf, resolveLabel } from '../../ui/translation';
 
 /** An `<hr>` start tag, with or without attributes and self-closing slash. */

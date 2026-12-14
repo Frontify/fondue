@@ -231,6 +231,10 @@ export const useEditorHandle = ({
     }, [placeholder]);
 
     useEffect(() => {
+        mountedRef.current?.setEditViews(registry);
+    }, [registry]);
+
+    useEffect(() => {
         mountedRef.current?.setAttributes(attributes);
     }, [attributes]);
 

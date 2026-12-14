@@ -107,7 +107,9 @@ export type RteDelimiterRule = {
 };
 
 /**
- * A component that draws the editing UI of a node
+ * Draws the editing UI of a node. The editor calls it as a render function with the latest plugin list: keep it free of hooks and keep state in the component it returns.
+ *
+ * A view with hooks must stay the same function for its type; a class, `memo` or `forwardRef` view is rendered as an element and remounts when a new plugin brings a new one.
  */
 // oxlint-disable-next-line typescript/no-explicit-any -- the views of one plugin have different value types.
 export type RteEditView = ComponentType<EditProps<any, any>>;

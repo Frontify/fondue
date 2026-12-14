@@ -79,12 +79,15 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      * Every plugin needs a unique `id`: ids key the toolbar and identify the
      * editor (duplicates are warned about in development).
      *
-     * The editor is built when the set of ids changes, reading the schema,
-     * hotkeys, typing rules and node rendering then. A new list with the same
-     * ids (plugins rebuilt inline each render, or a changed option such as the
-     * mention picker's `items`) only updates the toolbar items and the
-     * content's class and custom properties. To apply any other changed
-     * option, remount the editor with a new `key`.
+     * A new list with the same ids updates the toolbar items, the content's
+     * class and custom properties, and the plugins' `edit` and `drafts` views
+     * (such as the mention picker and its `items`). Each new list redraws those
+     * views, so build it once with `useMemo` when the host re-renders often.
+     *
+     * Only a new set of ids makes the editor read the schema, node rendering,
+     * hotkeys, typing rules and paste. A later list that drops an `edit` or
+     * `drafts` view for a type the editor already shows makes the editor show
+     * its error message. Remount the editor with a new `key` to change any of these.
      */
     plugins?: readonly RtePlugin[];
     /**

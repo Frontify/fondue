@@ -3,20 +3,14 @@
 import { type Node as PmNode } from 'prosemirror-model';
 import { TextSelection } from 'prosemirror-state';
 import { type EditorView, type NodeView, type ViewMutationRecord } from 'prosemirror-view';
-import { type ComponentType, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-import { type EditorControlApi, type EditProps } from '#/core';
+import { type EditorControlApi } from '#/core';
 import { type ViewPortals } from '#/editor/port';
 
+import { LatestEditView, type EditViewStore } from './editViews';
 import { type OpenEditors } from './openEditors';
-
-/**
- * A plugin's `edit` view, for any kind of node. `TCurrent` is what its value can be right now
- */
-export type EditComponent<TCurrent = Record<string, unknown>> = ComponentType<
-    EditProps<Record<string, unknown>, TCurrent>
->;
 
 /** What a live view last handed its component; the callbacks are stable, so this is all that changes. */
 export type Painted = { focused: boolean; selected: boolean; open: boolean; value: unknown };
@@ -37,7 +31,10 @@ type Repaintable = { paint(): PaintResult };
 export class LiveViews {
     private readonly views = new Set<Repaintable>();
 
-    constructor(readonly portals: ViewPortals) {}
+    constructor(
+        readonly portals: ViewPortals,
+        readonly editViews: EditViewStore,
+    ) {}
 
     add(view: Repaintable): void {
         this.views.add(view);
@@ -79,7 +76,6 @@ export abstract class ReactEditView<TCurrent> implements Repaintable {
 
     constructor(
         protected readonly view: EditorView,
-        private readonly Component: EditComponent<TCurrent>,
         private readonly api: EditorControlApi,
         private readonly live: LiveViews,
         private readonly openEditors: OpenEditors,
@@ -188,11 +184,12 @@ export abstract class ReactEditView<TCurrent> implements Repaintable {
         }
         this.painted = next;
         this.painting(next);
-        const { Component } = this;
         this.live.portals.set(
             this,
             createPortal(
-                <Component
+                <LatestEditView
+                    type={type}
+                    views={this.live.editViews}
                     value={value}
                     isFocused={next.focused}
                     isSelected={next.selected}
@@ -203,7 +200,7 @@ export abstract class ReactEditView<TCurrent> implements Repaintable {
                     remove={this.remove}
                 >
                     {this.children()}
-                </Component>,
+                </LatestEditView>,
                 this.container,
             ),
         );
@@ -228,12 +225,11 @@ export abstract class ReactNodeView<TCurrent> extends ReactEditView<TCurrent> im
         protected node: PmNode,
         view: EditorView,
         private readonly getPos: () => number | undefined,
-        Component: EditComponent<TCurrent>,
         api: EditorControlApi,
         live: LiveViews,
         openEditors: OpenEditors,
     ) {
-        super(view, Component, api, live, openEditors);
+        super(view, api, live, openEditors);
     }
 
     protected get type(): string {
