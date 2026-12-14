@@ -1,0 +1,4 @@
+{"rule": "read-button-kept-whole", "description": "drop a button whose text is only a line feed, keep the line feed as a break and report it",
+"legacy": [{"type": "p", "children": [{"text": "Lorem"}, {"type": "button", "url": "/page", "children": [{"text": "\n"}]}, {"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}, {"type": "break"}, {"text": "ipsum"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "link-empty", "path": [0, 1]}]}

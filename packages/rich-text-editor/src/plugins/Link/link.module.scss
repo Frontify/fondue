@@ -9,6 +9,9 @@
 // The width a border draws with when the host gives it a style but no width; with the style `none` it computes to 0.
 $border-width: 1px;
 
+// The host's text link underline, falling back to Fondue's.
+$link-underline: var(--rte-link-text-decoration, underline);
+
 /** A stylesheet rule, not inline, so an explicit font colour (written inline) still wins. */
 .link {
     cursor: pointer;
@@ -27,7 +30,8 @@ $border-width: 1px;
         );
     }
 
-    @include link.underline;
+    // At the rank of a bare class, so a host's own rule for anchors still outranks it where no look is set.
+    @include link.underline($link-underline);
 
     /**
      * A run that sets its own colour (the font-colour mark) draws the line
@@ -36,7 +40,7 @@ $border-width: 1px;
      * which is what makes the underline follow the colour of its own text.
      */
     [style*='color'] {
-        @include link.underline;
+        @include link.underline($link-underline);
     }
 }
 

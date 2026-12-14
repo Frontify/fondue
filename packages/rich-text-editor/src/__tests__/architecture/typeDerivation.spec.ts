@@ -155,10 +155,7 @@ const plainBlock = defineBlock({ toHtml: () => ({ tag: 'hr' }), parse: [] });
 
 const defineTypedBlock = (definition: RtePlugin.BlockDefinition) => defineBlock(definition);
 
-// A link keeps its underline, and vertical margins do nothing on inline text
-// @ts-expect-error a link look has no text decoration
-const linkDecoration = linkPlugin({ look: { text: { textDecoration: 'none' } } });
-
+// Vertical margins do nothing on inline text
 // @ts-expect-error a link look has no top margin
 const linkMarginTop = linkPlugin({ look: { text: { marginTop: '4px' } } });
 
@@ -194,7 +191,6 @@ export const __typeAssertions = [
     valuedBlockWithoutDefaults,
     plainBlock,
     defineTypedBlock,
-    linkDecoration,
     linkMarginTop,
     linkMarginBottom,
     textStyleLink,

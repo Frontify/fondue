@@ -34,9 +34,10 @@ import {
     RichTextEditor as EditorShell,
     parseHtml as parse,
     type ParseHtmlOptions,
+    TranslatedRenderer,
 } from './editor';
 import { defaultPlugins } from './plugins/defaultPlugins';
-import { type RendererProps, RichTextRenderer as Renderer } from './renderer';
+import { type RendererProps } from './renderer';
 
 // The public API. Layers import inward only (core ← plugins ← renderer ← editor);
 // see the README. Plugin authoring types live under `RtePlugin.*`.
@@ -67,7 +68,7 @@ export type RichTextRendererProps<TBlock extends RteBlockNode = RteBlock> = Rend
  */
 export const RichTextRenderer: <TBlock extends RteBlockNode = RteBlock>(
     props: RichTextRendererProps<TBlock>,
-) => ReactNode = Renderer;
+) => ReactNode = TranslatedRenderer;
 
 export { serializeToHtml } from './codecs/html/serializeToHtml';
 
@@ -113,6 +114,7 @@ export {
     type LegacyRichTextDiagnostic,
     type LegacyRichTextInvalidCode,
     type LegacyRichTextLostCode,
+    type LegacyRichTextNormalizedCode,
     type LegacyRichTextParityCode,
     type LegacyRichTextPath,
     type LegacyRichTextReviewCode,

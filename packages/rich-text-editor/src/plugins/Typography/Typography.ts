@@ -153,7 +153,12 @@ const FRACTIONS: readonly Replacement[] = (
 ).map(([fraction, glyph]): Replacement => [new RegExp(`${TOKEN_START}${fraction}`, 'u'), glyph, AT_RUN_END]);
 
 /**
- * Two hyphens, not after a hyphen, `<` or `!`, so `---`, `<--` and `<!--` stay as typed.
+ * Three hyphens, not after a hyphen, `<` or `!`, so `----` and `<!---` stay as typed.
+ */
+const TRIPLE_HYPHEN = /(?<![-<!])---/;
+
+/**
+ * Two hyphens, not after a hyphen, `<` or `!`, so `<--` and `<!--` stay as typed, and `---` is left to `TRIPLE_HYPHEN`.
  */
 const DOUBLE_HYPHEN = /(?<![-<!])--/;
 
@@ -181,7 +186,10 @@ const RULES: Record<TypographyGroup, readonly Replacement[]> = {
         ["'", '’'],
     ],
     ellipsis: [['...', '…']],
-    dashes: [[DOUBLE_HYPHEN, '–', AT_RUN_END]],
+    dashes: [
+        [TRIPLE_HYPHEN, '—', AT_RUN_END],
+        [DOUBLE_HYPHEN, '–', AT_RUN_END],
+    ],
     symbols: [
         ['<->', '↔'],
         [RIGHT_ARROW, '→'],

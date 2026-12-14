@@ -4,21 +4,23 @@ import { autoJoin } from 'prosemirror-commands';
 import {
     type Attrs,
     type Node as PmNode,
+    type NodeRange,
     type NodeType as PmNodeType,
     type ResolvedPos,
     type Schema,
 } from 'prosemirror-model';
-import { liftListItem, sinkListItem, splitListItem as pmSplitListItem, wrapInList } from 'prosemirror-schema-list';
+import { liftListItem, sinkListItem, splitListItem as pmSplitListItem, wrapRangeInList } from 'prosemirror-schema-list';
 import { type Command, type EditorState, Selection, TextSelection, type Transaction } from 'prosemirror-state';
-import { Mapping } from 'prosemirror-transform';
+import { findWrapping, Mapping } from 'prosemirror-transform';
 import { type EditorView } from 'prosemirror-view';
 
-import { type EditorControlApi, type PluginRegistry } from '#/core';
+import { type EditorControlApi, PARAGRAPH, type PluginRegistry } from '#/core';
 
 import { mapChildren } from '../schema/documentConversion';
+import { isCodeType } from '../schema/nodeKinds';
 import { warnUnknownType } from '../schema/warnings';
 
-import { withCarriedAttrs } from './carriedAttrs';
+import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
 
 /**
@@ -132,6 +134,75 @@ const splitListItem =
 const joiningLists = (command: Command, itemTypeByList: Map<string, string>): Command =>
     autoJoin(command, (before, after) => itemTypeByList.has(before.type.name) && before.sameMarkup(after));
 
+// Wrapping
+
+/**
+ * The range to wrap in `listType`. When only its blocks' type stops the wrapping and none is code, they become
+ * paragraphs in `transaction` first, keeping their carried attributes, as the legacy editor did. Null when no
+ * wrapping fits; the caller then drops `transaction`.
+ */
+export const rangeForList = (
+    transaction: Transaction,
+    range: NodeRange,
+    listType: PmNodeType,
+    registry: PluginRegistry,
+): NodeRange | null => {
+    if (findWrapping(range, listType)) {
+        return range;
+    }
+
+    let holdsCode = false;
+    transaction.doc.nodesBetween(range.start, range.end, (node) => {
+        if (isCodeType(node.type)) {
+            holdsCode = true;
+        }
+    });
+    if (holdsCode) {
+        return null;
+    }
+
+    const paragraphType = listType.schema.nodes[PARAGRAPH];
+    if (!paragraphType) {
+        return null;
+    }
+
+    transaction.setBlockType(
+        range.start,
+        range.end,
+        paragraphType,
+        keepCarriedAttrs(registry, paragraphType, undefined),
+    );
+
+    const $from = transaction.doc.resolve(transaction.mapping.map(range.$from.pos));
+    const $to = transaction.doc.resolve(transaction.mapping.map(range.$to.pos));
+    const wrapped = $from.blockRange($to);
+    if (!wrapped || !findWrapping(wrapped, listType)) {
+        return null;
+    }
+
+    return wrapped;
+};
+
+/** Wraps the blocks the selection touches in `listType`, one item each, turning blocks that cannot be items into paragraphs. */
+const wrapSelectionInList =
+    (listType: PmNodeType, registry: PluginRegistry): Command =>
+    (state, dispatch) => {
+        const { $from, $to } = state.selection;
+        const blocks = $from.blockRange($to);
+        if (!blocks) {
+            return false;
+        }
+
+        const transaction = state.tr;
+        const range = rangeForList(transaction, blocks, listType, registry);
+        if (!range || !wrapRangeInList(transaction, range, listType)) {
+            return false;
+        }
+
+        dispatch?.(transaction.scrollIntoView());
+        return true;
+    };
+
 // The list half of the control API
 
 /** Implements `EditorControlApi['lists']` against the live view. */
@@ -165,7 +236,7 @@ export const createListApi = (
             const current = findList(view.state, itemTypeByList);
 
             if (!current) {
-                joiningLists(wrapInList(listType), itemTypeByList)(view.state, dispatch);
+                joiningLists(wrapSelectionInList(listType, registry), itemTypeByList)(view.state, dispatch);
             } else if (current.node.type === listType) {
                 runListCommand(liftListItem);
             } else {
@@ -397,6 +468,19 @@ export const deleteEmptyBlockBesideList = (itemTypeByList: Map<string, string>, 
         return true;
     }, itemTypeByList);
 
+/** In a list the key is always handled, so a command that does nothing (a first item cannot nest) keeps focus in the editor. */
+const keepingFocusInList =
+    (command: () => boolean, itemTypeByList: Map<string, string>): Command =>
+    (state) => {
+        if (findList(state, itemTypeByList) === null) {
+            return false;
+        }
+
+        command();
+
+        return true;
+    };
+
 /**
  * Enter, Tab, Shift-Tab and Backspace inside a list. They belong to being in a
  * list, so any feature declaring `content: { items }` gets them. Outside a list
@@ -405,8 +489,8 @@ export const deleteEmptyBlockBesideList = (itemTypeByList: Map<string, string>, 
 export const listKeys = (api: EditorControlApi, itemTypeByList: Map<string, string>): Record<string, Command> => ({
     // Refuses a range across blocks or a selected node; those go to the baseline keymap.
     Enter: () => api.lists.split(),
-    Tab: () => api.lists.indent(),
-    'Shift-Tab': () => api.lists.outdent(),
+    Tab: keepingFocusInList(() => api.lists.indent(), itemTypeByList),
+    'Shift-Tab': keepingFocusInList(() => api.lists.outdent(), itemTypeByList),
     // At the start of an item, lift it out one level (out of the list at the
     // top) — the engine's own Backspace would join it into the item above as a
     // bare paragraph.

@@ -1,0 +1,3 @@
+{"rule": "read-link-safe-href", "description": "read a button address that holds an escaped ampersand as the browser reaches it",
+"legacy": [{"type": "p", "children": [{"text": ""}, {"type": "button", "url": "https://example.com/?a=1&amp;b=2", "children": [{"text": "Lorem"}]}, {"text": ""}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "https://example.com/?a=1&b=2", "appearance": "primary", "openInNewTab": true}}]}]}

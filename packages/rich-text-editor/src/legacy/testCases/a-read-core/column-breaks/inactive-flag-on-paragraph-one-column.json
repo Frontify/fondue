@@ -1,0 +1,4 @@
+{"rule": "read-column-break-inactive", "description": "keep an inactive column break on a paragraph of a one-column host, and write it back unchanged", "columns": 1,
+"legacy": [{"type": "p", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]}],
+"document": [{"type": "paragraph", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]}],
+"written": [{"type": "p", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]}]}

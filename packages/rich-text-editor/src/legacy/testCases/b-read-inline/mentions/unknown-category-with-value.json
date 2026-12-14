@@ -1,0 +1,5 @@
+{"rule": "read-mention-unusable", "description": "read a mention with a category outside the three as its stored text even when the host looks mentions up, and report it",
+"legacy": [{"type": "p", "children": [{"type": "mention", "id": "user-1", "category": "team", "value": "Lorem", "children": [{"text": ""}]}]}],
+"mentions": {},
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "mention-unresolved", "path": [0, 0]}]}

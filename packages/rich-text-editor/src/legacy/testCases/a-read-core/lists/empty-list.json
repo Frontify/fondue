@@ -1,0 +1,4 @@
+{"rule": "read-list-empty", "description": "map an empty ol to an empty paragraph and report it",
+"legacy": [{"type": "ol", "children": []}],
+"document": [{"type": "paragraph", "children": []}],
+"outcome": "normalized", "diagnostics": [{"code": "list-empty", "path": [0]}]}

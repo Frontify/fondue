@@ -3,4 +3,4 @@
     {"type": "checkbox-item", "children": [{"text": "ipsum", "textStyle": "heading1"}]}],
 "document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem", "textStyle": "heading1"}]}]}]},
     {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum", "textStyle": "heading1"}]}]}]}],
-"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0, 0, 0, 0]}, {"code": "unknown-property", "path": [1, 0]}]}
+"outcome": "requires-review", "diagnostics": [{"code": "list-item-style", "path": [0, 0, 0, 0]}, {"code": "list-item-style", "path": [1, 0]}]}
