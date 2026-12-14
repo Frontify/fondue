@@ -1,4 +1,4 @@
-{"rule": "read-own-keys-only", "description": "keep any other text style on a paragraph and report it for review",
+{"rule": "read-own-keys-only", "description": "keep any text style on a paragraph and read it as exact, because legacy draws a block by its type, and write it back unchanged",
 "legacy": [{"type": "p", "textStyle": "heading1", "children": [{"text": "Lorem"}]}],
 "document": [{"type": "paragraph", "textStyle": "heading1", "children": [{"text": "Lorem"}]}],
-"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0]}]}
+"written": [{"type": "p", "textStyle": "heading1", "children": [{"text": "Lorem"}]}]}

@@ -8,8 +8,8 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type EditorControlApi, type RteSelectionSnapshot, type ToolbarItemProps } from '#/core';
-import { ENGLISH, enUS } from '#/locales/en-US';
-import { labelContextOf, resolveLabel, translatorFor } from '#/ui/translation';
+import { ENGLISH } from '#/locales/en-US';
+import { ENGLISH_TRANSLATE, labelContextOf, resolveLabel } from '#/ui/translation';
 
 import { type AlignAttribute, alignPlugin, checkedAlignmentOf } from './Align';
 
@@ -77,14 +77,17 @@ const mountToolbar = ({ align: blockAlign, dir = 'ltr' }: MountToolbarOptions = 
     }
     const updateAttributes = vi.fn<EditorControlApi['blocks']['updateAttributes']>();
     // The toolbar entry reads only blocks.updateAttributes from the whole API.
-    const api = { blocks: { updateAttributes }, selection: { blockDirection: () => null } } as unknown as EditorControlApi;
+    const api = {
+        blocks: { updateAttributes },
+        selection: { blockDirection: () => null },
+    } as unknown as EditorControlApi;
     const block = { type: 'paragraph', align: blockAlign };
     const container = document.body.appendChild(document.createElement('div'));
     const root = createRoot(container);
     const Entry = entry.render;
     const props: ToolbarItemProps = {
         api,
-        label: resolveLabel(entry.label, labelContextOf(ENGLISH, translatorFor(enUS))),
+        label: resolveLabel(entry.label, labelContextOf(ENGLISH, ENGLISH_TRANSLATE)),
         // The toolbar entry reads only the block of the snapshot.
         selection: { block, blocks: [block] } as unknown as RteSelectionSnapshot,
         selectedNode: null,
@@ -140,15 +143,18 @@ describe('the alignment toolbar entry', () => {
         ['end', 'ltr', 2, 'right'],
         ['start', 'rtl', 2, 'right'],
         ['end', 'rtl', 0, 'left'],
-    ] as const)('stores %s in a %s editor as the physical side its checked radio names, rather than clearing it', (stored, dir, index, written) => {
-        const { radios, updateAttributes } = mountToolbar({ align: stored, dir });
+    ] as const)(
+        'stores %s in a %s editor as the physical side its checked radio names, rather than clearing it',
+        (stored, dir, index, written) => {
+            const { radios, updateAttributes } = mountToolbar({ align: stored, dir });
 
-        expect(radios[index]?.getAttribute('aria-checked')).toBe('true');
+            expect(radios[index]?.getAttribute('aria-checked')).toBe('true');
 
-        act(() => radios[index]?.click());
+            act(() => radios[index]?.click());
 
-        expect(updateAttributes).toHaveBeenCalledWith({ align: written });
-    });
+            expect(updateAttributes).toHaveBeenCalledWith({ align: written });
+        },
+    );
 });
 
 describe('the checked alignment', () => {

@@ -1,0 +1,6 @@
+{"rule": "read-kept-whole-unsafe-address", "description": "read a link inside an unknown inline element as its text, without its unsafe address, and write it back as that text",
+"legacy": [{"type": "p", "children": [{"type": "custom", "children": [{"type": "a", "url": "javascript:alert(1)", "children": [{"text": "Lorem"}]}]}]}],
+"outcome": "normalized",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"diagnostics": [{"code": "unknown-element", "path": [0, 0]}, {"code": "link-unsafe", "path": [0, 0, 0]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]}]}

@@ -1,0 +1,4 @@
+{"rule": "read-text-leaves-normalised", "description": "read a true or false text as no text and drop the leaf, and report each",
+"legacy": [{"type": "p", "children": [{"text": "x"}, {"text": true}, {"text": false}]}],
+"document": [{"type": "paragraph", "children": [{"text": "x"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "text-coerced", "path": [0, 1]}, {"code": "text-coerced", "path": [0, 2]}]}

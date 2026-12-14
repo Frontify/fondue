@@ -1,0 +1,4 @@
+{"rule": "read-text-leaves-normalised", "description": "read a null text as no text and drop the leaf, and report it",
+"legacy": [{"type": "p", "children": [{"text": "x"}, {"text": null}]}],
+"document": [{"type": "paragraph", "children": [{"text": "x"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "text-coerced", "path": [0, 1]}]}

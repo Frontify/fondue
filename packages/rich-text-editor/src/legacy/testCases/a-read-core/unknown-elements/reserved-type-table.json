@@ -1,3 +1,4 @@
-{"rule": "code-reserved-type", "description": "refuse a table element kept whole under a type the new format declares",
-"legacy": [{"type": "table", "children": []}],
-"outcome": "unsupported", "diagnostics": [{"code": "reserved-type", "path": [0]}]}
+{"rule": "code-reserved-type", "description": "lift a table element with text into a paragraph instead of refusing its type",
+"legacy": [{"type": "table", "children": [{"text": "Lorem"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0]}]}

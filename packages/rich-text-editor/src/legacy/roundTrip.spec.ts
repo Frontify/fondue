@@ -607,7 +607,8 @@ const expectValidDocument = (document: unknown): void => {
     expect(unknownTypes).toEqual([]);
 };
 
-const read = (value: string) => convertLegacyRichText(value, { resolveMention: resolveEveryMention });
+const read = (value: string) =>
+    convertLegacyRichText(value, { resolveMention: resolveEveryMention, columns: COLUMNS_FOR_EVERY_BREAK });
 
 const write = (document: OpenRichTextDocument) => toLegacyRichText(document, { columns: COLUMNS_FOR_EVERY_BREAK });
 

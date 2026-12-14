@@ -39,8 +39,11 @@ export const translatorFor =
         });
     };
 
+/** English, for the code that runs with no editor or renderer around it, such as the exports. */
+export const ENGLISH_TRANSLATE = translatorFor(enUS);
+
 /** The editor's translator; English outside an editor, so a plugin's UI also renders on its own. */
-export const TranslationContext = createContext<Translate>(translatorFor(enUS));
+export const TranslationContext = createContext<Translate>(ENGLISH_TRANSLATE);
 TranslationContext.displayName = 'TranslationContext';
 
 /**

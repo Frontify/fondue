@@ -1,4 +1,5 @@
-{"rule": "code-invalid-node", "description": "refuse a column layout of arrays at its first array",
+{"rule": "code-invalid-node", "description": "drop each array of a column layout, and report it",
 "legacy": [[{"type": "p", "children": [{"text": "Lorem"}]}],
     [{"type": "p", "children": [{"text": "ipsum"}]}]],
-"outcome": "invalid", "diagnostics": [{"code": "invalid-node", "path": [0]}]}
+"document": [],
+"outcome": "normalized", "diagnostics": [{"code": "node-dropped", "path": [0]}, {"code": "node-dropped", "path": [1]}]}

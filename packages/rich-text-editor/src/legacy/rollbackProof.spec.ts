@@ -15,6 +15,7 @@ import {
     Position,
     RichTextEditor,
     type RichTextEditorProps,
+    serializeNodesToHtml,
     serializeRawToHtmlAsync,
     TextStylePlugin,
     UnorderedListPlugin,
@@ -50,11 +51,16 @@ type Mentionable = { id: string; name: string };
 type ValueChanged = NonNullable<RichTextEditorProps['onValueChanged']>;
 
 type RollbackProbeFile = ProofCaseFile & { stored: LegacyRichTextTree };
-type StoredRollbackFile = RollbackProbeFile & {
-    convertOutcome: ConvertLegacyRichTextResult['outcome'];
-    toLegacyOutcome: ToLegacyRichTextResult['outcome'];
-    mentionedUserIds: string[];
-};
+type ConvertOutcome = ConvertLegacyRichTextResult['outcome'];
+/** A normalized case pins the legacy display markup it writes, because that markup differs from the original's. */
+type StoredRollbackOutcome =
+    | { convertOutcome: Exclude<ConvertOutcome, 'normalized'> }
+    | { convertOutcome: 'normalized'; expectedDisplay: string };
+type StoredRollbackFile = RollbackProbeFile &
+    StoredRollbackOutcome & {
+        toLegacyOutcome: ToLegacyRichTextResult['outcome'];
+        mentionedUserIds: string[];
+    };
 /** A document of the new format and the legacy tree it writes, for content that never was a legacy tree. */
 type DocumentRollbackFile = ProofCaseFile & {
     document: RteBlock[];
@@ -75,10 +81,18 @@ const COMMENT_LINE_HEIGHT = '16px';
 const PLAIN_TEXT_SEPARATOR = ' ';
 const EDITOR_SETTLE_MS = 50;
 const UNPADDED_MENTION_ID = 'unpadded-mention';
-const LEAF_SPLIT_CASE_ID = 'proofCases/rollback/leaves-differing-by-body-text-style';
-// Convert merges the leaves of that case, and the server joins leaves with a space, so its plain text loses one space.
-const LEAF_SPLIT_ORIGINAL_PLAIN_TEXT = 'Lorem  ipsum';
-const LEAF_SPLIT_ROLLBACK_PLAIN_TEXT = 'Lorem ipsum';
+const BUTTON_TEXT = 'x';
+const BUTTON_STYLE = 'primary';
+// Only the legacy button markup has a hover handler, so this finds a button and not a plain link.
+const BUTTON_LINK_SELECTOR = 'a[onmouseenter]';
+// What a browser reaches from the stored url: the legacy button HTML prints it unescaped, so the entities decode once.
+const BUTTON_ADDRESS_CASES = [
+    { stored: '?a=1&amp;b=2', reached: '?a=1&b=2' },
+    { stored: '?q=&lt;x&amp;y=1', reached: '?q=<x&y=1' },
+    { stored: 'https://example.com/?a=1&amp;b=2', reached: 'https://example.com/?a=1&b=2' },
+];
+// Addresses of the new format, where `&amp;` is literal text the browser must reach as typed.
+const DOCUMENT_BUTTON_ADDRESSES = ['?q=<x&y=1', '?a=1&amp;b=2'];
 
 /** Gives each case the id of its path and checks that its rule is one of the proof rule ids. */
 const readProofCases = <TFile extends ProofCaseFile>(files: Record<string, TFile>): ({ id: string } & TFile)[] => {
@@ -105,11 +119,9 @@ const DOCUMENT_ROLLBACK_CASES = ROLLBACK_FILES.filter((file) => 'document' in fi
 const ROLLBACK_PROBE_CASES = readProofCases(
     import.meta.glob<RollbackProbeFile>('./proofCases/editor-probe/*.json', { eager: true, import: 'default' }),
 );
-const LEAF_SPLIT_CASE = ROLLBACK_CASES.find((rollbackCase) => rollbackCase.id === LEAF_SPLIT_CASE_ID);
 // Replacing the editor content with an empty tree inserts nothing, so the editor reports no value.
 const NON_EMPTY_CASES = ROLLBACK_CASES.filter((rollbackCase) => rollbackCase.stored.length > 0);
 const EMPTY_CASES = ROLLBACK_CASES.filter((rollbackCase) => rollbackCase.stored.length === 0);
-const SAME_LEAF_SPLIT_CASES = ROLLBACK_CASES.filter((rollbackCase) => rollbackCase.id !== LEAF_SPLIT_CASE_ID);
 
 // The comment editor's plugin set, without the blur and focus behaviour that does not touch the value.
 const createCommentPlugins = (): PluginComposer => {
@@ -267,15 +279,36 @@ const expectSettledValue = async (onValueChanged: Mock<ValueChanged>, expected: 
     expect(onValueChanged).toHaveBeenCalledTimes(settledCallCount);
 };
 
+const createButtonTree = (url: string): LegacyRichTextTree => [
+    {
+        type: 'p',
+        children: [
+            { text: '' },
+            { type: 'button', url, buttonStyle: BUTTON_STYLE, children: [{ text: BUTTON_TEXT }] },
+            { text: '' },
+        ],
+    },
+];
+
+/** The address the legacy serializer prints for the button, read the way a browser reads the markup. */
+const readDisplayedButtonHref = (tree: LegacyRichTextTree): string | null => {
+    const container = document.createElement('div');
+    container.innerHTML = serializeNodesToHtml(tree);
+    const link = container.querySelector(BUTTON_LINK_SELECTOR);
+    if (link === null) {
+        throw new Error('The legacy display has no button');
+    }
+
+    return link.getAttribute('href');
+};
+
 describe('rollback of comments to the legacy editor', () => {
     it('should find the rollback cases', () => {
         expect(ROLLBACK_CASES.length).toBeGreaterThan(0);
         expect(NON_EMPTY_CASES.length).toBeGreaterThan(0);
         expect(EMPTY_CASES.length).toBeGreaterThan(0);
-        expect(SAME_LEAF_SPLIT_CASES.length).toBeGreaterThan(0);
         expect(DOCUMENT_ROLLBACK_CASES.length).toBeGreaterThan(0);
         expect(ROLLBACK_PROBE_CASES.length).toBeGreaterThan(0);
-        expect(LEAF_SPLIT_CASE).toBeDefined();
     });
 
     describe('convert and write outcomes', () => {
@@ -305,7 +338,23 @@ describe('rollback of comments to the legacy editor', () => {
     });
 
     describe('legacy display', () => {
-        for (const { id, description, stored } of NON_EMPTY_CASES) {
+        for (const rollbackCase of NON_EMPTY_CASES) {
+            const { id, description, stored } = rollbackCase;
+
+            if (rollbackCase.convertOutcome === 'normalized') {
+                const { expectedDisplay } = rollbackCase;
+                it(`should show ${description} in the legacy display with the pinned markup and every original line (${id})`, async () => {
+                    const writtenHtml = await toLegacyHtml(writtenTree(stored));
+
+                    expect(writtenHtml).not.toBe('');
+                    expect(writtenHtml).toBe(expectedDisplay);
+                    for (const line of collectShownLines(stored)) {
+                        expect(writtenHtml).toContain(line);
+                    }
+                });
+                continue;
+            }
+
             it(`should show ${description} in the legacy display as the original does (${id})`, async () => {
                 const originalHtml = await toLegacyHtml(stored);
                 const writtenHtml = await toLegacyHtml(writtenTree(stored));
@@ -381,26 +430,48 @@ describe('rollback of comments to the legacy editor', () => {
             });
         }
 
-        for (const { id, description, stored } of SAME_LEAF_SPLIT_CASES) {
+        for (const { id, description, stored } of ROLLBACK_CASES) {
             it(`should give the written tree of ${description} the plain text of the stored tree with the mirror of the server (${id})`, () => {
                 expect(serializeToPlainText(writtenTree(stored))).toEqual(serializeToPlainText(stored));
             });
         }
+    });
+});
 
-        it('should give the mirror of the plain text of the server one space fewer for the written tree of the leaves that differ by text style', async () => {
-            if (LEAF_SPLIT_CASE === undefined) {
-                expect.unreachable(`The case ${LEAF_SPLIT_CASE_ID} is missing`);
+describe('rollback of button addresses to the legacy display', () => {
+    for (const { stored, reached } of BUTTON_ADDRESS_CASES) {
+        it(`should show the button url ${stored} in the legacy display as ${reached}, as the original does`, () => {
+            const original = createButtonTree(stored);
+            const converted = convertStored(original);
+
+            expect(converted.outcome).toBe('exact');
+
+            const written = writeBack(converted);
+            if (written.outcome !== 'exact') {
+                throw new Error('The converted document has no exact legacy tree');
             }
 
-            const { stored } = LEAF_SPLIT_CASE;
-            const written = writtenTree(stored);
-            const originalHtml = await toLegacyHtml(stored);
-            const writtenHtml = await toLegacyHtml(written);
-
-            expect(serializeToPlainText(stored)).toBe(LEAF_SPLIT_ORIGINAL_PLAIN_TEXT);
-            expect(serializeToPlainText(written)).toBe(LEAF_SPLIT_ROLLBACK_PLAIN_TEXT);
-            expect(writtenHtml).toBe(originalHtml);
-            expect(writtenHtml).toContain(LEAF_SPLIT_ROLLBACK_PLAIN_TEXT);
+            expect(readDisplayedButtonHref(original)).toBe(reached);
+            expect(readDisplayedButtonHref(written.value)).toBe(readDisplayedButtonHref(original));
         });
-    });
+    }
+
+    for (const address of DOCUMENT_BUTTON_ADDRESSES) {
+        it(`should show a button written from the document address ${address} as that address`, () => {
+            const written = toLegacyRichText({
+                version: 1,
+                blocks: [
+                    {
+                        type: 'paragraph',
+                        children: [{ text: BUTTON_TEXT, link: { href: address, appearance: BUTTON_STYLE } }],
+                    },
+                ],
+            });
+            if (written.outcome !== 'exact') {
+                throw new Error('The document has no exact legacy tree');
+            }
+
+            expect(readDisplayedButtonHref(written.value)).toBe(address);
+        });
+    }
 });

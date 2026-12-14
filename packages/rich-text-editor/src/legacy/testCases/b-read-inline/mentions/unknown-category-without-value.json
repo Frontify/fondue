@@ -1,0 +1,4 @@
+{"rule": "read-mention-unusable", "description": "drop a mention with a category outside the three and no stored text, and report it",
+"legacy": [{"type": "p", "children": [{"type": "mention", "id": "user-1", "category": "team", "children": [{"text": ""}]}]}],
+"document": [{"type": "paragraph", "children": []}],
+"outcome": "normalized", "diagnostics": [{"code": "mention-unresolved", "path": [0, 0]}]}

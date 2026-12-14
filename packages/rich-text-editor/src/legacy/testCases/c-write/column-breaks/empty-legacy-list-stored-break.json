@@ -1,4 +1,4 @@
-{"rule": "write-column-break", "description": "drop a stored active break of an empty legacy list that no column break follows",
+{"rule": "write-unknown-closest", "description": "write an empty legacy list with a stored active break as the closest paragraph without a break",
 "document": [{"type": "ul", "breakAfterColumn": "active", "children": []}],
-"written": [{"type": "ul", "children": []}],
-"writeDiagnostics": [{"code": "lost-property", "path": [0]}]}
+"written": [{"type": "p", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}

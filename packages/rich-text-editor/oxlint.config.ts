@@ -297,7 +297,11 @@ export default defineConfig({
         },
         {
             files: ['src/**/*.{ts,tsx}'],
-            excludeFiles: ['src/__tests__/rendering/serverRendering*.spec.tsx', `${ENGINE}/**/*.{ts,tsx}`],
+            excludeFiles: [
+                'src/__tests__/rendering/serverRendering*.spec.tsx',
+                'src/__tests__/browser/checkList/CheckBoxAlignmentFrame.tsx',
+                `${ENGINE}/**/*.{ts,tsx}`,
+            ],
             rules: {
                 'no-restricted-imports': ['error', { patterns: [NO_ENGINE, NO_SERVER_RENDER, NO_FLOATING_LIBRARY] }],
             },

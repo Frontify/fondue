@@ -3,4 +3,4 @@
     {"type": "p", "breakAfterColumn": "Active", "children": [{"text": "ipsum"}]}],
 "document": [{"type": "paragraph", "breakAfterColumn": "later", "children": [{"text": "Lorem"}]},
     {"type": "paragraph", "breakAfterColumn": "Active", "children": [{"text": "ipsum"}]}],
-"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0]}, {"code": "unknown-property", "path": [1]}]}
+"outcome": "normalized", "diagnostics": [{"code": "unknown-property", "path": [0]}, {"code": "unknown-property", "path": [1]}]}

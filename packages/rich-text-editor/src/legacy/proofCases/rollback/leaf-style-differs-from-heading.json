@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a heading whose leaf has another text style",
+"stored": [{"type": "heading1", "children": [{"text": "Title", "textStyle": "heading2"}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": []}

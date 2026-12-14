@@ -1,9 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { defineContent, defineInline, definePlugin, type RtePlugin } from '#/core';
+import { ENGLISH_CONTENT_TRANSLATE } from '#/ui/contentTranslation';
 
 import { MentionEditor } from './components/MentionEditor';
-import { MentionLink } from './components/MentionLink';
+import { MentionRendered } from './components/MentionRendered';
 import { mentionAttributes, mentionDisplay } from './helpers/display';
 import styles from './mention.module.scss';
 import { type MentionHref, type MentionItem, type MentionItems, type MentionValue } from './types';
@@ -42,7 +43,8 @@ export const mentionContent = ({ href, trigger = '@' }: MentionContentOptions = 
                 // Portable markup for the clipboard: a plain link (or text, with
                 // nowhere to link to), no tooltip.
                 toHtml: (mention) => {
-                    const shown = mentionDisplay(mention, { href, trigger });
+                    // The exports know no language.
+                    const shown = mentionDisplay(mention, { href, trigger, translate: ENGLISH_CONTENT_TRANSLATE });
                     return {
                         tag: shown.href === undefined ? 'span' : 'a',
                         attrs: {
@@ -62,17 +64,14 @@ export const mentionContent = ({ href, trigger = '@' }: MentionContentOptions = 
                 // Markdown text never creates a mention either; a host that has its own syntax overrides this form.
                 markdown: {
                     read: [],
-                    write: (mention) => ({ kind: 'text', text: mentionDisplay(mention, { trigger }).label }),
+                    write: (mention) => ({
+                        kind: 'text',
+                        text: mentionDisplay(mention, { trigger, translate: ENGLISH_CONTENT_TRANSLATE }).label,
+                    }),
                 },
 
                 render: {
-                    component: ({ value }) => (
-                        <MentionLink
-                            value={value}
-                            display={mentionDisplay(value, { href, trigger })}
-                            placesCaret={false}
-                        />
-                    ),
+                    component: ({ value }) => <MentionRendered value={value} href={href} trigger={trigger} />,
                 },
             }),
         },

@@ -1,8 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { nlNLContent } from './content/nl-NL';
 import { type RichTextStrings } from './types';
 
 export const nlNL: RichTextStrings = {
+    ...nlNLContent,
     RichTextEditor_alignCenter: 'Centreren',
     RichTextEditor_alignJustify: 'Uitvullen',
     RichTextEditor_alignLeft: 'Links uitlijnen',
