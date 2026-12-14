@@ -60,6 +60,9 @@ export const frCH: RichTextStrings = {
     RichTextEditor_linkTo: 'Lien vers',
     RichTextEditor_mentionFailed: 'Impossible de charger les personnes.',
     RichTextEditor_mentionSomeone: 'Mentionner quelqu’un',
+    RichTextEditor_mentionUnknownGroup: 'Groupe inconnu',
+    RichTextEditor_mentionUnknownMention: 'Mention inconnue',
+    RichTextEditor_mentionUnknownPerson: 'Personne inconnue',
     RichTextEditor_more: 'Plus',
     RichTextEditor_newerVersion:
         'Ce contenu a été enregistré avec une version plus récente de l’éditeur. Rechargez la page pour le modifier.',

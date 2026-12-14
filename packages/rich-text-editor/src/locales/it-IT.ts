@@ -60,6 +60,9 @@ export const itIT: RichTextStrings = {
     RichTextEditor_linkTo: 'Collegamento a',
     RichTextEditor_mentionFailed: 'Impossibile caricare le persone.',
     RichTextEditor_mentionSomeone: 'Menziona qualcuno',
+    RichTextEditor_mentionUnknownGroup: 'Gruppo sconosciuto',
+    RichTextEditor_mentionUnknownMention: 'Menzione sconosciuta',
+    RichTextEditor_mentionUnknownPerson: 'Persona sconosciuta',
     RichTextEditor_more: 'Altro',
     RichTextEditor_newerVersion:
         'Questo contenuto è stato salvato con una versione più recente dell’editor. Ricarica la pagina per modificarlo.',

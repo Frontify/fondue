@@ -59,6 +59,9 @@ export const nlNL: RichTextStrings = {
     RichTextEditor_linkTo: 'Link naar',
     RichTextEditor_mentionFailed: 'Kan personen niet laden.',
     RichTextEditor_mentionSomeone: 'Iemand vermelden',
+    RichTextEditor_mentionUnknownGroup: 'Onbekende groep',
+    RichTextEditor_mentionUnknownMention: 'Onbekende vermelding',
+    RichTextEditor_mentionUnknownPerson: 'Onbekende persoon',
     RichTextEditor_more: 'Meer',
     RichTextEditor_newerVersion:
         'Deze inhoud is opgeslagen met een nieuwere versie van de editor. Laad de pagina opnieuw om hem te bewerken.',

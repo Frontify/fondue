@@ -1,18 +1,17 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { defineContent, defineInline, definePlugin, type RtePlugin } from '#/core';
+import { enUS } from '#/locales/en-US';
+import { translatorFor } from '#/ui/translation';
 
 import { MentionEditor } from './components/MentionEditor';
-import { MentionLink } from './components/MentionLink';
+import { MentionRendered } from './components/MentionRendered';
 import { mentionAttributes, mentionDisplay } from './helpers/display';
 import styles from './mention.module.scss';
-import {
-    type MentionHref,
-    type MentionItem,
-    type MentionItems,
-    type MentionUnknownLabels,
-    type MentionValue,
-} from './types';
+import { type MentionHref, type MentionItem, type MentionItems, type MentionValue } from './types';
+
+// The exports know no language.
+const ENGLISH = translatorFor(enUS);
 
 export type MentionContentOptions = {
     /**
@@ -25,14 +24,6 @@ export type MentionContentOptions = {
      * @default '@'
      */
     trigger?: string;
-    /**
-     * What a stored mention with no username shows, for each kind. A kind left out shows
-     * "Unknown person", "Unknown group" or "Unknown mention". The label is content, so the
-     * editor's locale does not apply: pass text in the language of the document. A blank label
-     * is shown as given.
-     * @default {}
-     */
-    unknownLabels?: MentionUnknownLabels;
 };
 
 /**
@@ -48,7 +39,7 @@ const assertMentionTrigger = (trigger: string, factory: string): void => {
 /**
  * A mention, shown as the username linked to the person or group, with the full name on hover
  */
-export const mentionContent = ({ href, trigger = '@', unknownLabels = {} }: MentionContentOptions = {}) => {
+export const mentionContent = ({ href, trigger = '@' }: MentionContentOptions = {}) => {
     assertMentionTrigger(trigger, 'mentionContent');
     return defineContent({
         inlines: {
@@ -56,7 +47,7 @@ export const mentionContent = ({ href, trigger = '@', unknownLabels = {} }: Ment
                 // Portable markup for the clipboard: a plain link (or text, with
                 // nowhere to link to), no tooltip.
                 toHtml: (mention) => {
-                    const shown = mentionDisplay(mention, { href, trigger, unknownLabels });
+                    const shown = mentionDisplay(mention, { href, trigger, translate: ENGLISH });
                     return {
                         tag: shown.href === undefined ? 'span' : 'a',
                         attrs: {
@@ -78,18 +69,12 @@ export const mentionContent = ({ href, trigger = '@', unknownLabels = {} }: Ment
                     read: [],
                     write: (mention) => ({
                         kind: 'text',
-                        text: mentionDisplay(mention, { trigger, unknownLabels }).label,
+                        text: mentionDisplay(mention, { trigger, translate: ENGLISH }).label,
                     }),
                 },
 
                 render: {
-                    component: ({ value }) => (
-                        <MentionLink
-                            value={value}
-                            display={mentionDisplay(value, { href, trigger, unknownLabels })}
-                            placesCaret={false}
-                        />
-                    ),
+                    component: ({ value }) => <MentionRendered value={value} href={href} trigger={trigger} />,
                 },
             }),
         },
@@ -120,7 +105,7 @@ export const searchIn =
  * Mentions a person or group: typing the trigger (`@` by default) opens a list to choose from
  */
 export const mentionPlugin = (options: MentionPluginOptions): RtePlugin => {
-    const { href, trigger = '@', unknownLabels = {} } = options;
+    const { href, trigger = '@' } = options;
     assertMentionTrigger(trigger, 'mentionPlugin');
     let items: MentionItems;
     if (typeof options.items === 'function') {
@@ -130,11 +115,9 @@ export const mentionPlugin = (options: MentionPluginOptions): RtePlugin => {
     }
 
     return definePlugin({
-        content: mentionContent({ href, trigger, unknownLabels }),
+        content: mentionContent({ href, trigger }),
         edit: {
-            mention: (props) => (
-                <MentionEditor {...props} items={items} trigger={trigger} href={href} unknownLabels={unknownLabels} />
-            ),
+            mention: (props) => <MentionEditor {...props} items={items} trigger={trigger} href={href} />,
         },
         hotkeys: {
             // Inserts an empty mention that the `edit` view takes over.

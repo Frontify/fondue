@@ -61,6 +61,9 @@ export const enUS = {
     RichTextEditor_linkTo: 'Link to',
     RichTextEditor_mentionFailed: 'Could not load people.',
     RichTextEditor_mentionSomeone: 'Mention someone',
+    RichTextEditor_mentionUnknownGroup: 'Unknown group',
+    RichTextEditor_mentionUnknownMention: 'Unknown mention',
+    RichTextEditor_mentionUnknownPerson: 'Unknown person',
     RichTextEditor_more: 'More',
     RichTextEditor_newerVersion:
         'This content was saved with a newer version of the editor. Try reloading the page to edit it.',

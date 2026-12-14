@@ -28,9 +28,6 @@ export type MentionItem = MentionValue & {
  */
 export type MentionHref = (mention: MentionValue) => string | undefined;
 
-/** The label of a stored mention with no username, for each kind. */
-export type MentionUnknownLabels = Partial<Record<MentionKind, string>>;
-
 /** The void inline this plugin adds to the document. */
 export type MentionInline = { type: 'mention' } & MentionValue;
 
