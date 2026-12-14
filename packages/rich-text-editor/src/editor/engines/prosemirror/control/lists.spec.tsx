@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { defineBlock, defineContent, definePlugin, PARAGRAPH, type RteBlockNode, type RtePlugin } from '#/core';
 
-import { destroyEditors, editorWith, paragraph, shipped, text } from '../testing/testEditor';
+import { destroyEditors, editorWith, paragraph, preformattedPlugin, shipped, text } from '../testing/testEditor';
 
 /**
  * The list commands, checked by the document they leave behind: wrapping,
@@ -76,6 +76,39 @@ describe('toggling a list', () => {
         expect(editor.stored()).toEqual([
             list('numberedList', item(paragraph(text('one'))), item(paragraph(text('two')))),
         ]);
+    });
+
+    it('turns a styled block into a bullet list item holding a paragraph, and one undo restores the block', () => {
+        const styledBlock = { type: 'textStyle', style: 'heading1', children: [text('Note')] };
+        const editor = editorWith([...shipped('history', 'text-style'), ...plugins], [styledBlock]);
+        editor.caretAfter('No');
+
+        editor.api.lists.toggle('bulletList');
+
+        expect(editor.stored()).toEqual([bullets('Note')]);
+
+        undo(editor.view.state, editor.view.dispatch);
+
+        expect(editor.stored()).toEqual([styledBlock]);
+    });
+
+    it('leaves a code block as it is, because paragraphs would lose its whitespace', () => {
+        const codeBlock = { type: 'preformatted', children: [text('a  b\nc')] };
+        const editor = editorWith([preformattedPlugin, ...plugins], [codeBlock]);
+        editor.caretAfter('a  ');
+
+        editor.api.lists.toggle('bulletList');
+
+        expect(editor.onDocChange).not.toHaveBeenCalled();
+    });
+
+    it('turns a quote into a bullet list item holding a paragraph with its text', () => {
+        const editor = editorWith([...shipped('quote'), ...plugins], [{ type: 'quote', children: [text('Said')] }]);
+        editor.caretAfter('Sa');
+
+        editor.api.lists.toggle('bulletList');
+
+        expect(editor.stored()).toEqual([bullets('Said')]);
     });
 
     it('unwraps the item when the list is already of that type', () => {

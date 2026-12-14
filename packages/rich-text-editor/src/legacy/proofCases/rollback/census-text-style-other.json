@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a paragraph whose text keeps another text style, which legacy does not draw",
+"stored": [{"type": "p", "align": "left", "children": [{"text": "Pasted heading", "textStyle": "heading1"}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": []}

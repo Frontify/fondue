@@ -1,0 +1,4 @@
+{"rule": "read-line-feed-break", "description": "convert a line feed to a break between two bold leaves and write it back unchanged",
+"legacy": [{"type": "p", "children": [{"text": "Lorem\nipsum", "bold": true}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "bold": true}, {"type": "break"}, {"text": "ipsum", "bold": true}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem\nipsum", "bold": true}]}]}

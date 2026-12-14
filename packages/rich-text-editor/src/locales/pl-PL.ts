@@ -1,8 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { plPLContent } from './content/pl-PL';
 import { type RichTextStrings } from './types';
 
 export const plPL: RichTextStrings = {
+    ...plPLContent,
     RichTextEditor_alignCenter: 'Wyśrodkuj',
     RichTextEditor_alignJustify: 'Wyjustuj',
     RichTextEditor_alignLeft: 'Wyrównaj do lewej',

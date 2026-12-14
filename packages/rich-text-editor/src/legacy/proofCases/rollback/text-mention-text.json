@@ -1,0 +1,4 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a 1.0 paragraph of text, a mention and text, which the block editor drops on load by design, so no editor load is claimed",
+"document": [{"type": "paragraph", "children": [{"text": "Hi "}, {"type": "mention", "id": "user-1", "username": "Ada Lovelace", "name": "Ada Lovelace"}, {"text": ", please check this"}]}],
+"written": [{"type": "p", "children": [{"text": "Hi "}, {"type": "mention", "value": "Ada Lovelace", "category": "user", "id": "user-1", "children": [{"text": ""}]}, {"text": ", please check this"}]}],
+"mentionedUserIds": ["user-1"]}

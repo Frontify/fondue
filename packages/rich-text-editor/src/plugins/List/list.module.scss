@@ -1,8 +1,53 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 @use '../../styles/direction.module.scss';
+@use '../../styles/look.module.scss';
 @use '../../styles/stack.module.scss';
 @use '../shared/listLevels' as levels;
+
+// Each alignment that leaves the start side, with the direction its paragraph must read in (empty for either): `left` and `right` are the start side in one direction only.
+$non-start-readings: (
+    center: '',
+    end: '',
+    right: ':dir(ltr)',
+    left: ':dir(rtl)',
+);
+
+// The editor and the client renderer write `text-align: <value>`; React server rendering writes `text-align:<value>`.
+$text-align-spellings: ('text-align: ', 'text-align:');
+
+// An item whose first paragraph is aligned away from the start, with the alignment it passes to its content.
+@mixin first-paragraph-aligned {
+    @each $value, $reading in $non-start-readings {
+        @each $spelling in $text-align-spellings {
+            &:has(> p:first-child[style*='#{$spelling}#{$value}']#{$reading}) {
+                @content ($value);
+            }
+        }
+    }
+}
+
+// The marker follows aligned text, as in legacy, Google Docs and Word.
+// The paragraph is inline so it joins the line of the inside marker rather than starting below it.
+@mixin marker-follows-aligned-text {
+    @include first-paragraph-aligned using ($value) {
+        list-style-position: inside;
+        text-align: $value;
+
+        > p:first-child {
+            display: inline;
+        }
+
+        // Only the first paragraph is aligned, so a later block or nested list keeps the start alignment.
+        > :not(:first-child) {
+            text-align: start;
+        }
+
+        // An inline paragraph drops its own margins, so the item carries the body text's, as lists read its size.
+        margin-block-start: var(--rte-body-margin-top, 0);
+        margin-block-end: var(--rte-body-margin-bottom, 0);
+    }
+}
 
 @mixin level-looks($list, $extra-room) {
     list-style-type: var(--_#{$list}-this-marker);
@@ -16,6 +61,15 @@
 
     > .item {
         padding-inline-start: var(--_#{$list}-this-gap);
+
+        // With the marker inside, the gap belongs between the marker and the text, which is the paragraph's start.
+        @include first-paragraph-aligned using ($alignment) {
+            padding-inline-start: 0;
+
+            > p:first-child {
+                padding-inline-start: var(--_#{$list}-this-gap);
+            }
+        }
     }
 
     > .item::marker {
@@ -58,6 +112,9 @@ $numbered-extra-room: calc(var(--rte-list-extra-digits) * 1ch);
 
     @include levels.takes-levels;
     @include level-looks('numbered-list', $numbered-extra-room) {
+        @include look.look('body', $only: (font-family, font-weight, font-style));
+        // The browser's marker default is tabular figures, which some fonts draw as monospace; the host decides.
+        font-variant-numeric: inherit;
         font-size: levels.$body-font-size;
     }
 
@@ -68,5 +125,6 @@ $numbered-extra-room: calc(var(--rte-list-extra-digits) * 1ch);
 
 .item {
     @include direction.follows-text('> :first-child');
+    @include marker-follows-aligned-text;
     @include stack.stack(0);
 }

@@ -1,0 +1,4 @@
+{"rule": "proof-diagnostics-code-and-path", "description": "report a link with credentials by its code and path only",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "https://user:secret@example.com"}}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]}],
+"writeDiagnostics": [{"code": "lost-mark", "path": [0, 0]}]}

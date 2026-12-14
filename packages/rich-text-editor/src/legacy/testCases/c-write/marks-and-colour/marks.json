@@ -1,0 +1,4 @@
+{"rule": "write-marks", "description": "write marks set true and drop superscript beside subscript",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "bold": true, "italic": true}, {"text": "ipsum", "subscript": true, "superscript": true}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem", "bold": true, "italic": true}, {"text": "ipsum", "subscript": true}]}],
+"writeDiagnostics": [{"code": "lost-mark", "path": [0, 1]}]}

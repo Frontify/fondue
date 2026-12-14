@@ -1,0 +1,4 @@
+{"rule": "plain-text-inline", "description": "read the text of an anchor in the line of its paragraph",
+"legacy": [{"type": "p", "children": [{"text": "Lorem "}, {"type": "a", "url": "/page", "children": [{"text": "ipsum"}]}, {"text": " dolor"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem "}, {"text": "ipsum", "link": {"href": "/page"}}, {"text": " dolor"}]}],
+"plainText": {"status": "text", "text": "Lorem ipsum dolor"}}

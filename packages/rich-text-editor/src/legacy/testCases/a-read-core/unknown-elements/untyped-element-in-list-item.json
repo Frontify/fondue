@@ -1,0 +1,4 @@
+{"rule": "code-unknown-element", "description": "read an element with no type inside a list item as a paragraph, which the reader then replaces by its content",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"children": [{"text": "Lorem"}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]}],
+"outcome": "normalized", "diagnostics": [{"code": "type-missing", "path": [0, 0, 0]}, {"code": "unknown-element", "path": [0, 0, 0]}]}

@@ -1,0 +1,4 @@
+{"rule": "code-unknown-element", "description": "lift the blocks of an unknown block and of an unknown block nested in it, and report each",
+"legacy": [{"type": "wrapper", "children": [{"type": "p", "children": [{"text": "Lorem"}]}, {"type": "inner", "children": [{"text": "ipsum", "bold": true}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}, {"type": "paragraph", "children": [{"text": "ipsum", "bold": true}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0]}, {"code": "unknown-element", "path": [0, 1]}]}

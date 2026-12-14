@@ -1,0 +1,4 @@
+{"rule": "write-undeclared-keys", "description": "write an undeclared key back and drop an undeclared color that legacy reads",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "highlight": "yellow"}, {"text": "ipsum", "color": "blue"}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem", "highlight": "yellow"}, {"text": "ipsum"}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0, 1]}]}

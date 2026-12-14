@@ -18,6 +18,7 @@ import {
 import { createControlApi } from './control/controlApi';
 import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOver, recordReport } from './hostRecord';
 import { keystrokePipeline } from './input/keystrokes';
+import { soleBlockPlugin } from './input/soleBlock';
 import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
 import { copiedExtrasPlugin } from './schema/extraAttributes';
 import { buildSchema } from './schema/schema';
@@ -135,6 +136,7 @@ const mount = ({
             plugins: [
                 ...keystrokePipeline(registry, schema, api),
                 copiedExtrasPlugin(),
+                soleBlockPlugin(),
                 placeholderPlugin(() => currentPlaceholder, placeholderClassName),
                 textDirectionPlugin(),
                 // Drawn in the view's offset parent, outside the text, so `currentColor` would be the host's colour.

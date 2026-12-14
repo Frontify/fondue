@@ -428,6 +428,17 @@ describe('undoing a typing rewrite', () => {
 
         expect(editor.stored()).toEqual([paragraph(text('## '))]);
     });
+
+    it('takes a list shortcut in a styled block back to the styled block with the shortcut typed', () => {
+        const styledNote = { type: 'textStyle', style: 'heading1', children: [text('Note')] };
+        const editor = editorWith(defaultPlugins, [styledNote]);
+        editor.caretBefore('Note');
+        editor.type('- ');
+
+        expect(press(editor.view, 'z', mod)).toBe(true);
+
+        expect(editor.stored()).toEqual([{ ...styledNote, children: [text('- Note')] }]);
+    });
 });
 
 // After the first paragraph, which takes three positions.

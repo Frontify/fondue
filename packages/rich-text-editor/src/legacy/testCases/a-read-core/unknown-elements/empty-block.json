@@ -1,0 +1,4 @@
+{"rule": "code-unknown-element", "description": "give an unknown block without content one empty paragraph and report it",
+"legacy": [{"type": "callout", "children": []}],
+"document": [{"type": "paragraph", "children": []}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0]}]}

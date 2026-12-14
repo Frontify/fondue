@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a bold run between plain runs",
+"stored": [{"type": "p", "align": "left", "children": [{"text": "Lorem ", "textStyle": "p"}, {"text": "ipsum", "textStyle": "p", "bold": true}, {"text": " dolor", "textStyle": "p"}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": []}

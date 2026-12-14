@@ -1,0 +1,5 @@
+{"rule": "read-link-extra-key", "description": "keep an extra property of a button on its link and report it",
+"legacy": [{"type": "p", "children": [{"text": ""}, {"type": "button", "url": "/page", "buttonStyle": "primary", "rel": "nofollow", "children": [{"text": "Lorem"}]}, {"text": ""}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page", "appearance": "primary", "openInNewTab": true, "rel": "nofollow"}}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-property", "path": [0, 1]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "button", "url": "/page", "buttonStyle": "primary", "rel": "nofollow", "children": [{"text": "Lorem"}]}, {"text": ""}]}]}

@@ -34,9 +34,10 @@ import {
     RichTextEditor as EditorShell,
     parseHtml as parse,
     type ParseHtmlOptions,
+    TranslatedRenderer,
 } from './editor';
 import { defaultPlugins } from './plugins/defaultPlugins';
-import { type RendererProps, RichTextRenderer as Renderer } from './renderer';
+import { type RendererProps } from './renderer';
 
 // The public API. Layers import inward only (core ← plugins ← renderer ← editor);
 // see the README. Plugin authoring types live under `RtePlugin.*`.
@@ -67,7 +68,7 @@ export type RichTextRendererProps<TBlock extends RteBlockNode = RteBlock> = Rend
  */
 export const RichTextRenderer: <TBlock extends RteBlockNode = RteBlock>(
     props: RichTextRendererProps<TBlock>,
-) => ReactNode = Renderer;
+) => ReactNode = TranslatedRenderer;
 
 export { serializeToHtml } from './codecs/html/serializeToHtml';
 
@@ -94,7 +95,39 @@ export { isEmpty };
 
 export { type RteDocumentIssue, type RteDocumentValidation, validateDocument } from './core';
 
+export {
+    findUncoveredContent,
+    type FindUncoveredContentOptions,
+    type RichTextDocumentPath,
+    type UncoveredContent,
+} from './codecs/findUncoveredContent';
 export { toPlainText } from './codecs/text/toPlainText';
+
+// --- Legacy Slate ---
+
+export {
+    convertLegacyRichText,
+    toLegacyPlainText,
+    toLegacyRichText,
+    type ConvertLegacyRichTextOptions,
+    type ConvertLegacyRichTextResult,
+    type LegacyRichTextDiagnostic,
+    type LegacyRichTextInvalidCode,
+    type LegacyRichTextLostCode,
+    type LegacyRichTextNormalizedCode,
+    type LegacyRichTextParityCode,
+    type LegacyRichTextPath,
+    type LegacyRichTextReviewCode,
+    type LegacyRichTextTree,
+    type LegacyRichTextUnsupportedCode,
+    type MentionLookup,
+    type MentionText,
+    type ResolveMention,
+    type ToLegacyPlainTextOptions,
+    type ToLegacyPlainTextResult,
+    type ToLegacyRichTextOptions,
+    type ToLegacyRichTextResult,
+} from './legacy';
 
 // --- Plugin authoring ---
 

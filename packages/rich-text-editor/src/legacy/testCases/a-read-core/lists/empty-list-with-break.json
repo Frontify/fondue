@@ -1,0 +1,6 @@
+{"rule": "read-list-empty", "description": "map an empty ul to an empty paragraph, report it and keep its column break",
+"legacy": [{"type": "ul", "breakAfterColumn": "active", "children": []}],
+"document": [{"type": "paragraph", "children": []},
+    {"type": "columnBreak"}],
+"outcome": "normalized", "diagnostics": [{"code": "list-empty", "path": [0]}],
+"columns": 2}

@@ -8,7 +8,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { definePlugin, type RteBlockNode, type RteInputRule, type RtePlugin } from '#/core';
 import { defaultPlugins, typographyPlugin } from '#/plugins';
 
-import { destroyEditors, editorWith, paragraph, shipped, tagPlugin, text } from '../testing/testEditor';
+import {
+    type BlockInput,
+    destroyEditors,
+    editorWith,
+    paragraph,
+    shipped,
+    tagPlugin,
+    text,
+} from '../testing/testEditor';
 
 /**
  * Text input rules (`kind: 'text'`): typed text swapped for other text, which
@@ -277,6 +285,7 @@ describe('typographyPlugin', () => {
 
     it.each([
         ['--', '–'],
+        ['---', '—'],
         ['<-', '←'],
         ['!=', '≠'],
         ['2^2', '2²'],
@@ -306,11 +315,21 @@ describe('typographyPlugin', () => {
 
     it('keeps dashes and arrows in technical text as typed', () => {
         expect(typed('--flag', withTypography)).toEqual([paragraph(text('--flag'))]);
+        expect(typed('---flag', withTypography)).toEqual([paragraph(text('---flag'))]);
         expect(typed('--brand-color', withTypography)).toEqual([paragraph(text('--brand-color'))]);
         expect(typed('a --> b', withTypography)).toEqual([paragraph(text('a --> b'))]);
-        expect(typed('a --- b', withTypography)).toEqual([paragraph(text('a --- b'))]);
+        expect(typed('a ---- b', withTypography)).toEqual([paragraph(text('a ---- b'))]);
         expect(typed('<!-- x', withTypography)).toEqual([paragraph(text('<!-- x'))]);
         expect(typed('<-- x', withTypography)).toEqual([paragraph(text('<-- x'))]);
+    });
+
+    it('gives back the three hyphens on Backspace right after an em dash', () => {
+        const editor = editorWith(withTypography, [paragraph()]);
+        editor.type('a --- ');
+
+        expect(press(editor.view, 'Backspace')).toBe(true);
+
+        expect(editor.stored()).toEqual([paragraph(text('a --- '))]);
     });
 
     it('keeps a longer run as typed: !==, 0x1F, 10^23, 1/25', () => {
@@ -542,5 +561,51 @@ describe('typographyPlugin', () => {
 
     it('leaves the markdown block shortcuts alone', () => {
         expect(typed('> quoted', withTypography)).toEqual([{ type: 'quote', children: [{ text: 'quoted' }] }]);
+    });
+});
+
+describe('a list shortcut at the start of a styled block', () => {
+    const listPlugins = shipped('text-style', 'bullet-list', 'numbered-list', 'check-list', 'align');
+    const styledNote: BlockInput = { type: 'textStyle', style: 'heading1', children: [text('Note')] };
+
+    const typedBeforeNote = (shortcut: string, block: BlockInput = styledNote) => {
+        const editor = editorWith(listPlugins, [block]);
+        editor.caretBefore('Note');
+        editor.type(shortcut);
+        return editor;
+    };
+
+    const listOf = (type: string, item: Record<string, unknown>): RteBlockNode =>
+        ({ type, children: [item] }) as RteBlockNode;
+    const listItem = (...children: Record<string, unknown>[]): Record<string, unknown> => ({
+        type: 'listItem',
+        children,
+    });
+
+    it.each([
+        ['- ', 'bulletList'],
+        ['* ', 'bulletList'],
+        ['1. ', 'numberedList'],
+        ['1) ', 'numberedList'],
+    ])('turns "%s" into a %s whose item holds a plain paragraph', (shortcut, type) => {
+        const editor = typedBeforeNote(shortcut);
+
+        expect(editor.stored()).toEqual([listOf(type, listItem(paragraph(text('Note'))))]);
+    });
+
+    it('turns "[] " into a check list whose item holds a plain paragraph', () => {
+        const editor = typedBeforeNote('[] ');
+
+        expect(editor.stored()).toEqual([
+            listOf('checkList', { type: 'checkItem', checked: false, children: [paragraph(text('Note'))] }),
+        ]);
+    });
+
+    it('keeps the alignment of the styled block on the paragraph', () => {
+        const editor = typedBeforeNote('- ', { ...styledNote, align: 'center' });
+
+        expect(editor.stored()).toEqual([
+            listOf('bulletList', listItem({ type: 'paragraph', align: 'center', children: [text('Note')] })),
+        ]);
     });
 });

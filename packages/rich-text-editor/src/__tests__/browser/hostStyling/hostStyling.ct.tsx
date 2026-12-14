@@ -34,6 +34,7 @@ import {
     GAP_ITEM_TEXT,
     H1_COLOR_VARIABLE,
     HOST_ANCHOR_CSS,
+    HOST_LINK_DECORATION_CSS,
     HOST_RESET_CSS,
     HOST_SCOPED_CSS,
     LAST_QUOTE_TEXT,
@@ -419,7 +420,7 @@ const LINK_UNDERLINE_OFFSET = '2px';
 const COLOURED_RUN = 'span[style*=color]';
 const COLOURED_RUN_COLOR = 'rgb(255, 0, 0)';
 
-/** A link's look has no decoration or vertical margins, so the host look leaves those as Fondue draws them. */
+/** A link's look has no vertical margins, and this one sets no decoration, so the host look leaves those as Fondue draws them. */
 const HOST_LINK_LOOK: TextLinkLook = {
     fontFamily: HOST_LOOK.fontFamily,
     fontSize: HOST_LOOK.fontSize,
@@ -682,6 +683,43 @@ test.describe('host styling of body text, quotes and links', () => {
             await expect(colouredRun).toHaveCSS('text-decoration-line', 'underline');
             await expect(colouredRun).toHaveCSS('color', COLOURED_RUN_COLOR);
             await expect(colouredRun).toHaveCSS('text-underline-offset', LINK_UNDERLINE_OFFSET);
+        }
+    });
+
+    test('draws no underline on a text link, or on a run with its own colour, when the look sets textDecoration none', async ({
+        mount,
+    }) => {
+        const component = await mount(<HostLooksPair link={{ textDecoration: 'none' }} />);
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            const link = section.getByRole('link', { name: LOOKED_TEXTS.link, exact: true });
+            const colouredRun = section.locator(COLOURED_RUN);
+
+            await expect(link).toHaveCSS('text-decoration-line', 'none');
+            await expect(colouredRun).toHaveCSS('text-decoration-line', 'none');
+        }
+    });
+
+    test("lets a host rule for anchors remove a link's underline when the look sets no decoration", async ({
+        mount,
+    }) => {
+        const component = await mount(<HostResetPair hostCss={HOST_LINK_DECORATION_CSS} />);
+
+        for (const surface of SURFACES) {
+            const link = component.getByTestId(surface).getByRole('link', { name: LOOKED_TEXTS.link, exact: true });
+
+            await expect(link).toHaveCSS('text-decoration-line', 'none');
+        }
+    });
+
+    test('underlines a text link when the host sets no text look', async ({ mount }) => {
+        const component = await mount(<HostLooksPair />);
+
+        for (const surface of SURFACES) {
+            const link = component.getByTestId(surface).getByRole('link', { name: LOOKED_TEXTS.link, exact: true });
+
+            await expect(link).toHaveCSS('text-decoration-line', 'underline');
         }
     });
 
