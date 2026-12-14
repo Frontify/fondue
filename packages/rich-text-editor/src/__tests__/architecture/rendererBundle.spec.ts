@@ -67,7 +67,7 @@ const bundleInputs = async (exportLine: string): Promise<string[]> => {
 
 // An allowlist, not a blocklist: a side effect in a plugin file keeps the plugin and its editing UI in the renderer.
 it(
-    'bundles the renderer, serializeToHtml, toPlainText and columnBreakContent from content and translation code only',
+    'bundles the renderer, serializeToHtml, toPlainText and columnBreakContent from content, translation and theme-reading code only',
     { timeout: 30_000 },
     async () => {
         const inputs = await bundleInputs(RENDERER_ENTRY);
@@ -109,7 +109,7 @@ it('bundles mentionContent without the mention picker', { timeout: 30_000 }, asy
     expect(sourceInputs.filter((path) => !isAllowed(path))).toEqual([]);
 });
 
-it('rejects a package that useFondueTheme does not pull', () => {
+it('accepts only the packages useFondueTheme pulls', () => {
     const unlisted = 'node_modules/.pnpm/lodash@4.17.21/node_modules/lodash/lodash.js';
     const listed = '../../node_modules/.pnpm/date-fns@3.6.0/node_modules/date-fns/locale/en-US.mjs';
 
@@ -117,7 +117,7 @@ it('rejects a package that useFondueTheme does not pull', () => {
     expect(isRendererCode(listed)).toBe(true);
 });
 
-it('bundles src/locales/de-DE.ts in the public renderer, which it translates with', { timeout: 30_000 }, async () => {
+it('bundles the German strings in the public renderer', { timeout: 30_000 }, async () => {
     const inputs = await bundleInputs(`export { RichTextRenderer } from './src/index.ts';`);
 
     expect(inputs).toContain(GERMAN_STRINGS_FILE);

@@ -6,56 +6,61 @@ import { ThemeProvider } from '@frontify/fondue-components';
 import { deDE as fondueDeDE } from '@frontify/fondue-components/locales/de-DE';
 import { describe, expect, it, vi } from 'vitest';
 
+import { JANE, NO_USERNAME, documentWithMention } from '#/__tests__/fixtures/mentionFixtures';
 import { afterTest, labelIn, mount } from '#/__tests__/fixtures/mountReact';
 
-import { RichTextRenderer, type RteDocument } from '../index';
-import { defaultContent, mentionContent, mentionPlugin } from '../plugins';
+import { RichTextRenderer } from '../index';
+import { type MentionValue, defaultContent, mentionContent, mentionPlugin } from '../plugins';
 
-const NO_USERNAME = { type: 'mention', id: 'x', username: '', name: '' } as const;
-const JANE = { type: 'mention', id: 'jane', username: 'jane', name: 'Jane Doe' } as const;
+const KINDS = [
+    { kind: 'user', german: 'Unbekannte Person' },
+    { kind: 'group', german: 'Unbekannte Gruppe' },
+    { kind: 'all', german: 'Unbekannte Erwähnung' },
+] as const;
 
-const documentWith = (mention: typeof NO_USERNAME | typeof JANE): RteDocument => ({
-    version: 1,
-    blocks: [{ type: 'paragraph', children: [mention] }],
-});
+const renderWith = (mention: MentionValue) => (
+    <RichTextRenderer
+        value={documentWithMention(mention)}
+        plugins={[...defaultContent, mentionPlugin({ items: [] })]}
+    />
+);
 
 describe('RichTextRenderer with a mention stored with an empty username', () => {
-    const renderWith = (mention: typeof NO_USERNAME | typeof JANE, plugin: ReturnType<typeof mentionPlugin>) => (
-        <RichTextRenderer value={documentWith(mention)} plugins={[...defaultContent, plugin]} />
-    );
+    it('shows the label of each kind in the language of the ThemeProvider locale', () => {
+        for (const { kind, german } of KINDS) {
+            const container = mount(
+                <ThemeProvider locale={fondueDeDE}>{renderWith({ ...NO_USERNAME, kind })}</ThemeProvider>,
+            );
 
-    it('shows the label in the language of the ThemeProvider locale', () => {
-        const container = mount(
-            <ThemeProvider locale={fondueDeDE}>{renderWith(NO_USERNAME, mentionPlugin({ items: [] }))}</ThemeProvider>,
-        );
-
-        expect(labelIn(container)).toBe('Unbekannte Person');
+            expect(labelIn(container)).toBe(german);
+        }
     });
 
     it('shows the label in the language of the ThemeProvider locale from the content alone', () => {
         const container = mount(
             <ThemeProvider locale={fondueDeDE}>
-                <RichTextRenderer value={documentWith(NO_USERNAME)} plugins={[...defaultContent, mentionContent()]} />
+                <RichTextRenderer
+                    value={documentWithMention(NO_USERNAME)}
+                    plugins={[...defaultContent, mentionContent()]}
+                />
             </ThemeProvider>,
         );
 
-        expect(labelIn(container)).toBe('Unbekannte Person');
+        expect(labelIn(container)).toBe(KINDS[0].german);
     });
 
     it('shows English, without a warning, with no ThemeProvider', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         afterTest(() => warn.mockRestore());
 
-        const container = mount(renderWith(NO_USERNAME, mentionPlugin({ items: [] })));
+        const container = mount(renderWith(NO_USERNAME));
 
         expect(labelIn(container)).toBe('Unknown person');
         expect(warn).not.toHaveBeenCalled();
     });
 
     it('shows the username as stored, whatever the locale', () => {
-        const container = mount(
-            <ThemeProvider locale={fondueDeDE}>{renderWith(JANE, mentionPlugin({ items: [] }))}</ThemeProvider>,
-        );
+        const container = mount(<ThemeProvider locale={fondueDeDE}>{renderWith(JANE)}</ThemeProvider>);
 
         expect(labelIn(container)).toBe('@jane');
     });

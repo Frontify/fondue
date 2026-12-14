@@ -8,6 +8,7 @@ declare global {
     // eslint-disable-next-line no-var
     var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const teardown: (() => void)[] = [];
@@ -38,7 +39,7 @@ export const mount = (element: ReactNode): HTMLElement => {
 export const labelIn = (container: HTMLElement): string | undefined =>
     container.querySelector('[data-mention-id]')?.textContent ?? undefined;
 
-/** Runs `clean` after the test, with the mounted elements. */
-export const afterTest = (clean: () => void): void => {
-    teardown.push(clean);
+/** Registers `restore` to run after the test, once the mounted elements are removed. */
+export const afterTest = (restore: () => void): void => {
+    teardown.push(restore);
 };
