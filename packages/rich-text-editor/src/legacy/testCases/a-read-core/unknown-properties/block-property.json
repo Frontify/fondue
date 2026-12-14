@@ -1,0 +1,4 @@
+{"rule": "code-unknown-property", "description": "keep an unknown block property and review it",
+"legacy": [{"type": "p", "lineHeight": 2, "children": [{"text": "Lorem"}]}],
+"document": [{"type": "paragraph", "lineHeight": 2, "children": [{"text": "Lorem"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0]}]}

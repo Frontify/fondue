@@ -1,0 +1,4 @@
+{"rule": "code-excluded-marks", "description": "keep one of two excluded marks and review it",
+"legacy": [{"type": "p", "children": [{"text": "Lorem", "subscript": true, "superscript": true}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "subscript": true}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "excluded-marks", "path": [0, 0]}]}

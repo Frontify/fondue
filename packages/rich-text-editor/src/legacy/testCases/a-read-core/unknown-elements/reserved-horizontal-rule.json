@@ -1,0 +1,3 @@
+{"rule": "read-reserved-horizontal-rule", "description": "refuse a legacy horizontal rule as a reserved type",
+"legacy": [{"type": "horizontalRule", "children": [{"text": ""}]}],
+"outcome": "unsupported", "diagnostics": [{"code": "reserved-type", "path": [0]}]}

@@ -1,0 +1,6 @@
+{"rule": "read-column-break-active", "description": "add a column break block after a block with an active column break",
+"legacy": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}]}

@@ -1,0 +1,6 @@
+{"rule": "read-column-break-check-run", "description": "end a check list at an item that breaks the column",
+"legacy": [{"type": "checkbox-item", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]},
+    {"type": "columnBreak"},
+    {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}]}

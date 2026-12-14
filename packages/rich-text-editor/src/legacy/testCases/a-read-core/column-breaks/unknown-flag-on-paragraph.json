@@ -1,0 +1,6 @@
+{"rule": "read-column-break-kept-key", "description": "keep a column break value other than active or inactive on a paragraph as an undeclared key and review it",
+"legacy": [{"type": "p", "breakAfterColumn": "later", "children": [{"text": "Lorem"}]},
+    {"type": "p", "breakAfterColumn": "Active", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "breakAfterColumn": "later", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "breakAfterColumn": "Active", "children": [{"text": "ipsum"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0]}, {"code": "unknown-property", "path": [1]}]}

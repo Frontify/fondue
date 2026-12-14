@@ -1,0 +1,4 @@
+{"rule": "read-block-out-of-position", "description": "keep a list item paragraph at the top level whole and review it",
+"legacy": [{"type": "lic", "children": [{"text": "Lorem"}]}],
+"document": [{"type": "lic", "children": [{"text": "Lorem"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [0]}]}

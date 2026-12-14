@@ -1,0 +1,4 @@
+{"rule": "read-check-indent-unreadable", "description": "read the indent 1.5 as the base level, keep it as an undeclared key and review it",
+"legacy": [{"type": "checkbox-item", "indent": 1.5, "children": [{"text": "Lorem"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "indent": 1.5, "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0]}]}

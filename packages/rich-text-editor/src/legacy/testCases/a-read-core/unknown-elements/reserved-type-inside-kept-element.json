@@ -1,0 +1,4 @@
+{"rule": "code-reserved-type", "description": "refuse a reserved type inside an element kept whole",
+"legacy": [{"type": "div", "children": [{"type": "horizontalRule", "children": [{"text": ""}]}]}],
+"outcome": "unsupported",
+"diagnostics": [{"code": "reserved-type", "path": [0, 0]}]}

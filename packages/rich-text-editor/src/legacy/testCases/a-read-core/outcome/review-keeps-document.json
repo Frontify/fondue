@@ -1,0 +1,6 @@
+{"rule": "read-outcome-by-diagnostics", "description": "give the whole document for review when one block needs review",
+"legacy": [{"type": "p", "children": [{"text": "Lorem"}]},
+    {"type": "callout", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "callout", "children": [{"text": "ipsum"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [1]}]}

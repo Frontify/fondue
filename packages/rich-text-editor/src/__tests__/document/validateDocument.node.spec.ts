@@ -119,6 +119,23 @@ describe('validateDocument, a valid document', () => {
         expect(validateDocument(document).valid).toBe(true);
     });
 
+    it('keeps the column break flag and check list style keys the legacy reader hands over', () => {
+        const document = {
+            version: 1,
+            blocks: [
+                { type: 'paragraph', breakAfterColumn: 'inactive', children: [{ text: 'a' }] },
+                { type: 'paragraph', textStyle: 'checkbox-item', children: [{ text: 'b' }] },
+                { type: 'paragraph', children: [{ text: 'c', textStyle: 'checkbox-item' }] },
+            ],
+        };
+        const expected = structuredClone(document);
+
+        const result = validateDocument(document);
+
+        assert(result.valid);
+        expect(result.document).toStrictEqual(expected);
+    });
+
     it('accepts a document with no blocks', () => {
         expect(validateDocument({ version: 1, blocks: [] }).valid).toBe(true);
     });

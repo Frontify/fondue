@@ -1,0 +1,5 @@
+{"rule": "read-list-empty", "description": "keep an empty ul whole, review it and keep its column break",
+"legacy": [{"type": "ul", "breakAfterColumn": "active", "children": []}],
+"document": [{"type": "ul", "breakAfterColumn": "active", "children": []},
+    {"type": "columnBreak"}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [0]}]}

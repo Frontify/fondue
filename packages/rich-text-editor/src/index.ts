@@ -96,6 +96,18 @@ export { type RteDocumentIssue, type RteDocumentValidation, validateDocument } f
 
 export { toPlainText } from './codecs/text/toPlainText';
 
+// --- Legacy Slate ---
+
+export {
+    convertLegacyRichText,
+    type ConvertLegacyRichTextResult,
+    type LegacyRichTextDiagnostic,
+    type LegacyRichTextInvalidCode,
+    type LegacyRichTextPath,
+    type LegacyRichTextReviewCode,
+    type LegacyRichTextUnsupportedCode,
+} from './legacy';
+
 // --- Plugin authoring ---
 
 export { defineBlock, defineContent, defineInline, defineMark, definePlugin } from './core';

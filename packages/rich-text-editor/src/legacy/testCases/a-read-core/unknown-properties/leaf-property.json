@@ -1,0 +1,4 @@
+{"rule": "code-unknown-property", "description": "keep an unknown leaf property and review it",
+"legacy": [{"type": "p", "children": [{"text": "Lorem", "highlight": "yellow"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "highlight": "yellow"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0, 0]}]}

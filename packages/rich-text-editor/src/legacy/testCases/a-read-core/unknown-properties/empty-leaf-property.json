@@ -1,0 +1,5 @@
+{"rule": "code-unknown-property", "description": "review an unknown property on an empty leaf that the mapping drops",
+"legacy": [{"type": "p", "children": [{"text": "", "lineHeight": 2}, {"text": "Lorem"}]}],
+"outcome": "requires-review",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"diagnostics": [{"code": "unknown-property", "path": [0, 0]}]}

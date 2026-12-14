@@ -1,0 +1,6 @@
+{"rule": "read-check-checked", "description": "check an item for checked true, leave it unchecked for false, and review the checked value 1",
+"legacy": [{"type": "checkbox-item", "checked": true, "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "checked": false, "children": [{"text": "ipsum"}]},
+    {"type": "checkbox-item", "checked": 1, "children": [{"text": "dolor"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "checked": true, "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}, {"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}, {"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "dolor"}]}]}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [2]}]}

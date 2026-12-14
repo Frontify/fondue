@@ -1,0 +1,6 @@
+{"rule": "read-leaf-text-style", "description": "keep a leaf text style other than the block style in a list item and a check item as a mark and report it for review, because legacy draws it there",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem", "textStyle": "heading1"}]}]}]},
+    {"type": "checkbox-item", "children": [{"text": "ipsum", "textStyle": "heading1"}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem", "textStyle": "heading1"}]}]}]},
+    {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum", "textStyle": "heading1"}]}]}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0, 0, 0, 0]}, {"code": "unknown-property", "path": [1, 0]}]}
