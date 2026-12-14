@@ -10,7 +10,7 @@ import { byCategory, searchEmojis } from '../helpers/search';
 import { type EmojiItem } from '../types';
 
 /** How long typing must pause before the count is announced, so a burst of keys is announced once. */
-const ANNOUNCE_DELAY_MS = 300;
+export const ANNOUNCE_DELAY_MS = 300;
 
 const useSettledQuery = (query: string): string => {
     const [settled, setSettled] = useState(query);
