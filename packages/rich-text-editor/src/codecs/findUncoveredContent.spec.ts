@@ -154,15 +154,28 @@ describe('findUncoveredContent', () => {
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([{ kind: 'text', path: [0, 0, 1] }]);
     });
 
-    it('reports marks and inlines inside a code block', () => {
+    it('reports a code block once, as a block, when a child is a mark or an inline', () => {
         const stored = doc({
             type: 'snippet',
             children: [{ text: 'a', bold: true }, { type: 'mention' }],
         });
 
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
-            { kind: 'mark', name: 'bold', path: [0, 0] },
-            { kind: 'inline', name: 'mention', path: [0, 1] },
+            { kind: 'block', name: 'snippet', path: [0] },
+        ]);
+    });
+
+    it('covers a code block of bare text runs', () => {
+        const stored = doc({ type: 'snippet', children: [{ text: 'a' }, { text: 'b' }] });
+
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
+    });
+
+    it('reports a code block whose run text is not a string', () => {
+        const stored = doc({ type: 'snippet', children: [{ text: 5 }] } as unknown as RteBlockNode);
+
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
+            { kind: 'block', name: 'snippet', path: [0] },
         ]);
     });
 
@@ -230,10 +243,12 @@ describe('findUncoveredContent', () => {
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
     });
 
-    it('reports a key of a code block run whatever its value', () => {
+    it('reports a code block with a key on a run whatever its value', () => {
         const stored = doc({ type: 'snippet', children: [{ text: 'a', bold: false }] });
 
-        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([{ kind: 'mark', name: 'bold', path: [0, 0] }]);
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
+            { kind: 'block', name: 'snippet', path: [0] },
+        ]);
     });
 
     it('reads a child with a text as a text run, whatever its type', () => {
