@@ -88,6 +88,19 @@ export const isSafeTarget = (target: unknown): boolean => {
     return target === NEW_TAB_TARGET || target === SAME_TAB_TARGET;
 };
 
+/** The safe target an element kept whole writes for a stored one: the safe ones as stored, any other new-tab target as `_blank`, else none. */
+export const readSafeTarget = (target: unknown): string | undefined => {
+    if (isSafeTarget(target) && typeof target === 'string') {
+        return target;
+    }
+
+    if (readsAsNewTab(target)) {
+        return NEW_TAB_TARGET;
+    }
+
+    return undefined;
+};
+
 /** Accepts a stored `target` that is a browsing-context name or keyword, which is safe to print raw. */
 export const isKeepableTarget = (target: unknown): target is string => {
     return typeof target === 'string' && TARGET_NAME_PATTERN.test(target);
@@ -247,7 +260,11 @@ const readStoredTarget = (target: unknown): string | undefined => {
  * drops only that part: an `openInNewTab` other than true opens in the same tab and an unknown appearance makes a plain
  * link. A known tab and appearance stay. An undeclared key is not a part; the caller reads it from the value.
  */
-export const readLinkValue = (value: object): LinkReading => {
+export const readLinkValue = (value: unknown): LinkReading => {
+    if (typeof value !== 'object' || value === null) {
+        return { status: 'unwritable' };
+    }
+
     const appearance: unknown = Reflect.get(value, 'appearance');
     const buttonAppearance = readButtonAppearance(appearance);
     const href = readWrittenHref(Reflect.get(value, HREF_KEY), buttonAppearance);

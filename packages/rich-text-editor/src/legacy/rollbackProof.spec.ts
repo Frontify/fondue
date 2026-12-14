@@ -83,6 +83,8 @@ const EDITOR_SETTLE_MS = 50;
 const UNPADDED_MENTION_ID = 'unpadded-mention';
 const BUTTON_TEXT = 'x';
 const BUTTON_STYLE = 'primary';
+// Only the legacy button markup has a hover handler, so this finds a button and not a plain link.
+const BUTTON_LINK_SELECTOR = 'a[onmouseenter]';
 // What a browser reaches from the stored url: the legacy button HTML prints it unescaped, so the entities decode once.
 const BUTTON_ADDRESS_CASES = [
     { stored: '?a=1&amp;b=2', reached: '?a=1&b=2' },
@@ -292,9 +294,9 @@ const createButtonTree = (url: string): LegacyRichTextTree => [
 const readDisplayedButtonHref = (tree: LegacyRichTextTree): string | null => {
     const container = document.createElement('div');
     container.innerHTML = serializeNodesToHtml(tree);
-    const link = container.querySelector('a');
+    const link = container.querySelector(BUTTON_LINK_SELECTOR);
     if (link === null) {
-        throw new Error('The legacy display has no link');
+        throw new Error('The legacy display has no button');
     }
 
     return link.getAttribute('href');

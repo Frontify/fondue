@@ -21,9 +21,9 @@ import {
     type LinkParts,
     type LinkTargetKind,
     isSafeHref,
-    isSafeTarget,
     readAddresses,
     readLinkValue,
+    readSafeTarget,
     writeLinkTarget,
 } from './link';
 import { isFlattenedInlineType } from './mapLegacyInline';
@@ -502,7 +502,17 @@ const hasSafeAddresses = (node: object, kind: CheckedCopyKind): boolean => {
         return false;
     }
 
-    return !isLegacyLinkElement(node) || isSafeHref(Reflect.get(node, LEGACY_URL_KEY));
+    if (!isLegacyLinkElement(node)) {
+        return true;
+    }
+
+    const url: unknown = Reflect.get(node, LEGACY_URL_KEY);
+    // The reader deletes an unsafe url from a node it keeps whole, so a missing one is what it leaves.
+    if (kind === 'whole' && url === undefined) {
+        return true;
+    }
+
+    return isSafeHref(url);
 };
 
 // The reader keeps the break value it does not read as a column break (inactive, past the last column or unknown), so it is written back unless the block gets a break of its own.
@@ -546,8 +556,8 @@ const isLiftedByReader = (element: { type: string; children: unknown[] }, positi
 type CopyState = { pending: CopyFrame[]; droppedTargetPaths: LegacyRichTextPath[] };
 type CopyFrameOptions = { kind: CheckedCopyKind; budget: CopyBudget };
 
-const isDroppedTarget = (frame: CopyFrame, key: string, value: unknown, kind: CheckedCopyKind): boolean => {
-    return kind === 'whole' && hasLegacyAddressType(frame.source) && key === LEGACY_TARGET_KEY && !isSafeTarget(value);
+const isTargetOfWholeAddress = (frame: CopyFrame, key: string, kind: CheckedCopyKind): boolean => {
+    return kind === 'whole' && hasLegacyAddressType(frame.source) && key === LEGACY_TARGET_KEY;
 };
 
 const readValuePath = (frame: CopyFrame, key: string): LegacyRichTextPath => {
@@ -567,10 +577,16 @@ const copyFrameKeys = (frame: CopyFrame, state: CopyState, options: CopyFrameOpt
             return false;
         }
 
-        const value: unknown = Reflect.get(frame.source, key);
-        if (isDroppedTarget(frame, key, value, kind)) {
-            state.droppedTargetPaths.push(frame.path);
-            continue;
+        let value: unknown = Reflect.get(frame.source, key);
+        if (isTargetOfWholeAddress(frame, key, kind)) {
+            const safeTarget = readSafeTarget(value);
+            if (safeTarget === undefined) {
+                state.droppedTargetPaths.push(frame.path);
+                continue;
+            }
+
+            // The reader opens `_new` in a new tab, so it is written as the safe name for that.
+            value = safeTarget;
         }
 
         if (typeof value !== 'object' || value === null) {
@@ -1135,6 +1151,11 @@ const mapListItemChild = (child: StoredNode, options: BlockOptions): LegacyEleme
     }
 };
 
+/** Gives back the active break a block did not read, so the next break that is read takes it. */
+const releaseColumnBreak = (context: ToLegacyContext): void => {
+    context.columnBreaks -= 1;
+};
+
 const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
     const { path, columnBreak, position, context } = options;
     const whole = writeWhole(block, path.length, { path, context, position });
@@ -1145,6 +1166,7 @@ const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElemen
     // The reader reads no column break on a block it replaces by its content, so an active one that follows is lost.
     if (columnBreak?.value === ACTIVE_COLUMN_BREAK) {
         report(context, 'lost-block', columnBreak.path);
+        releaseColumnBreak(context);
     }
 
     // The stored break stays as the reader kept it, and only a column break that follows overwrites it.

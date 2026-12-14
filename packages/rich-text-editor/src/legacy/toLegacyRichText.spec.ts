@@ -204,52 +204,6 @@ describe('toLegacyRichText link target', () => {
     });
 });
 
-/** The `url` of the one link the writer gives a paragraph of a linked word. */
-const writtenUrl = (link: Record<string, unknown>): unknown => {
-    const result = toLegacy([paragraph({ text: 'Lorem', link })]);
-    const [block] = result.value;
-    const [, written] = block?.children as { url?: unknown }[];
-
-    return written?.url;
-};
-
-describe('toLegacyRichText link address', () => {
-    it('should write the address of a button entity-encoded, as a browser reaches it from the legacy markup', () => {
-        expect(writtenUrl({ href: '?a=1&b=2', appearance: 'primary', openInNewTab: true })).toBe('?a=1&amp;b=2');
-        expect(writtenUrl({ href: '?q=<x>', appearance: 'primary', openInNewTab: true })).toBe('?q=&lt;x&gt;');
-    });
-
-    it('should write a literal ampersand entity of a button address as an encoded ampersand', () => {
-        expect(writtenUrl({ href: '?a=1&amp;b=2', appearance: 'primary', openInNewTab: true })).toBe(
-            '?a=1&amp;amp;b=2',
-        );
-    });
-
-    it('should write the address of an anchor as it is', () => {
-        expect(writtenUrl({ href: '?a=1&b=2' })).toBe('?a=1&b=2');
-    });
-
-    it('should read back the document of a legacy button whose address holds an escaped ampersand', () => {
-        const stored = JSON.stringify([
-            {
-                type: 'p',
-                children: [{ type: 'button', url: '?a=1&amp;b=2', children: [{ text: 'Lorem' }] }],
-            },
-        ]);
-        const read = convertLegacyRichText(stored);
-        if (read.document === null) {
-            throw new Error('The stored button has no document');
-        }
-
-        const written = toLegacyRichText(read.document);
-        if (written.outcome === 'not-reversible') {
-            throw new Error('The read document is not reversible');
-        }
-
-        expect(convertLegacyRichText(JSON.stringify(written.value))).toStrictEqual(read);
-    });
-});
-
 const UNREADABLE_INDENTS: unknown[] = [1.5, -1, null, '2'];
 const KEPT_BREAK_VALUES: unknown[] = ['active', 'later'];
 

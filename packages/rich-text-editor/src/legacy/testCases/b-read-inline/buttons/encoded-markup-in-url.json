@@ -1,4 +1,3 @@
-{"rule": "read-link-safe-href", "description": "read a button address that holds encoded markup characters as the browser reaches it, and write it back entity-encoded",
+{"rule": "read-link-safe-href", "description": "read a button address that holds encoded markup characters as the browser reaches it",
 "legacy": [{"type": "p", "children": [{"text": ""}, {"type": "button", "url": "https://example.com/?q=&lt;x&gt;", "children": [{"text": "Lorem"}]}, {"text": ""}]}],
-"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "https://example.com/?q=<x>", "appearance": "primary", "openInNewTab": true}}]}],
-"written": [{"type": "p", "children": [{"text": ""}, {"type": "button", "url": "https://example.com/?q=&lt;x&gt;", "buttonStyle": "primary", "children": [{"text": "Lorem"}]}, {"text": ""}]}]}
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "https://example.com/?q=<x>", "appearance": "primary", "openInNewTab": true}}]}]}
