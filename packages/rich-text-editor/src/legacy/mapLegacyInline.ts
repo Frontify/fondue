@@ -247,27 +247,25 @@ const readMentionNames = (lookup: MentionLookup, legacyName: string): Pick<Menti
 
 const UNRESOLVED_MENTION: MentionLookup = { status: 'unresolved' };
 
-// A host's failing lookup must not lose the whole document, so it reads as unresolved and is reported for review.
+// A host's failing lookup, or a result that throws when read, must not lose the whole document, so it reads as unresolved and is reported for review.
 const readMentionLookup = (resolveMention: ResolveMention, kind: MentionInline['kind'], id: string): MentionLookup => {
-    let lookup: unknown;
     try {
-        lookup = resolveMention(kind, id);
+        const lookup: unknown = resolveMention(kind, id);
+        if (typeof lookup !== 'object' || lookup === null) {
+            return UNRESOLVED_MENTION;
+        }
+
+        const status: unknown = Reflect.get(lookup, 'status');
+        const username: unknown = Reflect.get(lookup, 'username');
+        const name: unknown = Reflect.get(lookup, 'name');
+        if (status === 'resolved' && typeof username === 'string' && typeof name === 'string') {
+            return { status, username, name };
+        }
+
+        return UNRESOLVED_MENTION;
     } catch {
         return UNRESOLVED_MENTION;
     }
-
-    if (typeof lookup !== 'object' || lookup === null) {
-        return UNRESOLVED_MENTION;
-    }
-
-    const status: unknown = Reflect.get(lookup, 'status');
-    const username: unknown = Reflect.get(lookup, 'username');
-    const name: unknown = Reflect.get(lookup, 'name');
-    if (status === 'resolved' && typeof username === 'string' && typeof name === 'string') {
-        return { status, username, name };
-    }
-
-    return UNRESOLVED_MENTION;
 };
 
 const appendMention = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {

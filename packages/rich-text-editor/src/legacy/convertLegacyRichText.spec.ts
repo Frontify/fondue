@@ -77,6 +77,20 @@ const throwingLookup: ResolveMention = () => {
 const lookupWithoutUsername = (() => ({ status: 'resolved', name: 'Ada' })) as unknown as ResolveMention;
 const lookupWithNumericName = (() => ({ status: 'resolved', username: 'ada', name: 42 })) as unknown as ResolveMention;
 
+const lookupWithThrowingUsername = (() => ({
+    status: 'resolved',
+    get username() {
+        throw new Error('username failed');
+    },
+    name: 'Ada',
+})) as unknown as ResolveMention;
+const lookupWithRevokedProxy = (() => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+
+    return proxy;
+}) as unknown as ResolveMention;
+
 const rows = readRows().filter((row) => 'legacy' in row);
 const treeRows = rows.filter((row) => Array.isArray(row.legacy));
 
@@ -128,6 +142,8 @@ describe('convertLegacyRichText mention lookup', () => {
         ['throws', throwingLookup],
         ['resolves without a username', lookupWithoutUsername],
         ['resolves with a name that is not a string', lookupWithNumericName],
+        ['resolves with a username that throws when read', lookupWithThrowingUsername],
+        ['resolves with a revoked proxy', lookupWithRevokedProxy],
     ])('should read a mention as unresolved when the lookup %s', (_name, resolveMention) => {
         const result = convertMention(resolveMention, MENTION_NAME);
 
