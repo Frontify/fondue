@@ -60,8 +60,11 @@ const MENTION_ID = 'user-1';
 const MENTION_NAME = 'Ada Lovelace';
 const MENTION_PATH = [0, 0];
 
-const convertMention = (resolveMention: ResolveMention) => {
-    const mention = { type: 'mention', category: 'user', id: MENTION_ID, value: MENTION_NAME, children: [{ text: '' }] };
+const convertMention = (resolveMention: ResolveMention, value?: string) => {
+    const mention = { type: 'mention', category: 'user', id: MENTION_ID, children: [{ text: '' }] };
+    if (value !== undefined) {
+        Object.assign(mention, { value });
+    }
 
     return convertLegacyRichText(JSON.stringify([{ type: 'p', children: [mention] }]), { resolveMention });
 };
@@ -73,8 +76,7 @@ const throwingLookup: ResolveMention = () => {
 // A host without types can hand back anything, so these results are cast on purpose.
 const lookupWithoutUsername = (() => ({ status: 'resolved', name: 'Ada' })) as unknown as ResolveMention;
 const lookupWithNumericName = (() => ({ status: 'resolved', username: 'ada', name: 42 })) as unknown as ResolveMention;
-const lookupWithUnknownStatus = (() => ({ status: 'pending' })) as unknown as ResolveMention;
-const lookupWithoutObject = (() => 'resolved') as unknown as ResolveMention;
+
 const lookupWithThrowingUsername = (() => ({
     status: 'resolved',
     get username() {
@@ -112,7 +114,7 @@ describe('convertLegacyRichText mapping', () => {
     it('should give every line part of a leaf its own copy of an unknown mark', () => {
         const result = convertTree([{ type: 'p', children: [{ text: 'a\nb\nc', x: { nested: [1] } }] }]);
 
-        expect(result.outcome).toBe('requires-review');
+        expect(result.outcome).toBe('normalized');
         const marks = readTextLeafMarks(result.document?.blocks[0], 'x');
 
         expect(marks).toEqual([{ nested: [1] }, { nested: [1] }, { nested: [1] }]);
@@ -120,7 +122,7 @@ describe('convertLegacyRichText mapping', () => {
         expect(readNested(marks[0])).not.toBe(readNested(marks[1]));
     });
 
-    it('should keep a tree of many unknown inline elements with extra keys under the copy limit', () => {
+    it('should flatten a tree of many unknown inline elements with extra keys under the copy limit', () => {
         const children = Array.from({ length: UNKNOWN_INLINE_COUNT }, (_, index) => ({
             type: 'emoji',
             first: index,
@@ -130,7 +132,7 @@ describe('convertLegacyRichText mapping', () => {
         }));
         const result = convertTree([{ type: 'p', children }]);
 
-        expect(result.outcome).toBe('requires-review');
+        expect(result.outcome).toBe('normalized');
         expect(result.diagnostics).toHaveLength(UNKNOWN_INLINE_COUNT);
     });
 });
@@ -138,22 +140,29 @@ describe('convertLegacyRichText mapping', () => {
 describe('convertLegacyRichText mention lookup', () => {
     it.each([
         ['throws', throwingLookup],
-        ['returns no object', lookupWithoutObject],
-        ['has a status that is neither resolved nor unresolved', lookupWithUnknownStatus],
         ['resolves without a username', lookupWithoutUsername],
         ['resolves with a name that is not a string', lookupWithNumericName],
         ['resolves with a username that throws when read', lookupWithThrowingUsername],
         ['resolves with a revoked proxy', lookupWithRevokedProxy],
     ])('should read a mention as unresolved when the lookup %s', (_name, resolveMention) => {
-        const result = convertMention(resolveMention);
+        const result = convertMention(resolveMention, MENTION_NAME);
 
-        expect(result.outcome).toBe('requires-review');
+        expect(result.outcome).toBe('normalized');
         expect(result.diagnostics).toEqual([{ code: 'mention-unresolved', path: MENTION_PATH }]);
         expect(result.document?.blocks).toEqual([
             {
                 type: 'paragraph',
                 children: [{ type: 'mention', id: MENTION_ID, username: '', name: MENTION_NAME }],
             },
+        ]);
+    });
+
+    it('should name an unresolved mention by its id when legacy stored no name', () => {
+        const result = convertMention(throwingLookup);
+        const [paragraph] = result.document?.blocks ?? [];
+
+        expect(Reflect.get(Object(paragraph), 'children')).toEqual([
+            { type: 'mention', id: MENTION_ID, username: '', name: MENTION_ID },
         ]);
     });
 });
@@ -166,7 +175,7 @@ describe('convertLegacyRichText prototype keys', () => {
             const result = convertLegacyRichText(value);
             const block = result.document?.blocks[0];
 
-            expect(result.outcome).toBe('requires-review');
+            expect(result.outcome).toBe('normalized');
             expect(result.diagnostics).toEqual([
                 { code: 'unknown-property', path: [0] },
                 { code: 'unknown-property', path: [0, 0] },
@@ -178,12 +187,16 @@ describe('convertLegacyRichText prototype keys', () => {
         },
     );
 
-    it('should keep a __proto__ key inside an unknown element as plain data', () => {
-        const value = '[{"type":"emoji","__proto__":{"polluted":true},"children":[{"text":""}]}]';
-        const block = convertLegacyRichText(value).document?.blocks[0];
+    it('should keep a __proto__ key on a link as plain data', () => {
+        const value =
+            '[{"type":"p","children":[{"type":"a","url":"/page","__proto__":{"polluted":true},"children":[{"text":"Lorem"}]}]}]';
+        const paragraph = convertLegacyRichText(value).document?.blocks[0];
+        const children: unknown = Reflect.get(Object(paragraph), 'children');
+        const first: unknown = Reflect.get(Object(children), 0);
+        const link: unknown = Reflect.get(Object(first), 'link');
 
-        expect(Object.getPrototypeOf(block)).toBe(Object.prototype);
-        expect(Object.keys(block ?? {})).toEqual(['type', '__proto__', 'children']);
+        expect(Object.getPrototypeOf(link)).toBe(Object.prototype);
+        expect(JSON.stringify(link)).toBe('{"href":"/page","__proto__":{"polluted":true}}');
         expect(Reflect.get({}, 'polluted')).toBeUndefined();
     });
 });

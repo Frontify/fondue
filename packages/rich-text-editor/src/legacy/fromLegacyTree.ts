@@ -1,16 +1,25 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { readAlignment } from './alignment';
-import { copyValue, createCopyBudget, isCopyBudgetExhausted, setOwn } from './copyValue';
+import {
+    type BlockEntry,
+    type BlockPosition,
+    type LiftedCode,
+    type ListType,
+    type TextBlockSpec,
+    readBlockReading,
+} from './blockEntries';
+import { readCheckIndent } from './checkIndent';
+import { hasColumnLeft } from './columnBreaks';
+import { createCopyBudget, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
 import { isLegacyText } from './legacyNode';
 import { MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
-import { appendInlineElement } from './mapLegacyInline';
+import { type InlineChildrenOptions, appendInlineChildren } from './mapLegacyInline';
 import {
     type MappingContext,
     type OpenNode,
     type TextStyleSource,
-    appendTextLeaf,
-    keepWhole,
+    copyUndeclaredProperties,
     mergeAdjacentText,
     report,
 } from './mapLegacyText';
@@ -19,12 +28,11 @@ import {
     type LegacyElement,
     type LegacyNode,
     type LegacyRichTextPath,
-    type LegacyRichTextReviewDiagnostic,
+    type LegacyRichTextReaderDiagnostic,
     type LegacyRichTextTree,
     type LegacyText,
     type OpenBlock,
     type OpenInline,
-    type TextStyleName,
 } from './types';
 import {
     ACTIVE_COLUMN_BREAK,
@@ -34,55 +42,28 @@ import {
     MAX_INDENT_STEP,
     LEGACY_ALIGN_KEY,
     LEGACY_BREAK_AFTER_COLUMN_KEY,
-    LEGACY_BULLET_LIST_TYPE,
     LEGACY_CHECKBOX_ITEM_TYPE,
     LEGACY_CHECKED_KEY,
     LEGACY_INDENT_KEY,
-    LEGACY_LIST_ITEM_PARAGRAPH_TYPE,
-    LEGACY_LIST_ITEM_TYPE,
-    LEGACY_NUMBERED_LIST_TYPE,
+    LEGACY_PARAGRAPH_ALIAS_TYPE,
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
-    LEGACY_SAME_LINE_TYPES,
     LEGACY_TEXT_STYLE_KEY,
     RESERVED_BLOCK_KEYS,
     RESERVED_CHECK_ITEM_KEYS,
-    TEXT_STYLE_NAME_LIST,
-    isCheckListTextStyle,
 } from './vocabulary';
 
-type FromLegacyTreeOptions = Pick<ConvertLegacyRichTextOptions, 'resolveMention'>;
+type FromLegacyTreeOptions = Pick<ConvertLegacyRichTextOptions, 'resolveMention'> &
+    Required<Pick<ConvertLegacyRichTextOptions, 'columns'>>;
 type FromLegacyTreeResult =
-    | { status: 'mapped'; blocks: OpenBlock[]; diagnostics: LegacyRichTextReviewDiagnostic[] }
-    | { status: 'limit-exceeded' }
-    | { status: 'reserved-type'; path: LegacyRichTextPath };
+    | { status: 'mapped'; blocks: OpenBlock[]; diagnostics: LegacyRichTextReaderDiagnostic[] }
+    | { status: 'limit-exceeded' };
 
-type BlockPosition = 'topLevel' | 'nested';
-/** Where a legacy block sits: at the top level, inside a list item, or as a child of a list. */
-export type LegacyBlockPosition = BlockPosition | 'listChild';
-/** The parts of an element that decide whether the reader keeps it whole. */
-type WholeCandidate = { type: string; children: readonly unknown[] };
-type TextBlockSpec = { type: 'paragraph' } | { type: 'quote' } | { type: 'textStyle'; style: TextStyleName };
-type ListType = 'bulletList' | 'numberedList';
-type BlockEntry = { positions: readonly BlockPosition[] } & (
-    | { kind: 'text'; spec: TextBlockSpec }
-    | { kind: 'list'; listType: ListType }
-);
-
-type BlockOptions = { path: LegacyRichTextPath; position: BlockPosition; context: MappingContext };
-type InlineOptions = {
-    parentPath: LegacyRichTextPath;
-    firstIndex: number;
-    blockStyle: string;
-    styleSource: TextStyleSource;
-    context: MappingContext;
-};
-type UndeclaredPropertiesOptions = {
-    element: LegacyElement;
-    acceptedKeys: readonly string[];
-    reservedKeys: readonly string[];
-    target: object;
+/** `columnBreak` is the break the block stores, read once for the block. */
+type BlockOptions = {
     path: LegacyRichTextPath;
+    position: BlockPosition;
+    columnBreak: ColumnBreakReading;
     context: MappingContext;
 };
 
@@ -98,41 +79,12 @@ type CheckItemPlacement = 'placed' | 'limit-exceeded';
 type CheckRunMapping = { status: 'mapped'; blocks: OpenBlock[]; nextIndex: number } | { status: 'limit-exceeded' };
 type TopLevelMapping = { status: 'mapped'; blocks: OpenBlock[] } | { status: 'limit-exceeded' };
 type ListItemChild = { kind: 'inline' } | { kind: 'element'; element: LegacyElement };
-type ColumnBreakReading = 'starts-column' | 'no-break' | 'unread';
+type ColumnBreakReading = 'starts-column' | 'starts-column-kept' | 'past-last-column' | 'no-break' | 'unread';
+/** The paths of the active column breaks on list item paragraphs; a list does not split across columns, so they move after the list. */
+type ListBreakPaths = LegacyRichTextPath[];
 
 const DEFAULT_BLOCK_STYLE = LEGACY_PARAGRAPH_TYPE;
 const QUOTE_BLOCK_STYLE = LEGACY_QUOTE_TYPE;
-
-const TOP_LEVEL_ONLY: readonly BlockPosition[] = ['topLevel'];
-const NESTED_ONLY: readonly BlockPosition[] = ['nested'];
-const TOP_LEVEL_AND_NESTED: readonly BlockPosition[] = ['topLevel', 'nested'];
-
-// A Map, because a stored type such as `constructor` must not find a member of Object.prototype.
-const BLOCK_ENTRIES = new Map<string, BlockEntry>([
-    [LEGACY_PARAGRAPH_TYPE, { positions: TOP_LEVEL_ONLY, kind: 'text', spec: { type: 'paragraph' } }],
-    [LEGACY_QUOTE_TYPE, { positions: TOP_LEVEL_ONLY, kind: 'text', spec: { type: 'quote' } }],
-    [LEGACY_LIST_ITEM_PARAGRAPH_TYPE, { positions: NESTED_ONLY, kind: 'text', spec: { type: 'paragraph' } }],
-    [LEGACY_BULLET_LIST_TYPE, { positions: TOP_LEVEL_AND_NESTED, kind: 'list', listType: 'bulletList' }],
-    [LEGACY_NUMBERED_LIST_TYPE, { positions: TOP_LEVEL_AND_NESTED, kind: 'list', listType: 'numberedList' }],
-    ...TEXT_STYLE_NAME_LIST.map((style): [string, BlockEntry] => {
-        return [style, { positions: TOP_LEVEL_ONLY, kind: 'text', spec: { type: 'textStyle', style } }];
-    }),
-]);
-
-const copyUndeclaredProperties = (options: UndeclaredPropertiesOptions): void => {
-    const { element, acceptedKeys, reservedKeys, target, path, context } = options;
-
-    for (const key of Object.keys(element)) {
-        if (acceptedKeys.includes(key)) {
-            continue;
-        }
-
-        report(context, 'unknown-property', path);
-        if (!reservedKeys.includes(key)) {
-            setOwn(target, key, copyValue(element[key], context.copyBudget));
-        }
-    }
-};
 
 // Fondue's align is a string union, so a value of another type is reported and left out.
 const readNonStringAlignKeys = (element: LegacyElement): string[] => {
@@ -144,14 +96,15 @@ const readNonStringAlignKeys = (element: LegacyElement): string[] => {
 };
 
 // Legacy marks the blocks past the last column inactive when the column count goes down, and draws no break for them.
-const readColumnBreak = (element: LegacyElement, position: BlockPosition): ColumnBreakReading => {
-    if (position === 'nested') {
-        return 'unread';
-    }
-
+const readStoredColumnBreak = (element: LegacyElement, context: MappingContext): ColumnBreakReading => {
     switch (element[LEGACY_BREAK_AFTER_COLUMN_KEY]) {
         case ACTIVE_COLUMN_BREAK:
-            return 'starts-column';
+            // Past the last column an active break starts nothing, so it is kept as stored like an inactive one.
+            if (hasColumnLeft(context.columnBreaks, context.columns)) {
+                return 'starts-column';
+            }
+
+            return 'past-last-column';
         case INACTIVE_COLUMN_BREAK:
             return 'no-break';
         default:
@@ -159,11 +112,64 @@ const readColumnBreak = (element: LegacyElement, position: BlockPosition): Colum
     }
 };
 
-/** Accepts the column break legacy reads on a block, and keeps an inactive one on it so it is written back unchanged. */
+const readBlockOptions = (
+    element: LegacyElement,
+    path: LegacyRichTextPath,
+    position: BlockPosition,
+    context: MappingContext,
+): BlockOptions => {
+    return { path, position, columnBreak: readStoredColumnBreak(element, context), context };
+};
+
+// A list item paragraph's break moves up to the list it sits in, so only a top-level block places one.
+const placeColumnBreak = (reading: ColumnBreakReading, position: BlockPosition): ColumnBreakReading => {
+    if (position === 'nested') {
+        return 'unread';
+    }
+
+    return reading;
+};
+
+/** Puts a column break after a block and counts it, as the writer counts the breaks it writes. */
+const appendColumnBreak = (blocks: OpenBlock[], context: MappingContext): void => {
+    blocks.push({ type: 'columnBreak' });
+    context.columnBreaks += 1;
+};
+
+// Whether a list ends in a paragraph, where the writer puts the break that follows the list.
+const endsInParagraph = (items: readonly OpenBlock[]): boolean => {
+    const content = items[items.length - 1]?.children;
+    if (!Array.isArray(content)) {
+        return false;
+    }
+
+    return content[content.length - 1]?.type === 'paragraph';
+};
+
+// A list that ends in a paragraph keeps an active break on the list itself, so the writer puts it back there and not on the paragraph.
+const readListColumnBreak = (
+    columnBreak: ColumnBreakReading,
+    position: BlockPosition,
+    items: readonly OpenBlock[],
+): ColumnBreakReading => {
+    const reading = placeColumnBreak(columnBreak, position);
+    if (reading === 'starts-column' && endsInParagraph(items)) {
+        return 'starts-column-kept';
+    }
+
+    return reading;
+};
+
+/** Accepts the column break legacy reads on a block, and keeps an inactive one, or one the writer would not place there, so it is written back unchanged. */
 const acceptColumnBreak = (reading: ColumnBreakReading, target: object, acceptedKeys: string[]): void => {
     switch (reading) {
         case 'starts-column':
             acceptedKeys.push(LEGACY_BREAK_AFTER_COLUMN_KEY);
+            break;
+        case 'starts-column-kept':
+        case 'past-last-column':
+            acceptedKeys.push(LEGACY_BREAK_AFTER_COLUMN_KEY);
+            setOwn(target, LEGACY_BREAK_AFTER_COLUMN_KEY, ACTIVE_COLUMN_BREAK);
             break;
         case 'no-break':
             acceptedKeys.push(LEGACY_BREAK_AFTER_COLUMN_KEY);
@@ -174,49 +180,48 @@ const acceptColumnBreak = (reading: ColumnBreakReading, target: object, accepted
     }
 };
 
-/** Accepts the text style legacy's check list button leaves on a block, and keeps it so it is written back unchanged. */
-const acceptCheckListTextStyle = (element: LegacyElement, target: object, acceptedKeys: string[]): void => {
-    if (!isCheckListTextStyle(element[LEGACY_TEXT_STYLE_KEY])) {
+/** Accepts a text style on a block or check item, and keeps it so it is written back unchanged; legacy draws a block by its type and ignores it. */
+const acceptElementTextStyle = (element: LegacyElement, target: object, acceptedKeys: string[]): void => {
+    const textStyle = element[LEGACY_TEXT_STYLE_KEY];
+    if (typeof textStyle !== 'string') {
         return;
     }
 
     acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
-    setOwn(target, LEGACY_TEXT_STYLE_KEY, LEGACY_CHECKBOX_ITEM_TYPE);
+    setOwn(target, LEGACY_TEXT_STYLE_KEY, textStyle);
 };
 
-const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] => {
-    const { parentPath, firstIndex, blockStyle, styleSource, context } = options;
+// Legacy draws a list item's text in its text's style, and the text of a block in the style of the block.
+const readStyleSource = (position: BlockPosition): TextStyleSource => {
+    switch (position) {
+        case 'topLevel':
+            return { kind: 'block' };
+        case 'nested':
+            return { kind: 'item' };
+    }
+};
+
+const mapInline = (nodes: LegacyNode[], options: InlineChildrenOptions): OpenInline[] => {
     const inlines: OpenInline[] = [];
 
-    for (let index = 0; index < nodes.length; index++) {
-        const node = nodes[index]!;
-        const path = [...parentPath, firstIndex + index];
-
-        if (isLegacyText(node)) {
-            appendTextLeaf(inlines, node, { path, blockStyle, styleSource, context });
-        } else {
-            appendInlineElement(inlines, node, { path, blockStyle, styleSource, context });
-        }
-    }
+    appendInlineChildren(inlines, nodes, options);
 
     return mergeAdjacentText(inlines);
 };
 
-const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: BlockOptions): OpenNode => {
-    const { path, position, context } = options;
+const mapTextBlock = (
+    element: LegacyElement,
+    spec: TextBlockSpec,
+    styleSource: TextStyleSource,
+    options: BlockOptions,
+): OpenNode => {
+    const { path, columnBreak, context } = options;
     const node: OpenNode = { type: spec.type };
     const acceptedKeys = [...BLOCK_KEYS];
     let blockStyle = DEFAULT_BLOCK_STYLE;
-    let styleSource: TextStyleSource = 'block';
-
-    // Only a list item's text is nested-only, so a nested text block is drawn in its text's style.
-    if (position === 'nested') {
-        styleSource = 'item';
-    }
 
     switch (spec.type) {
         case 'paragraph':
-            acceptCheckListTextStyle(element, node, acceptedKeys);
             break;
         case 'quote':
             blockStyle = QUOTE_BLOCK_STYLE;
@@ -227,13 +232,15 @@ const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: Bloc
             break;
     }
 
+    acceptElementTextStyle(element, node, acceptedKeys);
+
     const align = readAlignment(element[LEGACY_ALIGN_KEY]);
     if (align !== undefined) {
         node.align = align;
         acceptedKeys.push(LEGACY_ALIGN_KEY);
     }
 
-    acceptColumnBreak(readColumnBreak(element, position), node, acceptedKeys);
+    acceptColumnBreak(columnBreak, node, acceptedKeys);
 
     copyUndeclaredProperties({
         element,
@@ -243,91 +250,263 @@ const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: Bloc
         path,
         context,
     });
-    node.children = mapInline(element.children, {
-        parentPath: path,
-        firstIndex: 0,
-        blockStyle,
-        styleSource,
-        context,
-    });
+    node.children = mapInline(element.children, { path, firstIndex: 0, blockStyle, styleSource, context });
 
     return node;
 };
 
-const mapStrayText = (text: LegacyText, options: InlineOptions): OpenNode => {
-    report(options.context, 'unknown-element', [...options.parentPath, options.firstIndex]);
+const mapStrayText = (text: LegacyText, options: InlineChildrenOptions): OpenNode => {
+    report(options.context, 'unknown-element', [...options.path, options.firstIndex]);
 
     return { type: 'paragraph', children: mapInline([text], options) };
 };
 
 const readListItemChild = (node: LegacyNode): ListItemChild => {
-    if (isLegacyText(node) || LEGACY_SAME_LINE_TYPES.includes(node.type)) {
+    // A same-line type is inline in the content of any block, so it reads as at a list item.
+    if (isLegacyText(node) || readBlockReading(node, 'nested').kind === 'inline') {
         return { kind: 'inline' };
     }
 
     return { kind: 'element', element: node };
 };
 
-const readBlockEntry = (element: WholeCandidate, position: BlockPosition): BlockEntry | undefined => {
-    const entry = BLOCK_ENTRIES.get(element.type);
-    if (!entry?.positions.includes(position)) {
-        return undefined;
-    }
-
-    return entry;
-};
-
-const isEmptyList = (entry: BlockEntry, element: WholeCandidate): boolean => {
+const isEmptyList = (entry: BlockEntry, element: LegacyElement): boolean => {
     return entry.kind === 'list' && element.children.length === 0;
 };
 
-const readsAsWhole = (entry: BlockEntry | undefined, element: WholeCandidate): boolean => {
-    return entry === undefined || isEmptyList(entry, element);
+const mapEmptyList = (options: BlockOptions): OpenNode => {
+    const node: OpenNode = { type: 'paragraph' };
+
+    // Past the last column an active break starts nothing, so it is kept on the paragraph as on a text block.
+    if (placeColumnBreak(options.columnBreak, options.position) === 'past-last-column') {
+        setOwn(node, LEGACY_BREAK_AFTER_COLUMN_KEY, ACTIVE_COLUMN_BREAK);
+    }
+
+    node.children = [];
+
+    return node;
 };
 
-/** Whether the reader keeps an element at this position whole, rather than mapping it to a block. */
-export const isKeptWholeAt = (element: WholeCandidate, position: LegacyBlockPosition): boolean => {
-    switch (position) {
-        case 'topLevel':
-            return (
-                element.type !== LEGACY_CHECKBOX_ITEM_TYPE && readsAsWhole(readBlockEntry(element, position), element)
-            );
-        case 'nested':
-            // The reader takes a same-line type in a list item as inline content of a paragraph.
-            if (LEGACY_SAME_LINE_TYPES.includes(element.type)) {
-                return false;
+const startsColumn = (element: LegacyElement, context: MappingContext): boolean => {
+    return readStoredColumnBreak(element, context) === 'starts-column';
+};
+
+/** The paths of the list item paragraphs below a block's content that carry an active column break. */
+const readContentBreakPaths = (
+    element: LegacyElement,
+    path: LegacyRichTextPath,
+    context: MappingContext,
+): ListBreakPaths => {
+    const breakPaths: ListBreakPaths = [];
+
+    for (let index = 0; index < element.children.length; index++) {
+        const child = element.children[index]!;
+        if (isLegacyText(child)) {
+            continue;
+        }
+
+        const childPath = [...path, index];
+        const reading = readBlockReading(child, 'nested');
+        switch (reading.kind) {
+            case 'mapped':
+                switch (reading.entry.kind) {
+                    case 'text':
+                        if (startsColumn(child, context)) {
+                            breakPaths.push(childPath);
+                        }
+
+                        break;
+                    case 'list':
+                        breakPaths.push(...readListBreakPaths(child, childPath, context));
+                        break;
+                }
+
+                break;
+            case 'headingInItem':
+                if (startsColumn(child, context)) {
+                    breakPaths.push(childPath);
+                }
+
+                break;
+            case 'lifted':
+                breakPaths.push(...readContentBreakPaths(child, childPath, context));
+                break;
+            case 'inline':
+                break;
+        }
+    }
+
+    return breakPaths;
+};
+
+/** The paths of the list item paragraphs of a legacy list, nested lists included, that carry an active column break. */
+const readListBreakPaths = (list: LegacyElement, path: LegacyRichTextPath, context: MappingContext): ListBreakPaths => {
+    const breakPaths: ListBreakPaths = [];
+
+    for (let index = 0; index < list.children.length; index++) {
+        const item = list.children[index]!;
+        if (!isLegacyText(item)) {
+            breakPaths.push(...readContentBreakPaths(item, [...path, index], context));
+        }
+    }
+
+    return breakPaths;
+};
+
+// Only a top-level list puts the break that follows it, and a nested one leaves its breaks to the list it sits in.
+const readTopLevelListBreaks = (list: LegacyElement, options: BlockOptions): ListBreakPaths => {
+    if (options.position === 'nested') {
+        return [];
+    }
+
+    return readListBreakPaths(list, options.path, options.context);
+};
+
+const findInlineRunEnd = (nodes: LegacyNode[], start: number): number => {
+    let end = start + 1;
+    while (end < nodes.length && readListItemChild(nodes[end]!).kind === 'inline') {
+        end += 1;
+    }
+
+    return end;
+};
+
+/** Maps the children of an element that holds blocks: each run of inline children is one paragraph, and an empty element gets an empty paragraph. */
+const mapBlockContent = (
+    element: LegacyElement,
+    path: LegacyRichTextPath,
+    position: BlockPosition,
+    context: MappingContext,
+): OpenBlock[] => {
+    const blocks: OpenBlock[] = [];
+    let index = 0;
+
+    while (index < element.children.length) {
+        const child = readListItemChild(element.children[index]!);
+        switch (child.kind) {
+            case 'inline': {
+                const end = findInlineRunEnd(element.children, index);
+
+                blocks.push({
+                    type: 'paragraph',
+                    children: mapInline(element.children.slice(index, end), {
+                        path,
+                        firstIndex: index,
+                        blockStyle: DEFAULT_BLOCK_STYLE,
+                        styleSource: readStyleSource(position),
+                        context,
+                    }),
+                });
+                index = end;
+                break;
             }
-
-            return readsAsWhole(readBlockEntry(element, position), element);
-        case 'listChild':
-            return element.type !== LEGACY_LIST_ITEM_TYPE;
-    }
-};
-
-/** Whether the reader reads the column break of an element it keeps whole at this position: only an empty list at the top level. */
-export const readsColumnBreakWhenKeptWhole = (element: WholeCandidate, position: LegacyBlockPosition): boolean => {
-    if (position !== 'topLevel') {
-        return false;
+            case 'element':
+                blocks.push(...mapBlockElement(child.element, [...path, index], position, context));
+                index += 1;
+                break;
+        }
     }
 
-    const entry = readBlockEntry(element, position);
+    if (blocks.length === 0) {
+        blocks.push({ type: 'paragraph', children: [] });
+    }
 
-    return entry !== undefined && isEmptyList(entry, element);
+    return blocks;
 };
 
-const mapBlock = (entry: BlockEntry, element: LegacyElement, options: BlockOptions): OpenNode => {
+// Legacy draws a list item's text in its text's style, so a heading in an item reads as the item's paragraph in that style.
+const mapHeadingInItem = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenBlock[] => {
+    report(context, 'list-item-style', path);
+
+    const options = readBlockOptions(element, path, 'nested', context);
+
+    return [mapTextBlock(element, { type: 'paragraph' }, { kind: 'impliedItem', style: element.type }, options)];
+};
+
+// A lifted element is replaced by its content, so a person still sees the text it held.
+const liftBlockContent = (
+    element: LegacyElement,
+    path: LegacyRichTextPath,
+    position: BlockPosition,
+    code: LiftedCode,
+    context: MappingContext,
+): OpenBlock[] => {
+    report(context, code, path);
+
+    return mapBlockContent(element, path, position, context);
+};
+
+/** Puts the column break after a block that starts a column, which a list item paragraph's break makes of the list it sits in. */
+const placeBlock = (node: OpenBlock, listBreaks: ListBreakPaths, options: BlockOptions): OpenBlock[] => {
+    const blocks: OpenBlock[] = [node];
+    if (options.position === 'nested') {
+        return blocks;
+    }
+
+    if (options.columnBreak === 'starts-column' || listBreaks.length > 0) {
+        appendColumnBreak(blocks, options.context);
+    }
+
+    return blocks;
+};
+
+const mapEntryBlock = (
+    entry: BlockEntry,
+    element: LegacyElement,
+    path: LegacyRichTextPath,
+    position: BlockPosition,
+    context: MappingContext,
+): OpenBlock[] => {
+    if (element.type === LEGACY_PARAGRAPH_ALIAS_TYPE) {
+        report(context, 'paragraph-type', path);
+    }
+
+    const options = readBlockOptions(element, path, position, context);
+
+    if (isEmptyList(entry, element)) {
+        // The new format has no empty list, so the reader gives the empty paragraph the editor shows for one.
+        report(context, 'list-empty', path);
+
+        return placeBlock(mapEmptyList(options), [], options);
+    }
+
     switch (entry.kind) {
         case 'text':
-            return mapTextBlock(element, entry.spec, options);
-        case 'list':
-            return mapList(element, entry.listType, options);
+            return placeBlock(mapTextBlock(element, entry.spec, readStyleSource(position), options), [], options);
+        case 'list': {
+            const listBreaks = readTopLevelListBreaks(element, options);
+
+            return placeBlock(mapList(element, entry.listType, listBreaks, options), listBreaks, options);
+        }
+    }
+};
+
+const mapBlockElement = (
+    element: LegacyElement,
+    path: LegacyRichTextPath,
+    position: BlockPosition,
+    context: MappingContext,
+): OpenBlock[] => {
+    const reading = readBlockReading(element, position);
+
+    switch (reading.kind) {
+        case 'mapped':
+            return mapEntryBlock(reading.entry, element, path, position, context);
+        case 'headingInItem':
+            return mapHeadingInItem(element, path, context);
+        case 'lifted':
+            return liftBlockContent(element, path, position, reading.code, context);
+        // Inside the content of a block only a top-level run reads a check item as one, so the others lift it.
+        case 'checkRun':
+            return liftBlockContent(element, path, position, 'check-item-flattened', context);
+        // mapBlockContent takes a same-line child as inline before this, so it only lifts if one gets here.
+        case 'inline':
+            return liftBlockContent(element, path, position, 'unknown-element', context);
     }
 };
 
 const mapListItem = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenNode => {
     const node: OpenNode = { type: 'listItem' };
-    const children: OpenBlock[] = [];
-    let index = 0;
 
     copyUndeclaredProperties({
         element,
@@ -337,97 +516,117 @@ const mapListItem = (element: LegacyElement, path: LegacyRichTextPath, context: 
         path,
         context,
     });
-
-    while (index < element.children.length) {
-        const child = readListItemChild(element.children[index]!);
-        switch (child.kind) {
-            case 'inline': {
-                let end = index + 1;
-                while (end < element.children.length && readListItemChild(element.children[end]!).kind === 'inline') {
-                    end += 1;
-                }
-
-                children.push({
-                    type: 'paragraph',
-                    children: mapInline(element.children.slice(index, end), {
-                        parentPath: path,
-                        firstIndex: index,
-                        blockStyle: DEFAULT_BLOCK_STYLE,
-                        styleSource: 'item',
-                        context,
-                    }),
-                });
-                index = end;
-                break;
-            }
-            case 'element':
-                children.push(mapListItemElement(child.element, [...path, index], context));
-                index += 1;
-                break;
-        }
-    }
-
-    if (children.length === 0) {
-        children.push({ type: 'paragraph', children: [] });
-    }
-
-    node.children = children;
+    node.children = mapBlockContent(element, path, 'nested', context);
 
     return node;
 };
 
-const mapListItemElement = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenBlock => {
-    const entry = readBlockEntry(element, 'nested');
-    if (entry === undefined || isEmptyList(entry, element)) {
-        return keepWhole(element, path, context);
-    }
+const mapListChild = (child: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenNode => {
+    const reading = readBlockReading(child, 'listChild');
 
-    return mapBlock(entry, element, { path, position: 'nested', context });
+    switch (reading.kind) {
+        case 'listItem':
+            return mapListItem(child, path, context);
+        case 'lifted':
+            return { type: 'listItem', children: liftBlockContent(child, path, 'nested', reading.code, context) };
+    }
 };
 
-const mapList = (element: LegacyElement, listType: ListType, options: BlockOptions): OpenNode => {
-    const { path, position, context } = options;
+/** The path of the last paragraph of a list: the last child of its last item, which is where the writer puts the break after the list. */
+const readListEndPath = (list: LegacyElement, path: LegacyRichTextPath): LegacyRichTextPath | undefined => {
+    const lastIndex = list.children.length - 1;
+    const lastItem = list.children[lastIndex];
+    if (lastItem === undefined || isLegacyText(lastItem)) {
+        return undefined;
+    }
+
+    return [...path, lastIndex, lastItem.children.length - 1];
+};
+
+const reportMovedListBreaks = (
+    listBreaks: ListBreakPaths,
+    endPath: LegacyRichTextPath | undefined,
+    context: MappingContext,
+): void => {
+    for (const breakPath of listBreaks) {
+        if (!isDeepEqual(breakPath, endPath)) {
+            report(context, 'column-break-moved', breakPath);
+        }
+    }
+};
+
+// A break on the last paragraph beside the list's own would be written once, so it is kept on that paragraph to be written back with the list's.
+const keepListEndBreak = (
+    items: readonly OpenBlock[],
+    endPath: LegacyRichTextPath | undefined,
+    listBreaks: ListBreakPaths,
+): void => {
+    if (!listBreaks.some((breakPath) => isDeepEqual(breakPath, endPath))) {
+        return;
+    }
+
+    const lastContent = items[items.length - 1]?.children;
+    const lastParagraph = lastContent?.[lastContent.length - 1];
+    if (lastParagraph !== undefined) {
+        setOwn(lastParagraph, LEGACY_BREAK_AFTER_COLUMN_KEY, ACTIVE_COLUMN_BREAK);
+    }
+};
+
+const mapList = (
+    element: LegacyElement,
+    listType: ListType,
+    listBreaks: ListBreakPaths,
+    options: BlockOptions,
+): OpenNode => {
+    const { path, position, columnBreak, context } = options;
     const node: OpenNode = { type: listType };
     const children: OpenBlock[] = [];
     const acceptedKeys = [...BLOCK_KEYS];
-
-    acceptColumnBreak(readColumnBreak(element, position), node, acceptedKeys);
-
-    copyUndeclaredProperties({ element, acceptedKeys, reservedKeys: RESERVED_BLOCK_KEYS, target: node, path, context });
+    const endPath = readListEndPath(element, path);
 
     for (let index = 0; index < element.children.length; index++) {
         const child = element.children[index]!;
-        const childPath = [...path, index];
 
         if (isLegacyText(child)) {
             const paragraph = mapStrayText(child, {
-                parentPath: path,
+                path,
                 firstIndex: index,
                 blockStyle: DEFAULT_BLOCK_STYLE,
-                styleSource: 'item',
+                styleSource: { kind: 'item' },
                 context,
             });
             children.push({ type: 'listItem', children: [paragraph] });
-        } else if (child.type === LEGACY_LIST_ITEM_TYPE) {
-            children.push(mapListItem(child, childPath, context));
         } else {
-            children.push(keepWhole(child, childPath, context));
+            children.push(mapListChild(child, [...path, index], context));
         }
     }
 
+    const listColumnBreak = readListColumnBreak(columnBreak, position, children);
+    acceptColumnBreak(listColumnBreak, node, acceptedKeys);
+    if (listColumnBreak === 'starts-column-kept') {
+        keepListEndBreak(children, endPath, listBreaks);
+    }
+
+    copyUndeclaredProperties({ element, acceptedKeys, reservedKeys: RESERVED_BLOCK_KEYS, target: node, path, context });
     node.children = children;
+
+    // A nested list leaves its breaks to the top-level list it sits in, which owns the one break that follows.
+    if (position === 'topLevel') {
+        reportMovedListBreaks(listBreaks, endPath, context);
+    }
 
     return node;
 };
 
-const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): CheckItem => {
+const buildCheckItem = (element: LegacyElement, options: BlockOptions): CheckItem => {
+    const { path, columnBreak, context } = options;
     const node: OpenNode = { type: 'checkItem' };
     const acceptedKeys = [...BLOCK_KEYS];
     let indent = BASE_CHECK_INDENT;
 
-    const legacyIndent = element[LEGACY_INDENT_KEY];
+    const legacyIndent = readCheckIndent(element[LEGACY_INDENT_KEY]);
     const checked = element[LEGACY_CHECKED_KEY];
-    if (typeof legacyIndent === 'number' && Number.isInteger(legacyIndent) && legacyIndent >= BASE_CHECK_INDENT) {
+    if (legacyIndent !== undefined) {
         indent = legacyIndent;
         acceptedKeys.push(LEGACY_INDENT_KEY);
     }
@@ -439,9 +638,8 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
         }
     }
 
-    acceptCheckListTextStyle(element, node, acceptedKeys);
+    acceptElementTextStyle(element, node, acceptedKeys);
 
-    const columnBreak = readColumnBreak(element, 'topLevel');
     acceptColumnBreak(columnBreak, node, acceptedKeys);
 
     const paragraph: OpenNode = { type: 'paragraph' };
@@ -452,10 +650,10 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
     }
 
     paragraph.children = mapInline(element.children, {
-        parentPath: path,
+        path,
         firstIndex: 0,
         blockStyle: DEFAULT_BLOCK_STYLE,
-        styleSource: 'item',
+        styleSource: { kind: 'item' },
         context,
     });
 
@@ -528,7 +726,7 @@ const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: Mapp
         }
 
         const path = [index];
-        const item = buildCheckItem(element, path, context);
+        const item = buildCheckItem(element, readBlockOptions(element, path, 'topLevel', context));
 
         const placement: CheckPlacementOptions = { frames, item, path, context };
         if (frames.length === 0) {
@@ -544,33 +742,12 @@ const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: Mapp
 
         index += 1;
         if (item.breaksColumn) {
-            blocks.push({ type: 'columnBreak' });
+            appendColumnBreak(blocks, context);
             break;
         }
     }
 
     return { status: 'mapped', blocks, nextIndex: index };
-};
-
-const mapTopLevelBlock = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenBlock[] => {
-    const entry = readBlockEntry(element, 'topLevel');
-    if (entry === undefined) {
-        return [keepWhole(element, path, context)];
-    }
-
-    const blocks: OpenBlock[] = [];
-    if (isEmptyList(entry, element)) {
-        // The legacy view still draws an empty list's box, and with it the list's column break.
-        blocks.push(keepWhole(element, path, context));
-    } else {
-        blocks.push(mapBlock(entry, element, { path, position: 'topLevel', context }));
-    }
-
-    if (readColumnBreak(element, 'topLevel') === 'starts-column') {
-        blocks.push({ type: 'columnBreak' });
-    }
-
-    return blocks;
 };
 
 const mapTopLevel = (tree: LegacyRichTextTree, context: MappingContext): TopLevelMapping => {
@@ -583,10 +760,10 @@ const mapTopLevel = (tree: LegacyRichTextTree, context: MappingContext): TopLeve
         if (isLegacyText(node)) {
             blocks.push(
                 mapStrayText(node, {
-                    parentPath: [],
+                    path: [],
                     firstIndex: index,
                     blockStyle: DEFAULT_BLOCK_STYLE,
-                    styleSource: 'block',
+                    styleSource: { kind: 'block' },
                     context,
                 }),
             );
@@ -594,19 +771,23 @@ const mapTopLevel = (tree: LegacyRichTextTree, context: MappingContext): TopLeve
             continue;
         }
 
-        if (node.type === LEGACY_CHECKBOX_ITEM_TYPE) {
-            const run = mapCheckRun(tree, index, context);
-            if (run.status === 'limit-exceeded') {
-                return run;
+        switch (readBlockReading(node, 'topLevel').kind) {
+            case 'checkRun': {
+                const run = mapCheckRun(tree, index, context);
+                if (run.status === 'limit-exceeded') {
+                    return run;
+                }
+
+                blocks.push(...run.blocks);
+                index = run.nextIndex;
+                break;
             }
-
-            blocks.push(...run.blocks);
-            index = run.nextIndex;
-            continue;
+            case 'mapped':
+            case 'lifted':
+                blocks.push(...mapBlockElement(node, [index], 'topLevel', context));
+                index += 1;
+                break;
         }
-
-        blocks.push(...mapTopLevelBlock(node, [index], context));
-        index += 1;
     }
 
     return { status: 'mapped', blocks };
@@ -618,14 +799,12 @@ export const fromLegacyTree = (tree: LegacyRichTextTree, options: FromLegacyTree
         diagnostics: [],
         copyBudget: createCopyBudget(MAX_COPIED_VALUES),
         resolveMention: options.resolveMention,
+        columns: options.columns,
+        columnBreaks: 0,
     };
     const mapping = mapTopLevel(tree, context);
     if (mapping.status === 'limit-exceeded' || isCopyBudgetExhausted(context.copyBudget)) {
         return { status: 'limit-exceeded' };
-    }
-
-    if (context.reservedTypePath !== undefined) {
-        return { status: 'reserved-type', path: context.reservedTypePath };
     }
 
     return { status: 'mapped', blocks: mapping.blocks, diagnostics: context.diagnostics };

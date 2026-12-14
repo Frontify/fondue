@@ -1,0 +1,4 @@
+{"rule": "read-inline-other-type", "description": "replace a list inside a check item by its text, one line per list item, and report each element",
+"legacy": [{"type": "checkbox-item", "children": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}]}, {"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}, {"type": "break"}, {"text": "ipsum"}]}]}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0, 0]}, {"code": "unknown-element", "path": [0, 0, 0]}, {"code": "unknown-element", "path": [0, 0, 0, 0]}, {"code": "unknown-element", "path": [0, 0, 1]}, {"code": "unknown-element", "path": [0, 0, 1, 0]}]}

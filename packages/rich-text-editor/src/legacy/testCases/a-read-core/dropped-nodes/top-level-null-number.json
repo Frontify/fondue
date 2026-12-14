@@ -1,0 +1,4 @@
+{"rule": "code-invalid-node", "description": "drop a null and a number at the top level, and report the later diagnostics at their stored paths",
+"legacy": [null, {"type": "paragraph", "children": [{"text": "x"}]}, 5],
+"document": [{"type": "paragraph", "children": [{"text": "x"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "node-dropped", "path": [0]}, {"code": "node-dropped", "path": [2]}, {"code": "paragraph-type", "path": [1]}]}

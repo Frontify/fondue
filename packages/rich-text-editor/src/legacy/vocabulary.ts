@@ -10,6 +10,8 @@ import {
 } from './types';
 
 export const LEGACY_PARAGRAPH_TYPE = 'p';
+/** The new format's own name for a paragraph, which legacy draws as one too. */
+export const LEGACY_PARAGRAPH_ALIAS_TYPE = 'paragraph';
 export const LEGACY_QUOTE_TYPE = 'quote';
 export const LEGACY_LIST_ITEM_PARAGRAPH_TYPE = 'lic';
 export const LEGACY_LIST_ITEM_TYPE = 'li';
@@ -149,7 +151,7 @@ const isNewFormatBlockType = (type: string): boolean => {
     return Object.keys(NEW_FORMAT_BLOCK_TYPES).includes(type);
 };
 
-/** A type the new format declares, so a node of it kept whole would be read as a real node of that type. */
+/** A type the new format declares, so a node of it would be read as a real node of that type. */
 export const isReservedType = (type: string): boolean => {
     return isNewFormatBlockType(type) || Object.keys(NEW_FORMAT_INLINE_TYPES).includes(type);
 };

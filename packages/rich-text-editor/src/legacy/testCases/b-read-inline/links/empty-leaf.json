@@ -1,4 +1,4 @@
-{"rule": "read-link-unmappable-content", "description": "keep a link with only an empty leaf whole and review it",
-"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "children": [{"text": ""}]}]}],
-"document": [{"type": "paragraph", "children": [{"type": "a", "url": "/page", "children": [{"text": ""}]}]}],
-"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [0, 0]}]}
+{"rule": "read-link-unmappable-content", "description": "drop an anchor with only an empty leaf and report it",
+"legacy": [{"type": "p", "children": [{"text": "Lorem"}, {"type": "a", "url": "/page", "children": [{"text": ""}]}, {"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Loremipsum"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "link-empty", "path": [0, 1]}]}

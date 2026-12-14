@@ -1,4 +1,4 @@
-{"rule": "read-block-out-of-position", "description": "keep a list item paragraph at the top level whole and review it",
+{"rule": "read-block-out-of-position", "description": "lift a list item paragraph at the top level into a paragraph and report it",
 "legacy": [{"type": "lic", "children": [{"text": "Lorem"}]}],
-"document": [{"type": "lic", "children": [{"text": "Lorem"}]}],
-"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [0]}]}
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0]}]}

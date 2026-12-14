@@ -1,4 +1,5 @@
-{"rule": "write-column-break", "description": "write a column break after an empty legacy list as the break the reader reads on it",
+{"rule": "write-unknown-closest", "description": "write an empty legacy list as the closest paragraph, which takes the column break after it",
 "document": [{"type": "ul", "breakAfterColumn": "active", "children": []}, {"type": "columnBreak"}],
 "columns": 2,
-"written": [{"type": "ul", "breakAfterColumn": "active", "children": []}]}
+"written": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}

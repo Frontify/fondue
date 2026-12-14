@@ -51,11 +51,16 @@ type Mentionable = { id: string; name: string };
 type ValueChanged = NonNullable<RichTextEditorProps['onValueChanged']>;
 
 type RollbackProbeFile = ProofCaseFile & { stored: LegacyRichTextTree };
-type StoredRollbackFile = RollbackProbeFile & {
-    convertOutcome: ConvertLegacyRichTextResult['outcome'];
-    toLegacyOutcome: ToLegacyRichTextResult['outcome'];
-    mentionedUserIds: string[];
-};
+type ConvertOutcome = ConvertLegacyRichTextResult['outcome'];
+/** A normalized case pins the legacy display markup it writes, because that markup differs from the original's. */
+type StoredRollbackOutcome =
+    | { convertOutcome: Exclude<ConvertOutcome, 'normalized'> }
+    | { convertOutcome: 'normalized'; expectedDisplay: string };
+type StoredRollbackFile = RollbackProbeFile &
+    StoredRollbackOutcome & {
+        toLegacyOutcome: ToLegacyRichTextResult['outcome'];
+        mentionedUserIds: string[];
+    };
 /** A document of the new format and the legacy tree it writes, for content that never was a legacy tree. */
 type DocumentRollbackFile = ProofCaseFile & {
     document: RteBlock[];
@@ -333,7 +338,23 @@ describe('rollback of comments to the legacy editor', () => {
     });
 
     describe('legacy display', () => {
-        for (const { id, description, stored } of NON_EMPTY_CASES) {
+        for (const rollbackCase of NON_EMPTY_CASES) {
+            const { id, description, stored } = rollbackCase;
+
+            if (rollbackCase.convertOutcome === 'normalized') {
+                const { expectedDisplay } = rollbackCase;
+                it(`should show ${description} in the legacy display with the pinned markup and every original line (${id})`, async () => {
+                    const writtenHtml = await toLegacyHtml(writtenTree(stored));
+
+                    expect(writtenHtml).not.toBe('');
+                    expect(writtenHtml).toBe(expectedDisplay);
+                    for (const line of collectShownLines(stored)) {
+                        expect(writtenHtml).toContain(line);
+                    }
+                });
+                continue;
+            }
+
             it(`should show ${description} in the legacy display as the original does (${id})`, async () => {
                 const originalHtml = await toLegacyHtml(stored);
                 const writtenHtml = await toLegacyHtml(writtenTree(stored));

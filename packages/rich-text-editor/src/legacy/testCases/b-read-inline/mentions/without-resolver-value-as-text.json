@@ -1,0 +1,4 @@
+{"rule": "code-mention-unresolved", "description": "read a mention as its value text when the host has no mentions and report it",
+"legacy": [{"type": "p", "children": [{"text": "Hello "}, {"type": "mention", "value": "Ada Lovelace", "category": "user", "id": "user-1", "children": [{"text": ""}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Hello Ada Lovelace"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "mention-unresolved", "path": [0, 1]}]}

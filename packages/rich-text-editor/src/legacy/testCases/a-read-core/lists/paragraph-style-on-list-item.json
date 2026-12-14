@@ -1,0 +1,4 @@
+{"rule": "read-own-keys-only", "description": "keep the paragraph text style a list item paragraph keeps after a styled line becomes a list item, and write it back unchanged",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "textStyle": "p", "children": [{"text": "Item"}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "textStyle": "p", "children": [{"text": "Item"}]}]}]}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "textStyle": "p", "children": [{"text": "Item"}]}]}]}]}
