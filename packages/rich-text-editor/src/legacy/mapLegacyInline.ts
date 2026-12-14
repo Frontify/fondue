@@ -10,6 +10,7 @@ import {
     isKeepableTarget,
     isSafeHref,
     readButtonAppearance,
+    readButtonHref,
     readKeptTarget,
     readSearchResultLink,
     readsAsNewTab,
@@ -32,6 +33,7 @@ import {
     type MentionInline,
     type MentionLookup,
     type OpenInline,
+    type ResolveMention,
 } from './types';
 import {
     LEGACY_BUTTON_STYLE_KEY,
@@ -167,8 +169,8 @@ const readAnchor = (element: LegacyElement): LinkReading => {
 };
 
 const readButton = (element: LegacyElement): LinkReading => {
-    const href = element[LEGACY_URL_KEY];
-    if (!isSafeHref(href)) {
+    const href = readButtonHref(element[LEGACY_URL_KEY]);
+    if (href === undefined) {
         return { status: 'unsafe' };
     }
 
@@ -243,6 +245,31 @@ const readMentionNames = (lookup: MentionLookup, legacyName: string): Pick<Menti
     }
 };
 
+const UNRESOLVED_MENTION: MentionLookup = { status: 'unresolved' };
+
+// A host's failing lookup must not lose the whole document, so it reads as unresolved and is reported for review.
+const readMentionLookup = (resolveMention: ResolveMention, kind: MentionInline['kind'], id: string): MentionLookup => {
+    let lookup: unknown;
+    try {
+        lookup = resolveMention(kind, id);
+    } catch {
+        return UNRESOLVED_MENTION;
+    }
+
+    if (typeof lookup !== 'object' || lookup === null) {
+        return UNRESOLVED_MENTION;
+    }
+
+    const status: unknown = Reflect.get(lookup, 'status');
+    const username: unknown = Reflect.get(lookup, 'username');
+    const name: unknown = Reflect.get(lookup, 'name');
+    if (status === 'resolved' && typeof username === 'string' && typeof name === 'string') {
+        return { status, username, name };
+    }
+
+    return UNRESOLVED_MENTION;
+};
+
 const appendMention = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
     const { path, context } = options;
     const reference = readMentionReference(element);
@@ -262,7 +289,7 @@ const appendMention = (output: OpenInline[], element: LegacyElement, options: In
         legacyName = legacyValue;
     }
 
-    const lookup = resolveMention(reference.kind, reference.id);
+    const lookup = readMentionLookup(resolveMention, reference.kind, reference.id);
     const { username, name } = readMentionNames(lookup, legacyName);
     const mention: MentionInline = { type: 'mention', id: reference.id, username, name };
     copyUndeclaredProperties({
