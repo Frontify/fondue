@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-// Mounted by floatingToolbar.ct.tsx: the host's plugin list, without the limits wrapper that another branch holds.
+// Mounted by floatingToolbar.ct.tsx: the host's plugin list, repeated so the test mounts a full toolbar.
 
 import { type ReactNode, useState } from 'react';
 
