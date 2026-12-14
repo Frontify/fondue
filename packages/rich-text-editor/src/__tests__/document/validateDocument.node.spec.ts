@@ -9,7 +9,7 @@ import { build } from 'esbuild';
 import { assert, describe, expect, it } from 'vitest';
 
 import { MAX_ISSUES } from '../../codecs/validateDocument';
-import { validateDocument } from '../../index';
+import { findUncoveredContent, validateDocument } from '../../index';
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const VALIDATE_ENTRY = `export { validateDocument } from './src/index.ts';`;
@@ -117,6 +117,24 @@ describe('validateDocument, a valid document', () => {
         };
 
         expect(validateDocument(document).valid).toBe(true);
+    });
+
+    it('keeps the column break flag and check list style keys the legacy reader hands over, and the editor covers them', () => {
+        const document = {
+            version: 1,
+            blocks: [
+                { type: 'paragraph', breakAfterColumn: 'inactive', children: [{ text: 'a' }] },
+                { type: 'paragraph', textStyle: 'checkbox-item', children: [{ text: 'b' }] },
+                { type: 'paragraph', children: [{ text: 'c', textStyle: 'checkbox-item' }] },
+            ],
+        };
+        const expected = structuredClone(document);
+
+        const result = validateDocument(document);
+
+        assert(result.valid);
+        expect(result.document).toEqual(expected);
+        expect(findUncoveredContent(result.document, { plugins: [] })).toStrictEqual([]);
     });
 
     it('accepts a document with no blocks', () => {

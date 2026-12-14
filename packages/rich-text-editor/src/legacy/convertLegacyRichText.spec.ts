@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { readRows, toStoredValue } from './testCases';
-import { type LegacyRichTextTree } from './types';
+import { type LegacyRichTextTree, type ResolveMention } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 const MAX_DOCUMENT_MEBIBYTES = 5;
@@ -56,6 +56,27 @@ const readTextLeafMarks = (block: unknown, key: string): unknown[] => {
 
 const readNested = (mark: unknown): unknown => Reflect.get(Object(mark), 'nested');
 
+const MENTION_ID = 'user-1';
+const MENTION_NAME = 'Ada Lovelace';
+const MENTION_PATH = [0, 0];
+
+const convertMention = (resolveMention: ResolveMention, value?: string) => {
+    const mention = { type: 'mention', category: 'user', id: MENTION_ID, children: [{ text: '' }] };
+    if (value !== undefined) {
+        Object.assign(mention, { value });
+    }
+
+    return convertLegacyRichText(JSON.stringify([{ type: 'p', children: [mention] }]), { resolveMention });
+};
+
+const throwingLookup: ResolveMention = () => {
+    throw new Error('lookup failed');
+};
+
+// A host without types can hand back anything, so these results are cast on purpose.
+const lookupWithoutUsername = (() => ({ status: 'resolved', name: 'Ada' })) as unknown as ResolveMention;
+const lookupWithNumericName = (() => ({ status: 'resolved', username: 'ada', name: 42 })) as unknown as ResolveMention;
+
 const rows = readRows().filter((row) => 'legacy' in row);
 const treeRows = rows.filter((row) => Array.isArray(row.legacy));
 
@@ -99,6 +120,34 @@ describe('convertLegacyRichText mapping', () => {
 
         expect(result.outcome).toBe('normalized');
         expect(result.diagnostics).toHaveLength(UNKNOWN_INLINE_COUNT);
+    });
+});
+
+describe('convertLegacyRichText mention lookup', () => {
+    it.each([
+        ['throws', throwingLookup],
+        ['resolves without a username', lookupWithoutUsername],
+        ['resolves with a name that is not a string', lookupWithNumericName],
+    ])('should read a mention as unresolved when the lookup %s', (_name, resolveMention) => {
+        const result = convertMention(resolveMention, MENTION_NAME);
+
+        expect(result.outcome).toBe('normalized');
+        expect(result.diagnostics).toEqual([{ code: 'mention-unresolved', path: MENTION_PATH }]);
+        expect(result.document?.blocks).toEqual([
+            {
+                type: 'paragraph',
+                children: [{ type: 'mention', id: MENTION_ID, username: '', name: MENTION_NAME }],
+            },
+        ]);
+    });
+
+    it('should name an unresolved mention by its id when legacy stored no name', () => {
+        const result = convertMention(throwingLookup);
+        const [paragraph] = result.document?.blocks ?? [];
+
+        expect(Reflect.get(Object(paragraph), 'children')).toEqual([
+            { type: 'mention', id: MENTION_ID, username: '', name: MENTION_ID },
+        ]);
     });
 });
 
