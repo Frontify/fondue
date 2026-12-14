@@ -15,6 +15,7 @@ import {
     Position,
     RichTextEditor,
     type RichTextEditorProps,
+    serializeNodesToHtml,
     serializeRawToHtmlAsync,
     TextStylePlugin,
     UnorderedListPlugin,
@@ -80,6 +81,16 @@ const COMMENT_LINE_HEIGHT = '16px';
 const PLAIN_TEXT_SEPARATOR = ' ';
 const EDITOR_SETTLE_MS = 50;
 const UNPADDED_MENTION_ID = 'unpadded-mention';
+const BUTTON_TEXT = 'x';
+const BUTTON_STYLE = 'primary';
+// What a browser reaches from the stored url: the legacy button HTML prints it unescaped, so the entities decode once.
+const BUTTON_ADDRESS_CASES = [
+    { stored: '?a=1&amp;b=2', reached: '?a=1&b=2' },
+    { stored: '?q=&lt;x&amp;y=1', reached: '?q=<x&y=1' },
+    { stored: 'https://example.com/?a=1&amp;b=2', reached: 'https://example.com/?a=1&b=2' },
+];
+// Addresses of the new format, where `&amp;` is literal text the browser must reach as typed.
+const DOCUMENT_BUTTON_ADDRESSES = ['?q=<x&y=1', '?a=1&amp;b=2'];
 
 /** Gives each case the id of its path and checks that its rule is one of the proof rule ids. */
 const readProofCases = <TFile extends ProofCaseFile>(files: Record<string, TFile>): ({ id: string } & TFile)[] => {
@@ -266,6 +277,29 @@ const expectSettledValue = async (onValueChanged: Mock<ValueChanged>, expected: 
     expect(onValueChanged).toHaveBeenCalledTimes(settledCallCount);
 };
 
+const createButtonTree = (url: string): LegacyRichTextTree => [
+    {
+        type: 'p',
+        children: [
+            { text: '' },
+            { type: 'button', url, buttonStyle: BUTTON_STYLE, children: [{ text: BUTTON_TEXT }] },
+            { text: '' },
+        ],
+    },
+];
+
+/** The address the legacy serializer prints for the button, read the way a browser reads the markup. */
+const readDisplayedButtonHref = (tree: LegacyRichTextTree): string | null => {
+    const container = document.createElement('div');
+    container.innerHTML = serializeNodesToHtml(tree);
+    const link = container.querySelector('a');
+    if (link === null) {
+        throw new Error('The legacy display has no link');
+    }
+
+    return link.getAttribute('href');
+};
+
 describe('rollback of comments to the legacy editor', () => {
     it('should find the rollback cases', () => {
         expect(ROLLBACK_CASES.length).toBeGreaterThan(0);
@@ -400,4 +434,42 @@ describe('rollback of comments to the legacy editor', () => {
             });
         }
     });
+});
+
+describe('rollback of button addresses to the legacy display', () => {
+    for (const { stored, reached } of BUTTON_ADDRESS_CASES) {
+        it(`should show the button url ${stored} in the legacy display as ${reached}, as the original does`, () => {
+            const original = createButtonTree(stored);
+            const converted = convertStored(original);
+
+            expect(converted.outcome).toBe('exact');
+
+            const written = writeBack(converted);
+            if (written.outcome !== 'exact') {
+                throw new Error('The converted document has no exact legacy tree');
+            }
+
+            expect(readDisplayedButtonHref(original)).toBe(reached);
+            expect(readDisplayedButtonHref(written.value)).toBe(readDisplayedButtonHref(original));
+        });
+    }
+
+    for (const address of DOCUMENT_BUTTON_ADDRESSES) {
+        it(`should show a button written from the document address ${address} as that address`, () => {
+            const written = toLegacyRichText({
+                version: 1,
+                blocks: [
+                    {
+                        type: 'paragraph',
+                        children: [{ text: BUTTON_TEXT, link: { href: address, appearance: BUTTON_STYLE } }],
+                    },
+                ],
+            });
+            if (written.outcome !== 'exact') {
+                throw new Error('The document has no exact legacy tree');
+            }
+
+            expect(readDisplayedButtonHref(written.value)).toBe(address);
+        });
+    }
 });
