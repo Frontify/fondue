@@ -101,18 +101,24 @@ export { toPlainText } from './codecs/text/toPlainText';
 export {
     convertLegacyRichText,
     toLegacyPlainText,
+    toLegacyRichText,
     type ConvertLegacyRichTextOptions,
     type ConvertLegacyRichTextResult,
     type LegacyRichTextDiagnostic,
     type LegacyRichTextInvalidCode,
+    type LegacyRichTextLostCode,
+    type LegacyRichTextParityCode,
     type LegacyRichTextPath,
     type LegacyRichTextReviewCode,
+    type LegacyRichTextTree,
     type LegacyRichTextUnsupportedCode,
     type MentionLookup,
     type MentionText,
     type ResolveMention,
     type ToLegacyPlainTextOptions,
     type ToLegacyPlainTextResult,
+    type ToLegacyRichTextOptions,
+    type ToLegacyRichTextResult,
 } from './legacy';
 
 // --- Plugin authoring ---

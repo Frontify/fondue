@@ -1,0 +1,4 @@
+{"rule": "write-link-whole-target", "description": "drop a target other than _blank or _self on a legacy link element kept whole",
+"document": [{"type": "paragraph", "children": [{"text": ""}, {"type": "link", "url": "https://example.com", "target": "_parent", "children": [{"text": "Lorem"}]}, {"text": ""}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "link", "url": "https://example.com", "children": [{"text": "Lorem"}]}, {"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0, 1]}]}

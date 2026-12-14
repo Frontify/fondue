@@ -25,6 +25,7 @@ import {
     TEXT_MARK_KEYS,
     isCheckListTextStyle,
     isReservedType,
+    isSuperscriptBesideSubscript,
 } from './vocabulary';
 
 export type OpenNode = OpenBlock & { [property: string]: unknown };
@@ -75,8 +76,11 @@ const copyElementInto = (target: object, element: LegacyElement, context: Mappin
     }
 };
 
-// A node kept whole keeps its type and its descendants' types, so a type the new format declares would be read as a real node of it.
-const findReservedType = (element: LegacyElement, path: LegacyRichTextPath): LegacyRichTextPath | undefined => {
+/**
+ * Finds the first node at or below an element whose type the new format declares, as the path of that node. A node kept
+ * whole keeps its descendants' types, so a declared type would be read as a real node of it.
+ */
+export const findReservedType = (element: object, path: LegacyRichTextPath): LegacyRichTextPath | undefined => {
     const pending: PendingDescendant[] = [{ node: element, path }];
 
     while (pending.length > 0) {
@@ -271,7 +275,7 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
         }
 
         acceptedKeys.push(key);
-        if (key === 'superscript' && leaf.subscript === true) {
+        if (isSuperscriptBesideSubscript(key, leaf.subscript)) {
             report(context, 'excluded-marks', path);
             continue;
         }

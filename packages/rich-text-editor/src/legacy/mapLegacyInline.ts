@@ -341,6 +341,7 @@ const appendLink = (output: OpenInline[], element: LegacyElement, options: Inlin
         }
 
         output.push(keepWhole(element, path, context));
+
         return;
     }
 
@@ -366,6 +367,13 @@ const appendLink = (output: OpenInline[], element: LegacyElement, options: Inlin
     }
 };
 
+const MAPPED_INLINE_TYPES: ReadonlySet<string> = new Set([LEGACY_LINK_TYPE, LEGACY_BUTTON_TYPE, LEGACY_MENTION_TYPE]);
+
+/** Whether the reader keeps an inline element of this type whole, rather than mapping it to a link or mention. */
+export const isInlineKeptWhole = (type: string): boolean => {
+    return !MAPPED_INLINE_TYPES.has(type);
+};
+
 export const appendInlineElement = (
     output: OpenInline[],
     element: LegacyElement,
@@ -373,16 +381,16 @@ export const appendInlineElement = (
 ): void => {
     const { path, context } = options;
 
-    switch (element.type) {
-        case LEGACY_LINK_TYPE:
-        case LEGACY_BUTTON_TYPE:
-            appendLink(output, element, options);
-            return;
-        case LEGACY_MENTION_TYPE:
-            output.push(mapMention(element, path, context));
-            return;
-        default:
-            // The element type is an arbitrary stored string, not a union: any other type is kept whole.
-            output.push(keepWhole(element, path, context));
+    if (isInlineKeptWhole(element.type)) {
+        output.push(keepWhole(element, path, context));
+        return;
     }
+
+    if (element.type === LEGACY_MENTION_TYPE) {
+        output.push(mapMention(element, path, context));
+
+        return;
+    }
+
+    appendLink(output, element, options);
 };

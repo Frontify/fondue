@@ -1,0 +1,6 @@
+{"rule": "write-link-closest", "description": "drop a link with an unsafe address and the unknown part of a link",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "javascript:alert(1)"}}]},
+    {"type": "paragraph", "children": [{"text": "ipsum", "link": {"href": "/page", "rel": "nofollow"}}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "children": [{"text": "ipsum"}]}, {"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-mark", "path": [0, 0]}, {"code": "lost-mark", "path": [1, 0]}]}

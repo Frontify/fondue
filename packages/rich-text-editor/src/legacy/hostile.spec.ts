@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isSafeHref } from './link';
 import { toLegacyPlainText } from './toLegacyPlainText';
-import { type ConvertLegacyRichTextResult } from './types';
+import { toLegacyRichText } from './toLegacyRichText';
+import { type ConvertLegacyRichTextResult, type LegacyElement } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 const OVER_LIMIT_MEBIBYTES = 6;
@@ -25,10 +26,14 @@ const NESTED_OPEN = '{"type":"p","children":[';
 const NESTED_CLOSE = ']}';
 const LEAF = '{"text":"Lorem"}';
 const MARK_NESTING = 50_000;
+const DEEP_MARK_DOCUMENT =
+    '{"version":1,"blocks":[{"type":"paragraph","children":[{"text":"a","x":DEEP},{"text":"b","x":DEEP}]}]}';
 const COLOR_DIGITS = 1_000_000;
 const REPEATED_PARTS = 125_000;
 const LARGE_MARK_LENGTH = 1000;
 const CHECK_LEVELS_FAR_OVER_LIMIT = 12_500;
+
+const WRITE_LIMIT_EXCEEDED = { outcome: 'not-reversible', diagnostics: [{ code: 'limit-exceeded', path: [] }] };
 
 const LIMIT_EXCEEDED: ConvertLegacyRichTextResult = {
     outcome: 'unsupported',
@@ -43,9 +48,9 @@ type ScalingOptions = {
 
 type CpuMeasurement<TResult> = { result: TResult; cpuMilliseconds: number };
 
-type ScalingResult = {
-    small: ConvertLegacyRichTextResult;
-    large: ConvertLegacyRichTextResult;
+type ScalingResult<TResult> = {
+    small: TResult;
+    large: TResult;
     ratio: number;
 };
 
@@ -81,12 +86,12 @@ const measureCpu = <TResult>(run: () => TResult): CpuMeasurement<TResult> => {
     return { result, cpuMilliseconds: (user + system) / MICROSECONDS_PER_MILLISECOND };
 };
 
-/** Converts the value RUNS_PER_SIZE times and keeps the fastest run, so the first run only warms up the JIT. */
-const measureFastest = (value: string): CpuMeasurement<ConvertLegacyRichTextResult> => {
-    let fastest = measureCpu(() => convertLegacyRichText(value));
+/** Runs the work RUNS_PER_SIZE times and keeps the fastest run, so the first run only warms up the JIT. */
+const measureFastest = <TResult>(work: () => TResult): CpuMeasurement<TResult> => {
+    let fastest = measureCpu(work);
 
     for (let run = 1; run < RUNS_PER_SIZE; run++) {
-        const current = measureCpu(() => convertLegacyRichText(value));
+        const current = measureCpu(work);
         if (current.cpuMilliseconds < fastest.cpuMilliseconds) {
             fastest = current;
         }
@@ -95,12 +100,15 @@ const measureFastest = (value: string): CpuMeasurement<ConvertLegacyRichTextResu
     return fastest;
 };
 
-const measureScaling = ({ createValue, size }: ScalingOptions): ScalingResult => {
+const measureScaling = <TResult>(
+    { createValue, size }: ScalingOptions,
+    run: (value: string) => TResult,
+): ScalingResult<TResult> => {
     const smallValue = createValue(size);
     const largeValue = createValue(size * SCALE_FACTOR);
 
-    const small = measureFastest(smallValue);
-    const large = measureFastest(largeValue);
+    const small = measureFastest(() => run(smallValue));
+    const large = measureFastest(() => run(largeValue));
 
     return {
         small: small.result,
@@ -109,13 +117,18 @@ const measureScaling = ({ createValue, size }: ScalingOptions): ScalingResult =>
     };
 };
 
+const readScaling = (options: ScalingOptions) => measureScaling(options, convertLegacyRichText);
+
+// Reflect.apply because a parsed document can be any JSON, not only the open document type.
+const writeDocument = (value: string): unknown => Reflect.apply(toLegacyRichText, undefined, [JSON.parse(value)]);
+
 describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     it.each([
         { name: 'a tree', createValue: createNestedValue },
         { name: 'the children of a text leaf', createValue: createNestedLeafChildren },
     ])('should refuse $name nested far over the limit before parsing, in linear time', ({ createValue }) => {
         const parse = vi.spyOn(JSON, 'parse');
-        const { small, large, ratio } = measureScaling({ createValue, size: NESTING_SIZE });
+        const { small, large, ratio } = readScaling({ createValue, size: NESTING_SIZE });
         expect(parse).not.toHaveBeenCalled();
         parse.mockRestore();
 
@@ -138,7 +151,7 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
         { name: 'a tree with more nodes than the limit', createValue: createLeaves, size: NODES_OVER_LIMIT },
         { name: 'a text leaf longer than the limit', createValue: createLongTextLeaf, size: TEXT_LENGTH_OVER_LIMIT },
     ])('should refuse $name in linear time', ({ createValue, size }) => {
-        const { small, large, ratio } = measureScaling({ createValue, size });
+        const { small, large, ratio } = readScaling({ createValue, size });
 
         expect(small).toEqual(LIMIT_EXCEEDED);
         expect(large).toEqual(LIMIT_EXCEEDED);
@@ -147,7 +160,7 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
 
     it('should refuse a leaf whose many line parts would each copy a large unknown mark in linear time', () => {
         const mark = Array.from({ length: LARGE_MARK_LENGTH }, (_, index) => index);
-        const { small, large, ratio } = measureScaling({
+        const { small, large, ratio } = readScaling({
             createValue: (size) => JSON.stringify([{ type: 'p', children: [{ text: 'a\n'.repeat(size), x: mark }] }]),
             size: REPEATED_PARTS,
         });
@@ -158,7 +171,7 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
     });
 
     it('should refuse a long unparsable colour without backtracking in linear time', () => {
-        const { small, large, ratio } = measureScaling({
+        const { small, large, ratio } = readScaling({
             createValue: (size) => {
                 const color = `rgba(0,0,0,${'1'.repeat(size)}x`;
 
@@ -173,7 +186,7 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
     });
 
     it('should refuse undeclared marks nested over the depth limit without recursing in linear time', () => {
-        const { small, large, ratio } = measureScaling({
+        const { small, large, ratio } = readScaling({
             createValue: (size) =>
                 `[{"type":"p","children":[{"text":"a","x":${createBareNesting(size)}},{"text":"b","x":${createBareNesting(size)}}]}]`,
             size: MARK_NESTING,
@@ -182,6 +195,26 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
         expect(small).toEqual(LIMIT_EXCEEDED);
         expect(large).toEqual(LIMIT_EXCEEDED);
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
+    });
+
+    it('should refuse to write undeclared marks nested over the depth limit without recursing in linear time', () => {
+        const { large, ratio } = measureScaling(
+            {
+                createValue: (size) => DEEP_MARK_DOCUMENT.replaceAll('DEEP', createBareNesting(size)),
+                size: MARK_NESTING,
+            },
+            writeDocument,
+        );
+
+        expect(large).toEqual(WRITE_LIMIT_EXCEEDED);
+        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
+    });
+
+    it('should give not-reversible for a document that holds itself instead of looping', () => {
+        const heldInChildren: LegacyElement = { type: 'x', children: [] };
+        heldInChildren.children = [heldInChildren];
+
+        expect(toLegacyRichText({ version: 1, blocks: [heldInChildren] })).toEqual(WRITE_LIMIT_EXCEEDED);
     });
 });
 

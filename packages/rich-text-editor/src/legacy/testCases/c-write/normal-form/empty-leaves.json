@@ -1,0 +1,5 @@
+{"rule": "write-empty-leaf-padding", "description": "give an empty block one empty leaf and put empty leaves around and between inline elements",
+"document": [{"type": "paragraph", "children": []},
+    {"type": "paragraph", "children": [{"type": "mention", "id": "user-1", "username": "@one", "name": "One"}, {"type": "mention", "id": "user-2", "username": "@two", "name": "Two"}]}],
+"written": [{"type": "p", "children": [{"text": ""}]},
+    {"type": "p", "children": [{"text": ""}, {"type": "mention", "value": "One", "category": "user", "id": "user-1", "children": [{"text": ""}]}, {"text": ""}, {"type": "mention", "value": "Two", "category": "user", "id": "user-2", "children": [{"text": ""}]}, {"text": ""}]}]}

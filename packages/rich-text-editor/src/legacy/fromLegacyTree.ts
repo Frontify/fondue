@@ -29,6 +29,7 @@ import {
 import {
     ACTIVE_COLUMN_BREAK,
     BASE_CHECK_INDENT,
+    BLOCK_KEYS,
     INACTIVE_COLUMN_BREAK,
     MAX_INDENT_STEP,
     LEGACY_ALIGN_KEY,
@@ -36,7 +37,6 @@ import {
     LEGACY_BULLET_LIST_TYPE,
     LEGACY_CHECKBOX_ITEM_TYPE,
     LEGACY_CHECKED_KEY,
-    LEGACY_CHILDREN_KEY,
     LEGACY_INDENT_KEY,
     LEGACY_LIST_ITEM_PARAGRAPH_TYPE,
     LEGACY_LIST_ITEM_TYPE,
@@ -45,7 +45,8 @@ import {
     LEGACY_QUOTE_TYPE,
     LEGACY_SAME_LINE_TYPES,
     LEGACY_TEXT_STYLE_KEY,
-    LEGACY_TYPE_KEY,
+    RESERVED_BLOCK_KEYS,
+    RESERVED_CHECK_ITEM_KEYS,
     TEXT_STYLE_NAME_LIST,
     isCheckListTextStyle,
 } from './vocabulary';
@@ -57,6 +58,10 @@ type FromLegacyTreeResult =
     | { status: 'reserved-type'; path: LegacyRichTextPath };
 
 type BlockPosition = 'topLevel' | 'nested';
+/** Where a legacy block sits: at the top level, inside a list item, or as a child of a list. */
+export type LegacyBlockPosition = BlockPosition | 'listChild';
+/** The parts of an element that decide whether the reader keeps it whole. */
+type WholeCandidate = { type: string; children: readonly unknown[] };
 type TextBlockSpec = { type: 'paragraph' } | { type: 'quote' } | { type: 'textStyle'; style: TextStyleName };
 type ListType = 'bulletList' | 'numberedList';
 type BlockEntry = { positions: readonly BlockPosition[] } & (
@@ -94,12 +99,6 @@ type CheckRunMapping = { status: 'mapped'; blocks: OpenBlock[]; nextIndex: numbe
 type TopLevelMapping = { status: 'mapped'; blocks: OpenBlock[] } | { status: 'limit-exceeded' };
 type ListItemChild = { kind: 'inline' } | { kind: 'element'; element: LegacyElement };
 type ColumnBreakReading = 'starts-column' | 'no-break' | 'unread';
-
-const BLOCK_KEYS = [LEGACY_TYPE_KEY, LEGACY_CHILDREN_KEY];
-
-// Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
-const RESERVED_BLOCK_KEYS = ['style', 'start'];
-const RESERVED_CHECK_ITEM_KEYS = [...RESERVED_BLOCK_KEYS, 'checked'];
 
 const DEFAULT_BLOCK_STYLE = LEGACY_PARAGRAPH_TYPE;
 const QUOTE_BLOCK_STYLE = LEGACY_QUOTE_TYPE;
@@ -269,7 +268,7 @@ const readListItemChild = (node: LegacyNode): ListItemChild => {
     return { kind: 'element', element: node };
 };
 
-const readBlockEntry = (element: LegacyElement, position: BlockPosition): BlockEntry | undefined => {
+const readBlockEntry = (element: WholeCandidate, position: BlockPosition): BlockEntry | undefined => {
     const entry = BLOCK_ENTRIES.get(element.type);
     if (!entry?.positions.includes(position)) {
         return undefined;
@@ -278,8 +277,42 @@ const readBlockEntry = (element: LegacyElement, position: BlockPosition): BlockE
     return entry;
 };
 
-const isEmptyList = (entry: BlockEntry, element: LegacyElement): boolean => {
+const isEmptyList = (entry: BlockEntry, element: WholeCandidate): boolean => {
     return entry.kind === 'list' && element.children.length === 0;
+};
+
+const readsAsWhole = (entry: BlockEntry | undefined, element: WholeCandidate): boolean => {
+    return entry === undefined || isEmptyList(entry, element);
+};
+
+/** Whether the reader keeps an element at this position whole, rather than mapping it to a block. */
+export const isKeptWholeAt = (element: WholeCandidate, position: LegacyBlockPosition): boolean => {
+    switch (position) {
+        case 'topLevel':
+            return (
+                element.type !== LEGACY_CHECKBOX_ITEM_TYPE && readsAsWhole(readBlockEntry(element, position), element)
+            );
+        case 'nested':
+            // The reader takes a same-line type in a list item as inline content of a paragraph.
+            if (LEGACY_SAME_LINE_TYPES.includes(element.type)) {
+                return false;
+            }
+
+            return readsAsWhole(readBlockEntry(element, position), element);
+        case 'listChild':
+            return element.type !== LEGACY_LIST_ITEM_TYPE;
+    }
+};
+
+/** Whether the reader reads the column break of an element it keeps whole at this position: only an empty list at the top level. */
+export const readsColumnBreakWhenKeptWhole = (element: WholeCandidate, position: LegacyBlockPosition): boolean => {
+    if (position !== 'topLevel') {
+        return false;
+    }
+
+    const entry = readBlockEntry(element, position);
+
+    return entry !== undefined && isEmptyList(entry, element);
 };
 
 const mapBlock = (entry: BlockEntry, element: LegacyElement, options: BlockOptions): OpenNode => {

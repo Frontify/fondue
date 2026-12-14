@@ -89,7 +89,7 @@ const lookupWithRevokedProxy = (() => {
     return proxy;
 }) as unknown as ResolveMention;
 
-const rows = readRows();
+const rows = readRows().filter((row) => 'legacy' in row);
 const treeRows = rows.filter((row) => Array.isArray(row.legacy));
 
 describe('convertLegacyRichText stored values', () => {

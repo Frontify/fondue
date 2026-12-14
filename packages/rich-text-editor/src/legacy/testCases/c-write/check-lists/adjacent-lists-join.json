@@ -1,0 +1,6 @@
+{"rule": "write-check-adjacent", "description": "join a check list that follows another check list directly to it",
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]},
+    {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}],
+"written": [{"type": "checkbox-item", "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "children": [{"text": "ipsum"}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [1]}]}

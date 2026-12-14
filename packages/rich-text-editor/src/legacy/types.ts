@@ -19,6 +19,13 @@ type CheckListBlock = Extract<RteBlock, { type: 'checkList' }>;
 type TableBlock = Extract<RteBlock, { type: 'table' }>;
 type TableRowBlock = TableBlock['children'][number];
 
+type KeysOf<TUnion> = TUnion extends unknown ? keyof TUnion : never;
+
+/** Every key a node of the new format declares: on its blocks, the blocks nested in lists and its inlines. */
+export type NewFormatNodeKey = KeysOf<
+    RteBlock | ListBlock['children'][number] | CheckListBlock['children'][number] | OfficialInline
+>;
+
 /** Every inline type of the new format that is not a text run. */
 export type NewFormatInlineType = Extract<OfficialInline, { type: string }>['type'];
 
@@ -30,7 +37,7 @@ export type NewFormatBlockType =
     | TableRowBlock['type']
     | TableRowBlock['children'][number]['type'];
 
-type OpenRichTextDocument = RteDocument<RteBlockNode>;
+export type OpenRichTextDocument = RteDocument<RteBlockNode>;
 export type OpenBlock = OpenRichTextDocument['blocks'][number];
 export type OpenInline = NonNullable<OpenBlock['children']>[number];
 
@@ -77,10 +84,32 @@ export type LegacyRichTextUnsupportedCode = 'limit-exceeded' | 'html-value' | 'r
  * - `invalid-node`: a node is neither a text leaf nor an element.
  */
 export type LegacyRichTextInvalidCode = 'invalid-value' | 'invalid-node';
+export type LegacyRichTextLostCode =
+    | 'lost-document'
+    | 'lost-block'
+    | 'lost-inline'
+    | 'lost-mark'
+    | 'lost-property'
+    | 'lost-alignment';
+
+/**
+ * What a write changed in the same way legacy saves it, so the tree loses nothing legacy would keep:
+ * - `inactive-column-break`: a column break past the column count, written as an inactive break.
+ */
+export type LegacyRichTextParityCode = 'inactive-column-break';
+
+/** Why a write gave no tree: the value is not a document, or the tree would exceed a limit of the reader. */
+export type LegacyRichTextNotReversibleCode =
+    | Extract<LegacyRichTextLostCode, 'lost-document'>
+    | Extract<LegacyRichTextUnsupportedCode, 'limit-exceeded'>;
 
 /** A finding about the input. It holds a code and a path only, never content from the source. */
 export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTextPath };
 export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReviewCode>;
+/** A loss inside a written tree; `lost-document` comes only with `not-reversible`, which has no tree. */
+export type LegacyRichTextLostDiagnostic = LegacyRichTextDiagnostic<Exclude<LegacyRichTextLostCode, 'lost-document'>>;
+export type LegacyRichTextParityDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextParityCode>;
+export type LegacyRichTextWriteDiagnostic = LegacyRichTextLostDiagnostic | LegacyRichTextParityDiagnostic;
 
 /** What a host's lookup returns for a mention; a lookup that throws or returns anything else counts as unresolved. */
 export type MentionLookup =
@@ -116,6 +145,33 @@ export type ConvertLegacyRichTextResult =
           diagnostics: LegacyRichTextDiagnostic<LegacyRichTextUnsupportedCode>[];
       }
     | { outcome: 'invalid'; document: null; diagnostics: LegacyRichTextDiagnostic<LegacyRichTextInvalidCode>[] };
+
+export type ToLegacyRichTextOptions = {
+    /**
+     * Column count of the legacy editor; the first `columns - 1` column breaks are active and any later one is inactive.
+     * A host that lays text out in columns must pass its column count.
+     * @default 1
+     */
+    columns?: number;
+};
+
+/**
+ * The result of writing a document. Each outcome tells a host what to do:
+ * - `exact`: `value` keeps everything legacy can keep, with a parity diagnostic for each change legacy makes too. Save it.
+ * - `lossy`: `value` lost what at least one lost diagnostic names.
+ * - `not-reversible`: no tree.
+ */
+export type ToLegacyRichTextResult =
+    | { outcome: 'exact'; value: LegacyRichTextTree; diagnostics: LegacyRichTextParityDiagnostic[] }
+    | {
+          outcome: 'lossy';
+          value: LegacyRichTextTree;
+          diagnostics: [LegacyRichTextWriteDiagnostic, ...LegacyRichTextWriteDiagnostic[]];
+      }
+    | {
+          outcome: 'not-reversible';
+          diagnostics: [LegacyRichTextDiagnostic<LegacyRichTextNotReversibleCode>];
+      };
 
 export type MentionText = (...parameters: Parameters<ResolveMention>) => string;
 

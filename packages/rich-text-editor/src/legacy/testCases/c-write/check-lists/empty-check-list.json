@@ -1,0 +1,4 @@
+{"rule": "write-check-closest", "description": "write an empty check list with one empty item",
+"document": [{"type": "checkList", "children": []}],
+"written": [{"type": "checkbox-item", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}
