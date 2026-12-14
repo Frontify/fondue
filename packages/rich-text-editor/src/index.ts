@@ -94,6 +94,12 @@ export { isEmpty };
 
 export { type RteDocumentIssue, type RteDocumentValidation, validateDocument } from './core';
 
+export {
+    findUncoveredContent,
+    type FindUncoveredContentOptions,
+    type RichTextDocumentPath,
+    type UncoveredContent,
+} from './codecs/findUncoveredContent';
 export { toPlainText } from './codecs/text/toPlainText';
 
 // --- Legacy Slate ---

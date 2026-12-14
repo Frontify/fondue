@@ -25,6 +25,7 @@ type Hit = { path: string; line: number; name: string };
 
 /** The strings and property names in the core layers and the codecs that equal a shipped feature name without naming the feature. */
 const NAMES_WITH_OTHER_MEANINGS: readonly (readonly [path: string, name: string])[] = [
+    ['src/codecs/findUncoveredContent.ts', 'code'], // a content model kind
     ['src/codecs/html/documentTree.ts', 'code'], // a content model kind
     ['src/codecs/html/toHtmlString.ts', 'link'], // an HTML element name
     ['src/codecs/markdown/flanking.ts', 'break'], // a token kind

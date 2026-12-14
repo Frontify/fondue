@@ -5,7 +5,9 @@ export {
     blockHtml,
     blockValueOf,
     buildContentRegistry,
+    childBlockTypesOf,
     type ContentRegistry,
+    heldTypesOf,
     register,
 } from './contentRegistry';
 export {
