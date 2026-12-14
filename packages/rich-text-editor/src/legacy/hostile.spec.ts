@@ -3,12 +3,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
+import { isSafeHref } from './link';
+import { toLegacyPlainText } from './toLegacyPlainText';
 import { type ConvertLegacyRichTextResult } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 const OVER_LIMIT_MEBIBYTES = 6;
 const NESTING_SIZE = 25_000;
+const PLAIN_TEXT_NESTING = 200;
 const NODES_OVER_LIMIT = 60_000;
+const MAX_HREF_LENGTH = 2048;
 const TEXT_LENGTH_OVER_LIMIT = 1_000_001;
 const SCALE_FACTOR = 4;
 /** Linear work gives a ratio of about SCALE_FACTOR, quadratic work about its square. */
@@ -50,6 +54,11 @@ const createNestedValue = (depth: number): string => {
 };
 
 const createNestedLeafChildren = (depth: number): string => `[{"text":"a","children":${createNestedValue(depth)}}]`;
+
+const createLeaves = (count: number): string => `[${Array.from({ length: count }, () => LEAF).join(',')}]`;
+
+const createLongTextLeaf = (length: number): string =>
+    JSON.stringify([{ type: 'p', children: [{ text: 'a'.repeat(length) }] }]);
 
 const createBareNesting = (depth: number): string => `${'['.repeat(depth)}${']'.repeat(depth)}`;
 
@@ -101,17 +110,6 @@ const measureScaling = ({ createValue, size }: ScalingOptions): ScalingResult =>
 };
 
 describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
-    it('should refuse a string over 5 MiB in linear time', () => {
-        const { small, large, ratio } = measureScaling({
-            createValue: (size) => 'x'.repeat(size),
-            size: OVER_LIMIT_MEBIBYTES * BYTES_PER_MEBIBYTE,
-        });
-
-        expect(small).toEqual(LIMIT_EXCEEDED);
-        expect(large).toEqual(LIMIT_EXCEEDED);
-        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
-    });
-
     it.each([
         { name: 'a tree', createValue: createNestedValue },
         { name: 'the children of a text leaf', createValue: createNestedLeafChildren },
@@ -126,33 +124,21 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
     });
 
-    it('should refuse check items nested far over the limit in linear time', () => {
-        const { small, large, ratio } = measureScaling({
+    it.each([
+        {
+            name: 'a string over 5 MiB',
+            createValue: (size: number) => 'x'.repeat(size),
+            size: OVER_LIMIT_MEBIBYTES * BYTES_PER_MEBIBYTE,
+        },
+        {
+            name: 'check items nested far over the limit',
             createValue: createCheckItems,
             size: CHECK_LEVELS_FAR_OVER_LIMIT,
-        });
-
-        expect(small).toEqual(LIMIT_EXCEEDED);
-        expect(large).toEqual(LIMIT_EXCEEDED);
-        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
-    });
-
-    it('should refuse a tree with more nodes than the limit in linear time', () => {
-        const { small, large, ratio } = measureScaling({
-            createValue: (size) => `[${Array.from({ length: size }, () => LEAF).join(',')}]`,
-            size: NODES_OVER_LIMIT,
-        });
-
-        expect(small).toEqual(LIMIT_EXCEEDED);
-        expect(large).toEqual(LIMIT_EXCEEDED);
-        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
-    });
-
-    it('should refuse a text leaf longer than the limit in linear time', () => {
-        const { small, large, ratio } = measureScaling({
-            createValue: (size) => JSON.stringify([{ type: 'p', children: [{ text: 'a'.repeat(size) }] }]),
-            size: TEXT_LENGTH_OVER_LIMIT,
-        });
+        },
+        { name: 'a tree with more nodes than the limit', createValue: createLeaves, size: NODES_OVER_LIMIT },
+        { name: 'a text leaf longer than the limit', createValue: createLongTextLeaf, size: TEXT_LENGTH_OVER_LIMIT },
+    ])('should refuse $name in linear time', ({ createValue, size }) => {
+        const { small, large, ratio } = measureScaling({ createValue, size });
 
         expect(small).toEqual(LIMIT_EXCEEDED);
         expect(large).toEqual(LIMIT_EXCEEDED);
@@ -196,5 +182,76 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
         expect(small).toEqual(LIMIT_EXCEEDED);
         expect(large).toEqual(LIMIT_EXCEEDED);
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
+    });
+});
+
+describe('isSafeHref with hostile input', () => {
+    it('should read credentials from the authority without URL.canParse', () => {
+        vi.spyOn(URL, 'canParse').mockImplementation(() => {
+            throw new Error('URL.canParse is unavailable');
+        });
+
+        expect(isSafeHref('https://user:secret@example.com/path')).toBe(false);
+        expect(isSafeHref('https:user@example.com')).toBe(false);
+        expect(isSafeHref('https:/\\user@example.com')).toBe(false);
+        expect(isSafeHref('https://example.com/path?next=a@b#c@d')).toBe(true);
+    });
+
+    it('should refuse credentials that decoding adds', () => {
+        expect(isSafeHref('https://user&#64;evil.test/')).toBe(false);
+    });
+
+    it('should refuse an address that decodes to a control character before a network path with credentials', () => {
+        expect(isSafeHref('&#9;//user@evil.test/')).toBe(false);
+        expect(isSafeHref('&#10;//user@evil.test/')).toBe(false);
+    });
+
+    it('should refuse an address whose decoded form has an unsafe scheme', () => {
+        expect(isSafeHref('&#106;avascript:alert(1)')).toBe(false);
+        expect(isSafeHref('&#x6A;avascript:alert(1)')).toBe(false);
+        expect(isSafeHref('javascript&colon;alert(1)')).toBe(false);
+        expect(isSafeHref('java&Tab;script:alert(1)')).toBe(false);
+    });
+
+    it('should refuse an address longer than the length cap and keep one at the cap', () => {
+        const prefix = 'https://x.test/';
+
+        expect(isSafeHref(prefix + 'a'.repeat(MAX_HREF_LENGTH - prefix.length))).toBe(true);
+        expect(isSafeHref(prefix + 'a'.repeat(MAX_HREF_LENGTH - prefix.length + 1))).toBe(false);
+    });
+
+    it('should refuse credentials in a network path and keep one without', () => {
+        expect(isSafeHref('//user@evil.test')).toBe(false);
+        expect(isSafeHref('\\\\user@evil.test')).toBe(false);
+        expect(isSafeHref('//cdn.test/a')).toBe(true);
+    });
+
+    it('should read an address after the spaces around it', () => {
+        expect(isSafeHref(' https://ok.test ')).toBe(true);
+        expect(isSafeHref(' //user@evil.test')).toBe(false);
+    });
+
+    it('should keep an ampersand in a query string', () => {
+        expect(isSafeHref('https://x.test/?a=1&b=2')).toBe(true);
+        expect(isSafeHref('/path?q=a&copy=1')).toBe(true);
+        expect(isSafeHref('https://x.test/?a=1&amp;b=2')).toBe(true);
+    });
+
+    it('should keep encoded markup characters, which stay inside the attribute', () => {
+        expect(isSafeHref('https://x.test/?q=&lt;x&gt;')).toBe(true);
+        expect(isSafeHref('https://x.test/?q=&quot;a&quot;')).toBe(true);
+        expect(isSafeHref('https://x.test/?q="a"')).toBe(false);
+        expect(isSafeHref('&#106;avascript:alert(1)')).toBe(false);
+    });
+});
+
+describe('toLegacyPlainText with hostile input', () => {
+    it('should give no tree for a value nested past the limit without parsing it', () => {
+        const parse = vi.spyOn(JSON, 'parse');
+        const result = toLegacyPlainText(createBareNesting(PLAIN_TEXT_NESTING), { mentionText: () => '' });
+        expect(parse).not.toHaveBeenCalled();
+        parse.mockRestore();
+
+        expect(result).toEqual({ status: 'no-legacy-tree' });
     });
 });

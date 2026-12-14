@@ -1,0 +1,3 @@
+{"rule": "read-link-safe-href", "description": "keep a relative, an https, a mailto and a tel link address",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/document/123", "children": [{"text": "Lorem"}]}, {"type": "a", "url": "https://example.com/path?query=1#section", "children": [{"text": "ipsum"}]}, {"type": "a", "url": "mailto:info@example.com", "children": [{"text": "dolor"}]}, {"type": "a", "url": "tel:+41445520222", "children": [{"text": "sit"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/document/123"}}, {"text": "ipsum", "link": {"href": "https://example.com/path?query=1#section"}}, {"text": "dolor", "link": {"href": "mailto:info@example.com"}}, {"text": "sit", "link": {"href": "tel:+41445520222"}}]}]}

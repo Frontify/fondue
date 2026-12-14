@@ -1,0 +1,4 @@
+{"rule": "read-inline-other-type", "description": "keep an inline element of the type link whole as unknown content",
+"legacy": [{"type": "p", "children": [{"type": "link", "url": "/page", "children": [{"text": "Lorem"}]}]}],
+"document": [{"type": "paragraph", "children": [{"type": "link", "url": "/page", "children": [{"text": "Lorem"}]}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [0, 0]}]}

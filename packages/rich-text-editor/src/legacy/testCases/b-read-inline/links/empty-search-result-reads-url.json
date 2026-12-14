@@ -1,0 +1,4 @@
+{"rule": "read-link-chosen-link", "description": "read the url of an anchor whose chosen link address is empty and the new tab of its chosen link, and review the chosen link it cannot keep",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "target": "_blank", "chosenLink": {"searchResult": {"link": ""}, "openInNewTab": true}, "children": [{"text": "Lorem"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page", "openInNewTab": true}}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0, 0]}]}

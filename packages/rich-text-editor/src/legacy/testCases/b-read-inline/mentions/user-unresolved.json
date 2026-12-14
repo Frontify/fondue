@@ -1,0 +1,4 @@
+{"rule": "code-mention-unresolved", "description": "review a user mention without a resolver and use its value as the name",
+"legacy": [{"type": "p", "children": [{"type": "mention", "value": "Ada Lovelace", "category": "user", "id": "user-1", "children": [{"text": ""}]}]}],
+"document": [{"type": "paragraph", "children": [{"type": "mention", "id": "user-1", "username": "", "name": "Ada Lovelace"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "mention-unresolved", "path": [0, 0]}]}

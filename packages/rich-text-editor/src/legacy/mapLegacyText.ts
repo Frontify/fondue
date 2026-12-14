@@ -2,12 +2,15 @@
 
 import { parseLegacyColor } from './color';
 import { type CopyBudget, chargeCopyBudget, copyValue, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
+import { LINK_KEY, deleteUnsafeAddresses } from './link';
 import {
+    type ConvertLegacyRichTextOptions,
     type LegacyElement,
     type LegacyRichTextPath,
     type LegacyRichTextReviewCode,
     type LegacyRichTextReviewDiagnostic,
     type LegacyText,
+    type LinkValue,
     type OpenBlock,
     type OpenInline,
 } from './types';
@@ -33,13 +36,15 @@ export type MappingContext = {
     diagnostics: LegacyRichTextReviewDiagnostic[];
     copyBudget: CopyBudget;
     reservedTypePath?: LegacyRichTextPath;
+    resolveMention: ConvertLegacyRichTextOptions['resolveMention'];
 };
 /** `'item'` when legacy draws the line in its text's style (list item and check item), `'block'` when the block's type decides and a leaf style is not drawn. */
 export type TextStyleSource = 'block' | 'item';
-type TextLeafOptions = {
+export type TextLeafOptions = {
     path: LegacyRichTextPath;
     blockStyle: string;
     styleSource: TextStyleSource;
+    link?: LinkValue;
     context: MappingContext;
 };
 
@@ -52,11 +57,11 @@ const RESERVED_TEXT_KEYS = new Set<string>([
     LEGACY_TYPE_KEY,
     LEGACY_CHILDREN_KEY,
     FONT_COLOR_KEY,
-    'link',
+    LINK_KEY,
     ...TEXT_MARK_KEYS,
 ]);
 
-const isOpenText = (inline: OpenInline): inline is OpenText => {
+export const isOpenText = (inline: OpenInline): inline is OpenText => {
     return inline.type === undefined;
 };
 
@@ -105,12 +110,41 @@ const noteReservedType = (element: LegacyElement, path: LegacyRichTextPath, cont
     context.reservedTypePath ??= findReservedType(element, path);
 };
 
+// A kept-whole element is shown as it is, so an address a link would have dropped must not survive in it.
+const dropUnsafeAddresses = (copy: object, path: LegacyRichTextPath, context: MappingContext): void => {
+    const pending: PendingDescendant[] = [{ node: copy, path }];
+
+    while (pending.length > 0) {
+        const next = pending.pop();
+        if (next === undefined) {
+            break;
+        }
+
+        const { node, path: nodePath } = next;
+        if (typeof node !== 'object' || node === null) {
+            continue;
+        }
+
+        if (deleteUnsafeAddresses(node)) {
+            report(context, 'link-unsafe', nodePath);
+        }
+
+        const children: unknown = Reflect.get(node, LEGACY_CHILDREN_KEY);
+        if (Array.isArray(children)) {
+            for (let index = children.length - 1; index >= 0; index--) {
+                pending.push({ node: children[index], path: [...nodePath, index] });
+            }
+        }
+    }
+};
+
 /** Keeps an element the mapping cannot read as it is, and reports it for review. */
 export const keepWhole = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): KeptWholeNode => {
     report(context, 'unknown-element', path);
     noteReservedType(element, path, context);
     const copy: KeptWholeNode = { type: element.type };
     copyElementInto(copy, element, context);
+    dropUnsafeAddresses(copy, path, context);
 
     return copy;
 };
@@ -221,7 +255,7 @@ const readTextStyleEntries = (
 };
 
 const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] => {
-    const { path, blockStyle, styleSource, context } = options;
+    const { path, blockStyle, styleSource, link, context } = options;
     const entries: MarkEntry[] = [];
     const acceptedKeys = ['text'];
 
@@ -253,6 +287,10 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
         } else {
             entries.push({ key: FONT_COLOR_KEY, value: { color } });
         }
+    }
+
+    if (link !== undefined) {
+        entries.push({ key: LINK_KEY, value: link });
     }
 
     entries.push(...readTextStyleEntries(leaf, blockStyle, styleSource, acceptedKeys));

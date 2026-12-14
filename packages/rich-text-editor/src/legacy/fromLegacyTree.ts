@@ -4,6 +4,7 @@ import { readAlignment } from './alignment';
 import { copyValue, createCopyBudget, isCopyBudgetExhausted, setOwn } from './copyValue';
 import { isLegacyText } from './legacyNode';
 import { MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
+import { appendInlineElement } from './mapLegacyInline';
 import {
     type MappingContext,
     type OpenNode,
@@ -14,6 +15,7 @@ import {
     report,
 } from './mapLegacyText';
 import {
+    type ConvertLegacyRichTextOptions,
     type LegacyElement,
     type LegacyNode,
     type LegacyRichTextPath,
@@ -48,6 +50,7 @@ import {
     isCheckListTextStyle,
 } from './vocabulary';
 
+type FromLegacyTreeOptions = Pick<ConvertLegacyRichTextOptions, 'resolveMention'>;
 type FromLegacyTreeResult =
     | { status: 'mapped'; blocks: OpenBlock[]; diagnostics: LegacyRichTextReviewDiagnostic[] }
     | { status: 'limit-exceeded' }
@@ -193,7 +196,7 @@ const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] =>
         if (isLegacyText(node)) {
             appendTextLeaf(inlines, node, { path, blockStyle, styleSource, context });
         } else {
-            inlines.push(keepWhole(node, path, context));
+            appendInlineElement(inlines, node, { path, blockStyle, styleSource, context });
         }
     }
 
@@ -577,10 +580,11 @@ const mapTopLevel = (tree: LegacyRichTextTree, context: MappingContext): TopLeve
 };
 
 /** Maps a validated legacy tree to blocks of the open document, listing every place a human should look at. */
-export const fromLegacyTree = (tree: LegacyRichTextTree): FromLegacyTreeResult => {
+export const fromLegacyTree = (tree: LegacyRichTextTree, options: FromLegacyTreeOptions): FromLegacyTreeResult => {
     const context: MappingContext = {
         diagnostics: [],
         copyBudget: createCopyBudget(MAX_COPIED_VALUES),
+        resolveMention: options.resolveMention,
     };
     const mapping = mapTopLevel(tree, context);
     if (mapping.status === 'limit-exceeded' || isCopyBudgetExhausted(context.copyBudget)) {

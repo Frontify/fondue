@@ -1,0 +1,3 @@
+{"rule": "read-mention-unusable", "description": "refuse a mention with a category outside the three because it would be read as a real mention",
+"legacy": [{"type": "p", "children": [{"type": "mention", "id": "user-1", "category": "team", "children": [{"text": ""}]}]}],
+"outcome": "unsupported", "diagnostics": [{"code": "reserved-type", "path": [0, 0]}]}

@@ -1,0 +1,3 @@
+{"rule": "read-mention-inline", "description": "convert a mention with a numeric id to a mention inline with the id as text",
+"legacy": [{"type": "p", "children": [{"type": "mention", "value": "Lorem", "category": "user", "id": 7, "children": [{"text": ""}]}]}], "mentions": {"7": {"status": "resolved", "username": "@lorem", "name": "Lorem"}},
+"document": [{"type": "paragraph", "children": [{"type": "mention", "id": "7", "username": "@lorem", "name": "Lorem"}]}]}

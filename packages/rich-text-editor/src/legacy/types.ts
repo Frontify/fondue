@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type RteBlockNode } from '#/core/model';
-import { type RteBlock, type RteDocument } from '#/documentFormat';
+import { type RteBlock, type RteDocument, type RteText } from '#/documentFormat';
 
 export { type RteDocument, type RteText } from '#/documentFormat';
 export { DOCUMENT_VERSION } from '#/core/model';
@@ -9,6 +9,9 @@ export { DOCUMENT_VERSION } from '#/core/model';
 type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
 type TextStyleBlock = Extract<RteBlock, { type: 'textStyle' }>;
 type OfficialInline = ParagraphBlock['children'][number];
+export type MentionInline = Extract<OfficialInline, { type: 'mention' }>;
+export type LinkValue = NonNullable<RteText['link']>;
+export type LinkAppearance = Extract<LinkValue, { appearance: unknown }>['appearance'];
 export type Alignment = NonNullable<ParagraphBlock['align']>;
 export type TextStyleName = TextStyleBlock['style'];
 type ListBlock = Extract<RteBlock, { type: 'bulletList' }>;
@@ -42,6 +45,10 @@ export type LegacyRichTextPath = readonly number[];
 /**
  * What the reader changed or kept without a mapping, so a person should check it:
  * - `indent-jump`: a check item is more than one level deeper than the one before, or the first item is above level 0.
+ * - `link-unsafe`: an address is not safe, so it is dropped; a link's text stays without the link.
+ * - `link-conflict`: an anchor's url or target differs from its chosen link, so the chosen link wins.
+ * - `button-style-unknown`: a button style is not one the new format has, so the link has no appearance.
+ * - `mention-unresolved`: a mention's names cannot be looked up, so it keeps its stored name and an empty username.
  * - `excluded-marks`: a text leaf has subscript and superscript, so superscript is dropped.
  * - `color-unparsed`: a colour value cannot be read, so it is dropped.
  * - `unknown-element`: an element is kept whole because the reader does not map it.
@@ -49,6 +56,10 @@ export type LegacyRichTextPath = readonly number[];
  */
 export type LegacyRichTextReviewCode =
     | 'indent-jump'
+    | 'link-unsafe'
+    | 'link-conflict'
+    | 'button-style-unknown'
+    | 'mention-unresolved'
     | 'excluded-marks'
     | 'color-unparsed'
     | 'unknown-element'
@@ -71,6 +82,20 @@ export type LegacyRichTextInvalidCode = 'invalid-value' | 'invalid-node';
 export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTextPath };
 export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReviewCode>;
 
+/** What a host's lookup returns for a mention; a lookup that throws or returns anything else counts as unresolved. */
+export type MentionLookup =
+    | ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>)
+    | { status: 'unresolved' };
+export type ResolveMention = (kind: MentionInline['kind'], id: string) => MentionLookup;
+
+export type ConvertLegacyRichTextOptions = {
+    /**
+     * Looks up a mention's display names.
+     * Unresolved or absent: an empty username, the legacy `value` as the name and a mention-unresolved review.
+     */
+    resolveMention?: ResolveMention;
+};
+
 /**
  * The result of converting a legacy value. Each outcome tells a host what to do:
  * - `exact`: `document` is a closed document. Save it.
@@ -91,3 +116,13 @@ export type ConvertLegacyRichTextResult =
           diagnostics: LegacyRichTextDiagnostic<LegacyRichTextUnsupportedCode>[];
       }
     | { outcome: 'invalid'; document: null; diagnostics: LegacyRichTextDiagnostic<LegacyRichTextInvalidCode>[] };
+
+export type MentionText = (...parameters: Parameters<ResolveMention>) => string;
+
+export type ToLegacyPlainTextOptions = {
+    /** Gives the text a mention reads as. It has no default, so the caller decides how a mention shows. */
+    mentionText: MentionText;
+};
+
+/** The text of a legacy tree; `no-legacy-tree` when the value is not JSON (legacy HTML), is JSON but not an array, or is nested too deep. */
+export type ToLegacyPlainTextResult = { status: 'text'; text: string } | { status: 'no-legacy-tree' };

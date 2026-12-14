@@ -1,0 +1,4 @@
+{"rule": "code-link-unsafe", "description": "drop an unsafe address on a button and in the chosen link of an anchor and review both",
+"legacy": [{"type": "p", "children": [{"type": "button", "url": "javascript:alert(1)", "buttonStyle": "primary", "children": [{"text": "Lorem"}]}, {"text": " "}, {"type": "a", "url": "/safe", "chosenLink": {"searchResult": {"link": "javascript:alert(1)"}}, "children": [{"text": "ipsum"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem ipsum"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "link-unsafe", "path": [0, 0]}, {"code": "link-unsafe", "path": [0, 2]}]}

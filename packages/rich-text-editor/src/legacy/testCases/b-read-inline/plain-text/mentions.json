@@ -1,0 +1,4 @@
+{"rule": "plain-text-mention", "description": "read a group mention through the mention text",
+"legacy": [{"type": "p", "children": [{"text": "Lorem "}, {"type": "mention", "category": "group", "id": 7, "value": "Ipsum", "children": [{"text": "Child"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem "}, {"type": "mention", "id": "7", "username": "", "name": "Ipsum", "kind": "group"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "mention-unresolved", "path": [0, 1]}], "plainText": {"status": "text", "text": "Lorem group:7"}}

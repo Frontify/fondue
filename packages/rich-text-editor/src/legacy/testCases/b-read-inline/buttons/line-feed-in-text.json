@@ -1,0 +1,4 @@
+{"rule": "read-button-kept-whole", "description": "keep a button whose text holds a line feed whole and review it",
+"legacy": [{"type": "p", "children": [{"type": "button", "url": "/page", "children": [{"text": "Lorem\nipsum"}]}]}],
+"document": [{"type": "paragraph", "children": [{"type": "button", "url": "/page", "children": [{"text": "Lorem\nipsum"}]}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [0, 0]}]}

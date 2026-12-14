@@ -1,0 +1,4 @@
+{"rule": "read-link-child-element", "description": "keep a block inside a link whole and still link the text beside it",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "children": [{"text": "Lorem"}, {"type": "p", "children": [{"text": "ipsum"}]}, {"text": "dolor"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page"}}, {"type": "p", "children": [{"text": "ipsum"}]}, {"text": "dolor", "link": {"href": "/page"}}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [0, 0, 1]}]}

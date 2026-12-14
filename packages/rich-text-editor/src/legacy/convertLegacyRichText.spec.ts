@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { readRows, toStoredValue } from './testCases';
-import { type LegacyRichTextTree } from './types';
+import { type LegacyRichTextTree, type ResolveMention } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 const MAX_DOCUMENT_MEBIBYTES = 5;
@@ -56,6 +56,39 @@ const readTextLeafMarks = (block: unknown, key: string): unknown[] => {
 
 const readNested = (mark: unknown): unknown => Reflect.get(Object(mark), 'nested');
 
+const MENTION_ID = 'user-1';
+const MENTION_NAME = 'Ada Lovelace';
+const MENTION_PATH = [0, 0];
+
+const convertMention = (resolveMention: ResolveMention) => {
+    const mention = { type: 'mention', category: 'user', id: MENTION_ID, value: MENTION_NAME, children: [{ text: '' }] };
+
+    return convertLegacyRichText(JSON.stringify([{ type: 'p', children: [mention] }]), { resolveMention });
+};
+
+const throwingLookup: ResolveMention = () => {
+    throw new Error('lookup failed');
+};
+
+// A host without types can hand back anything, so these results are cast on purpose.
+const lookupWithoutUsername = (() => ({ status: 'resolved', name: 'Ada' })) as unknown as ResolveMention;
+const lookupWithNumericName = (() => ({ status: 'resolved', username: 'ada', name: 42 })) as unknown as ResolveMention;
+const lookupWithUnknownStatus = (() => ({ status: 'pending' })) as unknown as ResolveMention;
+const lookupWithoutObject = (() => 'resolved') as unknown as ResolveMention;
+const lookupWithThrowingUsername = (() => ({
+    status: 'resolved',
+    get username() {
+        throw new Error('username failed');
+    },
+    name: 'Ada',
+})) as unknown as ResolveMention;
+const lookupWithRevokedProxy = (() => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+
+    return proxy;
+}) as unknown as ResolveMention;
+
 const rows = readRows();
 const treeRows = rows.filter((row) => Array.isArray(row.legacy));
 
@@ -102,6 +135,29 @@ describe('convertLegacyRichText mapping', () => {
     });
 });
 
+describe('convertLegacyRichText mention lookup', () => {
+    it.each([
+        ['throws', throwingLookup],
+        ['returns no object', lookupWithoutObject],
+        ['has a status that is neither resolved nor unresolved', lookupWithUnknownStatus],
+        ['resolves without a username', lookupWithoutUsername],
+        ['resolves with a name that is not a string', lookupWithNumericName],
+        ['resolves with a username that throws when read', lookupWithThrowingUsername],
+        ['resolves with a revoked proxy', lookupWithRevokedProxy],
+    ])('should read a mention as unresolved when the lookup %s', (_name, resolveMention) => {
+        const result = convertMention(resolveMention);
+
+        expect(result.outcome).toBe('requires-review');
+        expect(result.diagnostics).toEqual([{ code: 'mention-unresolved', path: MENTION_PATH }]);
+        expect(result.document?.blocks).toEqual([
+            {
+                type: 'paragraph',
+                children: [{ type: 'mention', id: MENTION_ID, username: '', name: MENTION_NAME }],
+            },
+        ]);
+    });
+});
+
 describe('convertLegacyRichText prototype keys', () => {
     it.each(['__proto__', 'constructor', 'prototype', 'toString'])(
         'should keep the key %s as plain data and leave prototypes untouched',
@@ -129,37 +185,6 @@ describe('convertLegacyRichText prototype keys', () => {
         expect(Object.getPrototypeOf(block)).toBe(Object.prototype);
         expect(Object.keys(block ?? {})).toEqual(['type', '__proto__', 'children']);
         expect(Reflect.get({}, 'polluted')).toBeUndefined();
-    });
-});
-
-describe('convertLegacyRichText inline elements', () => {
-    it('should keep an anchor whole and review it', () => {
-        const anchor = { type: 'a', url: 'https://example.com', children: [{ text: 'Docs' }] };
-        const result = convertTree([{ type: 'p', children: [anchor] }]);
-
-        expect(result.outcome).toBe('requires-review');
-        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [anchor] }]);
-    });
-
-    it('should keep a button whole and review it', () => {
-        const button = { type: 'button', url: 'https://example.com', children: [{ text: 'Docs' }] };
-        const result = convertTree([{ type: 'p', children: [button] }]);
-
-        expect(result.outcome).toBe('requires-review');
-        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [button] }]);
-    });
-
-    it('should refuse a mention as a type the new format declares', () => {
-        const mention = { type: 'mention', id: '7', category: 'user', value: 'Ada', children: [{ text: '' }] };
-        const result = convertTree([{ type: 'p', children: [mention] }]);
-
-        expect(result).toEqual({
-            outcome: 'unsupported',
-            document: null,
-            diagnostics: [{ code: 'reserved-type', path: [0, 0] }],
-        });
     });
 });
 

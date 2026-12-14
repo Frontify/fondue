@@ -1,0 +1,4 @@
+{"rule": "plain-text-skip-non-nodes", "description": "skip values that are neither a text nor an element",
+"legacy": [null,
+    {"type": "p", "children": [{"text": "Lorem"}, true]}],
+"outcome": "invalid", "diagnostics": [{"code": "invalid-node", "path": [0]}], "plainText": {"status": "text", "text": "Lorem"}}

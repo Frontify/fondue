@@ -100,12 +100,19 @@ export { toPlainText } from './codecs/text/toPlainText';
 
 export {
     convertLegacyRichText,
+    toLegacyPlainText,
+    type ConvertLegacyRichTextOptions,
     type ConvertLegacyRichTextResult,
     type LegacyRichTextDiagnostic,
     type LegacyRichTextInvalidCode,
     type LegacyRichTextPath,
     type LegacyRichTextReviewCode,
     type LegacyRichTextUnsupportedCode,
+    type MentionLookup,
+    type MentionText,
+    type ResolveMention,
+    type ToLegacyPlainTextOptions,
+    type ToLegacyPlainTextResult,
 } from './legacy';
 
 // --- Plugin authoring ---
