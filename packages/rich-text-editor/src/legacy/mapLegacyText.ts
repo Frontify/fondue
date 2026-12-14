@@ -230,7 +230,7 @@ const readTextStyleEntries = (
     if (textStyle === blockStyle) {
         acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
 
-        return [];
+        return [{ key: LEGACY_TEXT_STYLE_KEY, value: textStyle }];
     }
 
     if (blockStyle === LEGACY_PARAGRAPH_TYPE && isCheckListTextStyle(textStyle)) {
