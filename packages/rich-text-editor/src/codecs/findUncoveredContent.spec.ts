@@ -70,6 +70,37 @@ const plugins: RtePlugin[] = [
         }),
     }),
     definePlugin({
+        id: 'grid',
+        content: defineContent({
+            blocks: {
+                board: defineBlock({
+                    content: { parts: ['strip'] },
+                    gridRole: 'grid',
+                    toHtml: () => ({ tag: 'div', children: true }),
+                    parse: [],
+                }),
+                strip: defineBlock({
+                    content: { parts: ['cell', 'head'] },
+                    gridRole: 'row',
+                    toHtml: () => ({ tag: 'div', children: true }),
+                    parse: [],
+                }),
+                cell: defineBlock({
+                    content: { blocks: ['paragraph'] },
+                    gridRole: 'slot',
+                    toHtml: () => ({ tag: 'div', children: true }),
+                    parse: [],
+                }),
+                head: defineBlock({
+                    content: { blocks: ['paragraph'] },
+                    gridRole: 'headerSlot',
+                    toHtml: () => ({ tag: 'div', children: true }),
+                    parse: [],
+                }),
+            },
+        }),
+    }),
+    definePlugin({
         id: 'list',
         content: defineContent({
             blocks: {
@@ -173,15 +204,51 @@ describe('findUncoveredContent', () => {
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([{ kind: 'text', path: [0, 0, 1] }]);
     });
 
-    it('reports marks and inlines inside a code block', () => {
+    it('reports a code block once, as a block, when a child is a mark or an inline', () => {
         const stored = doc({
             type: 'snippet',
             children: [{ text: 'a', bold: true }, { type: 'mention' }],
         });
 
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
-            { kind: 'mark', name: 'bold', path: [0, 0] },
-            { kind: 'inline', name: 'mention', path: [0, 1] },
+            { kind: 'block', name: 'snippet', path: [0] },
+        ]);
+    });
+
+    it('covers a code block of bare text runs', () => {
+        const stored = doc({ type: 'snippet', children: [{ text: 'a' }, { text: 'b' }] });
+
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
+    });
+
+    it('reports a code block whose run text is not a string', () => {
+        const stored = doc({ type: 'snippet', children: [{ text: 5 }] } as unknown as RteBlockNode);
+
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
+            { kind: 'block', name: 'snippet', path: [0] },
+        ]);
+    });
+
+    it('covers the spans of a slot and a header slot and reports them on a block that is no slot', () => {
+        const spans = { colspan: 2, rowspan: 1 };
+        const stored = doc(
+            {
+                type: 'board',
+                children: [
+                    {
+                        type: 'strip',
+                        children: [
+                            withAttributes({ type: 'cell', children: [paragraph({ text: 'a' })] }, spans),
+                            withAttributes({ type: 'head', children: [paragraph({ text: 'b' })] }, spans),
+                        ],
+                    },
+                ],
+            },
+            withAttributes({ type: 'tinted', children: [{ text: 'c' }] }, { colspan: 2 }),
+        );
+
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
+            { kind: 'attribute', name: 'colspan', path: [1] },
         ]);
     });
 
@@ -253,10 +320,12 @@ describe('findUncoveredContent', () => {
         expect(findUncoveredContent(doc(paragraph({ text: 'a', italic: value })), { plugins })).toStrictEqual([]);
     });
 
-    it('reports a key of a code block run whatever its value', () => {
+    it('reports a code block with a key on a run whatever its value', () => {
         const stored = doc({ type: 'snippet', children: [{ text: 'a', bold: false }] });
 
-        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([{ kind: 'mark', name: 'bold', path: [0, 0] }]);
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
+            { kind: 'block', name: 'snippet', path: [0] },
+        ]);
     });
 
     it('does not report a mark of a run without text in a text block', () => {

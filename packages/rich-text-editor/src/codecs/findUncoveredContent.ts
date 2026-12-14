@@ -18,6 +18,7 @@ export type RichTextDocumentPath = readonly number[];
 /**
  * Content the given plugins cannot edit: the editor keeps it as a placeholder or as carried keys and writes it back unchanged.
  * A mark's path is its text run's; an attribute's path is its block's.
+ * A block of code with any child that is not a bare text run is reported whole, as a `block`, because the editor keeps the whole block as a placeholder.
  */
 export type UncoveredContent =
     | {
@@ -36,6 +37,9 @@ const TEXT_KEY = 'text';
 // The editor reads `type` off a text run as nothing, so it is no mark either.
 const NON_MARK_KEYS = new Set([TEXT_KEY, 'type']);
 const STRUCTURE_KEYS = new Set(['type', 'children']);
+// A slot always has its spans while editing, whether or not the block declares them.
+const SLOT_ROLES: readonly (BlockDefinition['gridRole'])[] = ['slot', 'headerSlot'];
+const SLOT_SPAN_KEYS = new Set(['colspan', 'rowspan']);
 
 const childKindOf = (content: ContentModel | undefined): ChildKind => {
     if (typeof content === 'object') {
@@ -70,6 +74,10 @@ const findUncoveredAttributes = (
             continue;
         }
 
+        if (SLOT_SPAN_KEYS.has(key) && SLOT_ROLES.includes(definition.gridRole)) {
+            continue;
+        }
+
         // The shared block attributes go only to blocks that hold text.
         if (definition.content === 'text' && registry.blockAttributes.has(key)) {
             continue;
@@ -101,13 +109,11 @@ const findUncoveredMarks = (
     }
 };
 
-// The editor keeps a code block editable only when each run holds nothing but `text`, whatever the other values are.
-const findUncoveredCodeKeys = (run: RteTextNode, path: RichTextDocumentPath, found: UncoveredContent[]): void => {
-    for (const key of Object.keys(run)) {
-        if (key !== TEXT_KEY) {
-            found.push({ kind: 'mark', name: key, path });
-        }
-    }
+// The editor keeps a code block editable only when each child is a run of bare text: its one key is `text`, holding a string.
+const isPlainRun = (child: StoredChild): boolean => {
+    const keys = Object.keys(child);
+
+    return keys.length === 1 && keys[0] === TEXT_KEY && isTextRun(child) && typeof child.text === 'string';
 };
 
 const findUncoveredInRun = (
@@ -122,7 +128,7 @@ const findUncoveredInRun = (
             findUncoveredMarks(run, path, registry, found);
             break;
         case 'code':
-            findUncoveredCodeKeys(run, path, found);
+            // The whole block is checked once, where it is read.
             break;
         case 'blocks':
         case 'none':
@@ -146,7 +152,7 @@ const findUncoveredInElement = (
             }
             break;
         case 'code':
-            found.push({ kind: 'inline', name: element.type, path });
+            // The whole block is checked once, where it is read.
             break;
         case 'blocks':
             if (registry.blocks.has(element.type) && !blockTypes.includes(element.type)) {
@@ -175,11 +181,18 @@ const findUncoveredInBlock = (
         return;
     }
 
+    const kind = childKindOf(definition.content);
+    const children: readonly StoredChild[] = block.children ?? [];
+
+    // The placeholder keeps the whole block as stored, so nothing inside it is read.
+    if (kind === 'code' && !children.every(isPlainRun)) {
+        found.push({ kind: 'block', name: block.type, path });
+        return;
+    }
+
     findUncoveredAttributes(block, definition, path, registry, found);
 
-    const kind = childKindOf(definition.content);
     const blockTypes = typeof definition.content === 'object' ? childBlockTypesOf(definition.content, registry) : [];
-    const children: readonly StoredChild[] = block.children ?? [];
     for (const [index, child] of children.entries()) {
         const childPath = [...path, index];
 
@@ -201,6 +214,7 @@ export type FindUncoveredContentOptions = {
 
 /**
  * Lists the blocks, inlines, marks, attributes, misplaced blocks and misplaced text runs of a document that the given plugins cannot edit.
+ * A block of code is listed once, as a block, when any child is not a bare text run.
  *
  * @example
  * const uncovered = findUncoveredContent(converted.document, { plugins });
