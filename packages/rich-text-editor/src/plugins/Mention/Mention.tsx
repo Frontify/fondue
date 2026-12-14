@@ -26,10 +26,11 @@ export type MentionContentOptions = {
      */
     trigger?: string;
     /**
-     * What a stored mention with no username shows, for each kind. The label is content, so the
-     * editor's locale does not apply: pass text in the language of the document. A kind left out
-     * keeps its English label, and a blank label is shown as given.
-     * @default { user: 'Unknown person', group: 'Unknown group', all: 'Unknown mention' }
+     * What a stored mention with no username shows, for each kind. A kind left out shows
+     * "Unknown person", "Unknown group" or "Unknown mention". The label is content, so the
+     * editor's locale does not apply: pass text in the language of the document. A blank label
+     * is shown as given.
+     * @default {}
      */
     unknownLabels?: MentionUnknownLabels;
 };

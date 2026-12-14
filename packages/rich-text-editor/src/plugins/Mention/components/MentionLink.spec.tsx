@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { type EditorControlApi } from '#/core';
 
 import { mentionDisplay } from '../helpers/display';
-import { mentionContent } from '../Mention';
+import { mentionContent, mentionPlugin } from '../Mention';
 import { type MentionUnknownLabels, type MentionValue } from '../types';
 
 import { MentionEditor } from './MentionEditor';
@@ -159,6 +159,30 @@ describe('a mention stored with an empty username', () => {
 
     it('shows English in the editor view without labels from the host', () => {
         expect(labelIn(mountEditorWith(NO_USERNAME, {}))).toBe('Unknown person');
+    });
+
+    it('shows the label of the host in the edit view of the plugin, and English without it', () => {
+        const mountPluginEdit = (labels: MentionUnknownLabels): HTMLElement => {
+            const Edit = mentionPlugin({ items: [], unknownLabels: labels }).edit?.mention;
+            if (!Edit) {
+                throw new Error('no edit view');
+            }
+            return mount(
+                <Edit
+                    value={NO_USERNAME}
+                    setValue={() => {}}
+                    isFocused={false}
+                    isSelected={false}
+                    isOpen={false}
+                    setOpen={() => {}}
+                    remove={() => {}}
+                    api={{} as EditorControlApi}
+                />,
+            );
+        };
+
+        expect(labelIn(mountPluginEdit({ user: 'Unbekannte Person' }))).toBe('Unbekannte Person');
+        expect(labelIn(mountPluginEdit({}))).toBe('Unknown person');
     });
 
     it('shows the label of the host in the reading view, and English without it', () => {
