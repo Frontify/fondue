@@ -1,0 +1,7 @@
+{
+    "rule": "proof-census-coverage",
+    "description": "cover the census plain text: refuse a stored text that is not JSON as an html value",
+    "legacy": "Lorem ipsum",
+    "outcome": "unsupported",
+    "diagnostics": [{ "code": "html-value", "path": [] }]
+}

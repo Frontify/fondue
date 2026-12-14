@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "an inline code run",
+"stored": [{"type": "p", "align": "left", "children": [{"text": "Run ", "textStyle": "p"}, {"text": "pnpm test", "textStyle": "p", "code": true}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": []}

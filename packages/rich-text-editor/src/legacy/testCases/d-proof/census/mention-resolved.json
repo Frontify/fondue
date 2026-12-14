@@ -1,0 +1,5 @@
+{"rule": "proof-census-coverage", "description": "cover the census mention: resolve a user mention and write it back with empty leaves around it",
+"legacy": [{"type": "p", "children": [{"type": "mention", "value": "Ada Lovelace", "category": "user", "id": "user-1", "children": [{"text": ""}]}]}],
+"mentions": {"user-1": {"status": "resolved", "username": "Ada Lovelace", "name": "Ada Lovelace"}},
+"document": [{"type": "paragraph", "children": [{"type": "mention", "id": "user-1", "username": "Ada Lovelace", "name": "Ada Lovelace"}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "mention", "value": "Ada Lovelace", "category": "user", "id": "user-1", "children": [{"text": ""}]}, {"text": ""}]}]}

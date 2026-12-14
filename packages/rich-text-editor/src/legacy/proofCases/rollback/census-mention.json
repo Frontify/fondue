@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a mention that starts a paragraph",
+"stored": [{"type": "p", "align": "left", "children": [{"text": "", "textStyle": "p"}, {"id": "user-1", "type": "mention", "value": "Ada Lovelace", "category": "user", "children": [{"text": ""}]}, {"text": " please review", "textStyle": "p"}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": ["user-1"]}

@@ -1,0 +1,5 @@
+{"rule": "proof-exact-validates", "description": "convert a text style and a list to an exact document",
+"legacy": [{"type": "heading1", "children": [{"text": "Lorem"}]},
+    {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum", "italic": true}]}]}]}],
+"document": [{"type": "textStyle", "style": "heading1", "children": [{"text": "Lorem"}]},
+    {"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum", "italic": true}]}]}]}]}

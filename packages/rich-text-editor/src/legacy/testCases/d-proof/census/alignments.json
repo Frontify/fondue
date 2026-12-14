@@ -1,0 +1,22 @@
+{
+    "rule": "proof-census-coverage",
+    "description": "cover the census alignments left, center, right and justify: keep each on its paragraph and write it back unchanged",
+    "legacy": [
+        { "type": "p", "align": "left", "children": [{ "text": "Lorem" }] },
+        { "type": "p", "align": "center", "children": [{ "text": "ipsum" }] },
+        { "type": "p", "align": "right", "children": [{ "text": "dolor" }] },
+        { "type": "p", "align": "justify", "children": [{ "text": "sit" }] }
+    ],
+    "document": [
+        { "type": "paragraph", "align": "left", "children": [{ "text": "Lorem" }] },
+        { "type": "paragraph", "align": "center", "children": [{ "text": "ipsum" }] },
+        { "type": "paragraph", "align": "right", "children": [{ "text": "dolor" }] },
+        { "type": "paragraph", "align": "justify", "children": [{ "text": "sit" }] }
+    ],
+    "written": [
+        { "type": "p", "align": "left", "children": [{ "text": "Lorem" }] },
+        { "type": "p", "align": "center", "children": [{ "text": "ipsum" }] },
+        { "type": "p", "align": "right", "children": [{ "text": "dolor" }] },
+        { "type": "p", "align": "justify", "children": [{ "text": "sit" }] }
+    ]
+}

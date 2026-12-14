@@ -1,0 +1,5 @@
+{"rule": "proof-round-trip", "description": "convert a comment with a link and a mention and write it back unchanged",
+"legacy": [{"type": "p", "children": [{"text": "Lorem "}, {"type": "a", "url": "https://example.com/docs", "target": "_blank", "children": [{"text": "ipsum"}]}, {"text": " "}, {"type": "mention", "value": "Ada Lovelace", "category": "user", "id": "user-1", "children": [{"text": ""}]}, {"text": ""}]}],
+"mentions": {"user-1": {"status": "resolved", "username": "Ada Lovelace", "name": "Ada Lovelace"}},
+"document": [{"type": "paragraph", "children": [{"text": "Lorem "}, {"text": "ipsum", "link": {"href": "https://example.com/docs", "openInNewTab": true}}, {"text": " "}, {"type": "mention", "id": "user-1", "username": "Ada Lovelace", "name": "Ada Lovelace"}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem "}, {"type": "a", "url": "https://example.com/docs", "target": "_blank", "children": [{"text": "ipsum"}]}, {"text": " "}, {"type": "mention", "value": "Ada Lovelace", "category": "user", "id": "user-1", "children": [{"text": ""}]}, {"text": ""}]}]}
