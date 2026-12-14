@@ -1,6 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 @use '../../styles/direction.module.scss';
+@use '../../styles/look.module.scss';
 @use '../../styles/stack.module.scss';
 @use '../shared/listLevels' as levels;
 
@@ -58,6 +59,9 @@ $numbered-extra-room: calc(var(--rte-list-extra-digits) * 1ch);
 
     @include levels.takes-levels;
     @include level-looks('numbered-list', $numbered-extra-room) {
+        @include look.look('body', $only: (font-family, font-weight, font-style));
+        // The browser's marker default is tabular figures, which some fonts draw as monospace; the host decides.
+        font-variant-numeric: inherit;
         font-size: levels.$body-font-size;
     }
 

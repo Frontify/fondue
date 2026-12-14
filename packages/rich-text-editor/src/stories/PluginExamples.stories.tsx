@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type Meta, type StoryObj } from '@storybook/react-vite';
-import { type ReactNode, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 
 // Stories import only the package public API. The consumer-plugin stories at
 // the bottom double as proof that the plugin contract is open: they define a
@@ -720,6 +720,52 @@ export const NumberedList: Story = {
             <div className={LAYOUT}>
                 <div className={FRAME}>
                     <RichTextEditor value={doc} onChange={setDoc} plugins={[numberedListPlugin()]} />
+                </div>
+                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
+            </div>
+        );
+    },
+};
+
+// `CSSProperties` has no custom property names, so the object is cast.
+/** The body face a host sets through the text style variables. */
+const HOST_BODY_FACE = {
+    '--rte-body-font-family': 'Georgia, serif',
+    '--rte-body-font-weight': '700',
+    '--rte-body-font-style': 'italic',
+} as CSSProperties;
+
+const HOST_FACE_NUMBERED_LIST: RteDocument = {
+    version: 1,
+    blocks: [
+        {
+            type: 'numberedList',
+            children: [
+                { type: 'listItem', children: [{ type: 'paragraph', children: [{ text: 'A start item' }] }] },
+                {
+                    type: 'listItem',
+                    children: [{ type: 'paragraph', align: 'center', children: [{ text: 'A centred item' }] }],
+                },
+            ],
+        },
+    ],
+};
+
+/** A numbered list in a host that sets the body face: the numbers follow the host's body face, like the item's text. */
+export const NumberedListHostFont: Story = {
+    render: () => {
+        const [doc, setDoc] = useState<RteDocument>(HOST_FACE_NUMBERED_LIST);
+        const plugins = [alignPlugin(), numberedListPlugin(), textStylePlugin()];
+
+        return (
+            <div className={LAYOUT} style={HOST_BODY_FACE}>
+                <div className="tw-flex tw-flex-col tw-gap-4">
+                    <div className={FRAME}>
+                        <RichTextEditor value={doc} onChange={setDoc} plugins={plugins} />
+                    </div>
+                    <div className={SURFACE}>
+                        <RichTextRenderer value={doc} plugins={plugins} />
+                    </div>
                 </div>
                 <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
             </div>
