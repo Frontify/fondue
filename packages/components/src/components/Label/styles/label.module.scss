@@ -80,9 +80,11 @@
         cursor: not-allowed;
     }
 
-    // Required asterisk
+    // Required asterisk. The empty alt text keeps it out of the field's accessible name;
+    // the plain `content` line is the fallback for browsers without alt text support.
     &[data-required='true']::after {
         content: '*';
+        content: '*' / '';
         display: flex;
         margin-inline-start: calc(-1 * var(--spacing-x-small));
         margin-top: -1px;
