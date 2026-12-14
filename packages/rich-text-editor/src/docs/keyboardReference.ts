@@ -1,11 +1,11 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { buildPluginRegistry, type RtePlugin, type RteShortcutOwner } from '#/core';
-import { enUS, ENGLISH } from '#/locales/en-US';
-import { labelContextOf, resolveLabel, translatorFor } from '#/ui/translation';
+import { ENGLISH } from '#/locales/en-US';
+import { ENGLISH_TRANSLATE, labelContextOf, resolveLabel } from '#/ui/translation';
 
 /** The reference is documentation, written in English like the rest of Fondue's. */
-const ENGLISH_LABELS = labelContextOf(ENGLISH, translatorFor(enUS));
+const ENGLISH_LABELS = labelContextOf(ENGLISH, ENGLISH_TRANSLATE);
 
 /** Each key is written as in a plugin's `hotkeys` (`Mod-b`). */
 export type KeyboardRow = {

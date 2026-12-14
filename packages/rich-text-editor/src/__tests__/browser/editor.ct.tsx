@@ -557,10 +557,10 @@ test.describe('accessibility', () => {
         const status = flyout.getByRole('status');
 
         await search.fill('cat');
-        await expect(status).toHaveText('2 results');
+        await expect(status).toHaveText('Results: 2');
 
         await search.fill('zzzzqx');
-        await expect(status).toHaveText('No matches');
+        await expect(status).toHaveText('No results');
 
         await search.fill('');
         await expect(status).toHaveText('');
@@ -573,7 +573,7 @@ test.describe('accessibility', () => {
         await page.getByRole('button', { name: 'Emoji' }).click();
         const flyout = page.getByRole('dialog', { name: 'Emoji' });
         await flyout.getByRole('searchbox', { name: 'Search emoji' }).fill('cat');
-        await expect(flyout.getByRole('status')).toHaveText('2 results');
+        await expect(flyout.getByRole('status')).toHaveText('Results: 2');
 
         expect(await violationsOf(page)).toEqual([]);
     });

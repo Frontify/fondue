@@ -3,4 +3,5 @@
     {"type": "p", "children": [{"text": "ipsum"}]}],
 "document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
     {"type": "columnBreak"},
-    {"type": "paragraph", "children": [{"text": "ipsum"}]}]}
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"columns": 2}

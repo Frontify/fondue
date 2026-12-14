@@ -1,5 +1,89 @@
 # @frontify/fondue-rich-text-editor
 
+## 0.1.0-rc.7
+
+### Minor Changes
+
+- [#3187](https://github.com/Frontify/fondue/pull/3187) [`b33d1bb`](https://github.com/Frontify/fondue/commit/b33d1bb0580148c56f638335a410340c5cbc9cab) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): add `convertLegacyRichText`, which reads a legacy Slate rich text value into the editor's document and reports what it could not keep. It is exported from the package root.
+
+- [#3191](https://github.com/Frontify/fondue/pull/3191) [`cfe7dba`](https://github.com/Frontify/fondue/commit/cfe7dba112844ead5aca5574b21806cc6e9e694a) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): add `findUncoveredContent(document, { plugins })`, which lists each block, inline, misplaced block and misplaced text run of a document that the given plugins cannot hold, with its path. A code block with a child that is not a bare text run is listed whole, as a block. A key the editor carries as it is, such as an undeclared key on a block or an unknown mark on a text run, is held and not listed.
+
+- [#3188](https://github.com/Frontify/fondue/pull/3188) [`974cea3`](https://github.com/Frontify/fondue/commit/974cea386785f1c23a1b4b95d941c6189d32195b) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): read legacy Slate links, buttons and mentions in `convertLegacyRichText`, and add `toLegacyPlainText`, which reads the plain text of a legacy Slate value. A new `resolveMention` option looks up a mention's names; without it, or when the lookup throws or returns anything but a resolved name and username, a mention reads its stored name and is reported as `mention-unresolved`. New review codes: `link-unsafe`, `link-conflict`, `button-style-unknown`, `mention-unresolved`. A link address is read only when it points somewhere safe both as stored and as an HTML attribute decodes it, so `&[#106](https://github.com/frontify/fondue/issues/106);avascript:` and an address that decodes to a control character, such as `&[#9](https://github.com/frontify/fondue/issues/9);//user@evil.test/`, are refused. A button address is read as the browser reaches it, decoded once (`?a=1&amp;b=2` reads as `?a=1&b=2`); an anchor address stays as stored.
+
+- [#3200](https://github.com/Frontify/fondue/pull/3200) [`8866746`](https://github.com/Frontify/fondue/commit/88667463fb2d8d3dc57c1fa089e8aee20cafc046) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): `convertLegacyRichText` reads every well-formed legacy value into an editable document. It returns `exact`, `normalized` (an editable `document` and diagnostics that say what the reader changed), `requires-review` (only `list-item-style`, for a text style on a list or check item's text), `unsupported`, or `invalid` (only a value that is not an array of nodes). The `normalized` codes are `indent-jump`, `link-unsafe`, `link-conflict`, `button-style-unknown`, `mention-unresolved`, `excluded-marks`, `color-unparsed`, `unknown-element`, `unknown-property`, `text-coerced`, `type-missing`, `paragraph-type`, `column-break-moved`, `list-empty`, `check-item-flattened`, `button-line-break`, `button-repeated`, `link-merged`, `link-empty`, `property-dropped` and `node-dropped`. An element the reader does not map is replaced by its content, and a member that is neither text nor an element is dropped and reported as `node-dropped`. A mention reads as its stored text without `resolveMention`, or with an unknown category. With `resolveMention` and a known category, a mention it cannot look up keeps its stored `value`, or takes its id as the name without one, and reports `mention-unresolved`; on save its name is written as `value`, so a mention stored without one gains `value` set to its id.
+
+  `convertLegacyRichText` takes the same `columns` option as `toLegacyRichText`, with the same default of 1. Only the first `columns - 1` stored active column breaks read as column breaks; a later one stays on its block and is written back unchanged. Pass the same `columns` to read and to save. Legacy keys the editor keeps but no plugin draws, such as an inactive or surplus `breakAfterColumn`, log once per key in development.
+
+  A host that switches over `outcome` handles `normalized`:
+
+  ```ts
+  const result = convertLegacyRichText(storedValue, {
+    columns,
+    resolveMention,
+  });
+  switch (result.outcome) {
+    case "exact":
+    case "normalized":
+      // Editable. For `normalized`, `result.diagnostics` says what changed.
+      return result.document;
+    case "requires-review":
+      return result.document; // Open for a person to check.
+    case "unsupported":
+    case "invalid":
+      return null; // Keep the legacy value.
+  }
+  ```
+
+  Save with the same options: `toLegacyRichText(document, { columns })`.
+
+- [#3189](https://github.com/Frontify/fondue/pull/3189) [`dbc310f`](https://github.com/Frontify/fondue/commit/dbc310fadcbe5f135f9466dbcb24c7f10a32a3c3) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): add `toLegacyRichText`, which writes an editor document as a legacy Slate value and reports what the legacy format cannot hold. A column break past the column count is written inactive, as legacy saves it: its `inactive-column-break` diagnostic leaves the result `exact`.
+
+- [#3185](https://github.com/Frontify/fondue/pull/3185) [`5deebaa`](https://github.com/Frontify/fondue/commit/5deebaa8a9e850ede52d042a02e762b05ce952e5) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): let the `quote` look set `borderInlineStartWidth` and `paddingInlineStart`, the width of the bar where a quote's lines start and the space after it. Set both to `0` to draw quotes without the bar, as legacy quotes did. The `quote` entry of `TextStyleLook` is now a `QuoteLook`: a `TextLook` with these two fields. Left out, they keep Fondue's bar and padding.
+
+- [#3201](https://github.com/Frontify/fondue/pull/3201) [`774e3da`](https://github.com/Frontify/fondue/commit/774e3dadc30d2594cf92c22d41c73ee70963749b) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): let a host set a text link's underline. `look.text.textDecoration` sets it, and links stay underlined when it is unset.
+
+- [#3207](https://github.com/Frontify/fondue/pull/3207) [`0f19c76`](https://github.com/Frontify/fondue/commit/0f19c7681d26d98d15d2698c4d89d534ca45c75a) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): translate the labels of a mention with no username
+
+  The labels of a mention with no stored username ("Unknown person", "Unknown group", "Unknown mention") are now editor strings. They follow the `ThemeProvider` locale, in the editor and in `RichTextRenderer`, and the host needs no setup.
+
+  The HTML and markdown exports stay English, because they know no language.
+
+  `RichTextRenderer` ships a small table of the strings its content shows, which adds about 5 KB gzip.
+
+- [#3196](https://github.com/Frontify/fondue/pull/3196) [`b0c7edf`](https://github.com/Frontify/fondue/commit/b0c7edfad690a066e0791359f14b9212ca9ab8d6) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): type an em dash with three hyphens: with the `dashes` group of `typographyPlugin`, `---` becomes `—` once a space or punctuation follows, as `--` becomes `–`.
+
+### Patch Changes
+
+- [#3186](https://github.com/Frontify/fondue/pull/3186) [`fe9e680`](https://github.com/Frontify/fondue/commit/fe9e68086508b3b0b0e78081b52ca10417f40b52) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): keep a check item's box right before its text when the text is aligned
+
+  In a centred, end, left or right aligned check item, the checkbox now moves with the text and sits right before its first line, in the editor and the renderer, in left-to-right and right-to-left. Before, it stayed at the start of the row. Start and justified items do not change, and neither do items that hold a nested list or more than one paragraph: their box stays at the start of the row.
+
+- [#3198](https://github.com/Frontify/fondue/pull/3198) [`3c7c16a`](https://github.com/Frontify/fondue/commit/3c7c16aafbd23941edb4d6d34ef1f4124e8f8032) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): turn a styled block into a list with the list shortcuts and the list button; the block becomes a plain list item, as in the legacy editor.
+
+- [#3203](https://github.com/Frontify/fondue/pull/3203) [`f490846`](https://github.com/Frontify/fondue/commit/f49084643b12ff1993fa5e94b73654903f23aa3c) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): a list item with centred or end-aligned text draws its bullet or number right before the text, as legacy did; start-aligned items keep the marker outside.
+
+- [#3214](https://github.com/Frontify/fondue/pull/3214) [`ee741cd`](https://github.com/Frontify/fondue/commit/ee741cd7a72a36f881100bbd94182118c6363f60) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): translate the emoji picker's results message
+
+  The message a screen reader announces for the picker's search results follows the editor's language, like the rest of the picker.
+
+- [#3205](https://github.com/Frontify/fondue/pull/3205) [`adc6f57`](https://github.com/Frontify/fondue/commit/adc6f571235ba6d27a1b2f0883bcc07d20fdfa3a) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): show the list buttons in the floating toolbar
+
+  The floating toolbar shows the bullet, numbered and checkbox list buttons. To keep the marks-only bar, leave the list plugins out of `plugins`.
+
+- [#3204](https://github.com/Frontify/fondue/pull/3204) [`e93411a`](https://github.com/Frontify/fondue/commit/e93411a24003e0cb8164c5fe2aa8e3e4674f56f9) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): keep what the user typed when the link popover closes
+
+  Text gets focus back at once after Save, Cancel or Escape in the link, font colour or emoji popover, or after a choice in the table menu, so what the user types next is kept.
+
+- [#3197](https://github.com/Frontify/fondue/pull/3197) [`e0309dd`](https://github.com/Frontify/fondue/commit/e0309dd7f6ecf543eba8006715ea658403c9c2e9) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): keep focus in the text when Tab can't indent a list item. In a list, Tab and Shift-Tab are always handled by the editor: on a first item Tab does nothing, instead of moving focus to the item's checkbox or out of the editor. Escape still leaves the editor, and Shift-Tab in a grid's first slot still moves focus out.
+
+- [#3202](https://github.com/Frontify/fondue/pull/3202) [`a18263e`](https://github.com/Frontify/fondue/commit/a18263e656d2e3c8b46cd50f392532e68e924b8b) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): show a plugin's changed options without a remount
+
+  A plugin's `edit` and `drafts` views, such as the mention picker and its `items`, follow the latest `plugins` prop. The editor calls each view as a render function, so keep hooks in the component it returns; a view with hooks must stay the same function for its type. A later list that drops a view for a type the editor already shows makes the editor show its error message: remount it with a new `key` instead.
+
+- [#3208](https://github.com/Frontify/fondue/pull/3208) [`c0bea9b`](https://github.com/Frontify/fondue/commit/c0bea9bb345da883699aff856979d82025a095e7) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): the number of a numbered list item is drawn in the same font family, weight and style as the item's text, with normal figures, instead of the browser's tabular figures.
+
+- [#3199](https://github.com/Frontify/fondue/pull/3199) [`9f69e66`](https://github.com/Frontify/fondue/commit/9f69e666b7aff154352e1bf69e0acb26e17b1dec) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): keep a single block's style when Select all is replaced. When the whole document is one text block, Select all followed by typing, Backspace, Delete or a paste of text keeps that block's type, text style and alignment. With two or more blocks, the result is still one plain paragraph.
+
 ## 0.1.0-rc.6
 
 ### Minor Changes

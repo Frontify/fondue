@@ -1,0 +1,5 @@
+{"rule": "write-column-break", "description": "write a column break after a list whose last item ends in a list on the list itself",
+"document": [{"type": "numberedList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}, {"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}]}]},
+    {"type": "columnBreak"}],
+"columns": 2,
+"written": [{"type": "ol", "breakAfterColumn": "active", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}, {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}]}]}]}

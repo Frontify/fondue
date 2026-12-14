@@ -1,0 +1,7 @@
+{"rule": "read-column-break-kept-key", "description": "keep an active column break on a paragraph past the last column as an undeclared key, without a column break block",
+"legacy": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"written": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}]}

@@ -1,7 +1,4 @@
 {"rule": "write-column-break-inactive", "description": "write an active column break past the column count back as an inactive break, as legacy saves it",
-"legacy": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
-    {"type": "p", "breakAfterColumn": "active", "children": [{"text": "ipsum"}]},
-    {"type": "p", "children": [{"text": "dolor"}]}],
 "document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
     {"type": "columnBreak"},
     {"type": "paragraph", "children": [{"text": "ipsum"}]},

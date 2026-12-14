@@ -42,6 +42,13 @@ type CardRootBaseProps = CommonGlobalProps & {
      */
     actionsVisibility?: CardActionsVisibility;
     /**
+     * Shows the whole card as a drop target, for example while assets are dragged over a folder. The card
+     * takes the secondary container color, and the banner drops its background so its icon stands out.
+     *
+     * @default false
+     */
+    dropTarget?: boolean;
+    /**
      * Called when the pointer enters the card.
      */
     onMouseEnter?: MouseEventHandler<HTMLDivElement>;
@@ -143,6 +150,7 @@ export const CardRoot = (
         'aria-describedby': ariaDescribedby,
         className = '',
         actionsVisibility = 'always',
+        dropTarget = false,
         lang,
         selected = false,
         href,
@@ -243,6 +251,7 @@ export const CardRoot = (
             data-selectable={isSelectable}
             data-selected={isSelectable && selected}
             data-actions-visibility={actionsVisibility}
+            data-drop-target={dropTarget}
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
         >

@@ -1,0 +1,4 @@
+{"rule": "read-link-child-element", "description": "keep the link of an anchor whose text sits only inside a nested element, and report the element",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "children": [{"type": "span", "children": [{"text": "Lorem"}]}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page"}}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0, 0, 0]}]}

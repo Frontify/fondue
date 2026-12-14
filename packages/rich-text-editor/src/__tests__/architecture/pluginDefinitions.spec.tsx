@@ -16,7 +16,7 @@ import {
     type ToolbarItemProps,
 } from '../../core';
 import { parseHtml, RichTextRenderer, type RteDocument, serializeToHtml } from '../../index';
-import { enUS, ENGLISH } from '../../locales/en-US';
+import { ENGLISH } from '../../locales/en-US';
 import {
     blurOnBreakPlugin,
     type BlurOnBreakPluginOptions,
@@ -30,8 +30,8 @@ import {
     resetFormattingPlugin,
     textStylePlugin,
 } from '../../plugins';
-import { searchIn } from '../../plugins/Mention/Mention';
-import { labelContextOf, resolveLabel, translatorFor } from '../../ui/translation';
+import { searchIn } from '../../plugins/Mention/helpers/searchIn';
+import { ENGLISH_TRANSLATE, labelContextOf, resolveLabel } from '../../ui/translation';
 
 /** An `<hr>` start tag, with or without attributes and self-closing slash. */
 const HR_ELEMENT = /<hr[\s/>]/;
@@ -99,7 +99,7 @@ const clickToolbarButton = ({ plugin, api, name }: ClickToolbarButtonParams): vo
     // The entries read `api`, `label` and `selection`; the rest is what any entry is handed.
     const props: ToolbarItemProps = {
         api,
-        label: resolveLabel(entry.label, labelContextOf(ENGLISH, translatorFor(enUS))),
+        label: resolveLabel(entry.label, labelContextOf(ENGLISH, ENGLISH_TRANSLATE)),
         selection: api.selection.get(),
         selectedNode: null,
         isActive: false,

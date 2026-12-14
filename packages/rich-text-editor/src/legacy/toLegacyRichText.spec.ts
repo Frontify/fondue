@@ -204,6 +204,71 @@ describe('toLegacyRichText link target', () => {
     });
 });
 
+const UNREADABLE_INDENTS: unknown[] = [1.5, -1, null, '2'];
+const KEPT_BREAK_VALUES: unknown[] = ['active', 'later'];
+
+/** A check item with the undeclared keys the reader kept on it. */
+const checkItemWith = (keys: Record<string, unknown>): StoredBlock => ({
+    type: 'checkItem',
+    ...keys,
+    children: [paragraph({ text: 'Lorem' })],
+});
+
+describe('toLegacyRichText check item indent', () => {
+    it.each(UNREADABLE_INDENTS)(
+        'should write the kept indent %j back while the item sits at the base level',
+        (indent) => {
+            const result = toLegacy([checkList(checkItemWith({ indent }))]);
+
+            expect(result).toStrictEqual({
+                outcome: 'exact',
+                value: [{ type: 'checkbox-item', indent, children: [{ text: 'Lorem' }] }],
+                diagnostics: [],
+            });
+        },
+    );
+
+    it('should write the level and drop the kept indent once the author nests the item', () => {
+        const result = toLegacy([checkList(checkItem('ipsum', checkList(checkItemWith({ indent: 1.5 }))))]);
+
+        expect(result.outcome).toBe('lossy');
+        expect(result.value).toStrictEqual([
+            { type: 'checkbox-item', children: [{ text: 'ipsum' }] },
+            { type: 'checkbox-item', indent: 1, children: [{ text: 'Lorem' }] },
+        ]);
+        expect(result.diagnostics).toStrictEqual([{ code: 'lost-property', path: [0, 0, 1, 0] }]);
+    });
+});
+
+describe('toLegacyRichText kept column break', () => {
+    it.each(KEPT_BREAK_VALUES)(
+        'should write the kept break %j back while no column break follows the block',
+        (breakAfterColumn) => {
+            const result = toLegacy([{ ...paragraph({ text: 'Lorem' }), breakAfterColumn }]);
+
+            expect(result).toStrictEqual({
+                outcome: 'exact',
+                value: [{ type: 'p', breakAfterColumn, children: [{ text: 'Lorem' }] }],
+                diagnostics: [],
+            });
+        },
+    );
+
+    it.each(KEPT_BREAK_VALUES)(
+        'should write its own break and drop the kept break %j once a column break follows',
+        (breakAfterColumn) => {
+            const blocks = [{ ...paragraph({ text: 'Lorem' }), breakAfterColumn }, { type: 'columnBreak' }];
+            const result = toLegacyRichText({ version: 1, blocks }, { columns: 2 });
+
+            expect(result).toStrictEqual({
+                outcome: 'lossy',
+                value: [{ type: 'p', breakAfterColumn: 'active', children: [{ text: 'Lorem' }] }],
+                diagnostics: [{ code: 'lost-property', path: [0] }],
+            });
+        },
+    );
+});
+
 describe('toLegacyRichText depth the reader accepts', () => {
     it.each([
         { name: 'the deepest the writer keeps', levels: DEEPEST_KEPT_LIST_LEVELS, outcome: 'exact', codes: [] },

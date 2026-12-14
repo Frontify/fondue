@@ -1,8 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { frFRContent } from './content/fr-FR';
 import { type RichTextStrings } from './types';
 
 export const frFR: RichTextStrings = {
+    ...frFRContent,
     RichTextEditor_alignCenter: 'Centrer',
     RichTextEditor_alignJustify: 'Justifier',
     RichTextEditor_alignLeft: 'Aligner à gauche',

@@ -1,4 +1,4 @@
-{"rule": "read-kept-whole-unsafe-address", "description": "drop an unsafe chosen link from an element kept whole and review it",
-"legacy": [{"type": "p", "children": [{"type": "custom", "chosenLink": {"searchResult": {"link": "javascript:alert(1)"}}, "children": [{"text": "x"}]}]}],
-"document": [{"type": "paragraph", "children": [{"type": "custom", "children": [{"text": "x"}]}]}],
-"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [0, 0]}, {"code": "link-unsafe", "path": [0, 0]}]}
+{"rule": "read-kept-whole-unsafe-address", "description": "drop an unsafe chosen link from a link with an unknown key and report it",
+"legacy": [{"type": "p", "children": [{"type": "a", "extra": 1, "chosenLink": {"searchResult": {"link": "javascript:alert(1)"}}, "children": [{"text": "x"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "x"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "link-unsafe", "path": [0, 0]}]}

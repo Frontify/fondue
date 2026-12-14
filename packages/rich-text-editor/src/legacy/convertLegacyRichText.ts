@@ -1,13 +1,23 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { DEFAULT_COLUMNS } from './columnBreaks';
 import { fromLegacyTree } from './fromLegacyTree';
-import { inspectLegacyTree } from './inspectLegacyTree';
+import {
+    type LegacyTreeRepair,
+    createOriginalPathReader,
+    inspectLegacyTree,
+    repairLegacyTree,
+} from './inspectLegacyTree';
 import { readStoredValue } from './readStoredValue';
 import {
     DOCUMENT_VERSION,
     type ConvertLegacyRichTextOptions,
     type ConvertLegacyRichTextResult,
+    type LegacyRichTextNormalizedCode,
+    type LegacyRichTextNormalizedDiagnostic,
     type LegacyRichTextPath,
+    type LegacyRichTextReaderDiagnostic,
+    type LegacyRichTextReviewCode,
     type RteDocument,
 } from './types';
 
@@ -20,6 +30,51 @@ type Refusal = {
 }[RefusedResult['outcome']];
 
 const DOCUMENT_PATH: LegacyRichTextPath = [];
+
+// The one place that decides whether a reported code leaves the document editable as it is or needs a person to look.
+const OUTCOME_BY_CODE: { [Code in LegacyRichTextReviewCode]: 'requires-review' } & {
+    [Code in LegacyRichTextNormalizedCode]: 'normalized';
+} = {
+    'list-item-style': 'requires-review',
+    'indent-jump': 'normalized',
+    'link-unsafe': 'normalized',
+    'link-conflict': 'normalized',
+    'button-style-unknown': 'normalized',
+    'button-line-break': 'normalized',
+    'button-repeated': 'normalized',
+    'link-merged': 'normalized',
+    'link-empty': 'normalized',
+    'mention-unresolved': 'normalized',
+    'excluded-marks': 'normalized',
+    'color-unparsed': 'normalized',
+    'unknown-element': 'normalized',
+    'check-item-flattened': 'normalized',
+    'column-break-moved': 'normalized',
+    'list-empty': 'normalized',
+    'text-coerced': 'normalized',
+    'unknown-property': 'normalized',
+    'property-dropped': 'normalized',
+    'paragraph-type': 'normalized',
+    'type-missing': 'normalized',
+    'node-dropped': 'normalized',
+};
+
+const readRepairCode = (repair: LegacyTreeRepair): LegacyRichTextNormalizedCode => {
+    switch (repair.kind) {
+        case 'text':
+            return 'text-coerced';
+        case 'type':
+            return 'type-missing';
+        case 'drop':
+            return 'node-dropped';
+    }
+};
+
+const isNormalizedDiagnostic = (
+    diagnostic: LegacyRichTextReaderDiagnostic,
+): diagnostic is LegacyRichTextNormalizedDiagnostic => {
+    return OUTCOME_BY_CODE[diagnostic.code] === 'normalized';
+};
 
 const refuse = (refusal: Refusal, path: LegacyRichTextPath): RefusedResult => {
     switch (refusal.outcome) {
@@ -63,27 +118,45 @@ export const convertLegacyRichText = (
     switch (inspection.status) {
         case 'limit-exceeded':
             return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);
-        case 'invalid-node':
-            return refuse({ outcome: 'invalid', code: 'invalid-node' }, inspection.path);
         case 'valid':
             break;
     }
 
-    const mapping = fromLegacyTree(inspection.tree, { resolveMention: options.resolveMention });
+    const tree = repairLegacyTree(inspection.tree, inspection.repairs);
+    const { columns = DEFAULT_COLUMNS, resolveMention } = options;
+    const mapping = fromLegacyTree(tree, { resolveMention, columns });
     switch (mapping.status) {
         case 'limit-exceeded':
             return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);
-        case 'reserved-type':
-            return refuse({ outcome: 'unsupported', code: 'reserved-type' }, mapping.path);
         case 'mapped':
             break;
     }
 
-    const { blocks, diagnostics } = mapping;
+    const repairDiagnostics: LegacyRichTextNormalizedDiagnostic[] = inspection.repairs.map((repair) => ({
+        code: readRepairCode(repair),
+        path: repair.path,
+    }));
+    const { blocks } = mapping;
+    // The mapping saw the tree without the dropped members, so its paths shift; each diagnostic reports the path in the stored tree.
+    const readOriginalPath = createOriginalPathReader(inspection.repairs);
+    const mappingDiagnostics = mapping.diagnostics.map((diagnostic) => ({
+        code: diagnostic.code,
+        path: readOriginalPath(diagnostic.path),
+    }));
+    const diagnostics = [...repairDiagnostics, ...mappingDiagnostics];
     const [firstDiagnostic, ...otherDiagnostics] = diagnostics;
+    // The document has the closed format's shape; undeclared keys the reader kept ride along so the writer can write them back, and the editor keeps them.
+    const closedDocument = { version: DOCUMENT_VERSION, blocks } as RteDocument;
     if (firstDiagnostic === undefined) {
-        // No diagnostic means every block and mark written is one the closed document declares.
-        return { outcome: 'exact', document: { version: DOCUMENT_VERSION, blocks } as RteDocument, diagnostics: [] };
+        return { outcome: 'exact', document: closedDocument, diagnostics: [] };
+    }
+
+    if (isNormalizedDiagnostic(firstDiagnostic) && otherDiagnostics.every(isNormalizedDiagnostic)) {
+        return {
+            outcome: 'normalized',
+            document: closedDocument,
+            diagnostics: [firstDiagnostic, ...otherDiagnostics],
+        };
     }
 
     return {

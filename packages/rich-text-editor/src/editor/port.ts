@@ -48,12 +48,17 @@ export type MountOptions = {
     viewPortals: ViewPortals;
 };
 
+/** The plugins' editing views, by node type; what a mounted editor follows without being rebuilt. */
+export type EditViewMaps = Pick<PluginRegistry, 'edits' | 'drafts'>;
+
 export type MountedDocument = {
     handle: EditorHandle;
     /** Replace the content with an externally set document (the controlled `value`). */
     setDoc(doc: RteDocumentOf): void;
     /** Change the text shown while the document is empty. Empty string means none. */
     setPlaceholder(placeholder: string): void;
+    /** Make the plugins' `edit` and `drafts` views follow the latest registry, without rebuilding the editor. */
+    setEditViews(views: EditViewMaps): void;
     /** Replace the further attributes of the editable element. */
     setAttributes(attributes: ElementAttributes): void;
     destroy(): void;

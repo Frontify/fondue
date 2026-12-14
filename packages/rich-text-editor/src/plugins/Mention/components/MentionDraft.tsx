@@ -12,7 +12,7 @@ import { isSafeImageSrc } from '../helpers/image';
 import { withoutControlCharacters } from '../helpers/text';
 import { type PeopleLookup, type PeopleOutcome, usePeople } from '../hooks/usePeople';
 import styles from '../mention.module.scss';
-import { type MentionItem, type MentionItems } from '../types';
+import { type MentionItem, type MentionSource } from '../types';
 
 /** Keeps a quick answer from flashing the Searching row. */
 const SEARCHING_DELAY_MS = 300;
@@ -263,7 +263,7 @@ const MentionPopupBody = ({
 
 type MentionDraftProps = {
     trigger: string;
-    items: MentionItems;
+    items: MentionSource;
     /** The editor's selection is on this mention — the input takes the caret. */
     focused: boolean;
     onChoose: (person: MentionItem) => void;

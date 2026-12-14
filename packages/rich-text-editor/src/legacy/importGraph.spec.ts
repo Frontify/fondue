@@ -15,9 +15,6 @@ const PACKAGE_OWNERS = [
     { specifier: '#/core/model', file: 'types.ts' },
     { specifier: '@ctrl/tinycolor', file: 'color.ts' },
     { specifier: 'entities', file: 'link.ts' },
-    { specifier: '#/core', file: 'withLegacyRichTextLimits.ts' },
-    { specifier: '#/plugins/CheckList/CheckList', file: 'withLegacyRichTextLimits.ts' },
-    { specifier: '#/plugins/List/List', file: 'withLegacyRichTextLimits.ts' },
 ];
 
 const readImportSpecifiers = (source: string): string[] => {

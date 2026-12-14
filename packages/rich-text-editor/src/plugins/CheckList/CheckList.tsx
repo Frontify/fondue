@@ -281,6 +281,7 @@ export const checkListPlugin = ({ inProgress = true, nestedLists = 'any' }: Chec
                 label: translatedLabel('RichTextEditor_todoList'),
                 icon: IconListCheck,
                 menu: { keywords: ['todo', 'task', 'checkbox', 'checklist'] },
+                floating: 'inline',
             },
         ],
         // Only what is inside: the item keeps the `<li>` from `toHtml`.

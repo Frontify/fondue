@@ -1,10 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { enUSContent } from './content/en-US';
+
 /** The language every other locale translates from, and the one shown for a language the editor does not speak. */
 export const ENGLISH = 'en-US';
 
 /** The editor's own strings in English: the keys and wording every other locale translates. */
 export const enUS = {
+    ...enUSContent,
     RichTextEditor_alignCenter: 'Align center',
     RichTextEditor_alignJustify: 'Justify',
     RichTextEditor_alignLeft: 'Align left',

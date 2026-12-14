@@ -21,7 +21,7 @@ import {
 
 import { splitKeepingCarriedAttrs, withInlinesAsText } from '../control/blockApi';
 import { keepCarriedAttrs } from '../control/carriedAttrs';
-import { deleteEmptyBlockBesideList, listKeys } from '../control/lists';
+import { deleteEmptyBlockBesideList, listKeys, rangeForList } from '../control/lists';
 import { undoStep } from '../control/undoTurn';
 import { EXTRA_ATTR } from '../schema/documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from '../schema/grid';
@@ -403,7 +403,12 @@ const listRule = (rule: RuleOfKind<'list'>, { schema, registry, addsKeptBlock }:
         if (!range) {
             return null;
         }
-        const wrapping = findWrapping(range, listType);
+        const wrappable = rangeForList(transaction, range, listType, registry);
+        if (!wrappable) {
+            return null;
+        }
+
+        const wrapping = findWrapping(wrappable, listType);
         if (!wrapping) {
             return null;
         }
@@ -413,7 +418,7 @@ const listRule = (rule: RuleOfKind<'list'>, { schema, registry, addsKeptBlock }:
             }
             return wrapper;
         });
-        transaction.wrap(range, wrappers);
+        transaction.wrap(wrappable, wrappers);
         const before = transaction.doc.resolve(start - 1).nodeBefore;
         if (before?.type === listType && canJoin(transaction.doc, start - 1)) {
             transaction.join(start - 1);

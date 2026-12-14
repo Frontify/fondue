@@ -1,10 +1,16 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { type enUSContent } from './content/en-US';
 import { type enUS } from './en-US';
 
 type English = typeof enUS;
 
 export type RichTextStringKey = keyof English;
+
+export type ContentStringKey = keyof typeof enUSContent;
+
+/** The strings that rendered content shows, with no variables. */
+export type ContentStrings = { [Key in ContentStringKey]: string };
 
 /** Every string the editor and its shipped plugins show, keyed `RichTextEditor_camelCase`, with `${name}` variables. */
 export type RichTextStrings = { [Key in RichTextStringKey]: string };

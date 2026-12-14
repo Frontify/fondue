@@ -1,0 +1,4 @@
+{"rule": "read-inline-other-type", "description": "put a list after the text of a check item on a line of its own, and report each element",
+"legacy": [{"type": "checkbox-item", "children": [{"text": "Lorem"}, {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}, {"type": "break"}, {"text": "ipsum"}]}]}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0, 1]}, {"code": "unknown-element", "path": [0, 1, 0]}, {"code": "unknown-element", "path": [0, 1, 0, 0]}]}
