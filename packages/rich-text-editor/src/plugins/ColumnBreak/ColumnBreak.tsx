@@ -112,6 +112,10 @@ const DEFAULT_MAXIMUM_REACHED_DESCRIPTION = 'Already at the maximum number of co
 
 // A second break in a row would start an empty column, and legacy keeps a break only on the block before it.
 const canInsertIn = (columns: number, api: EditorControlApi): boolean => {
+    if (api.selection.get().block?.type === COLUMN_BREAK) {
+        return false;
+    }
+
     if (api.blocks.typeAfter() === COLUMN_BREAK) {
         return false;
     }

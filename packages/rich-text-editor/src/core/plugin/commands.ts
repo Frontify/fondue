@@ -141,7 +141,7 @@ export type EditorControlApi = {
         split(): boolean;
         /** How many blocks of this type the document holds, at any depth. */
         count(type: string): number;
-        /** Insert a block after the top-level block that holds the selection's end, and put the caret in the block after it. */
+        /** Insert a block after the top-level block that holds the selection's end. The selection stays where it was. */
         insertAfter(type: string, value?: Record<string, unknown>): void;
         /** The type of the top-level block after the one holding the selection's end; null at the document's end. */
         typeAfter(): string | null;

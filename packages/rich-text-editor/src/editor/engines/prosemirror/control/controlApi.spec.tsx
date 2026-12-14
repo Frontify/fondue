@@ -943,26 +943,28 @@ describe('blocks.insertAfter', () => {
             { type: 'divider' },
             paragraph(text('b')),
         ]);
+        expect(editor.view.state.selection).toBeInstanceOf(NodeSelection);
     });
 
-    it('puts the caret in the block after the inserted one', () => {
+    it('keeps the caret where it was', () => {
         const editor = editorWith(plugins, [paragraph(text('ab')), paragraph(text('cd'))]);
         editor.caretAfter('a');
 
         editor.api.blocks.insertAfter('divider');
         editor.api.insertText('X');
 
-        expect(editor.stored()).toEqual([paragraph(text('ab')), { type: 'divider' }, paragraph(text('Xcd'))]);
+        expect(editor.stored()).toEqual([paragraph(text('aXb')), { type: 'divider' }, paragraph(text('cd'))]);
     });
 
-    it('selects the inserted block when nothing follows it', () => {
+    it('keeps the caret in its block when nothing follows the inserted one', () => {
         const editor = editorWith(plugins, [paragraph(text('ab'))]);
         editor.caretAfter('a');
 
         editor.api.blocks.insertAfter('divider');
+        editor.api.insertText('X');
 
-        expect(editor.stored()).toEqual([paragraph(text('ab')), { type: 'divider' }]);
-        expect(editor.view.state.selection).toBeInstanceOf(NodeSelection);
+        expect(editor.stored()).toEqual([paragraph(text('aXb')), { type: 'divider' }]);
+        expect(editor.view.state.selection).toBeInstanceOf(TextSelection);
     });
 
     it('warns and changes nothing for an unknown type', () => {

@@ -31,6 +31,7 @@ const LOST_BLOCK = 'lost-block';
 const BREAK_AFTER_COLUMN = 'breakAfterColumn';
 const FIRST = 'First';
 const SECOND = 'Second';
+const TYPED_CHARACTER = 'x';
 
 const paragraph = (text: string): RteBlock => ({ type: 'paragraph', children: [{ text }] });
 
@@ -162,8 +163,6 @@ test.describe('with two columns', () => {
 
         await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
 
-        // The inserted break is selected; the next key goes to the empty paragraph after it.
-        await page.keyboard.press('ArrowDown');
         await page.keyboard.type(COMMAND_QUERY);
 
         await expect(page.getByRole('option', { name: BUTTON_NAME })).toHaveCount(0);
@@ -276,4 +275,55 @@ test('with a break already after the block, the button is disabled and the short
     await page.keyboard.press(INSERT_HOTKEY);
 
     await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+});
+
+test('with the break itself selected, the button is disabled and the shortcut adds nothing', async ({
+    mount,
+    page,
+}) => {
+    const component = await mount(<ColumnBreakMaximumFrame columns={3} value={BREAK_AFTER_FIRST} />);
+    const button = component.getByRole('button', { name: BUTTON_NAME });
+    await page.locator(COLUMN_BREAK).click();
+
+    await expect(button).toBeDisabled();
+
+    await page.keyboard.press(INSERT_HOTKEY);
+
+    await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+});
+
+test('with the caret at the end of the last paragraph, the caret stays in it after the break', async ({
+    mount,
+    page,
+}) => {
+    await mount(<ColumnBreakMaximumFrame columns={2} value={TWO_PARAGRAPHS} />);
+    await page.getByRole('textbox').locator(FIRST_PARAGRAPH).last().click();
+
+    // Arrow keys rather than End: on macOS WebKit End scrolls instead of moving the caret.
+    for (let step = 0; step < SECOND.length; step++) {
+        await page.keyboard.press(RIGHT_KEY);
+    }
+
+    await page.keyboard.press(INSERT_HOTKEY);
+    await page.keyboard.type(TYPED_CHARACTER);
+
+    await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+
+    const document = await readDocument(page);
+    const result = toLegacyRichText(document, { columns: 2 });
+    const codes = result.diagnostics.map((diagnostic) => diagnostic.code);
+
+    expect(blockTypesOf(document)).toEqual(['paragraph', 'paragraph', COLUMN_BREAK_TYPE]);
+    expect(document.blocks[1]).toEqual(paragraph(`${SECOND}${TYPED_CHARACTER}`));
+    expect(codes).not.toContain(LOST_BLOCK);
+});
+
+test('with a break already after the block, the button stays disabled after the shortcut', async ({ mount, page }) => {
+    const component = await mount(<ColumnBreakMaximumFrame columns={3} value={BREAK_AFTER_FIRST} />);
+    const button = component.getByRole('button', { name: BUTTON_NAME });
+    await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
+    await page.keyboard.press(INSERT_HOTKEY);
+
+    await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+    await expect(button).toBeDisabled();
 });

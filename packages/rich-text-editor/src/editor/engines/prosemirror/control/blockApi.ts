@@ -9,7 +9,7 @@ import {
     splitBlock,
 } from 'prosemirror-commands';
 import { type Node as PmNode, type NodeType as PmNodeType, type Schema } from 'prosemirror-model';
-import { type Command, type EditorState, Selection, type Transaction } from 'prosemirror-state';
+import { type Command, type EditorState, type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/core';
@@ -282,8 +282,8 @@ export const createBlockApi = (
             const position = endOfTopLevelBlock(view.state);
             const node = nodeType.create(value);
 
+            // The insert lies after the selection, so the selection needs no mapping.
             transaction.insert(position, node);
-            transaction.setSelection(Selection.near(transaction.doc.resolve(position + node.nodeSize)));
             dispatch(transaction.scrollIntoView());
             view.focus();
         },
