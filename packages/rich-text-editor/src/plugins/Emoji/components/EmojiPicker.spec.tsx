@@ -2,9 +2,12 @@
 
 // @vitest-environment happy-dom
 
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { deDE } from '#/locales/de-DE';
+import { translatorFor, TranslationContext, type Translate } from '#/ui/translation';
 
 import { type EmojiItem } from '../types';
 
@@ -22,6 +25,8 @@ const EMOJIS: EmojiItem[] = [
     { emoji: '😏', shortcodes: ['smirk'], name: 'Smirking face', category: 'Smileys' },
 ];
 
+const ANNOUNCE_DELAY_MS = 300;
+
 const teardown: (() => void)[] = [];
 afterEach(() => {
     for (const clean of teardown.splice(0)) {
@@ -29,13 +34,17 @@ afterEach(() => {
     }
 });
 
-const mountPicker = () => {
+const mountPicker = (translate?: Translate) => {
     const container = window.document.createElement('div');
     window.document.body.append(container);
     const root = createRoot(container);
     const onPick = vi.fn();
+    let picker: ReactNode = <EmojiPicker emojis={EMOJIS} onPick={onPick} />;
+    if (translate) {
+        picker = <TranslationContext.Provider value={translate}>{picker}</TranslationContext.Provider>;
+    }
     act(() => {
-        root.render(<EmojiPicker emojis={EMOJIS} onPick={onPick} />);
+        root.render(picker);
     });
     teardown.push(() => {
         act(() => root.unmount());
@@ -107,21 +116,40 @@ describe('the emoji picker', () => {
         expect(status()).toBe('');
 
         act(() => {
-            vi.advanceTimersByTime(300);
+            vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
         });
-        expect(status()).toBe('2 results');
+        expect(status()).toBe('Results: 2');
 
         type('dog');
         act(() => {
-            vi.advanceTimersByTime(300);
+            vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
         });
-        expect(status()).toBe('1 result');
+        expect(status()).toBe('Results: 1');
 
         type('zz');
         act(() => {
-            vi.advanceTimersByTime(300);
+            vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
         });
-        expect(status()).toBe('No matches');
+        expect(status()).toBe('No results');
+    });
+
+    it('announces the results in the language of the editor', () => {
+        vi.useFakeTimers();
+        teardown.push(() => vi.useRealTimers());
+        const { container, type } = mountPicker(translatorFor(deDE));
+        const status = (): string => container.querySelector('output')?.textContent ?? '';
+
+        type('zz');
+        act(() => {
+            vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+        });
+        expect(status()).toBe(deDE.RichTextEditor_noResults);
+
+        type('s');
+        act(() => {
+            vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+        });
+        expect(status()).toBe(deDE.RichTextEditor_results.replace('${count}', '2'));
     });
 
     it('picks an emoji on a click', () => {
