@@ -2,6 +2,9 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { findUncoveredContent } from '../codecs/findUncoveredContent';
+import { columnBreakPlugin, defaultPlugins, mentionPlugin } from '../plugins';
+
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isDeepEqual } from './copyValue';
 import {
@@ -21,6 +24,8 @@ const PERSON_KIND = 'person';
 const SOURCE_TEXT_KEYS = ['text', 'href', 'color'];
 const DIAGNOSTIC_KEYS = ['code', 'path'];
 
+const EDITOR_PLUGINS = [...defaultPlugins, columnBreakPlugin(), mentionPlugin({ items: [] })];
+
 const mentionText: MentionText = (kind, id) => `${kind ?? PERSON_KIND}:${id}`;
 
 const expectCodeAndNumericPathOnly = (diagnostics: LegacyRichTextDiagnostic<string>[]): void => {
@@ -32,8 +37,10 @@ const expectCodeAndNumericPathOnly = (diagnostics: LegacyRichTextDiagnostic<stri
     }
 };
 
+const toReadOptions = (row: ReadRow) => ({ resolveMention: toResolveMention(row) });
+
 const expectReadSide = (row: ReadRow): void => {
-    const result = convertLegacyRichText(toStoredValue(row), { resolveMention: toResolveMention(row) });
+    const result = convertLegacyRichText(toStoredValue(row), toReadOptions(row));
 
     expect(result).toStrictEqual(toExpectedRead(row));
     expectCodeAndNumericPathOnly(result.diagnostics);
@@ -68,6 +75,21 @@ const expectWriteSide = (row: WriteRow): void => {
     });
 };
 
+const readsEditable = (row: ReadRow): boolean => {
+    const { outcome } = convertLegacyRichText(toStoredValue(row), toReadOptions(row));
+
+    return outcome === 'exact' || outcome === 'normalized';
+};
+
+const expectOpensEditable = (row: ReadRow): void => {
+    const read = convertLegacyRichText(toStoredValue(row), toReadOptions(row));
+    if (read.outcome !== 'exact' && read.outcome !== 'normalized') {
+        return expect.fail(`the read is ${read.outcome}`);
+    }
+
+    expect(findUncoveredContent(read.document, { plugins: EDITOR_PLUGINS })).toStrictEqual([]);
+};
+
 describe('legacy rich text test case rows', () => {
     for (const row of readRows()) {
         it(`should ${row.description} (${row.id})`, () => {
@@ -79,5 +101,11 @@ describe('legacy rich text test case rows', () => {
                 expectWriteSide(row);
             }
         });
+
+        if ('legacy' in row && readsEditable(row)) {
+            it(`should open ${row.description} in an editor without uncovered content (${row.id})`, () => {
+                expectOpensEditable(row);
+            });
+        }
     }
 });

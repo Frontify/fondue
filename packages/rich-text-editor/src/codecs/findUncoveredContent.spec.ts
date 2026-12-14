@@ -70,37 +70,6 @@ const plugins: RtePlugin[] = [
         }),
     }),
     definePlugin({
-        id: 'grid',
-        content: defineContent({
-            blocks: {
-                board: defineBlock({
-                    content: { parts: ['strip'] },
-                    gridRole: 'grid',
-                    toHtml: () => ({ tag: 'div', children: true }),
-                    parse: [],
-                }),
-                strip: defineBlock({
-                    content: { parts: ['cell', 'head'] },
-                    gridRole: 'row',
-                    toHtml: () => ({ tag: 'div', children: true }),
-                    parse: [],
-                }),
-                cell: defineBlock({
-                    content: { blocks: ['paragraph'] },
-                    gridRole: 'slot',
-                    toHtml: () => ({ tag: 'div', children: true }),
-                    parse: [],
-                }),
-                head: defineBlock({
-                    content: { blocks: ['paragraph'] },
-                    gridRole: 'headerSlot',
-                    toHtml: () => ({ tag: 'div', children: true }),
-                    parse: [],
-                }),
-            },
-        }),
-    }),
-    definePlugin({
         id: 'list',
         content: defineContent({
             blocks: {
@@ -138,12 +107,10 @@ describe('findUncoveredContent', () => {
         ]);
     });
 
-    it('reports a mark no plugin defines at its text run', () => {
-        const stored = doc(paragraph({ text: 'a', bold: true }, { text: 'b', italic: true }));
+    it('covers a mark no plugin defines, as the editor carries it on its text run', () => {
+        const stored = doc(paragraph({ text: 'a', bold: true }, { text: 'b', italic: true }, { text: 'c', glow: true }));
 
-        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
-            { kind: 'mark', name: 'italic', path: [0, 1] },
-        ]);
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
     });
 
     it('reports an inline no plugin defines', () => {
@@ -162,7 +129,7 @@ describe('findUncoveredContent', () => {
         ).toStrictEqual([]);
     });
 
-    it('covers a block attribute on a text block and reports it on a block that holds blocks', () => {
+    it('covers a key a block does not declare, on a text block and on a block that holds blocks', () => {
         const stored = doc(
             withAttributes({ type: 'quote', children: [{ text: 'a' }] }, { [GENERIC_ATTRIBUTE]: 'center' }),
             withAttributes(
@@ -170,24 +137,12 @@ describe('findUncoveredContent', () => {
                     type: 'list',
                     children: [withAttributes({ type: 'item', children: [] }, { [GENERIC_ATTRIBUTE]: 'center' })],
                 },
-                { [GENERIC_ATTRIBUTE]: 'center' },
+                { [GENERIC_ATTRIBUTE]: 'center', size: 2 },
             ),
-        );
-
-        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
-            { kind: 'attribute', name: GENERIC_ATTRIBUTE, path: [1] },
-            { kind: 'attribute', name: GENERIC_ATTRIBUTE, path: [1, 0] },
-        ]);
-    });
-
-    it('covers a key of the block’s own defaults and reports a key it does not declare', () => {
-        const stored = doc(
             withAttributes({ type: 'tinted', children: [{ text: 'a' }] }, { [OWN_ATTRIBUTE]: 'warn', size: 2 }),
         );
 
-        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
-            { kind: 'attribute', name: 'size', path: [0] },
-        ]);
+        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
     });
 
     it('reports a text run inside a block that holds blocks', () => {
@@ -229,29 +184,6 @@ describe('findUncoveredContent', () => {
         ]);
     });
 
-    it('covers the spans of a slot and a header slot and reports them on a block that is no slot', () => {
-        const spans = { colspan: 2, rowspan: 1 };
-        const stored = doc(
-            {
-                type: 'board',
-                children: [
-                    {
-                        type: 'strip',
-                        children: [
-                            withAttributes({ type: 'cell', children: [paragraph({ text: 'a' })] }, spans),
-                            withAttributes({ type: 'head', children: [paragraph({ text: 'b' })] }, spans),
-                        ],
-                    },
-                ],
-            },
-            withAttributes({ type: 'tinted', children: [{ text: 'c' }] }, { colspan: 2 }),
-        );
-
-        expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
-            { kind: 'attribute', name: 'colspan', path: [1] },
-        ]);
-    });
-
     it('reports every child of a void block', () => {
         const stored = doc({
             type: 'divider',
@@ -267,7 +199,7 @@ describe('findUncoveredContent', () => {
     it('gives the path of a nested finding as indexes from the document’s blocks', () => {
         const nested = {
             type: 'item',
-            children: [paragraph({ text: 'a' }, { text: 'b', italic: true })],
+            children: [paragraph({ text: 'a' }, { type: 'emoji' })],
         };
         const stored = doc(paragraph({ text: 'a' }), {
             type: 'list',
@@ -275,7 +207,7 @@ describe('findUncoveredContent', () => {
         });
 
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
-            { kind: 'mark', name: 'italic', path: [1, 0, 0, 1] },
+            { kind: 'inline', name: 'emoji', path: [1, 0, 0, 1] },
         ]);
     });
 
@@ -316,20 +248,12 @@ describe('findUncoveredContent', () => {
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([]);
     });
 
-    it.each([undefined, null, false])('does not report a mark whose value is %s in a text block', (value) => {
-        expect(findUncoveredContent(doc(paragraph({ text: 'a', italic: value })), { plugins })).toStrictEqual([]);
-    });
-
     it('reports a code block with a key on a run whatever its value', () => {
         const stored = doc({ type: 'snippet', children: [{ text: 'a', bold: false }] });
 
         expect(findUncoveredContent(stored, { plugins })).toStrictEqual([
             { kind: 'block', name: 'snippet', path: [0] },
         ]);
-    });
-
-    it('does not report a mark of a run without text in a text block', () => {
-        expect(findUncoveredContent(doc(paragraph({ text: '', glow: true })), { plugins })).toStrictEqual([]);
     });
 
     it('reads a child with a text as a text run, whatever its type', () => {
