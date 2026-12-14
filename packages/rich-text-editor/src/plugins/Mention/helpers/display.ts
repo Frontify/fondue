@@ -47,10 +47,7 @@ export const mentionAttributes = (mention: MentionValue) => ({
 
 const storedText = (field: unknown): string => withoutControlCharacters(storedString(field));
 
-/**
- * Names a mention the document stores without one. They are English unless the host passes
- * `unknownLabels`: the language of the content is not known to the renderer.
- */
+/** The English label of a mention stored without a username, for each kind. */
 const defaultUnknownLabel = (kind: MentionKind): string => {
     switch (kind) {
         case 'user':
@@ -64,8 +61,9 @@ const defaultUnknownLabel = (kind: MentionKind): string => {
 
 /** Shown in place of a stored username that is empty or not text. */
 const unknownLabel = (kind: MentionKind | undefined, unknownLabels: MentionUnknownLabels): string => {
-    // A stored mention with no kind is a person, as in documents written before kinds existed.
+    // A stored mention without a kind names a person.
     const shownKind = kind ?? 'user';
+
     return unknownLabels[shownKind] ?? defaultUnknownLabel(shownKind);
 };
 

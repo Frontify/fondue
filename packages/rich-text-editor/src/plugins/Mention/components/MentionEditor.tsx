@@ -12,8 +12,8 @@ import { MentionLink } from './MentionLink';
 type MentionEditorProps = EditProps<MentionValue, MentionValue | null> & {
     items: MentionItems;
     trigger: string;
-    unknownLabels: MentionUnknownLabels;
     href: MentionHref | undefined;
+    unknownLabels: MentionUnknownLabels;
 };
 
 /**
@@ -28,8 +28,8 @@ export const MentionEditor = ({
     api,
     items,
     trigger,
-    unknownLabels,
     href,
+    unknownLabels,
 }: MentionEditorProps) => {
     if (value === null) {
         return (

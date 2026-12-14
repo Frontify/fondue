@@ -6,10 +6,16 @@ import { describe, expect, it } from 'vitest';
 
 import { mentionValueOf } from './helpers/mention';
 import { mentionContent, mentionPlugin } from './Mention';
+import { type MentionUnknownLabels } from './types';
 
 const JANE = { id: 'jane', username: 'jane', name: 'Jane Doe' };
 const DESIGN = { id: 'design', username: 'design', name: 'Design team', kind: 'group' } as const;
 const ALL = { id: 'all', username: 'all', name: 'Everyone', kind: 'all' } as const;
+const GERMAN_LABELS: MentionUnknownLabels = {
+    user: 'Unbekannte Person',
+    group: 'Unbekannte Gruppe',
+    all: 'Unbekannte Erwähnung',
+};
 
 const mentionFor = (href?: string) =>
     mentionPlugin({ items: [JANE], href: href === undefined ? undefined : () => href }).content?.inlines?.mention;
@@ -53,19 +59,20 @@ describe('the mention inline', () => {
 });
 
 describe('a stored mention with an empty username', () => {
-    const unknownLabels = { user: 'Unbekannte Person', group: 'Unbekannte Gruppe', all: 'Unbekannte Erwähnung' };
     const NO_USERNAME = { id: 'x', username: '', name: '' };
     const KINDS = [
-        { kind: 'user', english: 'Unknown person', translated: 'Unbekannte Person' },
-        { kind: 'group', english: 'Unknown group', translated: 'Unbekannte Gruppe' },
-        { kind: 'all', english: 'Unknown mention', translated: 'Unbekannte Erwähnung' },
+        { kind: 'user', english: 'Unknown person' },
+        { kind: 'group', english: 'Unknown group' },
+        { kind: 'all', english: 'Unknown mention' },
     ] as const;
 
     it('is exported with the label of the host for its kind', () => {
-        const mention = mentionContent({ unknownLabels }).inlines?.mention;
+        const mention = mentionContent({ unknownLabels: GERMAN_LABELS }).inlines?.mention;
 
-        for (const { kind, translated } of KINDS) {
-            expect(mention?.toHtml({ ...NO_USERNAME, kind }).children).toEqual([{ tag: 'bdi', children: translated }]);
+        for (const { kind } of KINDS) {
+            expect(mention?.toHtml({ ...NO_USERNAME, kind }).children).toEqual([
+                { tag: 'bdi', children: GERMAN_LABELS[kind] },
+            ]);
         }
     });
 
@@ -78,10 +85,11 @@ describe('a stored mention with an empty username', () => {
     });
 
     it('is written to markdown as the label of the host for its kind', () => {
-        const write = mentionPlugin({ items: [], unknownLabels }).content?.inlines?.mention?.markdown?.write;
+        const write = mentionPlugin({ items: [], unknownLabels: GERMAN_LABELS }).content?.inlines?.mention?.markdown
+            ?.write;
 
-        for (const { kind, translated } of KINDS) {
-            expect(write?.({ ...NO_USERNAME, kind })).toEqual({ kind: 'text', text: translated });
+        for (const { kind } of KINDS) {
+            expect(write?.({ ...NO_USERNAME, kind })).toEqual({ kind: 'text', text: GERMAN_LABELS[kind] });
         }
     });
 

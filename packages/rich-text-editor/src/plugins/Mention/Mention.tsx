@@ -133,7 +133,7 @@ export const mentionPlugin = (options: MentionPluginOptions): RtePlugin => {
         content: mentionContent({ href, trigger, unknownLabels }),
         edit: {
             mention: (props) => (
-                <MentionEditor {...props} items={items} trigger={trigger} unknownLabels={unknownLabels} href={href} />
+                <MentionEditor {...props} items={items} trigger={trigger} href={href} unknownLabels={unknownLabels} />
             ),
         },
         hotkeys: {

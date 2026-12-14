@@ -22,6 +22,13 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const JANE = { id: 'jane', username: 'jane', name: 'Jane Doe' };
+const GERMAN_LABELS: MentionUnknownLabels = {
+    user: 'Unbekannte Person',
+    group: 'Unbekannte Gruppe',
+    all: 'Unbekannte Erwähnung',
+};
+// The views under test never call the editor API.
+const NO_API = {} as EditorControlApi;
 
 const teardown: (() => void)[] = [];
 afterEach(() => {
@@ -90,12 +97,11 @@ describe('a click on a linked mention', () => {
                 isOpen={false}
                 setOpen={() => {}}
                 remove={() => {}}
-                // The click never reaches the editor's commands.
-                api={{} as EditorControlApi}
+                api={NO_API}
                 items={() => []}
                 trigger="@"
-                unknownLabels={{}}
                 href={href}
+                unknownLabels={{}}
             />,
         );
 
@@ -127,7 +133,6 @@ describe('a mention stored with a field of the wrong type', () => {
 });
 
 describe('a mention stored with an empty username', () => {
-    const unknownLabels = { user: 'Unbekannte Person', group: 'Unbekannte Gruppe', all: 'Unbekannte Erwähnung' };
     const NO_USERNAME = { id: 'x', username: '', name: '' };
 
     const mountEditorWith = (value: MentionValue, labels: MentionUnknownLabels): HTMLElement =>
@@ -140,61 +145,72 @@ describe('a mention stored with an empty username', () => {
                 isOpen={false}
                 setOpen={() => {}}
                 remove={() => {}}
-                api={{} as EditorControlApi}
+                api={NO_API}
                 items={() => []}
                 trigger="@"
-                unknownLabels={labels}
                 href={undefined}
+                unknownLabels={labels}
             />,
         );
+
+    const mountPluginEdit = (labels: MentionUnknownLabels): HTMLElement => {
+        const Edit = mentionPlugin({ items: [], unknownLabels: labels }).edit?.mention;
+        if (!Edit) {
+            throw new Error('no edit view');
+        }
+
+        return mount(
+            <Edit
+                value={NO_USERNAME}
+                setValue={() => {}}
+                isFocused={false}
+                isSelected={false}
+                isOpen={false}
+                setOpen={() => {}}
+                remove={() => {}}
+                api={NO_API}
+            />,
+        );
+    };
 
     const labelIn = (container: HTMLElement): string | undefined =>
         container.querySelector('[data-mention-id]')?.textContent ?? undefined;
 
     it('shows the label of the host in the editor view, for each kind', () => {
-        expect(labelIn(mountEditorWith(NO_USERNAME, unknownLabels))).toBe('Unbekannte Person');
-        expect(labelIn(mountEditorWith({ ...NO_USERNAME, kind: 'group' }, unknownLabels))).toBe('Unbekannte Gruppe');
-        expect(labelIn(mountEditorWith({ ...NO_USERNAME, kind: 'all' }, unknownLabels))).toBe('Unbekannte Erwähnung');
+        expect(labelIn(mountEditorWith(NO_USERNAME, GERMAN_LABELS))).toBe(GERMAN_LABELS.user);
+        expect(labelIn(mountEditorWith({ ...NO_USERNAME, kind: 'group' }, GERMAN_LABELS))).toBe(GERMAN_LABELS.group);
+        expect(labelIn(mountEditorWith({ ...NO_USERNAME, kind: 'all' }, GERMAN_LABELS))).toBe(GERMAN_LABELS.all);
     });
 
-    it('shows English in the editor view without labels from the host', () => {
+    it('shows English in the editor view for a person without labels from the host', () => {
         expect(labelIn(mountEditorWith(NO_USERNAME, {}))).toBe('Unknown person');
     });
 
-    it('shows the label of the host in the edit view of the plugin, and English without it', () => {
-        const mountPluginEdit = (labels: MentionUnknownLabels): HTMLElement => {
-            const Edit = mentionPlugin({ items: [], unknownLabels: labels }).edit?.mention;
-            if (!Edit) {
-                throw new Error('no edit view');
-            }
-            return mount(
-                <Edit
-                    value={NO_USERNAME}
-                    setValue={() => {}}
-                    isFocused={false}
-                    isSelected={false}
-                    isOpen={false}
-                    setOpen={() => {}}
-                    remove={() => {}}
-                    api={{} as EditorControlApi}
-                />,
-            );
-        };
+    it('shows the label of the host in the edit view of the plugin', () => {
+        expect(labelIn(mountPluginEdit(GERMAN_LABELS))).toBe(GERMAN_LABELS.user);
+    });
 
-        expect(labelIn(mountPluginEdit({ user: 'Unbekannte Person' }))).toBe('Unbekannte Person');
+    it('shows English in the edit view of the plugin for a person without labels from the host', () => {
         expect(labelIn(mountPluginEdit({}))).toBe('Unknown person');
     });
 
-    it('shows the label of the host in the reading view, and English without it', () => {
-        const Translated = mentionContent({ unknownLabels }).inlines?.mention?.render?.component;
-        const Plain = mentionContent().inlines?.mention?.render?.component;
-        if (!Translated || !Plain) {
+    it('shows the label of the host in the reading view, for each kind', () => {
+        const Translated = mentionContent({ unknownLabels: GERMAN_LABELS }).inlines?.mention?.render?.component;
+        if (!Translated) {
             throw new Error('no reading view');
         }
 
-        expect(labelIn(mount(<Translated value={NO_USERNAME} />))).toBe('Unbekannte Person');
-        expect(labelIn(mount(<Translated value={{ ...NO_USERNAME, kind: 'group' }} />))).toBe('Unbekannte Gruppe');
-        expect(labelIn(mount(<Translated value={{ ...NO_USERNAME, kind: 'all' }} />))).toBe('Unbekannte Erwähnung');
+        expect(labelIn(mount(<Translated value={NO_USERNAME} />))).toBe(GERMAN_LABELS.user);
+        expect(labelIn(mount(<Translated value={{ ...NO_USERNAME, kind: 'group' }} />))).toBe(GERMAN_LABELS.group);
+        expect(labelIn(mount(<Translated value={{ ...NO_USERNAME, kind: 'all' }} />))).toBe(GERMAN_LABELS.all);
+    });
+
+    it('shows English in the reading view for a person without labels from the host', () => {
+        const Plain = mentionContent().inlines?.mention?.render?.component;
+        if (!Plain) {
+            throw new Error('no reading view');
+        }
+
         expect(labelIn(mount(<Plain value={NO_USERNAME} />))).toBe('Unknown person');
     });
 });

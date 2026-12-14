@@ -2,11 +2,16 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { type MentionValue } from '../types';
+import { type MentionUnknownLabels, type MentionValue } from '../types';
 
 import { mentionAttributes, mentionDisplay } from './display';
 
 const JANE: MentionValue = { id: 'jane', username: 'jane', name: 'Jane Doe' };
+const GERMAN_LABELS: MentionUnknownLabels = {
+    user: 'Unbekannte Person',
+    group: 'Unbekannte Gruppe',
+    all: 'Unbekannte Erwähnung',
+};
 const href = (mention: MentionValue): string => `/u/${mention.id}`;
 
 describe('mentionDisplay', () => {
@@ -20,9 +25,9 @@ describe('mentionDisplay', () => {
 
     it('has no target without one, and leaves out a target that is not a safe link', () => {
         expect(mentionDisplay(JANE, { trigger: '@', unknownLabels: {} }).href).toBeUndefined();
-        expect(mentionDisplay(JANE, { trigger: '@', unknownLabels: {}, href: () => undefined }).href).toBeUndefined();
+        expect(mentionDisplay(JANE, { trigger: '@', href: () => undefined, unknownLabels: {} }).href).toBeUndefined();
         expect(
-            mentionDisplay(JANE, { trigger: '@', unknownLabels: {}, href: () => 'javascript:alert(1)' }).href,
+            mentionDisplay(JANE, { trigger: '@', href: () => 'javascript:alert(1)', unknownLabels: {} }).href,
         ).toBeUndefined();
     });
 
@@ -49,18 +54,17 @@ describe('mentionDisplay', () => {
 
     describe('with labels from the host', () => {
         const empty: MentionValue = { id: 'x', username: '', name: '' };
-        const unknownLabels = { user: 'Unbekannte Person', group: 'Unbekannte Gruppe', all: 'Unbekannte Erwähnung' };
-        const options = { trigger: '@', unknownLabels };
+        const options = { trigger: '@', unknownLabels: GERMAN_LABELS };
 
         it('shows the label of the kind for an empty username', () => {
-            expect(mentionDisplay(empty, options).label).toBe('Unbekannte Person');
-            expect(mentionDisplay({ ...empty, kind: 'user' }, options).label).toBe('Unbekannte Person');
-            expect(mentionDisplay({ ...empty, kind: 'group' }, options).label).toBe('Unbekannte Gruppe');
-            expect(mentionDisplay({ ...empty, kind: 'all' }, options).label).toBe('Unbekannte Erwähnung');
+            expect(mentionDisplay(empty, options).label).toBe(GERMAN_LABELS.user);
+            expect(mentionDisplay({ ...empty, kind: 'user' }, options).label).toBe(GERMAN_LABELS.user);
+            expect(mentionDisplay({ ...empty, kind: 'group' }, options).label).toBe(GERMAN_LABELS.group);
+            expect(mentionDisplay({ ...empty, kind: 'all' }, options).label).toBe(GERMAN_LABELS.all);
         });
 
         it('keeps the English label of a kind the host left out', () => {
-            const onlyUser = { trigger: '@', unknownLabels: { user: 'Unbekannte Person' } };
+            const onlyUser = { trigger: '@', unknownLabels: { user: GERMAN_LABELS.user } };
 
             expect(mentionDisplay({ ...empty, kind: 'group' }, onlyUser).label).toBe('Unknown group');
             expect(mentionDisplay({ ...empty, kind: 'all' }, onlyUser).label).toBe('Unknown mention');
