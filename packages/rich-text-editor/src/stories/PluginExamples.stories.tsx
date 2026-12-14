@@ -451,6 +451,38 @@ export const Link: Story = {
     },
 };
 
+/** A host sets `look.text.textDecoration` to `'none'`, so the link draws no underline. */
+export const LinkWithoutUnderline: Story = {
+    render: () => {
+        const [doc, setDoc] = useState<RteDocument>({
+            version: 1,
+            blocks: [
+                {
+                    type: 'paragraph',
+                    children: [
+                        { text: 'A ' },
+                        { text: 'link', link: { href: 'https://example.com' } },
+                        { text: ' without an underline.' },
+                    ],
+                },
+            ],
+        });
+
+        return (
+            <div className={LAYOUT}>
+                <div className={FRAME}>
+                    <RichTextEditor
+                        value={doc}
+                        onChange={setDoc}
+                        plugins={[linkPlugin({ look: { text: { textDecoration: 'none' } } })]}
+                    />
+                </div>
+                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
+            </div>
+        );
+    },
+};
+
 /** The app's own pages, as a search service would return them. */
 const INTERNAL_PAGES: readonly LinkDestination[] = [
     { id: 'brand', label: 'Brand guidelines', href: 'https://brand.frontify.com/guidelines' },

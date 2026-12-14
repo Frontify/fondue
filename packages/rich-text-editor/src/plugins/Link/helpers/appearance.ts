@@ -132,12 +132,20 @@ export const BUTTON_LOOK_FIELDS = {
 } as const satisfies Record<keyof Omit<ButtonLook, 'hover'>, string>;
 
 /**
- * How text links look: their font and colour, and the box around their text. A link keeps its underline, and
- * vertical margins do nothing on inline text, so neither is a field. A border style is a field because a text
- * link has no border until a host gives it one.
+ * How text links look: their font, colour and underline, and the box around their text. Vertical margins do
+ * nothing on inline text, so they are not fields. A border style is a field because a text link has no border
+ * until a host gives it one.
  */
 export type TextLinkLook = Omit<TextLook, 'textDecoration' | 'marginTop' | 'marginBottom'> &
-    LinkBoxLook & { borderStyle?: string };
+    LinkBoxLook & {
+        /**
+         * The line under the link's text, as any CSS `text-decoration` value, `'none'` included.
+         *
+         * @default 'underline'
+         */
+        textDecoration?: NonNullable<TextLook['textDecoration']>;
+        borderStyle?: string;
+    };
 
 /** The CSS property each field of a text link's box sets. */
 export const TEXT_LINK_BOX_FIELDS = {
@@ -154,6 +162,7 @@ export const TEXT_LINK_LOOK_FIELDS = {
     lineHeight: LOOK_PROPERTIES.lineHeight,
     letterSpacing: LOOK_PROPERTIES.letterSpacing,
     textTransform: LOOK_PROPERTIES.textTransform,
+    textDecoration: LOOK_PROPERTIES.textDecoration,
     color: LOOK_PROPERTIES.color,
     ...TEXT_LINK_BOX_FIELDS,
 } as const satisfies Record<keyof TextLinkLook, string>;

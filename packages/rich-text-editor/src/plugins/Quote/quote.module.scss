@@ -12,6 +12,7 @@
     );
     // The browser's own side margins on a blockquote; the look writes only the vertical ones.
     margin-inline: 0;
-    padding-inline-start: var(--spacing-small);
-    border-inline-start: var(--border-width-large) solid var(--color-line-strong);
+    padding-inline-start: var(--rte-quote-padding-inline-start, var(--spacing-small));
+    border-inline-start: var(--rte-quote-border-inline-start-width, var(--border-width-large)) solid
+        var(--color-line-strong);
 }
