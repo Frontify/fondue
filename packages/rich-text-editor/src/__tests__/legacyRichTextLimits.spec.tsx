@@ -397,6 +397,7 @@ describe('imported list boundaries', () => {
         const editor = editorWith(limitedPlugins, blocks);
         editor.caretAfter('inner');
         editor.type('!');
+        expect(editor.view.dom.textContent).toContain('inner!');
         const saved = toLegacyRichText(editor.editor.handle.document());
 
         expect(saved.outcome).toBe('exact');
@@ -422,6 +423,47 @@ const INCOMING_ITEM = { type: 'checkItem', checked: true, children: [
 ] } as RteBlockNode;
 
 describe('same-kind attributed items', () => {
+    it('pastes copied marked label text at the start without replacing the target label', () => {
+        const source = editorWith(limitedPlugins, [checkList(INCOMING_ITEM)]);
+        source.select('in');
+        const html = source.view.serializeForClipboard(source.view.state.selection.content()).dom.innerHTML;
+        const target = {
+            type: 'checkItem', checked: true,
+            children: [paragraph(text('outer')), checkList(checkItem('existing'))],
+        } as RteBlockNode;
+        const editor = editorWith(limitedPlugins, [checkList(target)]);
+        editor.caretBefore('outer');
+        editor.pasteHTML(html);
+
+        const expected = [checkList({
+            type: 'checkItem', checked: true,
+            children: [paragraph(text('in', { bold: true }), text('outer')), checkList(checkItem('existing'))],
+        } as RteBlockNode)];
+        expect(editor.stored()).toEqual(expected);
+        const saved = toLegacyRichText(editor.editor.handle.document());
+        expect(saved.outcome).toBe('exact');
+        if (saved.outcome !== 'exact') {
+            throw new Error('The partial label paste must save exactly');
+        }
+
+        const reopened = convertLegacyRichText(JSON.stringify(saved.value));
+        expect(reopened.outcome).toBe('exact');
+        if (reopened.outcome !== 'exact') {
+            throw new Error('The partial label paste must reopen exactly');
+        }
+
+        expect(reopened.document.blocks).toEqual([checkList({
+            type: 'checkItem', checked: true,
+            children: [
+                paragraph(text('in', { bold: true }), text('outer')),
+                checkList({ type: 'checkItem', children: [paragraph(text('existing'))] }),
+            ],
+        } as RteBlockNode)]);
+        expect(toLegacyRichText(reopened.document)).toEqual(saved);
+        editor.api.history.undo();
+        expect(editor.editor.handle.document().blocks).toEqual([checkList(target)]);
+    });
+
     it.each(['empty label', 'existing child list'])(
         'places a complete copied checklist after the target item with %s',
         (targetShape) => {

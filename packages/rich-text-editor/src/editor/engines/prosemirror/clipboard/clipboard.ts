@@ -108,6 +108,7 @@ const tidyPasted = (dom: HTMLElement, schema: Schema): void => {
 
 const COMPLETE_LIST_SELECTOR = 'ul, ol';
 const COPIED_SLICE_SELECTOR = '[data-pm-slice]';
+const LABEL_SLICE_DEPTH = 3;
 
 class PasteParser extends PmDOMParser {
     private readonly registry: PluginRegistry;
@@ -192,9 +193,55 @@ class PasteParser extends PmDOMParser {
         this.importedContext = null;
     }
 
+    private insertLabelText(view: EditorView, slice: Slice): boolean {
+        const { $from, empty } = view.state.selection;
+        if (
+            !empty ||
+            $from.parentOffset !== 0 ||
+            !$from.parent.isTextblock ||
+            $from.parent.content.size === 0 ||
+            $from.depth < 2 ||
+            $from.index(-1) !== 0 ||
+            slice.openStart !== LABEL_SLICE_DEPTH ||
+            slice.openEnd !== LABEL_SLICE_DEPTH ||
+            slice.content.childCount !== 1
+        ) {
+            return false;
+        }
+
+        const target = $from.node(-1);
+        const list = labelledItemList(target.type.name, this.registry);
+        const importedList = slice.content.firstChild;
+        if (list === null || importedList?.type.name !== list || importedList.childCount !== 1) {
+            return false;
+        }
+
+        const importedItem = importedList.firstChild;
+        const label = importedItem?.firstChild;
+        if (
+            importedItem?.type !== target.type ||
+            importedItem.childCount !== 1 ||
+            label?.type !== $from.parent.type ||
+            !label.isTextblock ||
+            label.content.size === 0
+        ) {
+            return false;
+        }
+
+        const transaction = view.state.tr.insert($from.pos, label.content);
+        transaction.setSelection(Selection.near(transaction.doc.resolve($from.pos + label.content.size)));
+        view.dispatch(transaction.scrollIntoView().setMeta('paste', true).setMeta('uiEvent', 'paste'));
+
+        return true;
+    }
+
     insertImportedItems(view: EditorView, slice: Slice, source: 'paste' | 'drop'): boolean {
         const $context = this.importedContext;
         this.importedContext = null;
+        if (source === 'paste' && this.insertLabelText(view, slice)) {
+            return true;
+        }
+
         if ($context === null || (source === 'paste' && !view.state.selection.empty) || view.dragging !== null) {
             return false;
         }
