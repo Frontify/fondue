@@ -13,8 +13,13 @@ Setting up Fondue takes six steps. Steps 1–5 are required; step 6 is only need
 
 ## 1. Check the requirements
 
-- **React 18 or 19.** `@frontify/fondue` declares `react` and `react-dom` `^18 || ^19` as peer dependencies.
-- **React 18 for the legacy rich text editor.** `@frontify/fondue/rte` does not support React 19. It is installed with `@frontify/fondue`, so on React 19 your package manager warns about its React peer dependency. You can ignore the warning if you don't import `@frontify/fondue/rte`.
+- **React 18.** `@frontify/fondue` declares `react@^18` and `react-dom@^18` as peer dependencies. React 19 is not supported yet. Some project templates (e.g. `npm create vite@latest -- --template react-ts`) scaffold React 19, so pin React 18 before installing Fondue:
+
+```shell
+npm i react@^18 react-dom@^18
+npm i -D @types/react@^18 @types/react-dom@^18
+```
+
 - **Tailwind CSS v3 (optional).** The Fondue Tailwind preset targets Tailwind `^3.4.17`. Tailwind v4 is not supported: it changes how presets and prefixes are configured, so the `tw-` classes used throughout these guides won't be generated.
 
 ## 2. Install Fondue

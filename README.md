@@ -10,7 +10,7 @@ The design system for the [Frontify](https://frontify.com) ecosystem: React comp
 
 ## Quick start
 
-Requires React 18 or 19. The legacy editor (`@frontify/fondue/rte`) only supports React 18.
+Requires React 18.
 
 ```shell
 npm i @frontify/fondue

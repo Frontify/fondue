@@ -1,7 +1,7 @@
 # The workspace develops against React 18. This workflow re-installs with React 19
 # (runtime + types) forced via pnpm overrides and re-runs the typecheck for every
-# package except the legacy editor (packages/rte), which only supports React 18.
-# The other packages accept React 19 as a peer, so this guards that promise.
+# package except the legacy editor (packages/rte), which only supports React 18, so
+# the packages stay compatible while @frontify/fondue itself still requires React 18.
 #
 # Story files are excluded for components (see packages/components/tsconfig.react19.json):
 # they reference raw render components for react-docgen and only typecheck against
