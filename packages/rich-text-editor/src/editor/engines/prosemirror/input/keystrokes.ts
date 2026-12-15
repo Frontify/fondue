@@ -122,6 +122,7 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
 const isTextEntryKey = (event: KeyboardEvent): boolean =>
     // `keyCode` 229 marks the input method's keydowns that `isComposing` misses, just before and after a composition.
     event.isComposing ||
+    // oxlint-disable-next-line typescript/no-deprecated -- only `keyCode` reports those keydowns
     event.keyCode === 229 ||
     (!isApplePlatform() && (event.getModifierState?.('AltGraph') ?? false)); // NOSONAR
 
@@ -303,7 +304,7 @@ const isGluedAfter = (state: EditorState, pos: number): boolean => {
     return GLUING_CHARACTER.test(next);
 };
 
-const escapeForRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeForRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /** `**bold**` -> a bold mark over `bold`. The engine ships block and text rules but no mark rule. */
 const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | null => {

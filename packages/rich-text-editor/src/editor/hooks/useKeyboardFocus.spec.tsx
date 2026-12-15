@@ -43,13 +43,11 @@ const find = (container: Element, testId: string): HTMLElement => {
 
 type MountKeyboardFocusOptions = {
     /** Focuses a button inside from a passive effect declared before the hook, as the editor's Retry does. */
-    focusInsideOnMount: boolean;
+    focusInsideOnMount?: boolean;
 };
 
 /** Mounts the hook on an element with two buttons inside and one outside it. */
-const mountKeyboardFocus = (
-    { focusInsideOnMount }: MountKeyboardFocusOptions = { focusInsideOnMount: false },
-): MountedKeyboardFocus => {
+const mountKeyboardFocus = ({ focusInsideOnMount = false }: MountKeyboardFocusOptions = {}): MountedKeyboardFocus => {
     const Probe = (): ReactNode => {
         const elementRef = useRef<HTMLDivElement>(null);
         useEffect(() => {

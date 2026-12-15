@@ -737,9 +737,9 @@ test.describe('host styling of body text, quotes and links', () => {
 
     test('draws the text link box on each line of a link that wraps', async ({ mount }) => {
         const component = await mount(<HostLooksPair link={HOST_LINK_BOX_LOOK} value={WRAPPING_LINK_DOCUMENT} />);
-        const borderWidth = parseFloat(HOST_LINK_BOX_LOOK.borderWidth ?? '');
-        const leftInset = parseFloat(HOST_LINK_BOX_LOOK.paddingInlineStart ?? '') + borderWidth;
-        const rightInset = parseFloat(HOST_LINK_BOX_LOOK.paddingInlineEnd ?? '') + borderWidth;
+        const borderWidth = Number.parseFloat(HOST_LINK_BOX_LOOK.borderWidth ?? '');
+        const leftInset = Number.parseFloat(HOST_LINK_BOX_LOOK.paddingInlineStart ?? '') + borderWidth;
+        const rightInset = Number.parseFloat(HOST_LINK_BOX_LOOK.paddingInlineEnd ?? '') + borderWidth;
 
         for (const surface of SURFACES) {
             const link = component.getByTestId(surface).getByRole('link', { name: WRAPPING_LINK_TEXT, exact: true });

@@ -34,7 +34,7 @@ const findMarkRange = (state: EditorState, markType: PmMarkType): { from: number
         const mark = markType.isInSet(child.marks);
         if (mark) {
             const last = runs[runs.length - 1];
-            if (last !== undefined && last.to === position && mark.eq(last.mark)) {
+            if (last?.to === position && mark.eq(last.mark)) {
                 last.to = position + child.nodeSize;
             } else {
                 runs.push({ from: position, to: position + child.nodeSize, mark });

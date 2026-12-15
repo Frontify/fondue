@@ -206,7 +206,7 @@ const mount = ({
             case 'apply':
                 record = recordHandOver(record);
                 applyDoc(doc);
-                return;
+                break;
         }
     };
 
