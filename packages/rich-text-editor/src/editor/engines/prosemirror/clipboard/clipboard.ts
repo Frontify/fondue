@@ -221,7 +221,13 @@ class PasteParser extends PmDOMParser {
         const position = $context.after(itemDepth);
         const transaction = view.state.tr.insert(position, imported.content);
         transaction.setSelection(Selection.near(transaction.doc.resolve(position + imported.content.size), -1));
-        view.dispatch(transaction.scrollIntoView().setMeta('paste', true).setMeta('uiEvent', source));
+        if (source === 'paste') {
+            transaction.setMeta('paste', true);
+        } else {
+            view.focus();
+        }
+
+        view.dispatch(transaction.scrollIntoView().setMeta('uiEvent', source));
 
         return true;
     }

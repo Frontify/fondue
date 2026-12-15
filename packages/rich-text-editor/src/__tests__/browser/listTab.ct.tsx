@@ -288,3 +288,37 @@ for (const method of IMPORT_METHODS) {
         await readExactLegacy(page);
     });
 }
+
+test('focuses a blurred editor after a checklist drop places sibling items', async ({ mount, page }) => {
+    const component = await mount(<ListTabFrame mode="legacy" />);
+    const editable = component.locator(EDITABLE);
+    await buildList(page, editable, CHECK_LIST, 'one toggle for all lines');
+    await placeCaretIn(page, editable, 'three');
+    await page.keyboard.press('Tab');
+    await editable.evaluate((node) => node.blur());
+    expect(await hasFocus(editable)).toBe(false);
+
+    await editable.getByText('two', { exact: true }).evaluate((node, html) => {
+        const transfer = new DataTransfer();
+        transfer.setData('text/html', html);
+        const rect = node.getBoundingClientRect();
+        node.dispatchEvent(new DragEvent('drop', {
+            bubbles: true,
+            cancelable: true,
+            dataTransfer: transfer,
+            clientX: rect.right - 1,
+            clientY: rect.top + rect.height / 2,
+        }));
+    }, IMPORTED_LIST_HTML);
+
+    await expect.poll(() => hasFocus(editable)).toBe(true);
+    const { blocks } = await readDocument(page);
+    expect(outlineOf(blocks[0])).toEqual([
+        { text: 'one', depth: 0 },
+        { text: 'two', depth: 0 },
+        { text: 'three', depth: 1 },
+        { text: 'done', depth: 0 },
+        { text: '[~] started', depth: 0 },
+    ]);
+    await readExactLegacy(page);
+});
