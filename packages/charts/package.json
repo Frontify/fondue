@@ -48,8 +48,8 @@
     },
     "peerDependencies": {
         "@frontify/fondue-tokens": "workspace:^",
-        "react": "^18",
-        "react-dom": "^18"
+        "react": "^18 || ^19",
+        "react-dom": "^18 || ^19"
     },
     "dependencies": {
         "@react-spring/web": "^10.1.2",
