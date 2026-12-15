@@ -241,14 +241,25 @@ for (const method of IMPORT_METHODS) {
         await editable.click();
         await page.keyboard.type('- target');
         const target = editable.getByText('target', { exact: true });
-        await target.evaluate((node) => {
-            const range = document.createRange();
-            range.selectNodeContents(node);
-            range.collapse(true);
+        const caret = await target.evaluate(async (node) => {
+            const text = node.firstChild;
             const selection = window.getSelection();
-            selection?.removeAllRanges();
-            selection?.addRange(range);
+            if (text?.nodeType !== Node.TEXT_NODE || selection === null) {
+                throw new Error('The target must have selectable label text');
+            }
+
+            const range = document.createRange();
+            range.setStart(text, 0);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            await new Promise<void>((resolve) => {
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            });
+
+            return { offset: selection.anchorOffset, text: selection.anchorNode?.textContent };
         });
+        expect(caret).toEqual({ offset: 0, text: 'target' });
 
         await target.evaluate((node, payload) => {
             const transfer = new DataTransfer();
