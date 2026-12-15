@@ -88,8 +88,6 @@ export default styles;`;
 export default {};`;
 
     await writeFile(path.resolve(CWD, '../dist/tailwind/tailwind.config.d.ts'), tailwindTypesTemplate);
-    await mkdir(path.resolve(CWD, '../dist/legacy'), { recursive: true });
-    await writeFile(path.resolve(CWD, '../dist/legacy/deprecatedTailwindConfig.d.ts'), tailwindTypesTemplate);
 };
 
 buildTokens().catch((error) => {
