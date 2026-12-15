@@ -240,6 +240,28 @@ describe('an item in progress', () => {
 });
 
 describe('withLegacyRichTextLimits', () => {
+    it('keeps a customized regular item when the host reuses the shipped plugin ID', () => {
+        const customItem = defineBlock<CustomItemValue>({
+            content: { blocks: [PARAGRAPH] },
+            defaults: { state: true },
+            toHtml: () => ({ tag: 'li', attrs: { 'data-host-item': '' }, children: true }),
+            parse: [{ tag: 'li[data-host-item]' }],
+        });
+        const stock = bulletListPlugin();
+        if (stock.content?.blocks === undefined) {
+            throw new Error('The shipped list plugin must declare its blocks');
+        }
+
+        const host: RtePlugin = {
+            ...stock,
+            content: { ...stock.content, blocks: { ...stock.content.blocks, listItem: customItem } },
+        };
+        const [limited] = withLegacyRichTextLimits([host]);
+
+        expect(limited).toBe(host);
+        expect(limited?.content?.blocks?.listItem).toBe(customItem);
+    });
+
     it('hands every other plugin back as the same object', () => {
         const others = defaultPlugins.filter(
             (plugin) => !['bullet-list', 'numbered-list', 'check-list'].includes(plugin.id),

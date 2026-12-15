@@ -43,17 +43,20 @@ const checkItem: LabelledListItemDefinition = {
 const limitedForLegacy = (plugin: RtePlugin): RtePlugin => {
     let itemType: typeof LIST_ITEM | typeof CHECK_ITEM;
     let item: BlockDefinition;
+    let originalItem: BlockDefinition | undefined;
 
     switch (plugin.id) {
         case CHECK_LIST_ID: {
             itemType = CHECK_ITEM;
             item = checkItem;
+            originalItem = checkListContent.blocks?.checkItem;
             break;
         }
         case BULLET_LIST_ID:
         case NUMBERED_LIST_ID: {
             itemType = LIST_ITEM;
             item = listItem;
+            originalItem = bulletListContent().blocks?.listItem;
             break;
         }
         default: {
@@ -63,7 +66,7 @@ const limitedForLegacy = (plugin: RtePlugin): RtePlugin => {
     }
 
     const { content } = plugin;
-    if (content?.blocks?.[itemType] === undefined) {
+    if (content?.blocks?.[itemType] === undefined || content.blocks[itemType] !== originalItem) {
         return plugin;
     }
 
@@ -82,7 +85,8 @@ const limitedForLegacy = (plugin: RtePlugin): RtePlugin => {
 };
 
 /**
- * Limits list editing to nesting and checkbox states the legacy format supports.
+ * Limits shipped list items to nesting and checkbox states the legacy format supports.
+ * Plugins with customized item definitions are returned unchanged.
  * @example
  * const plugins = withLegacyRichTextLimits(defaultPlugins);
  * <RichTextEditor plugins={plugins} />;
