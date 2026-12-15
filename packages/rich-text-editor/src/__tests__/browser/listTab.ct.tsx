@@ -230,3 +230,61 @@ for (const build of BUILDS) {
         ]);
     });
 }
+
+const IMPORTED_LIST_HTML = '<ul data-check-list><li data-checked="true"><p><strong>done</strong></p></li><li data-checked="inProgress"><p>started</p></li></ul>';
+const IMPORT_METHODS = ['paste', 'drop'] as const;
+
+for (const method of IMPORT_METHODS) {
+    test(`keeps external checklist meaning on ${method} with legacy limits`, async ({ mount, page }) => {
+        const component = await mount(<ListTabFrame mode="legacy" />);
+        const editable = component.locator(EDITABLE);
+        await editable.click();
+        await page.keyboard.type('- target');
+        const target = editable.getByText('target', { exact: true });
+        await target.evaluate((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            range.collapse(true);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+        });
+
+        await target.evaluate((node, payload) => {
+            const transfer = new DataTransfer();
+            transfer.setData('text/html', payload.html);
+            let event: Event;
+            if (payload.method === 'paste') {
+                event = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: transfer });
+            } else {
+                const rect = node.getBoundingClientRect();
+                event = new DragEvent('drop', {
+                    bubbles: true,
+                    cancelable: true,
+                    dataTransfer: transfer,
+                    clientX: rect.left + 1,
+                    clientY: rect.top + rect.height / 2,
+                });
+            }
+
+            node.dispatchEvent(event);
+        }, { html: IMPORTED_LIST_HTML, method });
+
+        await expect(page.getByTestId(DOCUMENT_TEST_ID)).toContainText('[~] started');
+        const { blocks } = await readDocument(page);
+        expect(blocks).toEqual([
+            { type: 'checkList', children: [
+                { type: 'checkItem', checked: true, children: [
+                    { type: 'paragraph', children: [{ text: 'done', bold: true }] },
+                ] },
+                { type: 'checkItem', checked: false, children: [
+                    { type: 'paragraph', children: [{ text: '[~] started' }] },
+                ] },
+            ] },
+            { type: 'bulletList', children: [
+                { type: 'listItem', children: [{ type: 'paragraph', children: [{ text: 'target' }] }] },
+            ] },
+        ]);
+        await readExactLegacy(page);
+    });
+}

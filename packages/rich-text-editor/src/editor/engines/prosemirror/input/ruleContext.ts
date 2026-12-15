@@ -6,8 +6,6 @@ import { type EditorState } from 'prosemirror-state';
 
 import { type PluginRegistry, type RteInputRule } from '#/core';
 
-import { type AddsKeptBlock, addsKeptBlockOf, keptOnlyTypesOf } from '../schema/keptBlocks';
-
 export type RuleHandler = Exclude<ConstructorParameters<typeof InputRule>[1], string>;
 
 type RulePattern = { pattern: RegExp; handler: RuleHandler };
@@ -17,7 +15,6 @@ export type RuleContext = {
     schema: Schema;
     registry: PluginRegistry;
     excludedMarks: readonly PmMarkType[];
-    addsKeptBlock: AddsKeptBlock;
 };
 
 export type RuleOfKind<Kind extends RteInputRule['kind']> = Extract<RteInputRule, { kind: Kind }>;
@@ -26,21 +23,8 @@ export const ruleContext = (registry: PluginRegistry, schema: Schema): RuleConte
     const excludedMarks = [...registry.marks]
         .filter(([, definition]) => definition.excludesInputRules === true)
         .flatMap(([type]) => schema.marks[type] ?? []);
-    const addsKeptBlock = addsKeptBlockOf(keptOnlyTypesOf(registry));
-    return { schema, registry, excludedMarks, addsKeptBlock };
+    return { schema, registry, excludedMarks };
 };
-
-/** A rule that would add a block its parent only keeps steps aside, so the text is typed as is instead of being swallowed. */
-export const unlessAddsKeptBlock =
-    (addsKeptBlock: AddsKeptBlock, handler: RuleHandler): RuleHandler =>
-    (state, match, start, end, text) => {
-        const transaction = handler(state, match, start, end, text);
-        if (transaction !== null && addsKeptBlock(state.doc, transaction.doc)) {
-            return null;
-        }
-
-        return transaction;
-    };
 
 /** Text carrying a mark that opts out (inline code) is typed as is: the rule steps aside. */
 export const isInExcludedMark = (state: EditorState, excluded: readonly PmMarkType[], position: number): boolean => {
@@ -77,8 +61,5 @@ export const unlessRangeHasExcludedMark =
 
 export const withoutStateFlags = (pattern: RegExp): string => pattern.flags.replaceAll(/[gy]/g, '');
 
-export const toInputRule = (
-    { pattern, handler }: RulePattern,
-    { excludedMarks, addsKeptBlock }: RuleContext,
-): InputRule =>
-    new InputRule(pattern, unlessAddsKeptBlock(addsKeptBlock, unlessInExcludedMark(excludedMarks, handler)));
+export const toInputRule = ({ pattern, handler }: RulePattern, { excludedMarks }: RuleContext): InputRule =>
+    new InputRule(pattern, unlessInExcludedMark(excludedMarks, handler));

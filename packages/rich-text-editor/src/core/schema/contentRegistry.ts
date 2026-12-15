@@ -336,16 +336,7 @@ export const heldTypesOf = (registry: ContentRegistry): Set<string> => {
     return heldTypes;
 };
 
-type BlockContent = Extract<ContentModel, { blocks: readonly string[] }>;
-
-/** The names, `ANY_LIST` expanded to every list, without repeats. */
-const expandedTypesOf = (names: readonly string[], registry: ContentRegistry): string[] => {
-    const expanded = names.flatMap((name) => (name === ANY_LIST ? [...registry.itemTypeByList.keys()] : [name]));
-
-    return [...new Set(expanded)];
-};
-
-/** The registered block types a block of this content holds, `ANY_LIST` expanded to every list, `kept` after `blocks`. */
+/** The registered block types a block of this content holds, `ANY_LIST` expanded to every list. */
 export const childBlockTypesOf = (content: Extract<ContentModel, object>, registry: ContentRegistry): string[] => {
     if ('items' in content) {
         return [content.items];
@@ -355,18 +346,11 @@ export const childBlockTypesOf = (content: Extract<ContentModel, object>, regist
         return [...new Set(content.parts)];
     }
 
-    const expanded = expandedTypesOf([...content.blocks, ...(content.kept ?? [])], registry);
-
-    return expanded.filter((name) => registry.blocks.has(name));
-};
-
-/** The registered block types stored content may hold here that no edit may add: `kept` minus `blocks`. */
-export const keptOnlyBlockTypesOf = (content: BlockContent, registry: ContentRegistry): string[] => {
-    const allowed = new Set(expandedTypesOf(content.blocks, registry));
-
-    return expandedTypesOf(content.kept ?? [], registry).filter(
-        (name) => registry.blocks.has(name) && !allowed.has(name),
+    const expanded = content.blocks.flatMap((name) =>
+        name === ANY_LIST ? [...registry.itemTypeByList.keys()] : [name],
     );
+
+    return [...new Set(expanded)].filter((name) => registry.blocks.has(name));
 };
 
 /** The declared `defaults` fill the attributes missing from `stored` (the document node or the engine's node). */

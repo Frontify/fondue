@@ -5,15 +5,17 @@ import {
     DOMSerializer,
     Fragment,
     type Node as PmNode,
+    type ResolvedPos,
     type Schema,
     Slice,
 } from 'prosemirror-model';
+import { Selection } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
-import { type EditorControlApi, type Paste, type PasteHandler, type PasteSource } from '#/core';
+import { type EditorControlApi, type Paste, type PasteHandler, type PasteSource, type PluginRegistry } from '#/core';
 
 import { EXTRA_ATTR, mapExtras } from '../schema/documentConversion';
-import { isCodeType } from '../schema/nodeKinds';
+import { attributedItemList, isCodeType } from '../schema/nodeKinds';
 
 import { tidyGoogleDocs } from './pasteGoogleDocs';
 import { tidyOffice } from './pasteOffice';
@@ -104,18 +106,129 @@ const tidyPasted = (dom: HTMLElement, schema: Schema): void => {
     keepUnreadStructureApart(dom, schema);
 };
 
+const COMPLETE_LIST_SELECTOR = 'ul, ol';
+const PARTIAL_SELECTION_SELECTOR = '[data-pm-slice]';
+
 class PasteParser extends PmDOMParser {
+    private readonly registry: PluginRegistry;
+    private readonly restrictedLists: string;
+    private importedList: Slice | null = null;
+    private importedContext: ResolvedPos | null = null;
+
+    constructor(schema: Schema, registry: PluginRegistry) {
+        super(schema, PmDOMParser.fromSchema(schema).rules);
+        this.registry = registry;
+        const selectors: string[] = [];
+
+        for (const item of registry.itemTypeByList.values()) {
+            const list = attributedItemList(item, registry);
+            if (list !== null) {
+                for (const rule of registry.blocks.get(list)?.parse ?? []) {
+                    selectors.push(rule.tag);
+                }
+            }
+        }
+
+        this.restrictedLists = selectors.join(', ');
+    }
+
+    private itemAt($position: ResolvedPos): number | null {
+        for (let depth = $position.depth; depth > 0; depth--) {
+            if (attributedItemList($position.node(depth).type.name, this.registry) !== null) {
+                return depth;
+            }
+        }
+
+        return null;
+    }
+
     parseSlice(...args: Parameters<PmDOMParser['parseSlice']>): Slice {
-        const [dom] = args;
+        this.importedList = null;
+        this.importedContext = null;
+        const [dom, options] = args;
         if (dom instanceof HTMLElement) {
             tidyPasted(dom, this.schema);
+            if (
+                dom.querySelector(COMPLETE_LIST_SELECTOR) !== null &&
+                (
+                    (this.restrictedLists !== '' && dom.querySelector(this.restrictedLists) !== null) ||
+                    (options?.context !== undefined && this.itemAt(options.context) !== null)
+                ) &&
+                dom.querySelector(PARTIAL_SELECTION_SELECTOR) === null
+            ) {
+                // Open list edges can merge checked text into an incompatible target item and lose its checkbox.
+                const imported = new Slice(this.parse(dom, options).content, 0, 0);
+                this.importedList = imported;
+                this.importedContext = options?.context ?? null;
+
+                return imported;
+            }
         }
+
         return super.parseSlice(...args);
+    }
+
+    finishImport(slice: Slice): Slice {
+        const imported = this.importedList;
+        this.importedList = null;
+        if (imported !== null) {
+            return imported;
+        }
+
+        return slice;
+    }
+
+    discardImportContext(): void {
+        this.importedContext = null;
+    }
+
+    insertImportedItems(view: EditorView, slice: Slice, source: 'paste' | 'drop'): boolean {
+        const $context = this.importedContext;
+        this.importedContext = null;
+        if ($context === null || (source === 'paste' && !view.state.selection.empty) || view.dragging !== null) {
+            return false;
+        }
+
+        const itemDepth = this.itemAt($context);
+        const imported = slice.content.firstChild;
+        if (itemDepth === null || imported === null || slice.content.childCount !== 1) {
+            return false;
+        }
+
+        const item = $context.node(itemDepth);
+        const list = attributedItemList(item.type.name, this.registry);
+        if (imported.type.name !== list) {
+            return false;
+        }
+
+        const label = item.firstChild;
+        if (
+            item.childCount === 1 &&
+            label !== null &&
+            label.content.size > 0 &&
+            $context.depth === itemDepth + 1 &&
+            $context.parentOffset === label.content.size
+        ) {
+            return false;
+        }
+
+        const parent = $context.node(itemDepth - 1);
+        const index = $context.index(itemDepth - 1) + 1;
+        if (!parent.canReplace(index, index, imported.content)) {
+            return false;
+        }
+
+        const position = $context.after(itemDepth);
+        const transaction = view.state.tr.insert(position, imported.content);
+        transaction.setSelection(Selection.near(transaction.doc.resolve(position + imported.content.size), -1));
+        view.dispatch(transaction.scrollIntoView().setMeta('paste', true).setMeta('uiEvent', source));
+
+        return true;
     }
 }
 
-export const clipboardParser = (schema: Schema): PmDOMParser =>
-    new PasteParser(schema, PmDOMParser.fromSchema(schema).rules);
+export const clipboardParser = (schema: Schema, registry: PluginRegistry): PasteParser =>
+    new PasteParser(schema, registry);
 
 /** Feature paste handlers run before every other paste rule; the first to return true ends the paste. */
 export const handlePasteByFeatures =

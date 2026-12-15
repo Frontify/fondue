@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { dropCursor } from 'prosemirror-dropcursor';
-import { EditorState, type Plugin, Selection, TextSelection } from 'prosemirror-state';
+import { EditorState, Selection, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 
 import { type RteDocumentOf } from '#/core';
@@ -21,7 +21,6 @@ import { keystrokePipeline } from './input/keystrokes';
 import { soleBlockPlugin } from './input/soleBlock';
 import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
 import { copiedExtrasPlugin } from './schema/extraAttributes';
-import { keptBlocksPlugin, keptOnlyTypesOf } from './schema/keptBlocks';
 import { buildSchema } from './schema/schema';
 import { HOST_DOC } from './schema/transactionMeta';
 import { createEditViewStore } from './views/editViews';
@@ -86,12 +85,6 @@ const mount = ({
     viewPortals,
 }: MountOptions): { mounted: MountedDocument; view: EditorView } => {
     const schema = buildSchema(registry);
-    // Only an editor with a block that declares `kept` types pays for the guard.
-    const keptOnlyTypes = keptOnlyTypesOf(registry);
-    const keptGuards: Plugin[] = [];
-    if (keptOnlyTypes.size > 0) {
-        keptGuards.push(keptBlocksPlugin(keptOnlyTypes));
-    }
     let currentPlaceholder = placeholder;
     let record = createHostRecord(initialDoc);
     // The order each document was reported in, which tells an echo from a reset.
@@ -127,24 +120,35 @@ const mount = ({
 
     // 3. The view: node/mark views, clipboard, the initial state, and the
     //    transaction loop that feeds the host.
+    const parser = clipboardParser(schema, registry);
     const editorView: EditorView = new EditorView(container, {
         attributes: editableAttributes(attributes),
         nodeViews: createNodeViews(registry, api, liveViews, openEditors),
         markViews: createMarkViews(registry, api, liveViews, openEditors),
         clipboardSerializer: clipboardSerializer(schema),
-        clipboardParser: clipboardParser(schema),
+        clipboardParser: parser,
         transformPastedHTML: keepOfficeListStyles,
-        transformPasted: pastedWithoutExtras,
-        handlePaste: (pasteView, event, slice) =>
-            handlePasteByFeatures(registry.pasteHandlers, api)(pasteView, event) ||
-            handlePasteIntoEmptyBlock(pasteView, event, slice),
+        transformPasted: (slice, pasteView) => pastedWithoutExtras(parser.finishImport(slice), pasteView),
+        handlePaste: (pasteView, event, slice) => {
+            if (handlePasteByFeatures(registry.pasteHandlers, api)(pasteView, event)) {
+                parser.discardImportContext();
+
+                return true;
+            }
+
+            if (parser.insertImportedItems(pasteView, slice, 'paste')) {
+                return true;
+            }
+
+            return handlePasteIntoEmptyBlock(pasteView, event, slice);
+        },
+        handleDrop: (dropView, _event, slice) => parser.insertImportedItems(dropView, slice, 'drop'),
         state: EditorState.create({
             doc: toEngineDocument(initialDoc, schema),
             plugins: [
                 ...keystrokePipeline(registry, schema, api),
                 copiedExtrasPlugin(),
                 soleBlockPlugin(),
-                ...keptGuards,
                 placeholderPlugin(() => currentPlaceholder, placeholderClassName),
                 textDirectionPlugin(),
                 // Drawn in the view's offset parent, outside the text, so `currentColor` would be the host's colour.

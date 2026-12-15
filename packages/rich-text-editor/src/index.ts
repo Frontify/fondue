@@ -109,7 +109,6 @@ export {
     convertLegacyRichText,
     toLegacyPlainText,
     toLegacyRichText,
-    withLegacyRichTextLimits,
     type ConvertLegacyRichTextOptions,
     type ConvertLegacyRichTextResult,
     type LegacyRichTextDiagnostic,
@@ -174,3 +173,5 @@ export declare namespace RtePlugin {
     export type MarkdownFence = CoreMarkdownFence;
     export type MarkdownToken = CoreMarkdownToken;
 }
+
+export { withLegacyRichTextLimits } from './plugins/withLegacyRichTextLimits';

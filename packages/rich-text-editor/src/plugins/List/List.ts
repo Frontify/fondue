@@ -4,8 +4,6 @@ import { IconListBullet, IconListNumbers, type FondueIcon } from '@frontify/fond
 
 import {
     ANY_LIST,
-    type BlockDefinition,
-    type ContentModel,
     defineBlock,
     defineContent,
     definePlugin,
@@ -46,35 +44,14 @@ export type NumberedListBlock<TItem extends RteBlockNode = RteBlockNode> = {
 
 type NumberedListValue = { start: number | null };
 
-type ListNestedLists = 'any' | 'sameKind';
-
-/**
- * A list item holding `content`, a paragraph first and lists nested under it
- */
-const listItemWith = (content: Extract<ContentModel, { blocks: readonly string[] }>): BlockDefinition =>
-    defineBlock({
-        content,
-        toHtml: () => ({ tag: 'li', attrs: { class: styles.item }, children: true }),
-        parse: [{ tag: 'li' }],
-        markdown: { read: [{ token: 'list_item_open' }], write: () => ({ first: '', rest: '' }) },
-    });
-
-// One shared object per variant: two plugins may declare the same type only with the very same definition.
-// The paragraph comes first: it is what a new item is filled with.
-const listItem = listItemWith({ blocks: [PARAGRAPH, ANY_LIST] });
-
-const sameKindListItem = listItemWith({ blocks: [PARAGRAPH, 'bulletList', 'numberedList'], kept: [ANY_LIST] });
-
-const listItemOf = (nestedLists: ListNestedLists): BlockDefinition => {
-    switch (nestedLists) {
-        case 'any': {
-            return listItem;
-        }
-        case 'sameKind': {
-            return sameKindListItem;
-        }
-    }
-};
+// One shared object: two plugins may declare the same type only with the very same definition.
+const listItem = defineBlock({
+    // The paragraph comes first: it is what a new item is filled with.
+    content: { blocks: [PARAGRAPH, ANY_LIST] },
+    toHtml: () => ({ tag: 'li', attrs: { class: styles.item }, children: true }),
+    parse: [{ tag: 'li' }],
+    markdown: { read: [{ token: 'list_item_open' }], write: () => ({ first: '', rest: '' }) },
+});
 
 /**
  * The bulleted list, its marker per nesting level hanging off its class
@@ -286,13 +263,6 @@ export type BulletListPluginOptions = {
      * @default []
      */
     look?: BulletListLook;
-    /**
-     * Which lists an item can be given: `'any'` for every list, `'sameKind'` for bulleted and numbered lists only.
-     * Another kind of list stored in an item still loads and shows as stored. The item is shared with the other list
-     * plugin, so give both the same value: different values throw as a duplicate `listItem`.
-     * @default 'any'
-     */
-    nestedLists?: ListNestedLists;
 };
 
 export type NumberedListPluginOptions = {
@@ -302,22 +272,15 @@ export type NumberedListPluginOptions = {
      * @default []
      */
     look?: NumberedListLook;
-    /**
-     * Which lists an item can be given: `'any'` for every list, `'sameKind'` for bulleted and numbered lists only.
-     * Another kind of list stored in an item still loads and shows as stored. The item is shared with the other list
-     * plugin, so give both the same value: different values throw as a duplicate `listItem`.
-     * @default 'any'
-     */
-    nestedLists?: ListNestedLists;
 };
 
 /**
  * A bulleted list, written as `<ul>`, in the host's look. Shares its item with `numberedListContent`. Pass the same
  * `look` as `bulletListPlugin`, so a renderer given only content draws them.
  */
-export const bulletListContent = ({ look = [], nestedLists = 'any' }: BulletListPluginOptions = {}): RteContent =>
+export const bulletListContent = ({ look = [] }: BulletListPluginOptions = {}): RteContent =>
     defineContent({
-        blocks: { bulletList, listItem: listItemOf(nestedLists) },
+        blocks: { bulletList, listItem },
         contentProperties: listLookProperties('bulletList', look, BULLET_LOOK_FIELDS),
     });
 
@@ -325,24 +288,11 @@ export const bulletListContent = ({ look = [], nestedLists = 'any' }: BulletList
  * A numbered list, written as `<ol>`, starting at any number, in the host's look. Shares its item with
  * `bulletListContent`. Pass the same `look` as `numberedListPlugin`, so a renderer given only content draws them.
  */
-export const numberedListContent = ({ look = [], nestedLists = 'any' }: NumberedListPluginOptions = {}): RteContent =>
+export const numberedListContent = ({ look = [] }: NumberedListPluginOptions = {}): RteContent =>
     defineContent({
-        blocks: { numberedList, listItem: listItemOf(nestedLists) },
+        blocks: { numberedList, listItem },
         contentProperties: listLookProperties('numberedList', look, NUMBERED_LOOK_FIELDS),
     });
-
-/**
- * The plugin with its item limited as `nestedLists` says, so a host can limit a plugin it already built. Its
- * `look` and everything else stay. A plugin without a `listItem` is returned as it is.
- */
-export const withNestedLists = (plugin: RtePlugin, nestedLists: ListNestedLists): RtePlugin => {
-    const { content } = plugin;
-    if (content?.blocks?.listItem === undefined) {
-        return plugin;
-    }
-
-    return { ...plugin, content: { ...content, blocks: { ...content.blocks, listItem: listItemOf(nestedLists) } } };
-};
 
 type ListPluginParams = {
     id: string;

@@ -214,8 +214,7 @@ export const gridSpanOf = (value: unknown): number => {
  * - `'code'`        → text kept as written: no marks or inline elements. Spaces
  *                     and line breaks are kept; a line break is a `\n` in the text.
  * - `{ items }`     → a list of that item type
- * - `{ blocks }`    → those block types (a list item); `kept` adds types stored
- *                     content may hold but edits never put here
+ * - `{ blocks }`    → those block types (a list item)
  * - `{ parts }`     → one or more of those types, in any order, which exist
  *                     only inside this block (the rows of a grid, the
  *                     slots of a row).
@@ -227,14 +226,7 @@ export type ContentModel =
     | 'text'
     | 'code'
     | { items: string }
-    | {
-          blocks: readonly string[];
-          /**
-           * More block types stored content may hold here (`ANY_LIST` allowed). They load, show and edit as stored,
-           * but no edit puts a new one here (typing, toolbar, commands, paste, drop).
-           */
-          kept?: readonly string[];
-      }
+    | { blocks: readonly string[] }
     | { parts: readonly string[] };
 
 /** Whether a block's content is text, which is what a selection and a caret live in (inline text or code). */

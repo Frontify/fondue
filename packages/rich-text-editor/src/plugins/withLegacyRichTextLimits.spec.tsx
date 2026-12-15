@@ -2,25 +2,14 @@
 
 // @vitest-environment happy-dom
 
-import { act, type ReactNode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { undo } from 'prosemirror-history';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { type RteBlockNode, type RtePlugin } from '#/core';
 import { destroyEditors, editorWith, paragraph, text } from '#/editor/engines/prosemirror/testing/testEditor';
 import { bulletListPlugin, checkListPlugin, defaultPlugins, numberedListPlugin } from '#/plugins';
 
-import { findUncoveredContent } from '../codecs/findUncoveredContent';
-import { RichTextEditor, type RteDocument } from '../index';
-
-import { toLegacyRichText } from './toLegacyRichText';
-import { withLegacyRichTextLimits } from './withLegacyRichTextLimits';
-
-declare global {
-    // eslint-disable-next-line no-var
-    var IS_REACT_ACT_ENVIRONMENT: boolean;
-}
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+import { convertLegacyRichText, parseHtml, toLegacyRichText, withLegacyRichTextLimits } from '../index';
 
 const LIST_IN_CHECK_ITEM = 'a bullet or numbered list in a check item';
 const CHECK_LIST_IN_LIST_ITEM = 'a check list in a bullet or numbered item';
@@ -41,17 +30,8 @@ type ReachPath = { name: string; reach: Reach };
 
 type EditorView = ReturnType<typeof editorWith>['view'];
 
-type ForbiddenNesting = {
-    name: string;
-    nested: RteBlockNode;
-    diagnostics: ReturnType<typeof toLegacyRichText>['diagnostics'];
-};
-
 const checkItem = (label: string, ...nested: RteBlockNode[]): RteBlockNode =>
     ({ type: 'checkItem', checked: false, children: [paragraph(text(label)), ...nested] }) as RteBlockNode;
-
-const inProgressItem = (label: string): RteBlockNode =>
-    ({ type: 'checkItem', checked: IN_PROGRESS, children: [paragraph(text(label))] }) as RteBlockNode;
 
 const checkList = (...items: RteBlockNode[]): RteBlockNode => ({ type: 'checkList', children: items }) as RteBlockNode;
 
@@ -63,19 +43,6 @@ const bulletList = (...items: RteBlockNode[]): RteBlockNode =>
 
 const numberedList = (...items: RteBlockNode[]): RteBlockNode =>
     ({ type: 'numberedList', children: items }) as RteBlockNode;
-
-const forbiddenNestings: ForbiddenNesting[] = [
-    {
-        name: 'a check list in a bullet item',
-        nested: bulletList(listItem('item', checkList(checkItem('task')))),
-        diagnostics: [{ code: 'lost-block', path: [0, 0, 1] }],
-    },
-    {
-        name: 'a bullet list in a check item',
-        nested: checkList(checkItem('task', bulletList(listItem('item')))),
-        diagnostics: [{ code: 'lost-block', path: [0, 0] }],
-    },
-];
 
 const shapesIn = (node: StoredNode): LimitedShape[] => {
     const shapes: LimitedShape[] = [];
@@ -239,31 +206,6 @@ describe('a check list in a bullet or numbered item', () => {
 
 describe('an item in progress', () => {
     const empty = (): RteBlockNode[] => [paragraph()];
-    const started = (): RteDocument =>
-        ({ version: 1, blocks: [checkList(inProgressItem('Started'))] }) as unknown as RteDocument;
-    const done = (): RteDocument =>
-        ({
-            version: 1,
-            blocks: [checkList({ ...inProgressItem('Started'), checked: true } as RteBlockNode)],
-        }) as unknown as RteDocument;
-    const teardown: (() => void)[] = [];
-
-    const clickTheCheckbox = (plugins: readonly RtePlugin[]): RteDocument | null => {
-        const container = window.document.createElement('div');
-        window.document.body.append(container);
-        const root = createRoot(container);
-        const onChange = vi.fn<(doc: RteDocument) => void>();
-        const element: ReactNode = <RichTextEditor value={started()} onChange={onChange} plugins={plugins} />;
-        act(() => root.render(element));
-        teardown.push(() => {
-            act(() => root.unmount());
-            container.remove();
-        });
-        act(() => container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click());
-
-        return onChange.mock.lastCall?.[0] ?? null;
-    };
-
     const paths: ReachPath[] = [
         { name: 'typing "[~] " in an empty paragraph', reach: typedInEmptyParagraph('[~] x') },
         {
@@ -271,12 +213,6 @@ describe('an item in progress', () => {
             reach: pasted(empty, '<ul data-check-list><li data-checked="inProgress">p</li></ul>'),
         },
     ];
-
-    afterEach(() => {
-        for (const clean of teardown.splice(0)) {
-            clean();
-        }
-    });
 
     it.each(paths)('is reached by $name without the function', ({ reach }) => {
         expect(shapesAfter(reach, defaultPlugins)).toContain(IN_PROGRESS_ITEM);
@@ -293,85 +229,9 @@ describe('an item in progress', () => {
     it('comes in from pasted HTML as not done, with the function', () => {
         const stored = pasted(empty, '<ul data-check-list><li data-checked="inProgress">p</li></ul>')(limitedPlugins);
 
-        expect(stored).toEqual([checkList(checkItem('p'))]);
+        expect(stored).toEqual([checkList(checkItem('[~] p'))]);
     });
 
-    it.each([
-        ['without', defaultPlugins],
-        ['with', limitedPlugins],
-    ])('is marked done by a click on a stored one %s the function', (_name, plugins) => {
-        expect(clickTheCheckbox(plugins)).toEqual(done());
-    });
-});
-
-describe('stored content that holds all three shapes', () => {
-    const NESTED_BULLET = 'nested bullet';
-    const NESTED_TASK = 'nested task';
-    const STARTED = 'started';
-
-    const stored = (suffix: string): RteBlockNode[] => [
-        checkList(
-            checkItem('first', bulletList(listItem(`${NESTED_BULLET}${suffix}`))),
-            inProgressItem(`${STARTED}${suffix}`),
-        ),
-        numberedList(listItem('second', checkList(checkItem(`${NESTED_TASK}${suffix}`)))),
-    ];
-
-    const NESTED_BULLET_SELECTOR = 'ul[data-check-list] > li ul:not([data-check-list])';
-    const NESTED_CHECK_LIST_SELECTOR = 'ol > li ul[data-check-list]';
-
-    it('loads, shows and reports back unchanged, and stays editable', () => {
-        const editor = editorWith(limitedPlugins, stored(''));
-
-        expect(editor.editor.handle.document().blocks).toStrictEqual(stored(''));
-        expect(editor.view.dom.querySelector('[data-rte-unknown]')).toBeNull();
-        expect(editor.view.dom.querySelector(NESTED_BULLET_SELECTOR)?.textContent).toBe(NESTED_BULLET);
-        expect(editor.view.dom.querySelector(NESTED_CHECK_LIST_SELECTOR)?.textContent).toBe(NESTED_TASK);
-
-        editor.caretAfter(NESTED_BULLET);
-        editor.type('!');
-        editor.caretAfter(NESTED_TASK);
-        editor.type('!');
-        editor.caretAfter(STARTED);
-        editor.type('!');
-
-        expect(editor.stored()).toEqual(stored('!'));
-    });
-
-    it.each(forbiddenNestings)('does not report $name as uncovered content', ({ nested }) => {
-        expect(findUncoveredContent({ version: 1, blocks: [nested] }, { plugins: limitedPlugins })).toStrictEqual([]);
-    });
-
-    it.each(forbiddenNestings)(
-        'saves $name as lossy, never refused, after an edit elsewhere',
-        ({ nested, diagnostics }) => {
-            const editor = editorWith(limitedPlugins, [nested, paragraph(text('plain'))]);
-
-            editor.caretAfter('plain');
-            editor.type('!');
-
-            const result = toLegacyRichText(editor.editor.handle.document());
-
-            expect(result.outcome).toBe('lossy');
-            expect(result.diagnostics).toEqual(diagnostics);
-        },
-    );
-
-    it('shows the item in progress as a mixed checkbox', () => {
-        const container = window.document.createElement('div');
-        window.document.body.append(container);
-        const root = createRoot(container);
-        const value = { version: 1, blocks: stored('') } as unknown as RteDocument;
-        act(() => root.render(<RichTextEditor value={value} plugins={limitedPlugins} />));
-
-        const mixed = [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].filter(
-            (checkbox) => checkbox.indeterminate,
-        );
-        act(() => root.unmount());
-        container.remove();
-
-        expect(mixed).toHaveLength(1);
-    });
 });
 
 describe('withLegacyRichTextLimits', () => {
@@ -410,5 +270,223 @@ describe('withLegacyRichTextLimits', () => {
         expect(limited?.toolbar).toEqual([]);
         expect(matches).not.toContain('[~] ');
         expect(matches).toContain('[] ');
+    });
+});
+
+const IMPORTED_CHECKS = '<ul data-check-list><li data-checked="true"><p><strong>done</strong></p></li><li data-checked="inProgress"><p><em>started</em></p></li></ul>';
+const CHECKS_WITH_MEANING = [checkList(
+    { type: 'checkItem', checked: true, children: [paragraph(text('done', { bold: true }))] } as RteBlockNode,
+    { type: 'checkItem', checked: false, children: [paragraph(text('[~] '), text('started', { italic: true }))] } as RteBlockNode,
+)];
+
+describe('imported list boundaries', () => {
+    it('keeps a checked import distinct in an editor with only checklists', () => {
+        const plugins = withLegacyRichTextLimits([checkListPlugin()]);
+        const editor = editorWith(plugins, [checkList(checkItem('target'))]);
+        editor.caretBefore('target');
+        editor.pasteHTML('<ul data-check-list><li data-checked="true">done</li></ul>');
+
+        expect(editor.stored()).toEqual([
+            checkList(
+                checkItem('target'),
+                { type: 'checkItem', checked: true, children: [paragraph(text('done'))] } as RteBlockNode,
+            ),
+        ]);
+        expect(toLegacyRichText(editor.editor.handle.document()).outcome).toBe('exact');
+    });
+
+    it('keeps partial list copies and plain text on their existing insertion paths', () => {
+        const source = editorWith(limitedPlugins, [checkList(checkItem('selected'))]);
+        source.select('selected');
+        const html = source.view.serializeForClipboard(source.view.state.selection.content()).dom.innerHTML;
+        const target = editorWith(limitedPlugins, [paragraph(text('target'))]);
+        target.caretBefore('target');
+        target.pasteHTML(html);
+
+        expect(target.stored()).toEqual([paragraph(text('selectedtarget'))]);
+        target.caretAfter('target');
+        target.view.pasteText(' text');
+
+        expect(target.stored()).toEqual([paragraph(text('selectedtarget text'))]);
+    });
+
+    it('keeps checkbox meaning and marks in the public HTML parser', () => {
+        expect(parseHtml(IMPORTED_CHECKS, { plugins: limitedPlugins }).blocks).toEqual(CHECKS_WITH_MEANING);
+    });
+
+    it('keeps native in-progress HTML parsing', () => {
+        const parsed = parseHtml(IMPORTED_CHECKS, { plugins: defaultPlugins });
+
+        expect(JSON.stringify(parsed)).toContain(IN_PROGRESS);
+        expect(JSON.stringify(parsed)).not.toContain('[~]');
+    });
+
+    it.each(['paste', 'drop'])('keeps complete checked items and target text on external %s', (method) => {
+        const editor = editorWith(limitedPlugins, [bulletList(listItem('target'))]);
+        editor.caretBefore('target');
+
+        if (method === 'paste') {
+            editor.pasteHTML(IMPORTED_CHECKS);
+        } else {
+            const dataTransfer = new DataTransfer();
+            dataTransfer.setData('text/html', IMPORTED_CHECKS);
+            editor.view.posAtCoords = () => ({ pos: editor.view.state.selection.from, inside: -1 });
+            const event = new Event('drop', { bubbles: true, cancelable: true });
+            Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+            editor.view.dom.dispatchEvent(event);
+        }
+
+        expect(editor.stored()).toEqual([...CHECKS_WITH_MEANING, bulletList(listItem('target'))]);
+    });
+
+    it('lifts cross-nested lists while keeping the suffix item and checked value', () => {
+        const html = '<ul><li>before<ul data-check-list><li data-checked="true">done</li></ul></li><li>after</li></ul>';
+        const expected = [
+            bulletList(listItem('before')),
+            checkList({ type: 'checkItem', checked: true, children: [paragraph(text('done'))] } as RteBlockNode),
+            bulletList(listItem('after')),
+        ];
+
+        expect(parseHtml(html, { plugins: limitedPlugins }).blocks).toEqual(expected);
+        const editor = editorWith(limitedPlugins, [paragraph()]);
+        editor.pasteHTML(html);
+
+        expect(editor.stored()).toEqual(expected);
+    });
+
+    it.each([
+        { blocks: [bulletList(listItem('outer', numberedList(listItem('inner'))))] },
+        { blocks: [checkList({ type: 'checkItem', checked: true, children: [
+            paragraph(text('outer', { bold: true })),
+            checkList(checkItem('inner')),
+        ] } as RteBlockNode)] },
+    ])('saves and reopens supported nested content through Slate', ({ blocks }) => {
+        const editor = editorWith(limitedPlugins, blocks);
+        editor.caretAfter('inner');
+        editor.type('!');
+        const saved = toLegacyRichText(editor.editor.handle.document());
+
+        expect(saved.outcome).toBe('exact');
+        if (saved.outcome === 'not-reversible') {
+            throw new Error('The supported document must save');
+        }
+
+        const reopened = convertLegacyRichText(JSON.stringify(saved.value));
+        expect(reopened.outcome).toBe('exact');
+        if (reopened.outcome !== 'exact') {
+            throw new Error('The saved document must reopen exactly');
+        }
+
+        const reloaded = editorWith(limitedPlugins, reopened.document.blocks);
+
+        expect(reloaded.editor.handle.document()).toEqual(editor.editor.handle.document());
+    });
+});
+
+const SAME_KIND_HTML = '<ul data-check-list><li data-checked="true"><p><strong>incoming</strong></p></li></ul>';
+const INCOMING_ITEM = { type: 'checkItem', checked: true, children: [
+    paragraph(text('incoming', { bold: true })),
+] } as RteBlockNode;
+
+describe('same-kind attributed items', () => {
+    it.each(['[] ', '[x] '])('keeps %s in the label and saves it exactly', (prefix) => {
+        const editor = editorWith(limitedPlugins, [checkList(checkItem('outer'))]);
+        editor.caretBefore('outer');
+        editor.type(prefix);
+
+        expect(editor.stored()).toEqual([checkList(checkItem(`${prefix}outer`))]);
+        const saved = toLegacyRichText(editor.editor.handle.document());
+        expect(saved.outcome).toBe('exact');
+        if (saved.outcome !== 'exact') {
+            throw new Error('The literal label must save exactly');
+        }
+
+        const reopened = convertLegacyRichText(JSON.stringify(saved.value));
+        expect(reopened.outcome).toBe('exact');
+        if (reopened.outcome !== 'exact') {
+            throw new Error('The literal label must reopen exactly');
+        }
+
+        expect(reopened.document.blocks).toEqual(editor.stored());
+    });
+
+    it.each([
+        { position: 'start', method: 'paste' },
+        { position: 'middle', method: 'paste' },
+        { position: 'end', method: 'paste' },
+        { position: 'start', method: 'drop' },
+        { position: 'middle', method: 'drop' },
+        { position: 'end', method: 'drop' },
+    ])('places imported items after an item with an existing subtree at $position on $method', ({ position, method }) => {
+        const original = [checkList(checkItem('outer', checkList(checkItem('existing'))))];
+        const editor = editorWith(limitedPlugins, original);
+        if (position === 'start') {
+            editor.caretBefore('outer');
+        } else if (position === 'middle') {
+            editor.caretAfter('ou');
+        } else {
+            editor.caretAfter('outer');
+        }
+
+        if (method === 'paste') {
+            editor.pasteHTML(SAME_KIND_HTML);
+        } else {
+            const dataTransfer = new DataTransfer();
+            dataTransfer.setData('text/html', SAME_KIND_HTML);
+            editor.view.posAtCoords = () => ({ pos: editor.view.state.selection.from, inside: -1 });
+            const event = new Event('drop', { bubbles: true, cancelable: true });
+            Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+            editor.view.dom.dispatchEvent(event);
+        }
+
+        expect(editor.stored()).toEqual([
+            checkList(checkItem('outer', checkList(checkItem('existing'))), INCOMING_ITEM),
+        ]);
+        const saved = toLegacyRichText(editor.editor.handle.document());
+        expect(saved.outcome).toBe('exact');
+        if (saved.outcome !== 'exact') {
+            throw new Error('The imported items must save exactly');
+        }
+
+        const reopened = convertLegacyRichText(JSON.stringify(saved.value));
+        expect(reopened.outcome).toBe('exact');
+        if (reopened.outcome !== 'exact') {
+            throw new Error('The imported items must reopen exactly');
+        }
+
+        expect(reopened.document.blocks).toEqual(editor.stored());
+        expect(undo(editor.view.state, editor.view.dispatch)).toBe(true);
+        expect(editor.editor.handle.document().blocks).toEqual(original);
+    });
+
+    it('allows a nested import after the complete label when no child list exists', () => {
+        const editor = editorWith(limitedPlugins, [checkList(checkItem('outer'))]);
+        editor.caretAfter('outer');
+        editor.pasteHTML(SAME_KIND_HTML);
+
+        expect(editor.stored()).toEqual([checkList(checkItem('outer', checkList(INCOMING_ITEM)))]);
+        expect(toLegacyRichText(editor.editor.handle.document()).outcome).toBe('exact');
+    });
+
+    it.each(['paste', 'drop'])('keeps complete regular-list %s placement unchanged in a mixed editor', (method) => {
+        const results = [defaultPlugins, limitedPlugins].map((plugins) => {
+            const editor = editorWith(plugins, [bulletList(listItem('target'))]);
+            editor.caretAfter('tar');
+            const html = '<ul><li>incoming</li></ul>';
+            if (method === 'paste') {
+                editor.pasteHTML(html);
+            } else {
+                const dataTransfer = new DataTransfer();
+                dataTransfer.setData('text/html', html);
+                editor.view.posAtCoords = () => ({ pos: editor.view.state.selection.from, inside: -1 });
+                const event = new Event('drop', { bubbles: true, cancelable: true });
+                Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+                editor.view.dom.dispatchEvent(event);
+            }
+
+            return editor.stored();
+        });
+
+        expect(results[1]).toEqual(results[0]);
     });
 });
