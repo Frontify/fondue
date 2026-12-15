@@ -86,7 +86,7 @@
         "@frontify/fondue-rte": "workspace:*",
         "@frontify/fondue-tokens": "workspace:*",
         "@frontify/oxfmt-config": "^0.0.2",
-        "@frontify/oxlint-config-react": "^0.0.2",
+        "@frontify/oxlint-config-react": "^0.1.0",
         "@playwright/experimental-ct-react": "~1.61.1",
         "@playwright/test": "~1.61.1",
         "@storybook/addon-a11y": "^10.6.8",

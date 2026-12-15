@@ -55,8 +55,8 @@ importers:
         specifier: ^0.0.2
         version: 0.0.2(oxfmt@0.74.0)
       '@frontify/oxlint-config-react':
-        specifier: ^0.0.2
-        version: 0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
+        specifier: ^0.1.0
+        version: 0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
       '@tony.ganchev/eslint-plugin-header':
         specifier: ^3.4.4
         version: 3.4.4(eslint@10.15.0(jiti@2.7.0))
@@ -164,11 +164,11 @@ importers:
         specifier: ^0.0.2
         version: 0.0.2(oxfmt@0.74.0)
       '@frontify/oxlint-config-basic':
-        specifier: ^0.0.2
-        version: 0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
+        specifier: ^0.1.0
+        version: 0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
       '@frontify/oxlint-config-react':
-        specifier: ^0.0.2
-        version: 0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
+        specifier: ^0.1.0
+        version: 0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2
@@ -348,11 +348,11 @@ importers:
         specifier: ^0.0.2
         version: 0.0.2(oxfmt@0.74.0)
       '@frontify/oxlint-config-basic':
-        specifier: ^0.0.2
-        version: 0.0.2(eslint@10.15.0(jiti@1.21.7))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
+        specifier: ^0.1.0
+        version: 0.1.0(eslint@10.15.0(jiti@1.21.7))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
       '@frontify/oxlint-config-react':
-        specifier: ^0.0.2
-        version: 0.0.2(eslint@10.15.0(jiti@1.21.7))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
+        specifier: ^0.1.0
+        version: 0.1.0(eslint@10.15.0(jiti@1.21.7))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
       '@playwright/experimental-ct-react':
         specifier: ~1.61.1
         version: 1.61.1(@types/node@24.19.2)(jiti@1.21.7)(sass@1.108.2)(tsx@4.23.15)(vite@6.4.6(@types/node@24.19.2)(jiti@1.21.7)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1))(yaml@2.9.1)
@@ -484,11 +484,11 @@ importers:
         specifier: ^0.0.2
         version: 0.0.2(oxfmt@0.74.0)
       '@frontify/oxlint-config-basic':
-        specifier: ^0.0.2
-        version: 0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
+        specifier: ^0.1.0
+        version: 0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
       '@frontify/oxlint-config-react':
-        specifier: ^0.0.2
-        version: 0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
+        specifier: ^0.1.0
+        version: 0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
       '@iconify/tools':
         specifier: ^5.0.14
         version: 5.0.14
@@ -623,8 +623,8 @@ importers:
         specifier: ^0.0.2
         version: 0.0.2(oxfmt@0.74.0)
       '@frontify/oxlint-config-react':
-        specifier: ^0.0.2
-        version: 0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
+        specifier: ^0.1.0
+        version: 0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
       '@playwright/experimental-ct-react':
         specifier: ~1.61.1
         version: 1.61.1(@types/node@24.19.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(vite@6.4.6(@types/node@24.19.2)(jiti@2.7.0)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1))(yaml@2.9.1)
@@ -1171,11 +1171,11 @@ importers:
         specifier: ^0.0.2
         version: 0.0.2(oxfmt@0.74.0)
       '@frontify/oxlint-config-basic':
-        specifier: ^0.0.2
-        version: 0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
+        specifier: ^0.1.0
+        version: 0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
       '@frontify/oxlint-config-react':
-        specifier: ^0.0.2
-        version: 0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
+        specifier: ^0.1.0
+        version: 0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
       '@tony.ganchev/eslint-plugin-header':
         specifier: ^3.4.4
         version: 3.4.4(eslint@10.15.0(jiti@2.7.0))
@@ -1250,11 +1250,11 @@ importers:
         specifier: ^0.0.2
         version: 0.0.2(oxfmt@0.74.0)
       '@frontify/oxlint-config-basic':
-        specifier: ^0.0.2
-        version: 0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
+        specifier: ^0.1.0
+        version: 0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
       '@frontify/oxlint-config-react':
-        specifier: ^0.0.2
-        version: 0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
+        specifier: ^0.1.0
+        version: 0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)
       '@storybook/addon-a11y':
         specifier: ^10.6.8
         version: 10.6.8(storybook@10.6.8(@types/react@18.3.31)(prettier@3.10.1)(react@18.3.1))
@@ -2115,8 +2115,18 @@ packages:
     peerDependencies:
       oxlint: ^1.0.0
 
+  '@frontify/oxlint-config-basic@0.1.0':
+    resolution: {integrity: sha512-pgawSravTx9NIqZziDRRTEu4LD7mTGqisGxVVQ+Ol4enY/IMrjgtFkafUHFj7Vues05EJbA78V3lqZ4GeUjpvg==}
+    peerDependencies:
+      oxlint: ^1.0.0
+
   '@frontify/oxlint-config-react@0.0.2':
     resolution: {integrity: sha512-LNucijRiZb/wVvq0OpFg7yyieNiu9BzmpDEYELCs4O/qsocnN4YoWBQzVVbwvgK2ldxVnrDSbq/KSeApyg/6zg==}
+    peerDependencies:
+      oxlint: ^1.0.0
+
+  '@frontify/oxlint-config-react@0.1.0':
+    resolution: {integrity: sha512-9tAXby19OXKZ0iBmw94zUO6v1W1nQ+WZY9MdD2mVEnLB3Qj89qGAEDjdkaRor3TvdYI0OnSZxyiVCeUlNaR4Qw==}
     peerDependencies:
       oxlint: ^1.0.0
 
@@ -10527,18 +10537,6 @@ snapshots:
     dependencies:
       oxfmt: 0.74.0
 
-  '@frontify/oxlint-config-basic@0.0.2(eslint@10.15.0(jiti@1.21.7))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))':
-    dependencies:
-      '@eslint-community/eslint-plugin-eslint-comments': 4.8.1(eslint@10.15.0(jiti@1.21.7))
-      '@stylistic/eslint-plugin': 5.10.0(eslint@10.15.0(jiti@1.21.7))
-      eslint-plugin-jsonc: 3.4.2(eslint@10.15.0(jiti@1.21.7))
-      eslint-plugin-no-only-tests: 3.4.0
-      eslint-plugin-yml: 3.10.0(eslint@10.15.0(jiti@1.21.7))
-      oxlint: 1.95.0(oxlint-tsgolint@0.23.0)
-    transitivePeerDependencies:
-      - '@eslint/json'
-      - eslint
-
   '@frontify/oxlint-config-basic@0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))':
     dependencies:
       '@eslint-community/eslint-plugin-eslint-comments': 4.8.1(eslint@10.15.0(jiti@2.7.0))
@@ -10551,11 +10549,35 @@ snapshots:
       - '@eslint/json'
       - eslint
 
-  '@frontify/oxlint-config-react@0.0.2(eslint@10.15.0(jiti@1.21.7))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)':
+  '@frontify/oxlint-config-basic@0.1.0(eslint@10.15.0(jiti@1.21.7))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))':
     dependencies:
-      '@eslint-react/eslint-plugin': 5.30.6(eslint@10.15.0(jiti@1.21.7))(typescript@5.9.3)
-      '@eslint-react/kit': 5.30.6(eslint@10.15.0(jiti@1.21.7))(typescript@5.9.3)
-      '@frontify/oxlint-config-basic': 0.0.2(eslint@10.15.0(jiti@1.21.7))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
+      '@eslint-community/eslint-plugin-eslint-comments': 4.8.1(eslint@10.15.0(jiti@1.21.7))
+      '@stylistic/eslint-plugin': 5.10.0(eslint@10.15.0(jiti@1.21.7))
+      eslint-plugin-jsonc: 3.4.2(eslint@10.15.0(jiti@1.21.7))
+      eslint-plugin-no-only-tests: 3.4.0
+      eslint-plugin-yml: 3.10.0(eslint@10.15.0(jiti@1.21.7))
+      oxlint: 1.95.0(oxlint-tsgolint@0.23.0)
+    transitivePeerDependencies:
+      - '@eslint/json'
+      - eslint
+
+  '@frontify/oxlint-config-basic@0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))':
+    dependencies:
+      '@eslint-community/eslint-plugin-eslint-comments': 4.8.1(eslint@10.15.0(jiti@2.7.0))
+      '@stylistic/eslint-plugin': 5.10.0(eslint@10.15.0(jiti@2.7.0))
+      eslint-plugin-jsonc: 3.4.2(eslint@10.15.0(jiti@2.7.0))
+      eslint-plugin-no-only-tests: 3.4.0
+      eslint-plugin-yml: 3.10.0(eslint@10.15.0(jiti@2.7.0))
+      oxlint: 1.95.0(oxlint-tsgolint@0.23.0)
+    transitivePeerDependencies:
+      - '@eslint/json'
+      - eslint
+
+  '@frontify/oxlint-config-react@0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)':
+    dependencies:
+      '@eslint-react/eslint-plugin': 5.30.6(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
+      '@eslint-react/kit': 5.30.6(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
+      '@frontify/oxlint-config-basic': 0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
       oxlint: 1.95.0(oxlint-tsgolint@0.23.0)
     transitivePeerDependencies:
       - '@eslint/json'
@@ -10564,11 +10586,24 @@ snapshots:
       - supports-color
       - typescript
 
-  '@frontify/oxlint-config-react@0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)':
+  '@frontify/oxlint-config-react@0.1.0(eslint@10.15.0(jiti@1.21.7))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)':
+    dependencies:
+      '@eslint-react/eslint-plugin': 5.30.6(eslint@10.15.0(jiti@1.21.7))(typescript@5.9.3)
+      '@eslint-react/kit': 5.30.6(eslint@10.15.0(jiti@1.21.7))(typescript@5.9.3)
+      '@frontify/oxlint-config-basic': 0.1.0(eslint@10.15.0(jiti@1.21.7))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
+      oxlint: 1.95.0(oxlint-tsgolint@0.23.0)
+    transitivePeerDependencies:
+      - '@eslint/json'
+      - '@typescript/native'
+      - eslint
+      - supports-color
+      - typescript
+
+  '@frontify/oxlint-config-react@0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))(typescript@5.9.3)':
     dependencies:
       '@eslint-react/eslint-plugin': 5.30.6(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
       '@eslint-react/kit': 5.30.6(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
-      '@frontify/oxlint-config-basic': 0.0.2(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
+      '@frontify/oxlint-config-basic': 0.1.0(eslint@10.15.0(jiti@2.7.0))(oxlint@1.95.0(oxlint-tsgolint@0.23.0))
       oxlint: 1.95.0(oxlint-tsgolint@0.23.0)
     transitivePeerDependencies:
       - '@eslint/json'
