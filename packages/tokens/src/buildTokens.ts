@@ -98,6 +98,10 @@ buildTokens().catch((error) => {
 
 const mergeObjects = (acc: ThemeObject, theme: ThemeObject, themeName: string): ThemeObject => {
     for (const [key, value] of Object.entries(theme)) {
+        // guard against prototype pollution
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+            continue;
+        }
         if (typeof value === 'object' && key !== 'path') {
             if (acc[key] && typeof acc[key] === 'object') {
                 acc[key] = mergeObjects(acc[key], value, themeName);
