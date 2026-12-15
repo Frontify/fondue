@@ -15,7 +15,7 @@ import { type EditorView } from 'prosemirror-view';
 import { type EditorControlApi, type Paste, type PasteHandler, type PasteSource, type PluginRegistry } from '#/core';
 
 import { EXTRA_ATTR, mapExtras } from '../schema/documentConversion';
-import { attributedItemList, isCodeType } from '../schema/nodeKinds';
+import { labelledItemList, isCodeType } from '../schema/nodeKinds';
 
 import { tidyGoogleDocs } from './pasteGoogleDocs';
 import { tidyOffice } from './pasteOffice';
@@ -121,7 +121,7 @@ class PasteParser extends PmDOMParser {
         const selectors: string[] = [];
 
         for (const item of registry.itemTypeByList.values()) {
-            const list = attributedItemList(item, registry);
+            const list = labelledItemList(item, registry);
             if (list !== null) {
                 for (const rule of registry.blocks.get(list)?.parse ?? []) {
                     selectors.push(rule.tag);
@@ -134,7 +134,7 @@ class PasteParser extends PmDOMParser {
 
     private itemAt($position: ResolvedPos): number | null {
         for (let depth = $position.depth; depth > 0; depth--) {
-            if (attributedItemList($position.node(depth).type.name, this.registry) !== null) {
+            if (labelledItemList($position.node(depth).type.name, this.registry) !== null) {
                 return depth;
             }
         }
@@ -196,7 +196,7 @@ class PasteParser extends PmDOMParser {
         }
 
         const item = $context.node(itemDepth);
-        const list = attributedItemList(item.type.name, this.registry);
+        const list = labelledItemList(item.type.name, this.registry);
         if (imported.type.name !== list) {
             return false;
         }

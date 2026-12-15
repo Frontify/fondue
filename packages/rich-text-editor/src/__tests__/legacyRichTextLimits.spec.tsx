@@ -2,10 +2,9 @@
 
 // @vitest-environment happy-dom
 
-import { undo } from 'prosemirror-history';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { type RteBlockNode, type RtePlugin } from '#/core';
+import { defineBlock, defineContent, definePlugin, PARAGRAPH, type RteBlockNode, type RtePlugin } from '#/core';
 import { destroyEditors, editorWith, paragraph, text } from '#/editor/engines/prosemirror/testing/testEditor';
 import { bulletListPlugin, checkListPlugin, defaultPlugins, numberedListPlugin } from '#/plugins';
 
@@ -104,8 +103,14 @@ const toggled = (blocks: () => RteBlockNode[], inside: string, type: 'bulletList
     return (plugins) => {
         const editor = editorWith(plugins, blocks());
         editor.caretAfter(inside);
+        const before = editor.editor.handle.document();
         editor.api.lists.toggle(type);
-        return editor.stored();
+        const current = editor.editor.handle.document();
+        if (editor.stored() === null) {
+            expect(current).toEqual(before);
+        }
+
+        return current.blocks;
     };
 };
 
@@ -296,18 +301,24 @@ describe('imported list boundaries', () => {
     });
 
     it('keeps partial list copies and plain text on their existing insertion paths', () => {
-        const source = editorWith(limitedPlugins, [checkList(checkItem('selected'))]);
-        source.select('selected');
-        const html = source.view.serializeForClipboard(source.view.state.selection.content()).dom.innerHTML;
-        const target = editorWith(limitedPlugins, [paragraph(text('target'))]);
-        target.caretBefore('target');
-        target.pasteHTML(html);
+        const documents = [defaultPlugins, limitedPlugins].map((plugins) => {
+            const source = editorWith(plugins, [checkList(checkItem('selected'))]);
+            source.select('selected');
+            const html = source.view.serializeForClipboard(source.view.state.selection.content()).dom.innerHTML;
+            const target = editorWith(plugins, [paragraph(text('target'))]);
+            target.caretBefore('target');
+            target.pasteHTML(html);
 
-        expect(target.stored()).toEqual([paragraph(text('selectedtarget'))]);
-        target.caretAfter('target');
-        target.view.pasteText(' text');
+            expect(target.stored()).toEqual([checkList(checkItem('selectedtarget'))]);
+            target.caretAfter('target');
+            target.view.pasteText(' text');
 
-        expect(target.stored()).toEqual([paragraph(text('selectedtarget text'))]);
+            expect(target.stored()).toEqual([checkList(checkItem('selectedtarget text'))]);
+
+            return target.editor.handle.document();
+        });
+
+        expect(documents[1]).toEqual(documents[0]);
     });
 
     it('keeps checkbox meaning and marks in the public HTML parser', () => {
@@ -407,7 +418,10 @@ describe('same-kind attributed items', () => {
             throw new Error('The literal label must reopen exactly');
         }
 
-        expect(reopened.document.blocks).toEqual(editor.stored());
+        expect(reopened.document.blocks).toEqual([
+            checkList({ type: 'checkItem', children: [paragraph(text(`${prefix}outer`))] }),
+        ]);
+        expect(toLegacyRichText(reopened.document)).toEqual(saved);
     });
 
     it.each([
@@ -454,8 +468,17 @@ describe('same-kind attributed items', () => {
             throw new Error('The imported items must reopen exactly');
         }
 
-        expect(reopened.document.blocks).toEqual(editor.stored());
-        expect(undo(editor.view.state, editor.view.dispatch)).toBe(true);
+        expect(reopened.document.blocks).toEqual([
+            checkList(
+                { type: 'checkItem', children: [
+                    paragraph(text('outer')),
+                    checkList({ type: 'checkItem', children: [paragraph(text('existing'))] }),
+                ] },
+                INCOMING_ITEM,
+            ),
+        ]);
+        expect(toLegacyRichText(reopened.document)).toEqual(saved);
+        editor.api.history.undo();
         expect(editor.editor.handle.document().blocks).toEqual(original);
     });
 
@@ -488,5 +511,50 @@ describe('same-kind attributed items', () => {
         });
 
         expect(results[1]).toEqual(results[0]);
+    });
+});
+
+type CustomItemValue = { state: boolean };
+
+const CUSTOM_LIST = 'customList';
+const CUSTOM_ITEM = 'customItem';
+const CUSTOM_PREFIX = '>> ';
+const CUSTOM_LABEL = 'label';
+const customListPlugin = definePlugin({
+    id: 'custom-list',
+    content: defineContent({
+        blocks: {
+            [CUSTOM_LIST]: defineBlock({
+                content: { items: CUSTOM_ITEM },
+                toHtml: () => ({ tag: 'ul', children: true }),
+                parse: [{ tag: 'ul' }],
+            }),
+            [CUSTOM_ITEM]: defineBlock<CustomItemValue>({
+                content: { blocks: [PARAGRAPH, CUSTOM_LIST] },
+                defaults: { state: false },
+                toHtml: () => ({ tag: 'li', children: true }),
+                parse: [{ tag: 'li' }],
+            }),
+        },
+    }),
+    inputRules: [{ kind: 'list', match: CUSTOM_PREFIX, list: CUSTOM_LIST }],
+});
+
+describe('custom attributed lists', () => {
+    it('keeps its existing wrapping shortcut when it has not opted in', () => {
+        const item = { type: CUSTOM_ITEM, state: false, children: [paragraph(text(CUSTOM_LABEL))] } as RteBlockNode;
+        const editor = editorWith(withLegacyRichTextLimits([customListPlugin]), [
+            { type: CUSTOM_LIST, children: [item] } as RteBlockNode,
+        ]);
+        editor.caretBefore(CUSTOM_LABEL);
+        editor.type(CUSTOM_PREFIX);
+
+        expect(editor.stored()).toEqual([
+            { type: CUSTOM_LIST, children: [
+                { type: CUSTOM_ITEM, state: false, children: [
+                    { type: CUSTOM_LIST, children: [item] },
+                ] },
+            ] },
+        ]);
     });
 });

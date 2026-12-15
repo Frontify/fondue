@@ -174,4 +174,4 @@ export declare namespace RtePlugin {
     export type MarkdownToken = CoreMarkdownToken;
 }
 
-export { withLegacyRichTextLimits } from './plugins/withLegacyRichTextLimits';
+export { withLegacyRichTextLimits } from './withLegacyRichTextLimits';

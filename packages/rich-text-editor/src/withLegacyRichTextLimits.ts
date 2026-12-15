@@ -2,9 +2,11 @@
 
 import { type BlockDefinition, type ContentModel, PARAGRAPH, type RtePlugin } from '#/core';
 
-import { checkListContent } from './CheckList/CheckList';
-import { readLegacyCheckItem } from './CheckList/legacyCheckItem';
-import { bulletListContent } from './List/List';
+import { REQUIRED_LIST_ITEM_LABEL } from './editor/port';
+
+import { checkListContent } from './plugins/CheckList/CheckList';
+import { readLegacyCheckItem } from './plugins/CheckList/legacyCheckItem';
+import { bulletListContent } from './plugins/List/List';
 
 const CHECK_LIST_ID = 'check-list';
 const BULLET_LIST_ID = 'bullet-list';
@@ -17,9 +19,13 @@ const CHECK_LIST = 'checkList';
 const IN_PROGRESS = 'inProgress';
 const CHECK_ITEM_SELECTOR = 'li[data-checked]';
 
-const limitedItem = (block: BlockDefinition | undefined, content: ContentModel): BlockDefinition => {
-    if (block === undefined) {
-        throw new Error('The shipped list content must declare its item block');
+type ListItemDefinition = Exclude<BlockDefinition, { content: 'code' }>;
+type LabelledListItemDefinition = ListItemDefinition & { [REQUIRED_LIST_ITEM_LABEL]: true };
+type ListItemContent = Extract<ContentModel, { blocks: readonly string[] }>;
+
+const limitedItem = (block: BlockDefinition | undefined, content: ListItemContent): ListItemDefinition => {
+    if (block === undefined || block.content === 'code') {
+        throw new Error('The shipped list content must declare a non-code item block');
     }
 
     return { ...block, content };
@@ -28,7 +34,8 @@ const limitedItem = (block: BlockDefinition | undefined, content: ContentModel):
 const listItem = limitedItem(bulletListContent().blocks?.listItem, {
     blocks: [PARAGRAPH, BULLET_LIST, NUMBERED_LIST],
 });
-const checkItem: BlockDefinition = {
+const checkItem: LabelledListItemDefinition = {
+    [REQUIRED_LIST_ITEM_LABEL]: true,
     ...limitedItem(checkListContent.blocks?.checkItem, { blocks: [PARAGRAPH, CHECK_LIST] }),
     parse: [{ tag: CHECK_ITEM_SELECTOR, value: readLegacyCheckItem }],
 };
@@ -63,7 +70,7 @@ const limitedForLegacy = (plugin: RtePlugin): RtePlugin => {
     const limited = { ...plugin, content: { ...content, blocks: { ...content.blocks, [itemType]: item } } };
     if (itemType === CHECK_ITEM && plugin.inputRules !== undefined) {
         limited.inputRules = plugin.inputRules.filter((rule) => {
-            if (rule.kind === 'list') {
+            if ('kind' in rule && rule.kind === 'list') {
                 return rule.itemAttributes?.checked !== IN_PROGRESS;
             }
 

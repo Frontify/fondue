@@ -25,7 +25,7 @@ import { deleteEmptyBlockBesideList, listKeys, rangeForList } from '../control/l
 import { undoStep } from '../control/undoTurn';
 import { EXTRA_ATTR } from '../schema/documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from '../schema/grid';
-import { attributedItemList, isCodeType } from '../schema/nodeKinds';
+import { labelledItemList, isCodeType } from '../schema/nodeKinds';
 
 import { autolinkOnEnter, markPatternRule } from './autolink';
 import {
@@ -399,7 +399,7 @@ const listRule = (rule: RuleOfKind<'list'>, { schema, registry }: RuleContext): 
         if (
             $start.depth > 1 &&
             $start.index(-1) === 0 &&
-            attributedItemList($start.node(-1).type.name, registry) === rule.list
+            labelledItemList($start.node(-1).type.name, registry) === rule.list
         ) {
             return null;
         }
