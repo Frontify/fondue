@@ -126,10 +126,10 @@ test('should handle header with loading state', async ({ mount }) => {
     await expect(component.locator('th').getByTestId('fondue-loading-circle')).toBeVisible();
 });
 
-test('should handle sticky first column', async ({ mount }) => {
+test('should set aria-busy on the body', async ({ mount }) => {
     const wrapper = await mount(
         <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Body firstColumnSticky aria-busy>
+            <Table.Body aria-busy>
                 <Table.Row>
                     <Table.RowCell>Test</Table.RowCell>
                 </Table.Row>
@@ -138,71 +138,7 @@ test('should handle sticky first column', async ({ mount }) => {
     );
     const component = wrapper.getByTestId('table-root');
 
-    await expect(component.locator('tbody')).toHaveAttribute('data-first-column-sticky', 'true');
     await expect(component.locator('tbody')).toHaveAttribute('aria-busy', 'true');
-});
-
-test('should handle sticky first column and head', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Header sticky>
-                <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-            <Table.Body firstColumnSticky>
-                <Table.Row>
-                    <Table.RowCell>Test</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
-    const component = wrapper.getByTestId('table-root');
-
-    await expect(component.locator('thead')).toHaveAttribute('data-sticky', 'true');
-    await expect(component.locator('tbody')).toHaveAttribute('data-first-column-sticky', 'true');
-});
-
-test('should handle sticky right column', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Body lastColumnSticky>
-                <Table.Row>
-                    <Table.RowCell>Test 1</Table.RowCell>
-                    <Table.RowCell>Test 2</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
-    const component = wrapper.getByTestId('table-root');
-
-    await expect(component.locator('tbody')).toHaveAttribute('data-last-column-sticky', 'true');
-});
-
-test('should handle all sticky combinations', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Header sticky>
-                <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
-                    <Table.HeaderCell>Value</Table.HeaderCell>
-                    <Table.HeaderCell>Actions</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-            <Table.Body firstColumnSticky lastColumnSticky>
-                <Table.Row>
-                    <Table.RowCell>Test 1</Table.RowCell>
-                    <Table.RowCell>Test 2</Table.RowCell>
-                    <Table.RowCell>Test 3</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
-    const component = wrapper.getByTestId('table-root');
-
-    await expect(component.locator('thead')).toHaveAttribute('data-sticky', 'true');
-    await expect(component.locator('tbody')).toHaveAttribute('data-first-column-sticky', 'true');
-    await expect(component.locator('tbody')).toHaveAttribute('data-last-column-sticky', 'true');
 });
 
 test('should handle all HeaderCell configurations', async ({ mount }) => {
@@ -576,16 +512,16 @@ test('should not set data-has-horizontal-overflow when content does not overflow
 test('should repeat the selected row highlight on sticky cells', async ({ mount }) => {
     const wrapper = await mount(
         <Table.Root aria-label="Test Table" data-test-id="table-root">
-            <Table.Body firstColumnSticky lastColumnSticky>
+            <Table.Body>
                 <Table.Row selected>
-                    <Table.RowCell>Selected first</Table.RowCell>
+                    <Table.RowCell sticky="start">Selected first</Table.RowCell>
                     <Table.RowCell>Selected middle</Table.RowCell>
-                    <Table.RowCell>Selected last</Table.RowCell>
+                    <Table.RowCell sticky="end">Selected last</Table.RowCell>
                 </Table.Row>
                 <Table.Row>
-                    <Table.RowCell>Idle first</Table.RowCell>
+                    <Table.RowCell sticky="start">Idle first</Table.RowCell>
                     <Table.RowCell>Idle middle</Table.RowCell>
-                    <Table.RowCell>Idle last</Table.RowCell>
+                    <Table.RowCell sticky="end">Idle last</Table.RowCell>
                 </Table.Row>
             </Table.Body>
         </Table.Root>,
@@ -601,9 +537,9 @@ test('should repeat the selected row highlight on sticky cells', async ({ mount 
 test('should repeat the hover highlight of an interactive row on sticky cells', async ({ mount }) => {
     const wrapper = await mount(
         <Table.Root aria-label="Test Table" data-test-id="table-root">
-            <Table.Body firstColumnSticky>
+            <Table.Body>
                 <Table.Row onClick={() => {}}>
-                    <Table.RowCell>First</Table.RowCell>
+                    <Table.RowCell sticky="start">First</Table.RowCell>
                     <Table.RowCell>Second</Table.RowCell>
                 </Table.Row>
             </Table.Body>

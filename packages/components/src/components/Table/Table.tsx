@@ -365,32 +365,14 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
 TableHeaderCell.displayName = 'Table.HeaderCell';
 
 type TableBodyProps = {
-    /**
-     * Whether the first column should stick to the left when scrolling horizontally
-     * @default false
-     * @deprecated Set `sticky="start"` on the header cell and the body cells of the first column instead.
-     */
-    firstColumnSticky?: boolean;
-    /**
-     * Whether the last column should stick to the right when scrolling horizontally
-     * @default false
-     * @deprecated Set `sticky="end"` on the header cell and the body cells of the last column instead.
-     */
-    lastColumnSticky?: boolean;
     children: ReactNode;
     'aria-busy'?: boolean;
 };
 
 export const TableBody = forwardRef<HTMLTableSectionElement, TableBodyProps>(
-    ({ firstColumnSticky = false, lastColumnSticky = false, children, 'aria-busy': ariaBusy }, ref) => {
+    ({ children, 'aria-busy': ariaBusy }, ref) => {
         return (
-            <tbody
-                ref={ref}
-                className={styles.body}
-                data-first-column-sticky={firstColumnSticky}
-                data-last-column-sticky={lastColumnSticky}
-                aria-busy={ariaBusy}
-            >
+            <tbody ref={ref} className={styles.body} aria-busy={ariaBusy}>
                 {children}
             </tbody>
         );
