@@ -88,18 +88,19 @@ export enum IconSize {
 }
 
 export type FondueIconProps = ComponentAttributes & {
+    // oxlint-disable-next-line typescript/no-deprecated -- public API: `IconSize` stays supported until it is removed.
     size?: `${IconSizeAsNumber}` | IconSizeAsNumber | IconSize;
 };
 
 export type FondueIcon = ForwardRefExoticComponent<FondueIconProps>;
 
 const iconSizeToNumber: Record<Exclude<FondueIconProps['size'], undefined>, IconSizeAsNumber> = {
-    [IconSize.Size8]: 8,
-    [IconSize.Size12]: 12,
-    [IconSize.Size16]: 16,
-    [IconSize.Size20]: 20,
-    [IconSize.Size24]: 24,
-    [IconSize.Size32]: 32,
+    Size8: 8,
+    Size12: 12,
+    Size16: 16,
+    Size20: 20,
+    Size24: 24,
+    Size32: 32,
     8: 8,
     12: 12,
     16: 16,
