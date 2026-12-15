@@ -422,6 +422,53 @@ const INCOMING_ITEM = { type: 'checkItem', checked: true, children: [
 ] } as RteBlockNode;
 
 describe('same-kind attributed items', () => {
+    it.each(['empty label', 'existing child list'])(
+        'places a complete copied checklist after the target item with %s',
+        (targetShape) => {
+            const source = editorWith(limitedPlugins, [checkList(INCOMING_ITEM)]);
+            const { doc } = source.view.state;
+            const html = source.view.serializeForClipboard(doc.slice(0, doc.content.size)).dom.innerHTML;
+            const original = checkItem('outer', checkList(checkItem('existing')));
+            let target = original;
+            if (targetShape === 'empty label') {
+                target = { type: 'checkItem', checked: false, children: [paragraph()] } as RteBlockNode;
+            }
+
+            const editor = editorWith(limitedPlugins, [checkList(target)]);
+            if (targetShape === 'existing child list') {
+                editor.caretAfter('ou');
+            }
+
+            editor.pasteHTML(html);
+
+            const expected = [checkList(target, INCOMING_ITEM)];
+            expect(editor.stored()).toEqual(expected);
+            const saved = toLegacyRichText(editor.editor.handle.document());
+            expect(saved.outcome).toBe('exact');
+            if (saved.outcome !== 'exact') {
+                throw new Error('The complete copied list must save exactly');
+            }
+
+            const reopened = convertLegacyRichText(JSON.stringify(saved.value));
+            expect(reopened.outcome).toBe('exact');
+            if (reopened.outcome !== 'exact') {
+                throw new Error('The complete copied list must reopen exactly');
+            }
+
+            expect(toLegacyRichText(reopened.document)).toEqual(saved);
+            const reloaded = editorWith(limitedPlugins, reopened.document.blocks);
+            expect(reloaded.view.dom.textContent).toBe(editor.view.dom.textContent);
+            const [reopenedList] = reopened.document.blocks;
+            if (reopenedList?.type !== 'checkList') {
+                throw new Error('The copied items must remain in a checklist');
+            }
+
+            expect(reopenedList.children[1]).toEqual(INCOMING_ITEM);
+            editor.api.history.undo();
+            expect(editor.editor.handle.document().blocks).toEqual([checkList(target)]);
+        },
+    );
+
     it.each(['[] ', '[x] '])('keeps %s in the label and saves it exactly', (prefix) => {
         const editor = editorWith(limitedPlugins, [checkList(checkItem('outer'))]);
         editor.caretBefore('outer');

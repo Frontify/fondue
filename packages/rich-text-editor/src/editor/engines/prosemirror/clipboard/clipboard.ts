@@ -107,7 +107,7 @@ const tidyPasted = (dom: HTMLElement, schema: Schema): void => {
 };
 
 const COMPLETE_LIST_SELECTOR = 'ul, ol';
-const PARTIAL_SELECTION_SELECTOR = '[data-pm-slice]';
+const COPIED_SLICE_SELECTOR = '[data-pm-slice]';
 
 class PasteParser extends PmDOMParser {
     private readonly registry: PluginRegistry;
@@ -153,9 +153,15 @@ class PasteParser extends PmDOMParser {
                 (
                     (this.restrictedLists !== '' && dom.querySelector(this.restrictedLists) !== null) ||
                     (options?.context !== undefined && this.itemAt(options.context) !== null)
-                ) &&
-                dom.querySelector(PARTIAL_SELECTION_SELECTOR) === null
+                )
             ) {
+                if (dom.querySelector(COPIED_SLICE_SELECTOR) !== null) {
+                    const copied = super.parseSlice(...args);
+                    this.importedContext = options?.context ?? null;
+
+                    return copied;
+                }
+
                 // Open list edges can merge checked text into an incompatible target item and lose its checkbox.
                 const imported = new Slice(this.parse(dom, options).content, 0, 0);
                 this.importedList = imported;
@@ -173,6 +179,10 @@ class PasteParser extends PmDOMParser {
         this.importedList = null;
         if (imported !== null) {
             return imported;
+        }
+
+        if (slice.openStart !== 0 || slice.openEnd !== 0) {
+            this.importedContext = null;
         }
 
         return slice;
