@@ -111,7 +111,7 @@ test('should keep the checkbox and its check mark in place when the card gets se
     await expect(card).toHaveAttribute('data-selected', 'true');
     const selected = await readCheckboxGeometry(card.getByRole('button', { name: 'Deselect' }));
 
-    expect(unselected.borderWidths).toEqual(Array(4).fill(expectedBorderWidth));
+    expect(unselected.borderWidths).toEqual(Array.from({ length: 4 }, () => expectedBorderWidth));
     expect(selected).toEqual(unselected);
 });
 
@@ -192,7 +192,14 @@ test('should color the whole drop target card and show the banner icon in the pr
 test('should keep the drop target color on a hovered, selected card', async ({ mount }) => {
     const wrapper = await mount(
         <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Card" selected onSelect={() => {}} dropTarget>
+            <Card.Root
+                data-test-id={CARD_TEST_ID}
+                href="/page"
+                aria-label="Card"
+                selected
+                onSelect={() => {}}
+                dropTarget
+            >
                 <Card.Banner>
                     <Card.BannerIcon>
                         <svg />

@@ -144,6 +144,7 @@ export const SelectMenu = ({
                 >
                     <ul
                         className={styles.menu}
+                        // oxlint-disable-next-line no-warning-comments -- still unresolved, keep the marker searchable
                         // TODO: fix this accessibility issue
                         // We are mounting/unmounting the menu on open/close
                         // We should instead toggle its visibility for accessibility reasons
