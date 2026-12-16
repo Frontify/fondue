@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { TextInput } from '@frontify/fondue-components';
-import { type KeyboardEvent, type ReactNode, type RefObject, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react';
 
 import { type Translate, useTranslate } from '#/ui/translation';
 
@@ -94,7 +94,7 @@ const PageButton = ({ destination, onPick, onKeyDown }: PageButtonProps): ReactN
 
 type DestinationFieldProps = {
     id: string;
-    inputRef: RefObject<HTMLInputElement>;
+    inputRef: { current: HTMLInputElement | null };
     value: string;
     status: 'neutral' | 'error';
     errorId: string;

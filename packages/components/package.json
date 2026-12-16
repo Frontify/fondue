@@ -131,8 +131,8 @@
     "peerDependencies": {
         "@frontify/fondue-icons": "workspace:^",
         "@frontify/fondue-tokens": "workspace:^",
-        "react": "^18",
-        "react-dom": "^18"
+        "react": "^18 || ^19",
+        "react-dom": "^18 || ^19"
     },
     "engines": {
         "node": ">=18"

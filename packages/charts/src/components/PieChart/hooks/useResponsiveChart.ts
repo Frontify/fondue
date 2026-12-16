@@ -9,7 +9,7 @@ type LabelStyle = 'label' | 'legend';
 
 export const useResponsiveChart = (
     sizeProp: number,
-    containerRef: RefObject<HTMLDivElement>,
+    containerRef: RefObject<HTMLDivElement | null>,
     labelPadding: Padding,
 ) => {
     const [labelStyle, setLabelStyle] = useState<LabelStyle>('label');
