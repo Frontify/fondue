@@ -31,7 +31,7 @@ const REJECTED_CASES: readonly (readonly [string, string])[] = [
     ['empty', '   '],
     ['semicolon', 'red; background: blue'],
     ['braces', 'red}'],
-    ['backslash', '\\65 xpression'],
+    ['backslash', String.raw`\65 xpression`],
     ['angle bracket', '</style>'],
     ['url', 'url(https://example.com/a.png)'],
     ['url', 'URL(x)'],

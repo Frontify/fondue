@@ -6,7 +6,7 @@ import { Decoration, DecorationSet } from 'prosemirror-view';
 
 /** A single empty text block. Not "no text anywhere": the placeholder must not talk over an empty paragraph plus a void block (a column break). */
 const isEmptyDoc = (doc: PmNode): boolean =>
-    doc.childCount === 1 && doc.firstChild !== null && doc.firstChild.isTextblock && doc.firstChild.content.size === 0;
+    doc.childCount === 1 && doc.firstChild?.isTextblock === true && doc.firstChild.content.size === 0;
 
 /**
  * Draws the placeholder shown while nothing has been typed. The text is read

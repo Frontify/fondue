@@ -32,7 +32,9 @@ type FormLink = {
     appearances?: readonly LinkAppearance[];
 };
 
-const mountForm = (mode: FormMode = { kind: 'edit' }, { initial = { href: '' }, appearances }: FormLink = {}) => {
+const EDIT_MODE: FormMode = { kind: 'edit' };
+
+const mountForm = (mode: FormMode = EDIT_MODE, { initial = { href: '' }, appearances }: FormLink = {}) => {
     const container = window.document.createElement('div');
     window.document.body.append(container);
     const root = createRoot(container);

@@ -30,7 +30,7 @@ import {
 } from './types';
 
 const PERSON_KIND = 'person';
-const SOURCE_TEXT_KEYS = ['text', 'href', 'color'];
+const SOURCE_TEXT_KEYS = new Set(['text', 'href', 'color']);
 const DIAGNOSTIC_KEYS = ['code', 'path'];
 const EDIT_MARKER = '∆';
 const EDITABLE_ROW_IDS = [
@@ -80,11 +80,11 @@ const expectWriteSide = (row: WriteRow): void => {
     expectCodeAndNumericPathOnly(writeDiagnostics);
     // A row that writes back what it read must give the same bytes, key order included.
     if ('legacy' in row && isDeepEqual(row.written, row.legacy)) {
-        expect(JSON.stringify(Reflect.get(Object(result), 'value'))).toBe(JSON.stringify(row.legacy));
+        expect(JSON.stringify(Reflect.get(new Object(result), 'value'))).toBe(JSON.stringify(row.legacy));
     }
 
     JSON.stringify(storedDocument, (key, value: unknown) => {
-        if (SOURCE_TEXT_KEYS.includes(key) && typeof value === 'string' && value !== '') {
+        if (SOURCE_TEXT_KEYS.has(key) && typeof value === 'string' && value !== '') {
             expect(JSON.stringify(writeDiagnostics)).not.toContain(value);
         }
 

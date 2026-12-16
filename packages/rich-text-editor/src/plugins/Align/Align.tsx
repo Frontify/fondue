@@ -35,8 +35,7 @@ export type AlignAttribute = {
     align?: Alignment;
 };
 
-const isAlignment = (value: string): value is Alignment =>
-    READ_ALIGNMENTS.some((alignment) => alignment === value);
+const isAlignment = (value: string): value is Alignment => READ_ALIGNMENTS.some((alignment) => alignment === value);
 
 // Only the six reach a style: a stored value is not trusted to be one,
 // and anything else could carry more CSS.
@@ -135,6 +134,7 @@ const AlignToolbar = ({ api, selection, label }: ToolbarItemProps) => {
                 // oxlint-disable-next-line jsx-a11y/interactive-supports-focus
                 <ToolbarButton
                     key={value}
+                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a toolbar button in a radio group, not a form input
                     role="radio"
                     aria-checked={current === value}
                     title={translate(title)}

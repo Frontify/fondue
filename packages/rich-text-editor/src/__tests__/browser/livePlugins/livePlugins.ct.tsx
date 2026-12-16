@@ -51,7 +51,7 @@ test.describe('a host that fills the mention list after mount', () => {
         const textbox = page.getByRole('textbox');
         await textbox.click();
         await page.keyboard.type(`Hello ${SELECTED_WORD}`);
-        for (let index = 0; index < SELECTED_WORD.length; index++) {
+        for (const _character of SELECTED_WORD) {
             await page.keyboard.press('Shift+ArrowLeft');
         }
 

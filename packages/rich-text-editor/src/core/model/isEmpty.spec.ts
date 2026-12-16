@@ -33,8 +33,8 @@ describe('isEmpty', () => {
     });
 
     it('is true when a text block has only an empty child slot', () => {
-        const childSlots = 1;
-        const children = Array<RteInlineNode>(childSlots);
+        const children: RteInlineNode[] = [];
+        children.length = 1;
 
         expect(isEmpty(doc({ type: 'paragraph', children }))).toBe(true);
     });

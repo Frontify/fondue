@@ -226,7 +226,7 @@ describe('isSafeHref with hostile input', () => {
 
         expect(isSafeHref('https://user:secret@example.com/path')).toBe(false);
         expect(isSafeHref('https:user@example.com')).toBe(false);
-        expect(isSafeHref('https:/\\user@example.com')).toBe(false);
+        expect(isSafeHref(String.raw`https:/\user@example.com`)).toBe(false);
         expect(isSafeHref('https://example.com/path?next=a@b#c@d')).toBe(true);
     });
 
@@ -255,7 +255,7 @@ describe('isSafeHref with hostile input', () => {
 
     it('should refuse credentials in a network path and keep one without', () => {
         expect(isSafeHref('//user@evil.test')).toBe(false);
-        expect(isSafeHref('\\\\user@evil.test')).toBe(false);
+        expect(isSafeHref(String.raw`\\user@evil.test`)).toBe(false);
         expect(isSafeHref('//cdn.test/a')).toBe(true);
     });
 

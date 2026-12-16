@@ -72,6 +72,7 @@ type NodeChildren = {
 
 /** Checks one node, pushes its issues, and returns the children to walk next, or null when it has none or failed. */
 const checkNode = ({ node, path, kind }: CheckNodeParams, issues: RteDocumentIssue[]): NodeChildren | null => {
+    // oxlint-disable-next-line prefer-object-has-own -- `Object.hasOwn` needs an ES2022 lib, which this package does not target
     if (Object.prototype.hasOwnProperty.call(node, 'text')) {
         const reason = textNodeIssue(node, kind);
         if (reason !== null) {

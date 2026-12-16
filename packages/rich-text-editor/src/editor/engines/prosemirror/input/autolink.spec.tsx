@@ -137,8 +137,8 @@ describe('typing a web address', () => {
     });
 });
 
-const tokenEditor = (options: TokenPluginOptions = { trim: TOKEN_TRIM }) =>
-    editorWith([...defaultPlugins, tokenPlugin(options)], [paragraph()]);
+const tokenEditor = (options?: TokenPluginOptions) =>
+    editorWith([...defaultPlugins, tokenPlugin(options ?? { trim: TOKEN_TRIM })], [paragraph()]);
 
 const typedToken = (value: string, options?: TokenPluginOptions) => {
     const editor = tokenEditor(options);
