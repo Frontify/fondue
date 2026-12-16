@@ -17,7 +17,7 @@ export const useFocusWithin = (): {
     focusProps: { onFocus: FocusEventHandler; onBlur: FocusEventHandler };
 } => {
     const [focusWithin, setFocusWithin] = useState(false);
-    const leaveRef = useRef<ReturnType<typeof setTimeout>>();
+    const leaveRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     useEffect(() => () => clearTimeout(leaveRef.current), []);
 

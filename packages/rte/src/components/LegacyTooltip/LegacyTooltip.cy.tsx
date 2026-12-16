@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { IconExclamationMarkCircle, IconIcon, IconSize } from '@frontify/fondue-icons';
+import { IconExclamationMarkCircle, IconIcon } from '@frontify/fondue-icons';
 
 import { BrightHeaderStyle, brightHeaderBackgroundColors } from './BrightHeader';
 import { LegacyTooltip, type LegacyTooltipProps, TooltipAlignment, TooltipPosition } from './LegacyTooltip';
@@ -29,7 +29,7 @@ export const TooltipComponent = (args: TooltipTestProps) => {
                 {...args}
                 triggerElement={
                     <div data-test-id="tooltip-trigger" className="tw-flex tw-justify-center tw-items-center">
-                        <IconExclamationMarkCircle size={IconSize.Size16} />
+                        <IconExclamationMarkCircle size={16} />
                         <span>Tooltip trigger</span>
                     </div>
                 }
