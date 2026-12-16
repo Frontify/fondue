@@ -43,26 +43,26 @@ const dataWithoutMissingValues = [
 describe('createBackFilledSeries', () => {
     it('handles gap in data', () => {
         const missingData = createBackfilledSeries(dataWithMissingValues);
-        expect(missingData.length).toBe(2);
-        expect(missingData[0]?.dataPoints.length).toEqual(5);
-        expect(missingData[0]?.name).toEqual(`${name}-0`);
-        expect(missingData[1]?.dataPoints.length).toEqual(4);
-        expect(missingData[1]?.name).toEqual(`${name}-1`);
+        expect(missingData).toHaveLength(2);
+        expect(missingData[0]?.dataPoints.length).toBe(5);
+        expect(missingData[0]?.name).toBe(`${name}-0`);
+        expect(missingData[1]?.dataPoints.length).toBe(4);
+        expect(missingData[1]?.name).toBe(`${name}-1`);
 
-        expect(missingData[0]?.dataPoints[0]?.value).toEqual(2);
-        expect(missingData[0]?.dataPoints[1]?.value).toEqual(3);
-        expect(missingData[0]?.dataPoints[2]?.value).toEqual(4);
-        expect(missingData[0]?.dataPoints[3]?.value).toEqual(5);
+        expect(missingData[0]?.dataPoints[0]?.value).toBe(2);
+        expect(missingData[0]?.dataPoints[1]?.value).toBe(3);
+        expect(missingData[0]?.dataPoints[2]?.value).toBe(4);
+        expect(missingData[0]?.dataPoints[3]?.value).toBe(5);
 
-        expect(missingData[1]?.dataPoints[0]?.value).toEqual(7);
-        expect(missingData[1]?.dataPoints[1]?.value).toEqual(7);
-        expect(missingData[1]?.dataPoints[2]?.value).toEqual(7);
-        expect(missingData[1]?.dataPoints[3]?.value).toEqual(7);
+        expect(missingData[1]?.dataPoints[0]?.value).toBe(7);
+        expect(missingData[1]?.dataPoints[1]?.value).toBe(7);
+        expect(missingData[1]?.dataPoints[2]?.value).toBe(7);
+        expect(missingData[1]?.dataPoints[3]?.value).toBe(7);
     });
 
     it('handles no gap in data', () => {
         const missingData = createBackfilledSeries(dataWithoutMissingValues);
-        expect(missingData.length).toBe(0);
+        expect(missingData).toHaveLength(0);
     });
 
     it('handles missing data in the beginning', () => {
@@ -81,13 +81,13 @@ describe('createBackFilledSeries', () => {
         ];
 
         const missingData = createBackfilledSeries(data);
-        expect(missingData.length).toBe(1);
-        expect(missingData[0]?.dataPoints.length).toEqual(4);
-        expect(missingData[0]?.name).toEqual(`${name}-0`);
-        expect(missingData[0]?.dataPoints[0]?.value).toEqual(7);
-        expect(missingData[0]?.dataPoints[1]?.value).toEqual(7);
-        expect(missingData[0]?.dataPoints[2]?.value).toEqual(7);
-        expect(missingData[0]?.dataPoints[3]?.value).toEqual(7);
+        expect(missingData).toHaveLength(1);
+        expect(missingData[0]?.dataPoints.length).toBe(4);
+        expect(missingData[0]?.name).toBe(`${name}-0`);
+        expect(missingData[0]?.dataPoints[0]?.value).toBe(7);
+        expect(missingData[0]?.dataPoints[1]?.value).toBe(7);
+        expect(missingData[0]?.dataPoints[2]?.value).toBe(7);
+        expect(missingData[0]?.dataPoints[3]?.value).toBe(7);
         expect(missingData[0]?.dataPoints[0]?.timestamp.valueOf()).toEqual(new Date('2021-01-01').valueOf());
         expect(missingData[0]?.dataPoints[1]?.timestamp.valueOf()).toEqual(new Date('2021-01-02').valueOf());
         expect(missingData[0]?.dataPoints[2]?.timestamp.valueOf()).toEqual(new Date('2021-01-03').valueOf());
@@ -107,12 +107,12 @@ describe('createBackFilledSeries', () => {
         ];
 
         const missingData = createBackfilledSeries(data);
-        expect(missingData.length).toBe(1);
-        expect(missingData[0]?.dataPoints.length).toEqual(3);
-        expect(missingData[0]?.name).toEqual(`${name}-0`);
-        expect(missingData[0]?.dataPoints[0]?.value).toEqual(0);
-        expect(missingData[0]?.dataPoints[1]?.value).toEqual(0);
-        expect(missingData[0]?.dataPoints[2]?.value).toEqual(0);
+        expect(missingData).toHaveLength(1);
+        expect(missingData[0]?.dataPoints.length).toBe(3);
+        expect(missingData[0]?.name).toBe(`${name}-0`);
+        expect(missingData[0]?.dataPoints[0]?.value).toBe(0);
+        expect(missingData[0]?.dataPoints[1]?.value).toBe(0);
+        expect(missingData[0]?.dataPoints[2]?.value).toBe(0);
         expect(missingData[0]?.dataPoints[0]?.timestamp.valueOf()).toEqual(new Date('2021-01-01').valueOf());
         expect(missingData[0]?.dataPoints[1]?.timestamp.valueOf()).toEqual(new Date('2021-01-02').valueOf());
         expect(missingData[0]?.dataPoints[2]?.timestamp.valueOf()).toEqual(new Date('2021-01-03').valueOf());

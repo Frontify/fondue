@@ -118,10 +118,10 @@ export const TreeRow = ({
         if (!wasRenaming || isRenaming || !element) {
             return;
         }
-        element.setAttribute('data-show-focus-ring', 'false');
+        element.dataset.showFocusRing = 'false';
         const timer = window.setTimeout(() => {
             if (document.activeElement !== element) {
-                element.removeAttribute('data-show-focus-ring');
+                delete element.dataset.showFocusRing;
             }
         }, 600);
         return () => window.clearTimeout(timer);
@@ -142,7 +142,7 @@ export const TreeRow = ({
 
     const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
         if (event.target === event.currentTarget) {
-            event.currentTarget.removeAttribute('data-show-focus-ring');
+            delete event.currentTarget.dataset.showFocusRing;
         }
         headlessProps.onBlur?.(event);
     };

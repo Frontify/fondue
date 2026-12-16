@@ -20,7 +20,7 @@ const fixtureRoot = dirname(fileURLToPath(import.meta.url));
 const packageRoot = join(fixtureRoot, '..');
 
 /** The rules the rings set: which modules a layer imports, and which browser globals it reads. */
-const RING_RULES = ['eslint(no-restricted-imports)', 'eslint(no-restricted-globals)'];
+const RING_RULES = new Set(['eslint(no-restricted-imports)', 'eslint(no-restricted-globals)']);
 
 type Diagnostic = {
     code: string;
@@ -57,7 +57,7 @@ const reportedViolations = (): string[] => {
     const { diagnostics } = JSON.parse(output) as { diagnostics: Diagnostic[] };
 
     return diagnostics
-        .filter((diagnostic) => RING_RULES.includes(diagnostic.code))
+        .filter((diagnostic) => RING_RULES.has(diagnostic.code))
         .flatMap((diagnostic) =>
             diagnostic.labels.map(
                 (label) => `${relative(packageRoot, resolve(packageRoot, diagnostic.filename))}:${label.span.line}`,

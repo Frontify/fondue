@@ -114,6 +114,7 @@ export const Notice = ({
             {onDismiss ? (
                 <button
                     type="button"
+                    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty aria-label falls back to the translated label
                     aria-label={ariaLabel || t('Notice_dismiss')}
                     className={styles.dismiss}
                     onClick={onDismiss}

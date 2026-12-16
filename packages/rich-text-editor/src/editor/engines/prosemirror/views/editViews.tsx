@@ -1,12 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import {
-    type ComponentProps,
-    createElement,
-    type FunctionComponent,
-    type ReactNode,
-    useSyncExternalStore,
-} from 'react';
+import { type ComponentProps, createElement, type ReactNode, useSyncExternalStore } from 'react';
 
 import { type EditProps, type RteEditView } from '#/core';
 import { type EditViewMaps } from '#/editor/port';
@@ -45,7 +39,7 @@ const isClassComponent = (view: RteEditView): boolean => {
     return typeof prototype === 'object' && prototype !== null && 'isReactComponent' in prototype;
 };
 
-const isPlainFunction = (view: RteEditView): view is FunctionComponent<ComponentProps<RteEditView>> =>
+const isPlainFunction = (view: RteEditView): view is (props: ComponentProps<RteEditView>) => ReactNode =>
     typeof view === 'function' && !isClassComponent(view);
 
 /** Calls a plain function view as a render function, so a new view with the same output keeps its element's state. */

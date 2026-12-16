@@ -77,6 +77,7 @@ export const SelectItemGroup = (
             className={styles.group}
             ref={forwardedRef}
             key={groupId}
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a listbox group is not a form <fieldset>
             role="group"
             aria-labelledby={heading ? headingId : undefined}
         >

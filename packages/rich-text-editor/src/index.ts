@@ -173,3 +173,5 @@ export declare namespace RtePlugin {
     export type MarkdownFence = CoreMarkdownFence;
     export type MarkdownToken = CoreMarkdownToken;
 }
+
+export { withLegacyRichTextLimits } from './withLegacyRichTextLimits';

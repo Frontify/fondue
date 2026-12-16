@@ -211,7 +211,7 @@ export const WithInputs: Story = {
         };
 
         const onInputChange = (index: number) => (event: ChangeEvent<HTMLInputElement>) => {
-            const newValue = parseInt(event.target.value, 10);
+            const newValue = Number.parseInt(event.target.value, 10);
             if (newValue >= 200 && newValue <= 500) {
                 setRange((prev) => {
                     const newRange = [...prev];

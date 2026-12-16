@@ -44,7 +44,7 @@ export const useToolbarFocus = ({
         // (the `/` menu, a mention draft) stops it from reaching this handler,
         // and the toolbar and its menus sit outside the editable element.
         const editable = editableRef.current;
-        if (event.key === 'Escape' && editable !== null && editable.contains(event.target as Node)) {
+        if (event.key === 'Escape' && editable?.contains(event.target as Node)) {
             event.preventDefault();
             handle.api.blur();
             return;

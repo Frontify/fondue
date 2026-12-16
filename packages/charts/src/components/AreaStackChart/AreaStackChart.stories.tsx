@@ -63,7 +63,8 @@ export default {
             name: 'dateGranularity',
             options: ['day', 'month'],
             control: { type: 'radio' },
-            description: '`month` shows the dates on the axis and in the tooltip as months, for data with one point per month.',
+            description:
+                '`month` shows the dates on the axis and in the tooltip as months, for data with one point per month.',
         },
         legendPosition: {
             name: 'legendPosition',
@@ -90,13 +91,13 @@ export default {
 const KILO_BYTES_IN_BYTE = 1024;
 
 const formatFileSizeFromBytes = (size?: any, decimals = 0) => {
-    const parsedSize = parseInt(size?.toString() || '0', 10);
+    const parsedSize = Number.parseInt(size?.toString() ?? '0', 10);
 
     const unitIndex = Math.floor((parsedSize.toString().length - 1) / 3);
     const unit = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB'][unitIndex];
 
     if (decimals === 0) {
-        return `${Math.ceil(parseFloat((parsedSize / 1024 ** unitIndex).toFixed()))} ${unit}`;
+        return `${Math.ceil(Number.parseFloat((parsedSize / 1024 ** unitIndex).toFixed()))} ${unit}`;
     }
 
     return `${(parsedSize / KILO_BYTES_IN_BYTE ** unitIndex).toFixed(decimals)} ${unit}`;
@@ -117,15 +118,15 @@ const formattedTemperatureData = ((): AreaStackChartSeries[] => {
 
     for (const obj of cityTemperature) {
         austin.push({
-            value: parseInt(obj.Austin, 10),
+            value: Number.parseInt(obj.Austin, 10),
             timestamp: new Date(obj.date),
         });
         newYork.push({
-            value: parseInt(obj['New York'], 10),
+            value: Number.parseInt(obj['New York'], 10),
             timestamp: new Date(obj.date),
         });
         sanFrancisco.push({
-            value: parseInt(obj['San Francisco'], 10),
+            value: Number.parseInt(obj['San Francisco'], 10),
             timestamp: new Date(obj.date),
         });
     }

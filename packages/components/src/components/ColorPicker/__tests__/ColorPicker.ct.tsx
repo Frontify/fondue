@@ -193,7 +193,7 @@ test('should move saturation handle on value change', async ({ mount }) => {
         .locator('div.react-colorful__saturation-pointer')
         .first()
         .boundingBox();
-    expect(oldPosition?.y || 1).toBeLessThan(newPosition?.y || 0);
+    expect(oldPosition?.y ?? 1).toBeLessThan(newPosition?.y ?? 0);
 });
 
 test('should move hue handle on value change', async ({ mount }) => {
@@ -229,7 +229,7 @@ test('should move hue handle on value change', async ({ mount }) => {
         .locator('div.react-colorful__hue-pointer')
         .first()
         .boundingBox();
-    expect(oldPosition?.x || 1).toBeLessThan(newPosition?.x || 0);
+    expect(oldPosition?.x ?? 1).toBeLessThan(newPosition?.x ?? 0);
 });
 
 test('should move alpha handle on value change', async ({ mount }) => {
@@ -265,7 +265,7 @@ test('should move alpha handle on value change', async ({ mount }) => {
         .locator('div.react-colorful__alpha-pointer')
         .first()
         .boundingBox();
-    expect(oldPosition?.x || 1).toBeLessThan(newPosition?.x || 0);
+    expect(oldPosition?.x ?? 1).toBeLessThan(newPosition?.x ?? 0);
 });
 
 test('should trigger color change on gradient handle move', async ({ mount, page }) => {
@@ -290,7 +290,7 @@ test('should trigger color change on gradient handle move', async ({ mount, page
     await expect(gradientHandle).toBeVisible();
     await gradientHandle.hover();
     await page.mouse.down();
-    await page.mouse.move((handleCoordinates?.x || 0) - 100, handleCoordinates?.y || 0);
+    await page.mouse.move((handleCoordinates?.x ?? 0) - 100, handleCoordinates?.y ?? 0);
     await page.mouse.up();
     expect(onChange.calledOnce).toBe(true);
     expect(onChange.getCall(0).args[0]).toEqual({
@@ -324,7 +324,7 @@ test('should trigger color change on hue handle move', async ({ mount, page }) =
     await expect(gradientHandle).toBeVisible();
     await gradientHandle.hover();
     await page.mouse.down();
-    await page.mouse.move((handleCoordinates?.x || 0) + 100, handleCoordinates?.y || 0);
+    await page.mouse.move((handleCoordinates?.x ?? 0) + 100, handleCoordinates?.y ?? 0);
     await page.mouse.up();
     expect(onChange.calledOnce).toBe(true);
     expect(onChange.getCall(0).args[0]).toEqual({
@@ -358,7 +358,7 @@ test('should trigger color change on alpha handle move', async ({ mount, page })
     await expect(gradientHandle).toBeVisible();
     await gradientHandle.hover();
     await page.mouse.down();
-    await page.mouse.move((handleCoordinates?.x || 0) + 100, handleCoordinates?.y || 0);
+    await page.mouse.move((handleCoordinates?.x ?? 0) + 100, handleCoordinates?.y ?? 0);
     await page.mouse.up();
     expect(onChange.calledOnce).toBe(true);
     expect(onChange.getCall(0).args[0]).toEqual({

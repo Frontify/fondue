@@ -317,7 +317,7 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
                 data-truncate={truncate}
                 data-no-shrink={noShrink}
                 data-sortable={!!onSortChange}
-                aria-sort={onSortChange ? sortDirection || 'none' : undefined}
+                aria-sort={onSortChange ? (sortDirection ?? 'none') : undefined}
             >
                 {state === 'loading' ? (
                     <div className={styles.cellContent} aria-live="polite" aria-label={loadingStateAriaLabel}>

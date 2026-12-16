@@ -145,7 +145,7 @@ const ownBlockTypeOf = (block: BlockDefinition, type: string): OwnType => {
     return { kind: 'container', type };
 };
 
-// `Object.hasOwn` needs an ES2022 lib, which this package does not target.
+// oxlint-disable-next-line prefer-object-has-own -- `Object.hasOwn` needs an ES2022 lib, which this package does not target
 const hasOwnKey = (record: object, key: string): boolean => Object.prototype.hasOwnProperty.call(record, key);
 
 /**
@@ -259,7 +259,7 @@ export const toggleOwn = ({ own, api, selection, value }: ToggleOwnParams): void
         // into, so there is nothing to toggle.
         case 'container':
         case 'none':
-            return;
+            break;
     }
 };
 

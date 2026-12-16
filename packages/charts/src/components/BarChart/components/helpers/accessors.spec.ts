@@ -28,7 +28,7 @@ describe('BarChart accessors', () => {
         });
 
         it('returns null if value is null', () => {
-            expect(yAccessor({ label: LABEL, value: null })).toBe(null);
+            expect(yAccessor({ label: LABEL, value: null })).toBeNull();
         });
 
         it('returns value if horizontal is false', () => {

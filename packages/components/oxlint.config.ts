@@ -58,6 +58,11 @@ export default defineConfig({
                 'typescript/prefer-promise-reject-errors': 'warn',
                 'promise/always-return': 'warn',
                 'promise/catch-or-return': 'warn',
+
+                // `.at()` is ES2022, the package compiles against and ships ES2021
+                'unicorn/prefer-at': 'off',
+                // `||` on booleans is a logical OR, `??` would keep `false` instead of reading the right side
+                'typescript/prefer-nullish-coalescing': ['warn', { ignorePrimitives: { boolean: true } }],
             },
         },
         {
@@ -82,6 +87,13 @@ export default defineConfig({
             files: ['**/*.ct.tsx', '**/*.spec.{ts,tsx}', '**/*.test.{ts,tsx}', '**/__tests__/**', '**/testutils/**'],
             rules: {
                 'no-restricted-imports': 'off',
+            },
+        },
+        {
+            // Playwright drives a single page, so its steps run one after the other
+            files: ['**/*.ct.tsx'],
+            rules: {
+                'no-await-in-loop': 'off',
             },
         },
         {

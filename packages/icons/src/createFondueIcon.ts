@@ -75,31 +75,13 @@ type ComponentAttributes = RefAttributes<SVGSVGElement> & SVGAttributes;
 
 type IconSizeAsNumber = 8 | 12 | 16 | 20 | 24 | 32;
 
-/**
- * @deprecated Use a string or number instead
- */
-export enum IconSize {
-    Size8 = 'Size8',
-    Size12 = 'Size12',
-    Size16 = 'Size16',
-    Size20 = 'Size20',
-    Size24 = 'Size24',
-    Size32 = 'Size32',
-}
-
 export type FondueIconProps = ComponentAttributes & {
-    size?: `${IconSizeAsNumber}` | IconSizeAsNumber | IconSize;
+    size?: `${IconSizeAsNumber}` | IconSizeAsNumber;
 };
 
 export type FondueIcon = ForwardRefExoticComponent<FondueIconProps>;
 
 const iconSizeToNumber: Record<Exclude<FondueIconProps['size'], undefined>, IconSizeAsNumber> = {
-    [IconSize.Size8]: 8,
-    [IconSize.Size12]: 12,
-    [IconSize.Size16]: 16,
-    [IconSize.Size20]: 20,
-    [IconSize.Size24]: 24,
-    [IconSize.Size32]: 32,
     8: 8,
     12: 12,
     16: 16,

@@ -11,6 +11,8 @@ import { type ReactNode } from 'react';
 
 import { type EditorControlApi, type PluginRegistry, type RteDocumentOf } from '#/core';
 
+export const REQUIRED_LIST_ITEM_LABEL = Symbol('required-list-item-label');
+
 /** What an engine adapter implements: put an editable document in a container. */
 export type MountDocument = (options: MountOptions) => MountedDocument;
 

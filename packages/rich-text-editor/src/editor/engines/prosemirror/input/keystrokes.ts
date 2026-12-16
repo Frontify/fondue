@@ -25,7 +25,7 @@ import { deleteEmptyBlockBesideList, listKeys, rangeForList } from '../control/l
 import { undoStep } from '../control/undoTurn';
 import { EXTRA_ATTR } from '../schema/documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from '../schema/grid';
-import { isCodeType } from '../schema/nodeKinds';
+import { labelledItemList, isCodeType } from '../schema/nodeKinds';
 
 import { autolinkOnEnter, markPatternRule } from './autolink';
 import {
@@ -122,6 +122,7 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
 const isTextEntryKey = (event: KeyboardEvent): boolean =>
     // `keyCode` 229 marks the input method's keydowns that `isComposing` misses, just before and after a composition.
     event.isComposing ||
+    // oxlint-disable-next-line typescript/no-deprecated -- only `keyCode` reports those keydowns
     event.keyCode === 229 ||
     (!isApplePlatform() && (event.getModifierState?.('AltGraph') ?? false)); // NOSONAR
 
@@ -303,7 +304,7 @@ const isGluedAfter = (state: EditorState, pos: number): boolean => {
     return GLUING_CHARACTER.test(next);
 };
 
-const escapeForRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeForRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /** `**bold**` -> a bold mark over `bold`. The engine ships block and text rules but no mark rule. */
 const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | null => {
@@ -395,6 +396,15 @@ const listRule = (rule: RuleOfKind<'list'>, { schema, registry }: RuleContext): 
     const { itemAttributes } = rule;
     // The engine's `wrappingInputRule` cannot set attributes on the item, so it is repeated here with them.
     return new InputRule(pattern, (state, _match, start, end) => {
+        const $start = state.doc.resolve(start);
+        if (
+            $start.depth > 1 &&
+            $start.index(-1) === 0 &&
+            labelledItemList($start.node(-1).type.name, registry) === rule.list
+        ) {
+            return null;
+        }
+
         const transaction = state.tr.delete(start, end);
         const range = transaction.doc.resolve(start).blockRange();
         if (!range) {
