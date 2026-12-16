@@ -31,7 +31,7 @@
         "cypress",
         "vite.config.ts",
         "tailwind.config.js",
-        "legacyTokens.tailwind.config.js"
+        "legacyTailwindPreset.ts"
     ],
     "ts-node": {
         "files": true
