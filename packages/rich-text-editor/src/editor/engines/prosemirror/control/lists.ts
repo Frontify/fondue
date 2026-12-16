@@ -243,12 +243,28 @@ export const createListApi = (
                 joiningLists((state, dispatch) => {
                     // One step: a check list holding bullet items (or the reverse)
                     // is invalid content, so converting in two steps would throw.
-                    const converted = listType.create(
-                        current.node.attrs,
-                        mapChildren(current.node, (item) =>
-                            item.type === itemType ? item : itemType.create(item.attrs, item.content),
-                        ),
-                    );
+                    const items: PmNode[] = [];
+
+                    for (let index = 0; index < current.node.childCount; index++) {
+                        const item = current.node.child(index);
+                        if (!itemType.validContent(item.content)) {
+                            return false;
+                        }
+
+                        if (item.type === itemType) {
+                            items.push(item);
+                        } else {
+                            items.push(itemType.create(item.attrs, item.content));
+                        }
+                    }
+
+                    const converted = listType.create(current.node.attrs, items);
+                    const $list = state.doc.resolve(current.pos);
+                    const index = $list.index();
+                    if (!$list.parent.canReplaceWith(index, index + 1, listType, converted.marks)) {
+                        return false;
+                    }
+
                     const transaction = state.tr.replaceWith(
                         current.pos,
                         current.pos + current.node.nodeSize,

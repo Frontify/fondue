@@ -25,7 +25,7 @@ import { deleteEmptyBlockBesideList, listKeys, rangeForList } from '../control/l
 import { undoStep } from '../control/undoTurn';
 import { EXTRA_ATTR } from '../schema/documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from '../schema/grid';
-import { isCodeType } from '../schema/nodeKinds';
+import { labelledItemList, isCodeType } from '../schema/nodeKinds';
 
 import { autolinkOnEnter, markPatternRule } from './autolink';
 import {
@@ -396,6 +396,15 @@ const listRule = (rule: RuleOfKind<'list'>, { schema, registry }: RuleContext): 
     const { itemAttributes } = rule;
     // The engine's `wrappingInputRule` cannot set attributes on the item, so it is repeated here with them.
     return new InputRule(pattern, (state, _match, start, end) => {
+        const $start = state.doc.resolve(start);
+        if (
+            $start.depth > 1 &&
+            $start.index(-1) === 0 &&
+            labelledItemList($start.node(-1).type.name, registry) === rule.list
+        ) {
+            return null;
+        }
+
         const transaction = state.tr.delete(start, end);
         const range = transaction.doc.resolve(start).blockRange();
         if (!range) {

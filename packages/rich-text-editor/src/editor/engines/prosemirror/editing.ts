@@ -120,17 +120,29 @@ const mount = ({
 
     // 3. The view: node/mark views, clipboard, the initial state, and the
     //    transaction loop that feeds the host.
+    const parser = clipboardParser(schema, registry);
     const editorView: EditorView = new EditorView(container, {
         attributes: editableAttributes(attributes),
         nodeViews: createNodeViews(registry, api, liveViews, openEditors),
         markViews: createMarkViews(registry, api, liveViews, openEditors),
         clipboardSerializer: clipboardSerializer(schema),
-        clipboardParser: clipboardParser(schema),
+        clipboardParser: parser,
         transformPastedHTML: keepOfficeListStyles,
-        transformPasted: pastedWithoutExtras,
-        handlePaste: (pasteView, event, slice) =>
-            handlePasteByFeatures(registry.pasteHandlers, api)(pasteView, event) ||
-            handlePasteIntoEmptyBlock(pasteView, event, slice),
+        transformPasted: (slice, pasteView) => pastedWithoutExtras(parser.finishImport(slice), pasteView),
+        handlePaste: (pasteView, event, slice) => {
+            if (handlePasteByFeatures(registry.pasteHandlers, api)(pasteView, event)) {
+                parser.discardImportContext();
+
+                return true;
+            }
+
+            if (parser.insertImportedItems(pasteView, slice, 'paste')) {
+                return true;
+            }
+
+            return handlePasteIntoEmptyBlock(pasteView, event, slice);
+        },
+        handleDrop: (dropView, _event, slice) => parser.insertImportedItems(dropView, slice, 'drop'),
         state: EditorState.create({
             doc: toEngineDocument(initialDoc, schema),
             plugins: [
