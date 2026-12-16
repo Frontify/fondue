@@ -170,7 +170,7 @@ test('scrolls content vertically by dragging the scrollbar thumb', async ({ moun
 
     const newFirstParagraphBox = await firstParagraph.boundingBox();
 
-    expect(newFirstParagraphBox?.y).toBeLessThan(initialFirstParagraphBox?.y || 0);
+    expect(newFirstParagraphBox?.y).toBeLessThan(initialFirstParagraphBox?.y ?? 0);
 });
 
 test('scrolls content horizontally by dragging the scrollbar thumb', async ({ mount, page }) => {
@@ -207,7 +207,7 @@ test('scrolls content horizontally by dragging the scrollbar thumb', async ({ mo
     await page.mouse.up();
 
     const newTextBox = await longText.boundingBox();
-    expect(newTextBox?.x).toBeLessThan(initialTextBox?.x || 0);
+    expect(newTextBox?.x).toBeLessThan(initialTextBox?.x ?? 0);
 });
 
 test('renders corner when both scrollbars are visible', async ({ mount }) => {
@@ -307,7 +307,7 @@ test('renders with gutter', async ({ mount }) => {
     const componentElement = await component.boundingBox();
     const contentElement = await component.getByTestId(SCROLLAREA_CONTENT_TEST_ID).boundingBox();
 
-    expect(componentElement?.width).toBe((contentElement?.width || 0) + 10);
+    expect(componentElement?.width).toBe((contentElement?.width ?? 0) + 10);
 });
 
 test('renders with gutter when type is always', async ({ mount }) => {
@@ -324,7 +324,7 @@ test('renders with gutter when type is always', async ({ mount }) => {
     const componentElement = await component.boundingBox();
     const contentElement = await component.getByTestId(SCROLLAREA_CONTENT_TEST_ID).boundingBox();
 
-    expect(componentElement?.width).toBe((contentElement?.width || 0) + 10);
+    expect(componentElement?.width).toBe((contentElement?.width ?? 0) + 10);
 });
 
 test('programmatically scrolls vertically using ref', async ({ mount }) => {

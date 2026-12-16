@@ -49,7 +49,8 @@ export function isElementVisible(element: HTMLElement) {
     const hasSize = rect.width > 0 && rect.height > 0;
 
     const style = window.getComputedStyle(element);
-    const isVisibleStyle = style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity) !== 0;
+    const isVisibleStyle =
+        style.display !== 'none' && style.visibility !== 'hidden' && Number.parseFloat(style.opacity) !== 0;
 
     // Check if the element is within the viewport
     const isInViewport =

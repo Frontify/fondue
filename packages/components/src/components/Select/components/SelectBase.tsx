@@ -240,6 +240,7 @@ const SelectBaseInput = (
     };
 
     const singleSelectValue = useMemo(
+        // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty label shows the placeholder
         (): ReactNode => getDisplayedValue(selectedItemValues[0]) || placeholder,
         [getDisplayedValue, selectedItemValues, placeholder],
     );

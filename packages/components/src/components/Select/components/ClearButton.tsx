@@ -22,6 +22,7 @@ export const ClearButton = ({ children, onClear }: ClearButtonProps): ReactNode 
         <RadixSlot
             onClick={handleClick}
             className={styles.clear}
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the slot passes the role to the element the consumer renders
             role="button"
             tabIndex={0}
             aria-label="Clear selection"

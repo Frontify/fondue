@@ -32,6 +32,7 @@ test('should render with the correct computed label', async ({ mount }) => {
 
     await expect(component).toHaveAttribute('aria-label', 'Fondue Loading Bar');
 
+    // oxlint-disable-next-line no-warning-comments -- still unresolved, keep the marker searchable
     // FIXME: Playwright somehow return `undefined` when the component executes `getValueLabel`, bug?
     // await expect(container).toHaveAttribute('aria-valuetext', '60 of 120');
 });

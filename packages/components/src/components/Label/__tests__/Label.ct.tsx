@@ -110,6 +110,7 @@ test('focus a contenteditable textbox linked to the label on click', async ({ mo
     const component = await mount(
         <div>
             <Label htmlFor="editable-id">{LABEL_TEXT}</Label>
+            {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the test needs a textbox that is not a native input */}
             <div id="editable-id" role="textbox" contentEditable aria-multiline="true" data-test-id="editable" />
         </div>,
     );
@@ -125,6 +126,7 @@ test('not focus a non-editable textbox linked to the label on click', async ({ m
     const component = await mount(
         <div>
             <Label htmlFor="readonly-id">{LABEL_TEXT}</Label>
+            {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the test needs a textbox that is not a native input */}
             <div id="readonly-id" role="textbox" tabIndex={0} data-test-id="readonly" />
         </div>,
     );
