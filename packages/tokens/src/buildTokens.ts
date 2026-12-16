@@ -39,7 +39,7 @@ const buildTokens = async () => {
         const theme = await readFile(path.resolve(CWD, `../.tmp/objects/${themeName}.json`), 'utf-8')
             .then((content): Record<string, ThemeObject> => {
                 const sharedObject = JSON.parse(content) as Record<string, ThemeObject>;
-                return sharedObject[themeName]?.color || {};
+                return sharedObject[themeName]?.color ?? {};
             })
             .then((theme) => theme);
 
@@ -52,11 +52,11 @@ const buildTokens = async () => {
 
     const semantic: ThemeObject = await readFile(path.resolve(CWD, '../.tmp/objects/semantic.json'), 'utf-8')
         .then((content) => JSON.parse(content) as Record<string, ThemeObject>)
-        .then((sharedObject: Record<string, ThemeObject>) => sharedObject.default || {});
+        .then((sharedObject: Record<string, ThemeObject>) => sharedObject.default ?? {});
 
     const utilities: ThemeObject = await readFile(path.resolve(CWD, '../.tmp/objects/utilities.json'), 'utf-8')
         .then((content) => JSON.parse(content) as Record<string, ThemeObject>)
-        .then((utilitiesObject: Record<string, ThemeObject>) => utilitiesObject.default || {});
+        .then((utilitiesObject: Record<string, ThemeObject>) => utilitiesObject.default ?? {});
 
     const availableTokens: ThemeObject = {
         colors,
@@ -96,6 +96,10 @@ buildTokens().catch((error) => {
 
 const mergeObjects = (acc: ThemeObject, theme: ThemeObject, themeName: string): ThemeObject => {
     for (const [key, value] of Object.entries(theme)) {
+        // guard against prototype pollution
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+            continue;
+        }
         if (typeof value === 'object' && key !== 'path') {
             if (acc[key] && typeof acc[key] === 'object') {
                 acc[key] = mergeObjects(acc[key], value, themeName);
@@ -103,11 +107,7 @@ const mergeObjects = (acc: ThemeObject, theme: ThemeObject, themeName: string): 
                 acc[key] = mergeObjects({}, value, themeName);
             }
         } else {
-            if (acc[key]) {
-                acc[key] = value;
-            } else {
-                acc[key] = value;
-            }
+            acc[key] = value;
         }
     }
     return acc;
