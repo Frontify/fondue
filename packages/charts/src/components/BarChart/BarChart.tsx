@@ -18,7 +18,7 @@ import { Axes, Bars } from './components';
 import { type BarChartProps } from './types';
 
 const Y_TICKS_LENGTH = 5;
-const DEFAULT_VALUE_FORMATTER: ValueFormatter = (value) => String(value);
+const DEFAULT_VALUE_FORMATTER: ValueFormatter = String;
 const DEFAULT_LABEL_FORMATTER = (label: string) => label;
 
 export const BarChart = <DataPointDetails extends Record<string, any> | void = void>({

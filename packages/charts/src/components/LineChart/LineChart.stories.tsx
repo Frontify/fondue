@@ -167,18 +167,18 @@ const formattedTemperatureData = ((): LineChartSeries[] => {
 
     for (const obj of cityTemperature) {
         austin.push({
-            value: parseInt(obj.Austin, 10),
+            value: Number.parseInt(obj.Austin, 10),
             timestamp: new Date(obj.date),
         });
         newYork.push({
-            value: parseInt(obj['New York'], 10),
+            value: Number.parseInt(obj['New York'], 10),
             timestamp: new Date(obj.date),
-            valueContext: `Difference with Austin is ${Math.round(parseInt(obj['New York'], 10) - parseInt(obj.Austin, 10))}ºF`,
+            valueContext: `Difference with Austin is ${Math.round(Number.parseInt(obj['New York'], 10) - Number.parseInt(obj.Austin, 10))}ºF`,
         });
         sanFrancisco.push({
-            value: parseInt(obj['San Francisco'], 10),
+            value: Number.parseInt(obj['San Francisco'], 10),
             timestamp: new Date(obj.date),
-            valueContext: `(Sum with NY is ${parseInt(obj['San Francisco'], 10) + parseInt(obj['New York'], 10)}ºF)`,
+            valueContext: `(Sum with NY is ${Number.parseInt(obj['San Francisco'], 10) + Number.parseInt(obj['New York'], 10)}ºF)`,
         });
     }
 

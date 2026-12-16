@@ -3,8 +3,8 @@
 import { type PieArcDatum } from 'd3-shape';
 import { useState } from 'react';
 
-import { type PieChartDatum } from '@components/PieChart';
 import { colorAccessorByIndex, hoverColorAccessorByIndex } from '@components/common/helpers';
+import { type PieChartDatum } from '@components/PieChart';
 
 const STROKE = 'var(--fc-base-color)';
 const STROKE_WIDTH = '2px';
@@ -39,7 +39,7 @@ export const ArcPath = ({ arcDatum, path, onMouseEnter, onMouseLeave }: ArcsProp
 
     return (
         <path
-            d={path(arcDatum) || ''}
+            d={path(arcDatum) ?? ''}
             fill={fill}
             stroke={STROKE}
             strokeWidth={STROKE_WIDTH}
