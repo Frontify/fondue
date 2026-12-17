@@ -2,7 +2,7 @@
 
 import { Flyout } from '@frontify/fondue-components';
 import { IconLink } from '@frontify/fondue-icons';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
 import { type ToolbarItemProps } from '#/core';
 import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
@@ -57,6 +57,7 @@ export const LinkToolbarButton = ({
     const inLink = selectedNode !== null;
     const [creating, setCreating] = useState(false);
     const titleId = useId();
+    const initialFocusRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => registerNewLinkForm(api, () => setCreating(true)), [api]);
 
@@ -93,8 +94,10 @@ export const LinkToolbarButton = ({
                 align="start"
                 aria-labelledby={titleId}
                 onEscapeKeyDown={finish}
-                // The form focuses its own field.
-                onOpenAutoFocus={(event) => event.preventDefault()}
+                onOpenAutoFocus={(event) => {
+                    event.preventDefault();
+                    initialFocusRef.current?.focus();
+                }}
             >
                 <Flyout.Header>
                     <span id={titleId}>{translate('RichTextEditor_linkAdd')}</span>
@@ -102,6 +105,7 @@ export const LinkToolbarButton = ({
                 <Flyout.Body>
                     <LinkTargetForm
                         initial={{ href: '' }}
+                        initialFocusRef={initialFocusRef}
                         kind="create"
                         text={selection.text}
                         search={search}

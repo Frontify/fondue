@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { Button, Checkbox, Label, Select, TextInput } from '@frontify/fondue-components';
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from 'react';
 
 import { useTranslate } from '#/ui/translation';
 
@@ -22,6 +22,7 @@ const NO_STYLE_VALUE = 'none';
  */
 export type LinkTargetFormProps = {
     initial: LinkValue;
+    initialFocusRef?: RefObject<HTMLInputElement>;
     /**
      * Turns the "Link to" field into a search over the app's pages.
      */
@@ -71,7 +72,7 @@ const resolveMode = (props: LinkTargetFormProps): FormMode => {
  */
 export const LinkTargetForm = (props: LinkTargetFormProps): ReactNode => {
     const translate = useTranslate();
-    const { initial, search, appearances = NO_APPEARANCES, onCancel, onRemove } = props;
+    const { initial, initialFocusRef, search, appearances = NO_APPEARANCES, onCancel, onRemove } = props;
     const { textField, onSave } = resolveMode(props);
     // A stored link without a string target opens the form empty rather than uncontrolled.
     const [typed, setTyped] = useState(typeof initial.href === 'string' ? initial.href : '');
@@ -103,18 +104,32 @@ export const LinkTargetForm = (props: LinkTargetFormProps): ReactNode => {
     const styleLabelId = useId();
     const newTabId = useId();
     const errorId = useId();
-    const urlFieldRef = useRef<HTMLInputElement>(null);
-    const textFieldRef = useRef<HTMLInputElement>(null);
-
+    const ownUrlFieldRef = useRef<HTMLInputElement>(null);
+    const ownTextFieldRef = useRef<HTMLInputElement>(null);
     const startsOnText = textField === '';
+    let urlFieldRef = ownUrlFieldRef;
+    let textFieldRef = ownTextFieldRef;
+
+    if (initialFocusRef !== undefined) {
+        if (startsOnText) {
+            textFieldRef = initialFocusRef;
+        } else {
+            urlFieldRef = initialFocusRef;
+        }
+    }
+
     useEffect(() => {
+        if (initialFocusRef !== undefined) {
+            return;
+        }
+
         // Selected text is already there to keep, so the address is what is left to type.
         let first = urlFieldRef.current;
         if (startsOnText) {
             first = textFieldRef.current;
         }
         first?.focus();
-    }, [startsOnText]);
+    }, [initialFocusRef, startsOnText, textFieldRef, urlFieldRef]);
 
     const save = (): void => {
         const href = toHref(typed);

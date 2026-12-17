@@ -52,9 +52,16 @@ export const LinkEditor = ({
     }
     const anchorRef = useRef<HTMLAnchorElement | null>(null);
     const contentRef = useRef<HTMLDivElement | null>(null);
+    const initialFocusRef = useRef<HTMLInputElement>(null);
     // Set by Escape just before the flyout reports itself closed.
     const escapedRef = useRef(false);
     const open = isOpen || (isFocused && !dismissed);
+
+    useEffect(() => {
+        if (isOpen) {
+            initialFocusRef.current?.focus();
+        }
+    }, [isOpen]);
 
     const close = (refocus: boolean): void => {
         setOpen(false);
@@ -158,13 +165,19 @@ export const LinkEditor = ({
                 onEscapeKeyDown={() => {
                     escapedRef.current = true;
                 }}
-                // The caret stays in the text; the form focuses its own field.
-                onOpenAutoFocus={(event) => event.preventDefault()}
+                onOpenAutoFocus={(event) => {
+                    event.preventDefault();
+
+                    if (isOpen) {
+                        initialFocusRef.current?.focus();
+                    }
+                }}
             >
                 <Flyout.Body>
                     {isOpen ? (
                         <LinkTargetForm
                             initial={value}
+                            initialFocusRef={initialFocusRef}
                             kind="edit"
                             search={search}
                             appearances={appearances}
