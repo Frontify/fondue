@@ -44,18 +44,14 @@
             linear-gradient(to bottom, transparent, #000 var(--scroll-area-fade-size)) 0
                 calc(-1 * var(--scroll-area-fade-size)) / 100% calc(100% + var(--scroll-area-fade-size)) no-repeat
                 intersect;
-
-        // Without scroll timelines the animations would run once on load and leave the top fade visible.
-        @supports (animation-timeline: scroll(self y)) {
-            animation:
-                hide-bottom-fade-at-end 1ms linear both,
-                show-top-fade-after-start 1ms linear both;
-            // These must follow the `animation` shorthand, which resets them.
-            animation-timeline: scroll(self y);
-            animation-range:
-                calc(100% - var(--scroll-area-fade-size)) 100%,
-                0% var(--scroll-area-fade-size);
-        }
+        animation:
+            hide-bottom-fade-at-end 1ms linear both,
+            show-top-fade-after-start 1ms linear both;
+        // These must follow the `animation` shorthand, which resets them.
+        animation-timeline: scroll(self y);
+        animation-range:
+            calc(100% - var(--scroll-area-fade-size)) 100%,
+            0% var(--scroll-area-fade-size);
     }
 
     &[data-scrollbar-gutter='stable'],
