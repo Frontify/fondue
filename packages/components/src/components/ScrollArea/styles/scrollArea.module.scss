@@ -63,9 +63,7 @@
     background: linear-gradient(to top, var(--scroll-area-fade-color), transparent) bottom / 100% sizeToken.get(8)
         no-repeat;
 
-    & {
-        @include transitions.transition-opacity;
-    }
+    @include transitions.transition-opacity;
 
     &[data-visible='true'] {
         opacity: 1;
@@ -100,9 +98,7 @@
 
     background: var(--color-container-secondary-default);
 
-    & {
-        @include transitions.transition-colors;
-    }
+    @include transitions.transition-colors;
 
     &:hover {
         background: var(--color-container-secondary-hover);
