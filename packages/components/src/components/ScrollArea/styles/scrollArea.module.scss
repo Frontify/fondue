@@ -32,8 +32,26 @@
         padding: sizeToken.get(6) sizeToken.get(10);
     }
 
+    // Fades the content itself, so it works on any background.
     &[data-show-shadow='true'] {
-        box-shadow: inset 0 -15px 8px -10px var(--color-shadow-default);
+        --scroll-area-fade-size: #{sizeToken.get(8)};
+        // The first layer fades the bottom edge, the second one the top edge.
+        // Both fades sit outside the visible area until the scroll animations move them in.
+        // Keep the shorthand: WebKit crashes when a script reads the computed `mask` of layers with uneven value lists.
+        mask:
+            linear-gradient(to top, transparent, #000 var(--scroll-area-fade-size)) 0 0 / 100%
+                calc(100% + var(--scroll-area-fade-size)) no-repeat intersect,
+            linear-gradient(to bottom, transparent, #000 var(--scroll-area-fade-size)) 0
+                calc(-1 * var(--scroll-area-fade-size)) / 100% calc(100% + var(--scroll-area-fade-size)) no-repeat
+                intersect;
+        animation:
+            hide-bottom-fade-at-end 1ms linear both,
+            show-top-fade-after-start 1ms linear both;
+        // These must follow the `animation` shorthand, which resets them.
+        animation-timeline: scroll(self y);
+        animation-range:
+            calc(100% - var(--scroll-area-fade-size)) 100%,
+            0% var(--scroll-area-fade-size);
     }
 
     &[data-scrollbar-gutter='stable'],
@@ -48,6 +66,34 @@
 
     &[data-scrollbar-gutter='stable-vertical'] {
         padding-inline-end: var(--scrollbar-size);
+    }
+}
+
+@keyframes hide-bottom-fade-at-end {
+    from {
+        mask-size:
+            100% 100%,
+            100% calc(100% + var(--scroll-area-fade-size));
+    }
+
+    to {
+        mask-size:
+            100% calc(100% + var(--scroll-area-fade-size)),
+            100% calc(100% + var(--scroll-area-fade-size));
+    }
+}
+
+@keyframes show-top-fade-after-start {
+    from {
+        mask-position:
+            0 0,
+            0 calc(-1 * var(--scroll-area-fade-size));
+    }
+
+    to {
+        mask-position:
+            0 0,
+            0 0;
     }
 }
 
