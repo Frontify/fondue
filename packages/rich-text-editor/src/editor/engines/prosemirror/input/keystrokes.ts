@@ -306,6 +306,8 @@ const isGluedAfter = (state: EditorState, pos: number): boolean => {
 
 const escapeForRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
+const WORD_START_CONTEXT_CHARACTER = new RegExp(`^[${WORD_START_CONTEXT}]$`);
+
 /** `**bold**` -> a bold mark over `bold`. The engine ships block and text rules but no mark rule. */
 const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | null => {
     const markType = context.schema.marks[rule.key];
@@ -317,18 +319,12 @@ const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | n
     const firstChar = escapeForRegExp(delimiter.charAt(0));
     // The character before the opening delimiter must not be the delimiter
     // itself, or typing `**bold**` fires the italic rule on `**bold*` first.
-    let before = `[^${firstChar}]`;
-    if (rule.wordBounded === true) {
-        before = `[${WORD_START_CONTEXT}]`;
-    }
+    const before = `[^${firstChar}]`;
     const pattern = new RegExp(`(?:^|${before})${escaped}([^${firstChar}]+)${escaped}$`);
 
     const handler: RuleHandler = (state, match, start, end, text) => {
         const content = match[1];
         if (!content) {
-            return null;
-        }
-        if (rule.wordBounded === true && isGluedAfter(state, end)) {
             return null;
         }
         // The typed text, one character or several at once, is not in the document yet;
@@ -337,6 +333,20 @@ const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | n
         const matchEnd = start + match[0].length;
         // The match may include the character before the opening delimiter.
         const leading = match[0].length - (delimiter.length * 2 + content.length);
+        if (rule.wordBounded === true) {
+            if (isGluedAfter(state, end)) {
+                return null;
+            }
+
+            const prefix = match[0].slice(0, leading);
+            const prefixIsWordStart = leading === 0 || WORD_START_CONTEXT_CHARACTER.test(prefix);
+            const documentPrefixLength = match[0].length - text.length;
+            const prefixIsExcluded = leading > 0 && leading <= documentPrefixLength &&
+                touchesExcludedMark(state.doc, context.excludedMarks, start, start + leading);
+            if (!prefixIsWordStart && !prefixIsExcluded) {
+                return null;
+            }
+        }
         const from = start + leading;
         const contentFrom = from + delimiter.length;
         const contentTo = contentFrom + content.length;

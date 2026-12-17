@@ -71,6 +71,53 @@ describe('typing a mark shortcut', () => {
         expect(typed('**bold**')).toEqual([paragraph(text('bold', { bold: true }))]);
     });
 
+    it('leaves mark delimiters inside words and expressions literal', () => {
+        const inputs = ['2**3**2', '2+~~x+~~y', 'prefix`date`suffix', 'foo**bar**', 'a:**b**', 'a-~~b~~', 'a=b'];
+
+        for (const input of inputs) {
+            expect(typed(input)).toEqual([paragraph(text(input))]);
+        }
+    });
+
+    it('uses bold, strikethrough and code shortcuts at line, space, grouping and quote boundaries', () => {
+        expect(typed('**start** a **space** (**group**) "**quote**"')).toEqual([
+            paragraph(
+                text('start', { bold: true }),
+                text(' a '),
+                text('space', { bold: true }),
+                text(' ('),
+                text('group', { bold: true }),
+                text(') "'),
+                text('quote', { bold: true }),
+                text('"'),
+            ),
+        ]);
+        expect(typed('~~start~~ a ~~space~~ (~~group~~) "~~quote~~"')).toEqual([
+            paragraph(
+                text('start', { strikethrough: true }),
+                text(' a '),
+                text('space', { strikethrough: true }),
+                text(' ('),
+                text('group', { strikethrough: true }),
+                text(') "'),
+                text('quote', { strikethrough: true }),
+                text('"'),
+            ),
+        ]);
+        expect(typed('`start` a `space` (`group`) "`quote`"')).toEqual([
+            paragraph(
+                text('start', { code: true }),
+                text(' a '),
+                text('space', { code: true }),
+                text(' ('),
+                text('group', { code: true }),
+                text(') "'),
+                text('quote', { code: true }),
+                text('"'),
+            ),
+        ]);
+    });
+
     it('turns `text` into code', () => {
         expect(typed('run `npm i` now')).toEqual([
             paragraph(text('run '), text('npm i', { code: true }), text(' now')),
@@ -79,6 +126,93 @@ describe('typing a mark shortcut', () => {
 
     it('turns *text* italic', () => {
         expect(typed('an *aside*')).toEqual([paragraph(text('an '), text('aside', { italic: true }))]);
+    });
+
+    it('turns *text* and _text_ italic at the start of a line', () => {
+        expect(typed('*aside* and _another_')).toEqual([
+            paragraph(text('aside', { italic: true }), text(' and '), text('another', { italic: true })),
+        ]);
+    });
+
+    it('turns *text* and _text_ italic after whitespace, an opening bracket or a quote', () => {
+        expect(typed('a *aside* (*aside*) "_aside_"')).toEqual([
+            paragraph(
+                text('a '),
+                text('aside', { italic: true }),
+                text(' ('),
+                text('aside', { italic: true }),
+                text(') "'),
+                text('aside', { italic: true }),
+                text('"'),
+            ),
+        ]);
+    });
+
+    it.each(['logo_final_v2', '3*5=5*3'])('leaves %s unchanged', (value) => {
+        expect(typed(value)).toEqual([paragraph(text(value))]);
+    });
+
+    it('applies italic before punctuation typed after the closing delimiter', () => {
+        expect(typed('*aside*,')).toEqual([paragraph(text('aside', { italic: true }), text(','))]);
+    });
+
+    it('applies bold, strikethrough and code before punctuation typed after closing delimiters', () => {
+        expect(typed('**bold**, ~~strike~~, `code`,')).toEqual([
+            paragraph(
+                text('bold', { bold: true }),
+                text(', '),
+                text('strike', { strikethrough: true }),
+                text(', '),
+                text('code', { code: true }),
+                text(','),
+            ),
+        ]);
+    });
+
+    it.each(['word', '.'])('leaves *text* literal before an existing %s', (suffix) => {
+        const editor = editorWith(defaultPlugins, [paragraph(text(suffix))]);
+        editor.caretBefore(suffix);
+
+        editor.type('*aside*');
+
+        expect(editor.stored()).toEqual([paragraph(text(`*aside*${suffix}`))]);
+    });
+
+    it.each(['word', '.'])('leaves bold, strikethrough and code literal before an existing %s', (suffix) => {
+        const shortcuts = ['**bold**', '~~strike~~', '`code`'];
+
+        for (const shortcut of shortcuts) {
+            const editor = editorWith(defaultPlugins, [paragraph(text(suffix))]);
+            editor.caretBefore(suffix);
+            editor.type(shortcut);
+
+            expect(editor.stored()).toEqual([paragraph(text(`${shortcut}${suffix}`))]);
+        }
+    });
+
+    it('formats a mark when a word is typed after its closing delimiter', () => {
+        expect(typed('**bold**word ~~strike~~word `code`word')).toEqual([
+            paragraph(
+                text('bold', { bold: true }),
+                text('word '),
+                text('strike', { strikethrough: true }),
+                text('word '),
+                text('code', { code: true }),
+                text('word'),
+            ),
+        ]);
+    });
+
+    it('keeps the longer bold delimiters ahead of the italic rule', () => {
+        expect(typed('**bold** and __strong__')).toEqual([
+            paragraph(text('bold', { bold: true }), text(' and '), text('strong', { bold: true })),
+        ]);
+    });
+
+    it('keeps nested bold and italic shortcuts', () => {
+        expect(typed('**bold *italic***')).toEqual([
+            paragraph(text('bold ', { bold: true }), text('italic', { bold: true, italic: true })),
+        ]);
     });
 
     it('turns *text* italic when the browser reports the typed characters in one input', () => {
@@ -125,8 +259,8 @@ describe('typing a mark shortcut', () => {
         expect(editor.stored()).toEqual([paragraph(text('__text__word'))]);
     });
 
-    it('keeps the ** rule inside a word', () => {
-        expect(typed('foo**bar**')).toEqual([paragraph(text('foo'), text('bar', { bold: true }))]);
+    it('leaves the ** rule literal inside a word', () => {
+        expect(typed('foo**bar**')).toEqual([paragraph(text('foo**bar**'))]);
     });
 
     it('does not carry the mark on into what is typed after it', () => {
@@ -355,6 +489,39 @@ describe('inline code', () => {
         editor.type('**b**');
 
         expect(editor.stored()).toEqual([paragraph(text('foo', { code: true }), text('b', { bold: true }))]);
+    });
+
+    it.each([
+        ['**b**', [text('foo', { code: true }), text('b', { bold: true })]],
+        ['__b__', [text('foo', { code: true }), text('b', { bold: true })]],
+        ['*b*', [text('foo', { code: true }), text('b', { italic: true })]],
+        ['~~b~~', [text('foo', { code: true }), text('b', { strikethrough: true })]],
+        ['`b`', [text('foob', { code: true })]],
+    ])('applies %s immediately after inline code', (shortcut, children) => {
+        const editor = editorWith(defaultPlugins, [paragraph(text('foo', { code: true }))]);
+        editor.caretAfter('foo');
+
+        editor.type(shortcut);
+
+        expect(editor.stored()).toEqual([paragraph(...children)]);
+    });
+
+    it.each(['**b**', '__b__', '*b*', '~~b~~', '`b`'])('keeps %s literal inside inline code', (shortcut) => {
+        const editor = editorWith(defaultPlugins, [paragraph(text('xy', { code: true }))]);
+        editor.caretAfter('x');
+
+        editor.type(shortcut);
+
+        expect(editor.stored()).toEqual([paragraph(text(`x${shortcut}y`, { code: true }))]);
+    });
+
+    it('leaves a mark shortcut literal immediately before inline code', () => {
+        const editor = editorWith(defaultPlugins, [paragraph(text('foo', { code: true }))]);
+        editor.caretBefore('foo');
+
+        editor.type('**b**');
+
+        expect(editor.stored()).toEqual([paragraph(text('**b**'), text('foo', { code: true }))]);
     });
 
     it('keeps its text when a typing rule after its end would reach into it', () => {
