@@ -1,31 +1,27 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 import sinon from 'sinon';
 
-import { EditableText } from '../EditableText';
+import { type CustomDataTestId, type NotCallOnChangeOnBlurWhenValue } from './EditableText.ct.fixtures';
 
 const EDITABLE_TEXT_TEST_ID = 'fondue-editable-text';
 const EDITABLE_TEXT_TEXT = 'sample editable-text';
 
 test('should render without error', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     await expect(component).toBeVisible();
     await expect(component).toContainText(EDITABLE_TEXT_TEXT);
 });
 
 test('should render with custom data-test-id', async ({ mount }) => {
     const customTestId = 'custom-editable';
-    const component = await mount(<EditableText data-test-id={customTestId}>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount<typeof CustomDataTestId>('EditableText/CustomDataTestId', { customTestId });
     await expect(component.getByTestId(customTestId)).toBeVisible();
 });
 
 test('should render as child element with asChild', async ({ mount, page }) => {
-    const component = await mount(
-        <EditableText asChild>
-            <h1>{EDITABLE_TEXT_TEXT}</h1>
-        </EditableText>,
-    );
+    const component = await mount('EditableText/ChildElementWithAsChild');
     await expect(component).toBeVisible();
     await expect(component).toContainText(EDITABLE_TEXT_TEXT);
     const heading = page.locator('h1');
@@ -34,20 +30,20 @@ test('should render as child element with asChild', async ({ mount, page }) => {
 });
 
 test('should not have role textbox before focus', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const text = component.locator('[tabindex="0"]');
     await expect(text).not.toHaveAttribute('role');
 });
 
 test('should have role textbox on focus', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const text = component.locator('[tabindex="0"]');
     await text.focus();
     await expect(text).toHaveAttribute('role', 'textbox');
 });
 
 test('should remove role textbox on blur', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const text = component.locator('[tabindex="0"]');
     await text.focus();
     await expect(text).toHaveAttribute('role', 'textbox');
@@ -56,13 +52,13 @@ test('should remove role textbox on blur', async ({ mount }) => {
 });
 
 test('should have aria-live off', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const text = component.locator('[tabindex="0"]');
     await expect(text).toHaveAttribute('aria-live', 'off');
 });
 
 test('should apply aria-label when editing', async ({ mount }) => {
-    const component = await mount(<EditableText aria-label="Edit title">{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/ApplyAriaLabelWhenEditing');
     const text = component.locator('[tabindex="0"]');
     await expect(text).not.toHaveAttribute('aria-label');
     await text.focus();
@@ -70,20 +66,20 @@ test('should apply aria-label when editing', async ({ mount }) => {
 });
 
 test('should not be contentEditable before focus', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const text = component.locator('[tabindex="0"]');
     await expect(text).not.toHaveAttribute('contenteditable');
 });
 
 test('should become contentEditable on focus', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const text = component.locator('[tabindex="0"]');
     await text.focus();
     await expect(text).toHaveAttribute('contenteditable', 'plaintext-only');
 });
 
 test('should lose contentEditable on blur', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const text = component.locator('[tabindex="0"]');
     await text.focus();
     await expect(text).toHaveAttribute('contenteditable', 'plaintext-only');
@@ -92,7 +88,7 @@ test('should lose contentEditable on blur', async ({ mount }) => {
 });
 
 test('should set data-editing to true on focus', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const root = component.getByTestId(EDITABLE_TEXT_TEST_ID);
     await expect(root).toHaveAttribute('data-editing', 'false');
     await component.locator('[tabindex="0"]').focus();
@@ -100,7 +96,7 @@ test('should set data-editing to true on focus', async ({ mount }) => {
 });
 
 test('should set data-editing to false on blur', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const root = component.getByTestId(EDITABLE_TEXT_TEST_ID);
     const text = component.locator('[tabindex="0"]');
     await text.focus();
@@ -110,7 +106,7 @@ test('should set data-editing to false on blur', async ({ mount }) => {
 });
 
 test('should not show focus ring on mouse click', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const root = component.getByTestId(EDITABLE_TEXT_TEST_ID);
     await component.locator('[tabindex="0"]').click();
     await expect(root).toHaveAttribute('data-show-focus-ring', 'false');
@@ -118,7 +114,10 @@ test('should not show focus ring on mouse click', async ({ mount }) => {
 
 test('should not call onChange on blur when value has not changed', async ({ mount }) => {
     const onChange = sinon.spy();
-    const component = await mount(<EditableText onChange={onChange}>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount<typeof NotCallOnChangeOnBlurWhenValue>(
+        'EditableText/NotCallOnChangeOnBlurWhenValue',
+        { onChange },
+    );
     const text = component.locator('[tabindex="0"]');
     await text.focus();
     await text.blur();
@@ -127,7 +126,10 @@ test('should not call onChange on blur when value has not changed', async ({ mou
 
 test('should call onChange with updated text on blur', async ({ mount }) => {
     const onChange = sinon.spy();
-    const component = await mount(<EditableText onChange={onChange}>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount<typeof NotCallOnChangeOnBlurWhenValue>(
+        'EditableText/NotCallOnChangeOnBlurWhenValue',
+        { onChange },
+    );
     const text = component.locator('[tabindex="0"]');
     await text.focus();
     await expect(text).toHaveAttribute('contenteditable', 'plaintext-only');
@@ -139,7 +141,7 @@ test('should call onChange with updated text on blur', async ({ mount }) => {
 });
 
 test('should blur on Enter key', async ({ mount, page }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const text = component.locator('[tabindex="0"]');
     await text.focus();
     await page.keyboard.press('Enter');
@@ -147,7 +149,7 @@ test('should blur on Enter key', async ({ mount, page }) => {
 });
 
 test('should not insert newline on Enter key', async ({ mount, page }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const text = component.locator('[tabindex="0"]');
     await text.focus();
     await page.keyboard.type('hello');
@@ -157,25 +159,25 @@ test('should not insert newline on Enter key', async ({ mount, page }) => {
 });
 
 test('should set data-hug-width to false when hugWidth is false', async ({ mount }) => {
-    const component = await mount(<EditableText hugWidth={false}>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/SetDataHugWidthToFalseWhenHug');
     const root = component.getByTestId(EDITABLE_TEXT_TEST_ID);
     await expect(root).toHaveAttribute('data-hug-width', 'false');
 });
 
 test('should default data-hug-width to true', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const root = component.getByTestId(EDITABLE_TEXT_TEST_ID);
     await expect(root).toHaveAttribute('data-hug-width', 'true');
 });
 
 test('should not render a pen icon', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const icon = component.locator('[aria-hidden="true"]');
     await expect(icon).toHaveCount(0);
 });
 
 test('should not call onChange when no onChange is provided', async ({ mount }) => {
-    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/Default');
     const text = component.locator('[tabindex="0"]');
     await text.focus();
     await text.blur();
@@ -183,27 +185,19 @@ test('should not call onChange when no onChange is provided', async ({ mount }) 
 });
 
 test('should not have role textbox on asChild heading before focus', async ({ mount, page }) => {
-    await mount(
-        <EditableText asChild>
-            <h1>{EDITABLE_TEXT_TEXT}</h1>
-        </EditableText>,
-    );
+    await mount('EditableText/ChildElementWithAsChild');
     const heading = page.locator('h1');
     await expect(heading).not.toHaveAttribute('role');
 });
 
 test('should switch asChild heading to textbox role on focus', async ({ mount, page }) => {
-    await mount(
-        <EditableText asChild>
-            <h1>{EDITABLE_TEXT_TEXT}</h1>
-        </EditableText>,
-    );
+    await mount('EditableText/ChildElementWithAsChild');
     const heading = page.locator('h1');
     await heading.focus();
     await expect(heading).toHaveAttribute('role', 'textbox');
 });
 
 test('should render lang on the editable element', async ({ mount }) => {
-    const component = await mount(<EditableText lang="fr-CH">{EDITABLE_TEXT_TEXT}</EditableText>);
+    const component = await mount('EditableText/LangOnTheEditableElement');
     await expect(component.getByText(EDITABLE_TEXT_TEXT)).toHaveAttribute('lang', 'fr-CH');
 });

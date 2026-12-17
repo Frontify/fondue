@@ -1,27 +1,18 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 import sinon from 'sinon';
 
-import { Table } from '../Table';
+import {
+    type CycleThroughSortDirections,
+    type HandleAllHeaderCellConfigurations,
+    type HandleAllRowStatesAndInteractions,
+    type HandleSortingFunctionality,
+    type PinnedColumnsTable,
+} from './Table.ct.fixtures';
 
 test('should render basic table structure', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Test Table" data-test-id="table-root">
-            <Table.Header>
-                <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
-                    <Table.HeaderCell>Value</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-            <Table.Body>
-                <Table.Row>
-                    <Table.RowCell>Test</Table.RowCell>
-                    <Table.RowCell>123</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/BasicTableStructure');
     const component = wrapper.getByTestId('table-root');
 
     await expect(component).toBeVisible();
@@ -29,16 +20,7 @@ test('should render basic table structure', async ({ mount }) => {
 });
 
 test('should handle table layout modes', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root layout="fixed" aria-label="Table" data-test-id="table-root">
-            <Table.Caption>Table Caption</Table.Caption>
-            <Table.Header>
-                <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/HandleTableLayoutModes');
     const component = wrapper.getByTestId('table-root');
 
     await expect(component).toHaveAttribute('data-layout', 'fixed');
@@ -46,47 +28,21 @@ test('should handle table layout modes', async ({ mount }) => {
 });
 
 test('should handle table font size small', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Caption>Table Caption</Table.Caption>
-            <Table.Header>
-                <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/HandleTableFontSizeSmall');
     const component = wrapper.getByTestId('table-root');
 
     await expect(component).toHaveAttribute('data-font-size', 'medium');
 });
 
 test('should handle table font size medium', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root fontSize="small" aria-label="Table" data-test-id="table-root">
-            <Table.Caption>Table Caption</Table.Caption>
-            <Table.Header>
-                <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/HandleTableFontSizeMedium');
     const component = wrapper.getByTestId('table-root');
 
     await expect(component).toHaveAttribute('data-font-size', 'small');
 });
 
 test('should handle ARIA attributes', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Test Table" aria-describedby="table-desc" data-test-id="table-root">
-            <Table.Header>
-                <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/HandleARIAAttributes');
     const component = wrapper.getByTestId('table-root');
 
     await expect(component).toHaveAttribute('aria-label', 'Test Table');
@@ -94,15 +50,7 @@ test('should handle ARIA attributes', async ({ mount }) => {
 });
 
 test('should handle sticky header and ARIA attributes', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Header sticky aria-label="Header Section" aria-busy>
-                <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/HandleStickyHeaderAndARIAAttributes');
     const component = wrapper.getByTestId('table-root');
 
     await expect(component.locator('thead')).toHaveAttribute('data-sticky', 'true');
@@ -111,15 +59,7 @@ test('should handle sticky header and ARIA attributes', async ({ mount }) => {
 });
 
 test('should handle header with loading state', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Header sticky>
-                <Table.Row>
-                    <Table.HeaderCell state="loading">Name</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/HandleHeaderWithLoadingState');
     const component = wrapper.getByTestId('table-root');
 
     await expect(component.locator('thead')).toHaveAttribute('data-sticky', 'true');
@@ -127,15 +67,7 @@ test('should handle header with loading state', async ({ mount }) => {
 });
 
 test('should set aria-busy on the body', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Body aria-busy>
-                <Table.Row>
-                    <Table.RowCell>Test</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/SetAriaBusyOnTheBody');
     const component = wrapper.getByTestId('table-root');
 
     await expect(component.locator('tbody')).toHaveAttribute('aria-busy', 'true');
@@ -143,29 +75,9 @@ test('should set aria-busy on the body', async ({ mount }) => {
 
 test('should handle all HeaderCell configurations', async ({ mount }) => {
     const onSortChange = sinon.spy();
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Header>
-                <Table.Row>
-                    <Table.HeaderCell
-                        scope="col"
-                        width="100px"
-                        align="right"
-                        truncate
-                        noShrink
-                        sortDirection="ascending"
-                        onSortChange={onSortChange}
-                        sortTranslations={{
-                            sortAscending: 'Sort {column} up',
-                            sortDescending: 'Sort {column} down',
-                        }}
-                    >
-                        Name
-                    </Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-        </Table.Root>,
-    );
+    const wrapper = await mount<typeof HandleAllHeaderCellConfigurations>('Table/HandleAllHeaderCellConfigurations', {
+        onSortChange,
+    });
     const component = wrapper.getByTestId('table-root');
 
     const headerCell = component.locator('th');
@@ -179,38 +91,10 @@ test('should handle all HeaderCell configurations', async ({ mount }) => {
 test('should handle all row states and interactions', async ({ mount }) => {
     const onClick = sinon.spy();
     const onButtonClick = sinon.spy();
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Body>
-                <Table.Row disabled aria-label="Test Row">
-                    <Table.RowCell>Test</Table.RowCell>
-                    <Table.RowCell>Test</Table.RowCell>
-                </Table.Row>
-                <Table.Row selected>
-                    <Table.RowCell>Test</Table.RowCell>
-                    <Table.RowCell>Test</Table.RowCell>
-                </Table.Row>
-                <Table.Row onClick={onClick}>
-                    <Table.RowCell>Test</Table.RowCell>
-                    <Table.RowCell>Test</Table.RowCell>
-                </Table.Row>
-                <Table.Row onClick={onClick}>
-                    <Table.RowCell>Test</Table.RowCell>
-                    <Table.RowCell>
-                        <button type="button" onClick={onButtonClick}>
-                            Test
-                        </button>
-                    </Table.RowCell>
-                </Table.Row>
-                <Table.Row onClick={onClick}>
-                    <Table.RowCell>Test</Table.RowCell>
-                    <Table.RowCell>
-                        <input type="text" />
-                    </Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
+    const wrapper = await mount<typeof HandleAllRowStatesAndInteractions>('Table/HandleAllRowStatesAndInteractions', {
+        onClick,
+        onButtonClick,
+    });
     const component = wrapper.getByTestId('table-root');
 
     const firstRow = component.locator('tr').nth(0);
@@ -240,17 +124,7 @@ test('should handle all row states and interactions', async ({ mount }) => {
 });
 
 test('should handle all cell configurations', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Body>
-                <Table.Row>
-                    <Table.RowCell truncate align="center" aria-label="Test Cell">
-                        Very long content that should be truncated
-                    </Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/HandleAllCellConfigurations');
     const component = wrapper.getByTestId('table-root');
 
     const cell = component.locator('td');
@@ -262,15 +136,9 @@ test('should handle all cell configurations', async ({ mount }) => {
 test('should cycle through sort directions', async ({ mount }) => {
     const onSortChange = sinon.spy();
 
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Header>
-                <Table.Row>
-                    <Table.HeaderCell onSortChange={onSortChange}>Name</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-        </Table.Root>,
-    );
+    const wrapper = await mount<typeof CycleThroughSortDirections>('Table/CycleThroughSortDirections', {
+        onSortChange,
+    });
     const component = wrapper.getByTestId('table-root');
 
     const sortButton = component.getByRole('button');
@@ -281,17 +149,9 @@ test('should cycle through sort directions', async ({ mount }) => {
 
 test('should handle sorting functionality', async ({ mount }) => {
     const onSortChange = sinon.spy();
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Header>
-                <Table.Row>
-                    <Table.HeaderCell sortDirection="ascending" onSortChange={onSortChange}>
-                        Name
-                    </Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-        </Table.Root>,
-    );
+    const wrapper = await mount<typeof HandleSortingFunctionality>('Table/HandleSortingFunctionality', {
+        onSortChange,
+    });
     const component = wrapper.getByTestId('table-root');
 
     await component.getByRole('button').click();
@@ -299,39 +159,7 @@ test('should handle sorting functionality', async ({ mount }) => {
 });
 
 test('should handle keyboard navigation', async ({ mount, page }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Header>
-                <Table.Row>
-                    <Table.HeaderCell sortDirection="ascending" onSortChange={sinon.spy()}>
-                        Name
-                    </Table.HeaderCell>
-                    <Table.HeaderCell>Actions</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-            <Table.Body>
-                <Table.Row>
-                    <Table.RowCell>Test 1</Table.RowCell>
-                    <Table.RowCell>
-                        <button type="button" data-test-id="action-btn-1">
-                            Action
-                        </button>
-                    </Table.RowCell>
-                </Table.Row>
-                <Table.Row data-test-id="action-row">
-                    <Table.RowCell>Test 2</Table.RowCell>
-                    <Table.RowCell>
-                        <button type="button" data-test-id="action-btn-2">
-                            Action
-                        </button>
-                        <button type="button" data-test-id="action-btn-3">
-                            Action
-                        </button>
-                    </Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/HandleKeyboardNavigation');
     const component = wrapper.getByTestId('table-root');
 
     await page.keyboard.press('Tab');
@@ -358,30 +186,7 @@ test('should handle keyboard navigation', async ({ mount, page }) => {
 });
 
 test('should skip rows that are not focusable when tabbing', async ({ mount, page }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Selectable rows">
-            <Table.Header>
-                <Table.Row>
-                    <Table.HeaderCell>Select</Table.HeaderCell>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-            <Table.Body>
-                <Table.Row focusable={false} data-test-id="row-1">
-                    <Table.RowCell>
-                        <input type="checkbox" aria-label="Select Test 1" data-test-id="checkbox-1" />
-                    </Table.RowCell>
-                    <Table.RowCell>Test 1</Table.RowCell>
-                </Table.Row>
-                <Table.Row focusable={false} data-test-id="row-2">
-                    <Table.RowCell>
-                        <input type="checkbox" aria-label="Select Test 2" data-test-id="checkbox-2" />
-                    </Table.RowCell>
-                    <Table.RowCell>Test 2</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/SkipRowsThatAreNotFocusableWhenTabbing');
 
     await expect(wrapper.getByTestId('row-1')).not.toHaveAttribute('tabindex');
 
@@ -394,26 +199,7 @@ test('should skip rows that are not focusable when tabbing', async ({ mount, pag
 });
 
 test('should set title when content is truncated', async ({ mount }) => {
-    const wrapper = await mount(
-        <div style={{ width: '200px' }}>
-            <Table.Root layout="fixed" aria-label="Table" data-test-id="table-root">
-                <Table.Header>
-                    <Table.Row>
-                        <Table.HeaderCell width="100px" truncate>
-                            This is a very long header cell content that should definitely get truncated
-                        </Table.HeaderCell>
-                    </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                    <Table.Row>
-                        <Table.RowCell truncate>
-                            This is a very long row cell content that should definitely get truncated
-                        </Table.RowCell>
-                    </Table.Row>
-                </Table.Body>
-            </Table.Root>
-        </div>,
-    );
+    const wrapper = await mount('Table/SetTitleWhenContentIsTruncated');
     const component = wrapper.getByTestId('table-root');
 
     const headerCell = component.locator('th');
@@ -430,24 +216,7 @@ test('should set title when content is truncated', async ({ mount }) => {
 });
 
 test('should set title on sortable header cell when content is truncated', async ({ mount }) => {
-    const wrapper = await mount(
-        <div style={{ width: '200px' }}>
-            <Table.Root layout="fixed" aria-label="Table" data-test-id="table-root">
-                <Table.Header>
-                    <Table.Row>
-                        <Table.HeaderCell width="100px" truncate onSortChange={() => {}}>
-                            This is a very long header cell content that should definitely get truncated
-                        </Table.HeaderCell>
-                    </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                    <Table.Row>
-                        <Table.RowCell>Test</Table.RowCell>
-                    </Table.Row>
-                </Table.Body>
-            </Table.Root>
-        </div>,
-    );
+    const wrapper = await mount('Table/SetTitleOnSortableHeaderCellWhenContent');
     const component = wrapper.getByTestId('table-root');
 
     const headerCellText = component.locator('th button span');
@@ -458,74 +227,21 @@ test('should set title on sortable header cell when content is truncated', async
 });
 
 test('should set data-has-horizontal-overflow when content overflows', async ({ mount }) => {
-    const wrapper = await mount(
-        <div style={{ width: '100px', overflow: 'auto' }}>
-            <Table.Root aria-label="Test Table" data-test-id="table-root">
-                <Table.Header>
-                    <Table.Row>
-                        <Table.HeaderCell>Column 1</Table.HeaderCell>
-                        <Table.HeaderCell>Column 2</Table.HeaderCell>
-                        <Table.HeaderCell>Column 3</Table.HeaderCell>
-                    </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                    <Table.Row>
-                        <Table.RowCell>This is some long content</Table.RowCell>
-                        <Table.RowCell>This is some more long content</Table.RowCell>
-                        <Table.RowCell>This is even more long content</Table.RowCell>
-                    </Table.Row>
-                </Table.Body>
-            </Table.Root>
-        </div>,
-    );
+    const wrapper = await mount('Table/SetDataHasHorizontalOverflowWhenContentOverflows');
     const component = wrapper.getByTestId('table-root');
 
     await expect(component).toHaveAttribute('data-has-horizontal-overflow', 'true');
 });
 
 test('should not set data-has-horizontal-overflow when content does not overflow', async ({ mount }) => {
-    const wrapper = await mount(
-        <div style={{ width: '1200px', overflow: 'auto' }}>
-            <Table.Root aria-label="Test Table" data-test-id="table-root">
-                <Table.Header>
-                    <Table.Row>
-                        <Table.HeaderCell>Column 1</Table.HeaderCell>
-                        <Table.HeaderCell>Column 2</Table.HeaderCell>
-                        <Table.HeaderCell>Column 3</Table.HeaderCell>
-                    </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                    <Table.Row>
-                        <Table.RowCell>Short</Table.RowCell>
-                        <Table.RowCell>Content</Table.RowCell>
-                        <Table.RowCell>Here</Table.RowCell>
-                    </Table.Row>
-                </Table.Body>
-            </Table.Root>
-        </div>,
-    );
+    const wrapper = await mount('Table/NotSetDataHasHorizontalOverflowWhenContent');
     const component = wrapper.getByTestId('table-root');
 
     await expect(component).toHaveAttribute('data-has-horizontal-overflow', 'false');
 });
 
 test('should repeat the selected row highlight on sticky cells', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Test Table" data-test-id="table-root">
-            <Table.Body>
-                <Table.Row selected>
-                    <Table.RowCell sticky="start">Selected first</Table.RowCell>
-                    <Table.RowCell>Selected middle</Table.RowCell>
-                    <Table.RowCell sticky="end">Selected last</Table.RowCell>
-                </Table.Row>
-                <Table.Row>
-                    <Table.RowCell sticky="start">Idle first</Table.RowCell>
-                    <Table.RowCell>Idle middle</Table.RowCell>
-                    <Table.RowCell sticky="end">Idle last</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/RepeatTheSelectedRowHighlightOnStickyCells');
     const rows = wrapper.getByTestId('table-root').locator('tbody tr');
     const highlight = /245, 204, 255/;
 
@@ -535,16 +251,7 @@ test('should repeat the selected row highlight on sticky cells', async ({ mount 
 });
 
 test('should repeat the hover highlight of an interactive row on sticky cells', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Test Table" data-test-id="table-root">
-            <Table.Body>
-                <Table.Row onClick={() => {}}>
-                    <Table.RowCell sticky="start">First</Table.RowCell>
-                    <Table.RowCell>Second</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
+    const wrapper = await mount('Table/RepeatTheHoverHighlightOfAnInteractiveRow');
     const row = wrapper.getByTestId('table-root').locator('tbody tr');
     const dim = /248, 248, 245/;
 
@@ -553,43 +260,8 @@ test('should repeat the hover highlight of an interactive row on sticky cells', 
     await expect(row.locator('td').first()).toHaveCSS('background-image', dim);
 });
 
-const renderPinnedColumnsTable = (selectWidth = '80px') => (
-    <div style={{ width: '400px', overflow: 'auto' }} data-test-id="scroller">
-        <Table.Root aria-label="Assets" layout="fixed" data-test-id="table-root">
-            <Table.Header>
-                <Table.Row>
-                    <Table.HeaderCell width={selectWidth} sticky="start">
-                        Select
-                    </Table.HeaderCell>
-                    <Table.HeaderCell width="160px" sticky="start">
-                        Name
-                    </Table.HeaderCell>
-                    <Table.HeaderCell width="160px">Type</Table.HeaderCell>
-                    <Table.HeaderCell width="160px">Size</Table.HeaderCell>
-                    <Table.HeaderCell width="160px">Owner</Table.HeaderCell>
-                    <Table.HeaderCell width="160px">Created</Table.HeaderCell>
-                    <Table.HeaderCell width="80px" sticky="end">
-                        Actions
-                    </Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-            <Table.Body>
-                <Table.Row>
-                    <Table.RowCell sticky="start">☐</Table.RowCell>
-                    <Table.RowCell sticky="start">Logo</Table.RowCell>
-                    <Table.RowCell>Image</Table.RowCell>
-                    <Table.RowCell>2 MB</Table.RowCell>
-                    <Table.RowCell>Ada</Table.RowCell>
-                    <Table.RowCell>Today</Table.RowCell>
-                    <Table.RowCell sticky="end">⋯</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>
-    </div>
-);
-
 test('should keep several pinned columns in place when scrolling horizontally', async ({ mount }) => {
-    const wrapper = await mount(renderPinnedColumnsTable());
+    const wrapper = await mount('Table/PinnedColumnsTable');
     const scroller = wrapper.getByTestId('scroller');
     const cells = wrapper.getByTestId('table-root').locator('tbody td');
     const scrollerBox = await scroller.boundingBox();
@@ -609,12 +281,12 @@ test('should keep several pinned columns in place when scrolling horizontally', 
 });
 
 test('should move the next pinned column when a pinned column changes width', async ({ mount }) => {
-    const wrapper = await mount(renderPinnedColumnsTable());
+    const wrapper = await mount<typeof PinnedColumnsTable>('Table/PinnedColumnsTable');
     const scroller = wrapper.getByTestId('scroller');
     const cells = wrapper.getByTestId('table-root').locator('tbody td');
     const scrollerBox = await scroller.boundingBox();
 
-    await wrapper.update(renderPinnedColumnsTable('120px'));
+    await wrapper.update({ selectWidth: '120px' });
     await scroller.evaluate((element) => element.scrollTo({ left: 300 }));
 
     await expect(cells.nth(1)).toHaveCSS('inset-inline-start', '120px');
@@ -624,7 +296,7 @@ test('should move the next pinned column when a pinned column changes width', as
 });
 
 test('should draw the divider only next to the scrolling columns', async ({ mount }) => {
-    const wrapper = await mount(renderPinnedColumnsTable());
+    const wrapper = await mount('Table/PinnedColumnsTable');
     const cells = wrapper.getByTestId('table-root').locator('tbody td');
 
     await expect(wrapper.getByTestId('table-root')).toHaveAttribute('data-has-horizontal-overflow', 'true');

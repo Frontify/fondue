@@ -1,14 +1,19 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { IconCaretDown } from '@frontify/fondue-icons';
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 import * as sinon from 'sinon';
 
-import { Button } from '#/components/Button/Button';
 import { resolveToken } from '#/testutils/resolveToken';
 import { MAX_HEIGHT_MARGIN } from '#/utilities/domUtilities';
 
-import { Dropdown } from '../Dropdown';
+import {
+    type CallOnCloseAutoFocusWhenTheDropdown,
+    type CallOnEscapeKeyDownWhenEscape,
+    type CallOnSelectByClick,
+    type CallOnSelectByKeyboard,
+    type CallOpenAndCloseCallbacks,
+    type OpenSubmenuByKeyboard,
+} from './Dropdown.ct.fixtures';
 
 const DROPDOWN_TRIGGER_TEST_ID = 'fondue-dropdown-trigger';
 const DROPDOWN_CONTENT_TEST_ID = 'fondue-dropdown-content';
@@ -20,28 +25,7 @@ const DROPDOWN_ICON_TEST_ID = 'fondue-dropdown-icon';
 const DROPDOWN_SHORTCUT_TEST_ID = 'fondue-dropdown-shortcut';
 
 test('should render without error', async ({ mount, page }) => {
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 3</Dropdown.Item>
-                <Dropdown.SubMenu>
-                    <Dropdown.SubTrigger>Item 4</Dropdown.SubTrigger>
-                    <Dropdown.SubContent>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.1</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.2</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.3</Dropdown.Item>
-                    </Dropdown.SubContent>
-                </Dropdown.SubMenu>
-                <Dropdown.Item onSelect={() => {}}>Item 5</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 6</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount('Dropdown/Default');
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
@@ -50,28 +34,7 @@ test('should render without error', async ({ mount, page }) => {
 });
 
 test('should render with comfortable trigger distance', async ({ mount, page }) => {
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID} triggerOffset="comfortable">
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 3</Dropdown.Item>
-                <Dropdown.SubMenu>
-                    <Dropdown.SubTrigger>Item 4</Dropdown.SubTrigger>
-                    <Dropdown.SubContent>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.1</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.2</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.3</Dropdown.Item>
-                    </Dropdown.SubContent>
-                </Dropdown.SubMenu>
-                <Dropdown.Item onSelect={() => {}}>Item 5</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 6</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount('Dropdown/ComfortableTriggerDistance');
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
@@ -86,28 +49,7 @@ test('should render with comfortable trigger distance', async ({ mount, page }) 
 });
 
 test('should render with spacious trigger distance', async ({ mount, page }) => {
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID} triggerOffset="spacious">
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 3</Dropdown.Item>
-                <Dropdown.SubMenu>
-                    <Dropdown.SubTrigger>Item 4</Dropdown.SubTrigger>
-                    <Dropdown.SubContent>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.1</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.2</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.3</Dropdown.Item>
-                    </Dropdown.SubContent>
-                </Dropdown.SubMenu>
-                <Dropdown.Item onSelect={() => {}}>Item 5</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 6</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount('Dropdown/SpaciousTriggerDistance');
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
@@ -123,28 +65,7 @@ test('should render with spacious trigger distance', async ({ mount, page }) => 
 
 test('should call onSelect by keyboard', async ({ mount, page }) => {
     const onSelect = sinon.spy();
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item onSelect={onSelect}>Item 1</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 3</Dropdown.Item>
-                <Dropdown.SubMenu>
-                    <Dropdown.SubTrigger>Item 4</Dropdown.SubTrigger>
-                    <Dropdown.SubContent>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.1</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.2</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.3</Dropdown.Item>
-                    </Dropdown.SubContent>
-                </Dropdown.SubMenu>
-                <Dropdown.Item onSelect={() => {}}>Item 5</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 6</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount<typeof CallOnSelectByKeyboard>('Dropdown/CallOnSelectByKeyboard', { onSelect });
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
@@ -156,30 +77,7 @@ test('should call onSelect by keyboard', async ({ mount, page }) => {
 
 test('should call onSelect by click', async ({ mount, page }) => {
     const onSelect = sinon.spy();
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item data-test-id={DROPDOWN_ITEM_TEST_ID} onSelect={onSelect}>
-                    Item 1
-                </Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 3</Dropdown.Item>
-                <Dropdown.SubMenu>
-                    <Dropdown.SubTrigger>Item 4</Dropdown.SubTrigger>
-                    <Dropdown.SubContent>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.1</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.2</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.3</Dropdown.Item>
-                    </Dropdown.SubContent>
-                </Dropdown.SubMenu>
-                <Dropdown.Item onSelect={() => {}}>Item 5</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 6</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount<typeof CallOnSelectByClick>('Dropdown/CallOnSelectByClick', { onSelect });
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
@@ -192,24 +90,15 @@ test('should call onSelect by click', async ({ mount, page }) => {
 test('should call open and close callbacks', async ({ mount, page }) => {
     const onOpen = sinon.spy();
     const onClose = sinon.spy();
-    const component = await mount(
-        <Dropdown.Root
-            onOpenChange={(isOpen) => {
-                if (isOpen) {
-                    onOpen();
-                } else {
-                    onClose();
-                }
-            }}
-        >
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount<typeof CallOpenAndCloseCallbacks>('Dropdown/CallOpenAndCloseCallbacks', {
+        onOpenChange: (isOpen) => {
+            if (isOpen) {
+                onOpen();
+            } else {
+                onClose();
+            }
+        },
+    });
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
@@ -221,30 +110,7 @@ test('should call open and close callbacks', async ({ mount, page }) => {
 
 test('should open submenu by keyboard', async ({ mount, page }) => {
     const onSelect = sinon.spy();
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 3</Dropdown.Item>
-                <Dropdown.SubMenu>
-                    <Dropdown.SubTrigger data-test-id={DROPDOWN_SUB_TRIGGER_TEST_ID}>Item 4</Dropdown.SubTrigger>
-                    <Dropdown.SubContent data-test-id={DROPDOWN_SUB_CONTENT_TEST_ID}>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.1</Dropdown.Item>
-                        <Dropdown.Item data-test-id={DROPDOWN_ITEM_TEST_ID} onSelect={onSelect}>
-                            Item 4.2
-                        </Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.3</Dropdown.Item>
-                    </Dropdown.SubContent>
-                </Dropdown.SubMenu>
-                <Dropdown.Item onSelect={() => {}}>Item 5</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 6</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount<typeof OpenSubmenuByKeyboard>('Dropdown/OpenSubmenuByKeyboard', { onSelect });
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
@@ -273,30 +139,7 @@ test('should open submenu by mouse', async ({ mount, page, browserName }) => {
         'Firefox does not properly trigger Radix UI submenu hover events with Playwright',
     );
     const onSelect = sinon.spy();
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 3</Dropdown.Item>
-                <Dropdown.SubMenu>
-                    <Dropdown.SubTrigger data-test-id={DROPDOWN_SUB_TRIGGER_TEST_ID}>Item 4</Dropdown.SubTrigger>
-                    <Dropdown.SubContent data-test-id={DROPDOWN_SUB_CONTENT_TEST_ID}>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.1</Dropdown.Item>
-                        <Dropdown.Item data-test-id={DROPDOWN_ITEM_TEST_ID} onSelect={onSelect}>
-                            Item 4.2
-                        </Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.3</Dropdown.Item>
-                    </Dropdown.SubContent>
-                </Dropdown.SubMenu>
-                <Dropdown.Item onSelect={() => {}}>Item 5</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 6</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount<typeof OpenSubmenuByKeyboard>('Dropdown/OpenSubmenuByKeyboard', { onSelect });
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).click();
@@ -321,23 +164,7 @@ test('should open submenu by mouse', async ({ mount, page, browserName }) => {
 });
 
 test('should have max height equal to available space', async ({ mount, page }) => {
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 3</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 4</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 5</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 6</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 7</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 8</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount('Dropdown/HaveMaxHeightEqualToAvailableSpace');
     await page.setViewportSize({ width: 800, height: 300 });
     const windowHeight = page.viewportSize()?.height ?? 0;
 
@@ -355,16 +182,7 @@ test('should have max height equal to available space', async ({ mount, page }) 
 });
 
 test('should render the dropdown content to the right side of the trigger', async ({ mount, page }) => {
-    await mount(
-        <Dropdown.Root open>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content side="right" data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    await mount('Dropdown/DropdownContentToTheRightSide');
 
     const dropdownContentElement = page.getByTestId(DROPDOWN_CONTENT_TEST_ID);
     const boundingBox = await dropdownContentElement.boundingBox();
@@ -376,43 +194,14 @@ test('should render the dropdown content to the right side of the trigger', asyn
 });
 
 test('should render <a> as the dropdown item', async ({ mount, page }) => {
-    await mount(
-        <Dropdown.Root open>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content side="right" data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item asChild onSelect={() => {}}>
-                    <a href="https://frontify.com">Item 1</a>
-                </Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    await mount('Dropdown/DropdownItem');
 
     const dropdownContentElement = page.getByTestId(DROPDOWN_CONTENT_TEST_ID);
     await expect(dropdownContentElement.getByRole('menuitem').first()).toHaveAttribute('href', 'https://frontify.com');
 });
 
 test('should not focus trigger on close', async ({ mount, page }) => {
-    await mount(
-        <div>
-            <input type="text" id="dummy-input" placeholder="test" />
-            <Dropdown.Root>
-                <Dropdown.Trigger>
-                    <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-                </Dropdown.Trigger>
-                <Dropdown.Content side="right" data-test-id={DROPDOWN_CONTENT_TEST_ID} preventTriggerFocusOnClose>
-                    <Dropdown.Item
-                        onSelect={() => {
-                            document.getElementById('dummy-input')?.focus();
-                        }}
-                    >
-                        <a href="https://frontify.com">Item 1</a>
-                    </Dropdown.Item>
-                </Dropdown.Content>
-            </Dropdown.Root>
-        </div>,
-    );
+    await mount('Dropdown/NotFocusTriggerOnClose');
 
     const dropdownContentElement = page.getByTestId(DROPDOWN_CONTENT_TEST_ID);
     const triggerElement = page.getByTestId(DROPDOWN_TRIGGER_TEST_ID);
@@ -425,30 +214,7 @@ test('should not focus trigger on close', async ({ mount, page }) => {
 });
 
 test('should render group with heading', async ({ mount, page }) => {
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 3</Dropdown.Item>
-                <Dropdown.SubMenu>
-                    <Dropdown.SubTrigger>Item 4</Dropdown.SubTrigger>
-                    <Dropdown.SubContent>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.1</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.2</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.3</Dropdown.Item>
-                    </Dropdown.SubContent>
-                </Dropdown.SubMenu>
-                <Dropdown.Group data-test-id={DROPDOWN_GROUP_TEST_ID} heading="hello world">
-                    <Dropdown.Item onSelect={() => {}}>Item 5</Dropdown.Item>
-                    <Dropdown.Item onSelect={() => {}}>Item 6</Dropdown.Item>
-                </Dropdown.Group>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount('Dropdown/GroupWithHeading');
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
@@ -460,29 +226,7 @@ test('should render group with heading', async ({ mount, page }) => {
 });
 
 test('should not render group if it has no children', async ({ mount, page }) => {
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 3</Dropdown.Item>
-                <Dropdown.SubMenu>
-                    <Dropdown.SubTrigger>Item 4</Dropdown.SubTrigger>
-                    <Dropdown.SubContent>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.1</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.2</Dropdown.Item>
-                        <Dropdown.Item onSelect={() => {}}>Item 4.3</Dropdown.Item>
-                    </Dropdown.SubContent>
-                </Dropdown.SubMenu>
-                <Dropdown.Group data-test-id={DROPDOWN_GROUP_TEST_ID} heading="hello world">
-                    {null}
-                </Dropdown.Group>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount('Dropdown/NotRenderGroupIfItHasNoChildren');
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
@@ -493,19 +237,7 @@ test('should not render group if it has no children', async ({ mount, page }) =>
 });
 
 test('should close when clicking outside', async ({ mount, page }) => {
-    const component = await mount(
-        <div style={{ padding: '50px' }}>
-            <input type="text" id="dummy-input" placeholder="test" />
-            <Dropdown.Root>
-                <Dropdown.Trigger>
-                    <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-                </Dropdown.Trigger>
-                <Dropdown.Content side="right" data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                    <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                </Dropdown.Content>
-            </Dropdown.Root>
-        </div>,
-    );
+    const component = await mount('Dropdown/CloseWhenClickingOutside');
 
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
@@ -522,36 +254,14 @@ test('should close when clicking outside', async ({ mount, page }) => {
 });
 
 test('should render children in the DOM when `forceMount` is true', async ({ mount, page }) => {
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID} forceMount>
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 3</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount('Dropdown/ChildrenInTheDOMWhenForceMount');
 
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_CONTENT_TEST_ID)).toBeAttached();
 });
 
 test('should open when clicked and `forceMount` is true', async ({ mount, page }) => {
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID} forceMount>
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 3</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount('Dropdown/ChildrenInTheDOMWhenForceMount');
 
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
@@ -568,26 +278,7 @@ test('should open when clicked and `forceMount` is true', async ({ mount, page }
 });
 
 test('should close the first dropdown when opening the second one with forceMount', async ({ mount, page }) => {
-    const component = await mount(
-        <div style={{ display: 'flex', gap: 10 }}>
-            <Dropdown.Root>
-                <Dropdown.Trigger>
-                    <Button data-test-id="dropdown-trigger-1">Trigger 1</Button>
-                </Dropdown.Trigger>
-                <Dropdown.Content data-test-id="dropdown-content-1" forceMount>
-                    <Dropdown.Item onSelect={() => ({})}>Item 1</Dropdown.Item>
-                </Dropdown.Content>
-            </Dropdown.Root>
-            <Dropdown.Root>
-                <Dropdown.Trigger>
-                    <Button data-test-id="dropdown-trigger-2">Trigger 2</Button>
-                </Dropdown.Trigger>
-                <Dropdown.Content data-test-id="dropdown-content-2" forceMount>
-                    <Dropdown.Item onSelect={() => ({})}>Item 1</Dropdown.Item>
-                </Dropdown.Content>
-            </Dropdown.Root>
-        </div>,
-    );
+    const component = await mount('Dropdown/CloseTheFirstDropdownWhenOpeningTheSecond');
 
     await expect(component).toBeVisible();
     const trigger1 = page.getByTestId('dropdown-trigger-1');
@@ -610,19 +301,7 @@ test('should close the first dropdown when opening the second one with forceMoun
 });
 
 test('should open dropdown when clicking on icon inside trigger with forceMount', async ({ mount, page }) => {
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>
-                    Trigger
-                    <IconCaretDown data-test-id={DROPDOWN_ICON_TEST_ID} />
-                </Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID} forceMount>
-                <Dropdown.Item onSelect={() => ({})}>Item 1</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount('Dropdown/OpenDropdownWhenClickingOnIconInsideTrigger');
 
     await expect(component).toBeVisible();
     const trigger = page.getByTestId(DROPDOWN_TRIGGER_TEST_ID);
@@ -643,15 +322,9 @@ test('should open dropdown when clicking on icon inside trigger with forceMount'
 
 test('should call onCloseAutoFocus when the dropdown closes', async ({ mount, page }) => {
     const onCloseAutoFocus = sinon.spy();
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID} onCloseAutoFocus={onCloseAutoFocus}>
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
+    const component = await mount<typeof CallOnCloseAutoFocusWhenTheDropdown>(
+        'Dropdown/CallOnCloseAutoFocusWhenTheDropdown',
+        { onCloseAutoFocus },
     );
 
     await expect(component).toBeVisible();
@@ -667,17 +340,9 @@ test('should call onCloseAutoFocus when the dropdown closes', async ({ mount, pa
 
 test('should call onEscapeKeyDown when escape is pressed', async ({ mount, page }) => {
     const onEscapeKeyDown = sinon.spy();
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID} onEscapeKeyDown={onEscapeKeyDown}>
-                <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount<typeof CallOnEscapeKeyDownWhenEscape>('Dropdown/CallOnEscapeKeyDownWhenEscape', {
+        onEscapeKeyDown,
+    });
 
     await expect(component).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).click();
@@ -690,19 +355,7 @@ test('should call onEscapeKeyDown when escape is pressed', async ({ mount, page 
 });
 
 test('should render Dropdown.Shortcut as a kbd element inside the item', async ({ mount, page }) => {
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item data-test-id={DROPDOWN_ITEM_TEST_ID} onSelect={() => {}}>
-                    Edit
-                    <Dropdown.Shortcut data-test-id={DROPDOWN_SHORTCUT_TEST_ID}>K + E</Dropdown.Shortcut>
-                </Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount('Dropdown/DropdownShortcutAsAKbdElementInside');
 
     await expect(component).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).click();
@@ -718,19 +371,7 @@ test('should render Dropdown.Shortcut as a kbd element inside the item', async (
 });
 
 test('should forward aria-keyshortcuts to the underlying menuitem', async ({ mount, page }) => {
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item data-test-id={DROPDOWN_ITEM_TEST_ID} aria-keyshortcuts="Meta+E" onSelect={() => {}}>
-                    Edit
-                    <Dropdown.Shortcut>⌘ + E</Dropdown.Shortcut>
-                </Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount('Dropdown/ForwardAriaKeyshortcutsToTheUnderlyingMenuitem');
 
     await expect(component).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).click();
@@ -740,22 +381,7 @@ test('should forward aria-keyshortcuts to the underlying menuitem', async ({ mou
 });
 
 test('should keep the shortcut adjacent to a right slot', async ({ mount, page }) => {
-    const component = await mount(
-        <Dropdown.Root>
-            <Dropdown.Trigger>
-                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
-            </Dropdown.Trigger>
-            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
-                <Dropdown.Item onSelect={() => {}}>
-                    Share
-                    <Dropdown.Slot name="right" data-test-id="dropdown-right-slot">
-                        <IconCaretDown size={16} />
-                    </Dropdown.Slot>
-                    <Dropdown.Shortcut data-test-id={DROPDOWN_SHORTCUT_TEST_ID}>S</Dropdown.Shortcut>
-                </Dropdown.Item>
-            </Dropdown.Content>
-        </Dropdown.Root>,
-    );
+    const component = await mount('Dropdown/KeepTheShortcutAdjacentToARightSlot');
 
     await expect(component).toBeVisible();
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).click();

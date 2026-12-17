@@ -1,24 +1,18 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
-
-import { Flex } from '../Flex';
+import { expect, test } from '@playwright/test';
 
 const FLEX_TEXT = 'sample flex';
 
 test('should render without error', async ({ mount }) => {
-    const wrapper = await mount(<Flex data-test-id="flex-root">{FLEX_TEXT}</Flex>);
+    const wrapper = await mount('Flex/Default');
     const component = wrapper.getByTestId('flex-root');
     await expect(component).toBeVisible();
     await expect(component).toContainText(FLEX_TEXT);
 });
 
 test('should not inherit parent props', async ({ mount }) => {
-    const wrapper = await mount(
-        <Flex p="20px" gap="50px" data-test-id="flex-root">
-            <Flex data-test-id="flex-child">{FLEX_TEXT}</Flex>
-        </Flex>,
-    );
+    const wrapper = await mount('Flex/NotInheritParentProps');
     const component = wrapper.getByTestId('flex-root');
 
     await expect(component).toHaveCSS('padding', '20px');
@@ -31,24 +25,7 @@ test('should not inherit parent props', async ({ mount }) => {
 });
 
 test('should render with size tokens', async ({ mount }) => {
-    const wrapper = await mount(
-        <Flex
-            p={8}
-            my={10}
-            gap={16}
-            minWidth={120}
-            width={256}
-            minHeight={18}
-            height={20}
-            bottom={16}
-            top={15}
-            right={14}
-            left={13}
-            data-test-id="flex-root"
-        >
-            {FLEX_TEXT}
-        </Flex>,
-    );
+    const wrapper = await mount('Flex/SizeTokens');
     const component = wrapper.getByTestId('flex-root');
 
     await expect(component).toHaveCSS('padding', '32px');
@@ -64,22 +41,11 @@ test('should render with size tokens', async ({ mount }) => {
     await expect(component).toHaveCSS('left', '52px');
 });
 
-const ResponsiveComponent = (
-    <Flex
-        direction={{ base: 'row', md: 'column' }}
-        gap={{ base: '80px', md: 30 }}
-        p={{ base: '10px', md: 25 }}
-        data-test-id="flex-root"
-    >
-        {FLEX_TEXT}
-    </Flex>
-);
-
 test.describe('Responsiveness (base)', () => {
     test.use({ viewport: { width: 200, height: 200 } });
 
     test('should render with responsive flex directions', async ({ mount }) => {
-        const wrapper = await mount(ResponsiveComponent);
+        const wrapper = await mount('Flex/ResponsiveComponent');
         const component = wrapper.getByTestId('flex-root');
         await expect(component).toHaveCSS('flex-direction', 'row');
         await expect(component).toHaveCSS('gap', '80px');
@@ -91,7 +57,7 @@ test.describe('Responsiveness (lg)', () => {
     test.use({ viewport: { width: 1600, height: 900 } });
 
     test('should render with responsive flex directions', async ({ mount }) => {
-        const wrapper = await mount(ResponsiveComponent);
+        const wrapper = await mount('Flex/ResponsiveComponent');
         const component = wrapper.getByTestId('flex-root');
         await expect(component).toHaveCSS('flex-direction', 'column');
         await expect(component).toHaveCSS('gap', '120px');
@@ -100,10 +66,6 @@ test.describe('Responsiveness (lg)', () => {
 });
 
 test('should render lang on the root element', async ({ mount }) => {
-    const wrapper = await mount(
-        <Flex data-test-id="flex-root" lang="fr-CH">
-            {FLEX_TEXT}
-        </Flex>,
-    );
+    const wrapper = await mount('Flex/LangOnTheRootElement');
     await expect(wrapper.getByTestId('flex-root')).toHaveAttribute('lang', 'fr-CH');
 });

@@ -1,64 +1,68 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 import sinon from 'sinon';
 
-import { Textarea } from '../Textarea';
+import {
+    type AutosizeDoesNotOverflowItsContainer,
+    type EmitsChangeEvents,
+    type EmitsEnterPressEvent,
+    type FocusManagement,
+} from './Textarea.ct.fixtures';
 
 const TEXTAREA_TEXT = 'sample text';
 const TEXTAREA_LOADER_TEST_ID = 'fondue-textarea-loader';
 const TEXTAREA_TEST_ID = 'fondue-textarea';
 test('render with default value', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} defaultValue={TEXTAREA_TEXT} />);
+    const wrapper = await mount('Textarea/DefaultValue');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component.locator('textarea')).toHaveValue(TEXTAREA_TEXT);
 });
 test('render with controlled value', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} value={TEXTAREA_TEXT} />);
+    const wrapper = await mount('Textarea/ControlledValue');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component.locator('textarea')).toHaveValue(TEXTAREA_TEXT);
 });
 
 test('render with placeholder', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} placeholder={TEXTAREA_TEXT} />);
+    const wrapper = await mount('Textarea/Placeholder');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component.locator('textarea')).toHaveAttribute('placeholder', TEXTAREA_TEXT);
 });
 
 test('render decorator when provided', async ({ mount }) => {
-    const decorator = <div data-test-id="decorator">@</div>;
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} decorator={decorator} />);
+    const wrapper = await mount('Textarea/DecoratorWhenProvided');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component.getByTestId('decorator')).toBeVisible();
 });
 
 test('render loading status', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} status="loading" />);
+    const wrapper = await mount('Textarea/LoadingStatus');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component).toHaveAttribute('data-status', 'loading');
     await expect(component.getByTestId(TEXTAREA_LOADER_TEST_ID)).toBeVisible();
 });
 
 test('render success status', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} status="success" />);
+    const wrapper = await mount('Textarea/SuccessStatus');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component).toHaveAttribute('data-status', 'success');
 });
 
 test('render error status', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} status="error" />);
+    const wrapper = await mount('Textarea/ErrorStatus');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component).toHaveAttribute('data-status', 'error');
 });
 
 test('render clear button when clearable', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} clearable value={TEXTAREA_TEXT} />);
+    const wrapper = await mount('Textarea/ClearButtonWhenClearable');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component.locator('button:has(svg)')).toBeVisible();
 });
 
 test('clear button resets value', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} clearable value={TEXTAREA_TEXT} />);
+    const wrapper = await mount('Textarea/ClearButtonWhenClearable');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await component.locator('button:has(svg)').click();
     await expect(component.locator('textarea')).toHaveValue('');
@@ -66,7 +70,7 @@ test('clear button resets value', async ({ mount }) => {
 
 test('emits change events', async ({ mount }) => {
     const onChange = sinon.spy();
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} onChange={onChange} />);
+    const wrapper = await mount<typeof EmitsChangeEvents>('Textarea/EmitsChangeEvents', { onChange });
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
 
     await component.locator('textarea').pressSequentially(TEXTAREA_TEXT);
@@ -75,7 +79,7 @@ test('emits change events', async ({ mount }) => {
 
 test('emits enter press event', async ({ mount }) => {
     const onEnterPressed = sinon.spy();
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} onEnterPressed={onEnterPressed} />);
+    const wrapper = await mount<typeof EmitsEnterPressEvent>('Textarea/EmitsEnterPressEvent', { onEnterPressed });
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
 
     await component.locator('textarea').press('Enter');
@@ -83,30 +87,28 @@ test('emits enter press event', async ({ mount }) => {
 });
 
 test('render disabled state', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} disabled />);
+    const wrapper = await mount('Textarea/DisabledState');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component.locator('textarea')).toBeDisabled();
 });
 
 test('render read-only state', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} readOnly />);
+    const wrapper = await mount('Textarea/ReadOnlyState');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component.locator('textarea')).toHaveAttribute('readonly', '');
 });
 
 test('autosize functionality', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} autosize value={TEXTAREA_TEXT} />);
+    const wrapper = await mount('Textarea/AutosizeFunctionality');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component).toHaveAttribute('data-autosize', 'true');
 });
 
 test('autosize does not overflow its container on a long word without spaces', async ({ mount }) => {
     const longWord = 'Helloeveryoneandwelcometomyveryverylongwordthatissolongthatitwillprobablyoverflowthecontainer';
-    const wrapper = await mount(
-        <div style={{ width: '200px' }}>
-            <Textarea data-test-id={`${TEXTAREA_TEST_ID}-long-word`} autosize value={longWord} />
-            <Textarea data-test-id={`${TEXTAREA_TEST_ID}-single-line`} autosize value="short" />
-        </div>,
+    const wrapper = await mount<typeof AutosizeDoesNotOverflowItsContainer>(
+        'Textarea/AutosizeDoesNotOverflowItsContainer',
+        { longWord },
     );
     const longWordComponent = wrapper.getByTestId(`${TEXTAREA_TEST_ID}-long-word`);
     const wrappedBox = await longWordComponent.boundingBox();
@@ -115,22 +117,22 @@ test('autosize does not overflow its container on a long word without spaces', a
 });
 
 test('render resize handle when resizable', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} resizable />);
+    const wrapper = await mount('Textarea/ResizeHandleWhenResizable');
     await expect(wrapper.getByTestId(`${TEXTAREA_TEST_ID}-resize-handle`)).toBeVisible();
 });
 
 test('no resize handle when not resizable', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} />);
+    const wrapper = await mount('Textarea/NoResizeHandleWhenNotResizable');
     await expect(wrapper.getByTestId(`${TEXTAREA_TEST_ID}-resize-handle`)).toHaveCount(0);
 });
 
 test('no resize handle when disabled', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} resizable disabled />);
+    const wrapper = await mount('Textarea/NoResizeHandleWhenDisabled');
     await expect(wrapper.getByTestId(`${TEXTAREA_TEST_ID}-resize-handle`)).toHaveCount(0);
 });
 
 test('dragging the resize handle changes the textarea height', async ({ mount, page }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} resizable />);
+    const wrapper = await mount('Textarea/ResizeHandleWhenResizable');
     const textarea = wrapper.getByTestId(TEXTAREA_TEST_ID).locator('textarea');
     const handle = wrapper.getByTestId(`${TEXTAREA_TEST_ID}-resize-handle`);
 
@@ -153,7 +155,7 @@ test('dragging the resize handle changes the textarea height', async ({ mount, p
 
 test('focus management', async ({ mount }) => {
     const onFocus = sinon.spy();
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} focusOnMount onFocus={onFocus} />);
+    const wrapper = await mount<typeof FocusManagement>('Textarea/FocusManagement', { onFocus });
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
 
     await expect(component.locator('textarea')).toBeFocused();
@@ -161,13 +163,13 @@ test('focus management', async ({ mount }) => {
 });
 
 test('render lang on the textarea element', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} lang="fr-CH" />);
+    const wrapper = await mount('Textarea/LangOnTheTextareaElement');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component.locator('textarea')).toHaveAttribute('lang', 'fr-CH');
 });
 
 test('render without lang on the textarea element when not provided', async ({ mount }) => {
-    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} />);
+    const wrapper = await mount('Textarea/NoResizeHandleWhenNotResizable');
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component.locator('textarea')).not.toHaveAttribute('lang');
 });

@@ -1,11 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
-
-import { LoadingCircle } from '../LoadingCircle';
+import { expect, test } from '@playwright/test';
 
 test('should render with defaults', async ({ mount }) => {
-    const wrapper = await mount(<LoadingCircle data-test-id="loading-circle-root" />);
+    const wrapper = await mount('LoadingCircle/Defaults');
     const component = wrapper.getByTestId('loading-circle-root');
     await expect(component).toBeVisible();
     await expect(component).toHaveCSS('border-left-color', 'rgb(182, 10, 227)');
@@ -14,7 +12,7 @@ test('should render with defaults', async ({ mount }) => {
 });
 
 test('should render x-small', async ({ mount }) => {
-    const wrapper = await mount(<LoadingCircle size="x-small" data-test-id="loading-circle-root" />);
+    const wrapper = await mount('LoadingCircle/XSmall');
     const component = wrapper.getByTestId('loading-circle-root');
     await expect(component).toBeVisible();
     await expect(component).toHaveCSS('width', '16px');
@@ -22,7 +20,7 @@ test('should render x-small', async ({ mount }) => {
 });
 
 test('should render small', async ({ mount }) => {
-    const wrapper = await mount(<LoadingCircle size="small" data-test-id="loading-circle-root" />);
+    const wrapper = await mount('LoadingCircle/Small');
     const component = wrapper.getByTestId('loading-circle-root');
     await expect(component).toBeVisible();
     await expect(component).toHaveCSS('width', '20px');
@@ -30,7 +28,7 @@ test('should render small', async ({ mount }) => {
 });
 
 test('should render medium', async ({ mount }) => {
-    const wrapper = await mount(<LoadingCircle size="medium" data-test-id="loading-circle-root" />);
+    const wrapper = await mount('LoadingCircle/Medium');
     const component = wrapper.getByTestId('loading-circle-root');
     await expect(component).toBeVisible();
     await expect(component).toHaveCSS('width', '32px');
@@ -38,7 +36,7 @@ test('should render medium', async ({ mount }) => {
 });
 
 test('should render large', async ({ mount }) => {
-    const wrapper = await mount(<LoadingCircle size="large" data-test-id="loading-circle-root" />);
+    const wrapper = await mount('LoadingCircle/Large');
     const component = wrapper.getByTestId('loading-circle-root');
     await expect(component).toBeVisible();
     await expect(component).toHaveCSS('width', '64px');
@@ -46,21 +44,21 @@ test('should render large', async ({ mount }) => {
 });
 
 test('should render progress variant', async ({ mount }) => {
-    const wrapper = await mount(<LoadingCircle variant="progress" data-test-id="loading-circle-root" />);
+    const wrapper = await mount('LoadingCircle/ProgressVariant');
     const component = wrapper.getByTestId('loading-circle-root');
     await expect(component).toBeVisible();
     await expect(component).toHaveCSS('border-left-color', 'rgb(182, 10, 227)');
 });
 
 test('should render success variant', async ({ mount }) => {
-    const wrapper = await mount(<LoadingCircle variant="success" data-test-id="loading-circle-root" />);
+    const wrapper = await mount('LoadingCircle/SuccessVariant');
     const component = wrapper.getByTestId('loading-circle-root');
     await expect(component).toBeVisible();
     await expect(component).toHaveCSS('border-left-color', 'rgb(22, 133, 0)');
 });
 
 test('should render danger variant', async ({ mount }) => {
-    const wrapper = await mount(<LoadingCircle variant="danger" data-test-id="loading-circle-root" />);
+    const wrapper = await mount('LoadingCircle/DangerVariant');
     const component = wrapper.getByTestId('loading-circle-root');
     await expect(component).toBeVisible();
     await expect(component).toHaveCSS('border-left-color', 'rgb(222, 36, 23)');

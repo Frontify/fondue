@@ -1,9 +1,8 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { IconImage } from '@frontify/fondue-icons';
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 
-import { Tree } from '../Tree';
+import { type EnterOnTheFocusedRowTriggersAClick } from './TreeRow.ct.fixtures';
 
 /**
  * TreeRow is internal — exercised here through a minimal `<Tree.Root>` wrapper. Tests
@@ -13,37 +12,22 @@ import { Tree } from '../Tree';
 
 test.describe('TreeRow', () => {
     test('exposes role="treeitem" with explicit aria-selected', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRow/ExposesRoleTreeitemWithExplicitAriaSelected');
 
         const row = component.getByRole('treeitem', { name: /Row/ });
         await expect(row).toHaveAttribute('aria-selected', 'false');
     });
 
     test('reflects aria-selected=true when isSelected is passed', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isSelected>
-                    <Tree.Label>Selected</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRow/ReflectsAriaSelectedTrueWhenIsSelected');
         await expect(component.getByRole('treeitem', { name: /Selected/ })).toHaveAttribute('aria-selected', 'true');
     });
 
     test('Enter on the focused row triggers a click', async ({ mount }) => {
         let clicks = 0;
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" onClick={() => (clicks += 1)}>
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
+        const component = await mount<typeof EnterOnTheFocusedRowTriggersAClick>(
+            'TreeRow/EnterOnTheFocusedRowTriggersAClick',
+            { onClick: () => (clicks += 1) },
         );
 
         const row = component.getByRole('treeitem', { name: /Row/ });
@@ -54,12 +38,9 @@ test.describe('TreeRow', () => {
 
     test('Space on the focused row triggers a click', async ({ mount }) => {
         let clicks = 0;
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" onClick={() => (clicks += 1)}>
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
+        const component = await mount<typeof EnterOnTheFocusedRowTriggersAClick>(
+            'TreeRow/EnterOnTheFocusedRowTriggersAClick',
+            { onClick: () => (clicks += 1) },
         );
 
         const row = component.getByRole('treeitem', { name: /Row/ });
@@ -69,87 +50,32 @@ test.describe('TreeRow', () => {
     });
 
     test('marks folder rows with data-folder="true"', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f">
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="x">
-                        <Tree.Label>X</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRow/MarksFolderRowsWithDataFolderTrue');
         await expect(component.locator('[data-folder="true"]')).toHaveCount(1);
     });
 
     test('marks a selected row with data-selected="true" in single-select mode', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isSelected>
-                    <Tree.Label>Selected</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Other</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRow/MarksASelectedRowWithDataSelectedTrue');
         await expect(component.locator('[data-selected="true"]')).toHaveCount(1);
     });
 
     test('does not set data-selected in multi-select mode (checkbox is the cue)', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root multiSelect>
-                <Tree.Item id="1" isSelected>
-                    <Tree.Label>Checked</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRow/DoesNotSetDataSelectedInMultiSelect');
         await expect(component.locator('[data-selected="true"]')).toHaveCount(0);
     });
 
     test('renders a <Tree.Icon> when given', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Icon>
-                        <IconImage size={16} data-test-id="custom-icon" />
-                    </Tree.Icon>
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRow/TreeIconWhenGiven');
         await expect(component.getByTestId('custom-icon')).toBeVisible();
     });
 
     test('renders no icon when <Tree.Icon> is omitted', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRow/ExposesRoleTreeitemWithExplicitAriaSelected');
         await expect(component.getByRole('treeitem', { name: /Row/ }).locator('svg')).toHaveCount(0);
     });
 
     test('keeps the actions inside a narrow row when the label is long', async ({ mount }) => {
-        const component = await mount(
-            <div style={{ width: 240 }}>
-                <Tree.Root>
-                    <Tree.Item id="1">
-                        <Tree.Label>
-                            A very long label that keeps going well past the width of its container so it must truncate
-                            instead of growing
-                        </Tree.Label>
-                        <Tree.Action>
-                            <button type="button">Row actions</button>
-                        </Tree.Action>
-                    </Tree.Item>
-                </Tree.Root>
-            </div>,
-        );
+        const component = await mount('TreeRow/KeepsTheActionsInsideANarrowRow');
 
         const row = component.getByRole('treeitem');
         const rowBox = await row.boundingBox();
@@ -164,13 +90,7 @@ test.describe('TreeRow', () => {
 
 test.describe('TreeRow renaming', () => {
     test('swaps the label for a focused text input while isRenaming', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isRenaming onRename={() => {}}>
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRow/SwapsTheLabelForAFocusedTextInput');
 
         const input = component.getByRole('textbox');
         await expect(input).toBeVisible();
@@ -179,24 +99,12 @@ test.describe('TreeRow renaming', () => {
     });
 
     test('does not enter rename mode without an onRename handler', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isRenaming>
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRow/DoesNotEnterRenameMode');
         await expect(component.getByRole('textbox')).toHaveCount(0);
     });
 
     test('does not start renaming via the F2 hotkey', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" onRename={() => {}}>
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRow/DoesNotStartRenamingViaTheF2Hotkey');
 
         const row = component.getByRole('treeitem', { name: /Row/ });
         await row.focus();

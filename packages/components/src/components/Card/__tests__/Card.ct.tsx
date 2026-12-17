@@ -1,19 +1,12 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { IconFolderFilled } from '@frontify/fondue-icons';
-import { expect, test } from '@playwright/experimental-ct-react';
-import { type Locator } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 import { resolveToken } from '#/testutils/resolveToken';
 
-import { Dropdown } from '../../Dropdown/Dropdown';
-import { RouterProvider } from '../../RouterProvider/RouterProvider';
-import { Card } from '../Card';
+import { type ActionsCard, type DesignCard, type FolderCard, type SelectableCard } from './Card.ct.fixtures';
 
 const CARD_TEST_ID = 'test-card';
-
-// 1x1 transparent gif, so the image element lays out without a network request.
-const TRANSPARENT_GIF = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
 const readBorder = async (card: Locator) => ({
     boxShadow: await card.evaluate((element: Element) => getComputedStyle(element, '::after').boxShadow),
@@ -21,13 +14,7 @@ const readBorder = async (card: Locator) => ({
 });
 
 test('should render the border on the selected state', async ({ mount }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <Card.Root data-test-id={CARD_TEST_ID} href="/page" onSelect={() => {}} selected aria-label="Card">
-                <Card.Title>Card title</Card.Title>
-            </Card.Root>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/BorderOnTheSelectedState');
     const card = wrapper.getByTestId(CARD_TEST_ID);
     await expect(card).toHaveAttribute('data-selected', 'true');
 
@@ -38,13 +25,7 @@ test('should render the border on the selected state', async ({ mount }) => {
 });
 
 test('should keep the border on the selected state while hovered', async ({ mount }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <Card.Root data-test-id={CARD_TEST_ID} href="/page" onSelect={() => {}} selected aria-label="Card">
-                <Card.Title>Card title</Card.Title>
-            </Card.Root>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/BorderOnTheSelectedState');
     const card = wrapper.getByTestId(CARD_TEST_ID);
     await card.hover();
 
@@ -55,13 +36,7 @@ test('should keep the border on the selected state while hovered', async ({ moun
 });
 
 test('should not render the card border when not selected', async ({ mount }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <Card.Root data-test-id={CARD_TEST_ID} href="/page" onSelect={() => {}} selected={false} aria-label="Card">
-                <Card.Title>Card title</Card.Title>
-            </Card.Root>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/NotRenderTheCardBorderWhenNotSelected');
     const card = wrapper.getByTestId(CARD_TEST_ID);
     await expect(card).toHaveAttribute('data-selected', 'false');
 
@@ -87,19 +62,8 @@ const readCheckboxGeometry = (checkbox: Locator) =>
         };
     });
 
-const selectableCard = (selected: boolean) => (
-    <RouterProvider navigate={() => {}} useHref={(path) => path}>
-        <Card.Root data-test-id={CARD_TEST_ID} href="/page" onSelect={() => {}} selected={selected} aria-label="Card">
-            <Card.Banner>
-                <Card.BannerImage src={TRANSPARENT_GIF} />
-            </Card.Banner>
-            <Card.Title>Card title</Card.Title>
-        </Card.Root>
-    </RouterProvider>
-);
-
 test('should keep the checkbox and its check mark in place when the card gets selected', async ({ mount, page }) => {
-    const component = await mount(selectableCard(false));
+    const component = await mount<typeof SelectableCard>('Card/SelectableCard', { selected: false });
     const card = page.getByTestId(CARD_TEST_ID);
     const checkbox = card.getByRole('button', { name: 'Select' });
     const expectedBorderWidth = await resolveToken(card, '--border-width-default', 'width');
@@ -107,7 +71,7 @@ test('should keep the checkbox and its check mark in place when the card gets se
 
     const unselected = await readCheckboxGeometry(checkbox);
 
-    await component.update(selectableCard(true));
+    await component.update({ selected: true });
     await expect(card).toHaveAttribute('data-selected', 'true');
     const selected = await readCheckboxGeometry(card.getByRole('button', { name: 'Deselect' }));
 
@@ -116,7 +80,7 @@ test('should keep the checkbox and its check mark in place when the card gets se
 });
 
 test('should colour the selected checkbox border like its fill', async ({ mount, page }) => {
-    await mount(selectableCard(true));
+    await mount<typeof SelectableCard>('Card/SelectableCard', { selected: true });
     const checkbox = page.getByTestId(CARD_TEST_ID).getByRole('button', { name: 'Deselect' });
     const expectedColor = await resolveToken(checkbox, '--color-primary-default');
 
@@ -125,19 +89,7 @@ test('should colour the selected checkbox border like its fill', async ({ mount,
 });
 
 test('should pad a small padded banner image by 16px', async ({ mount }) => {
-    const wrapper = await mount(
-        <Card.Root data-test-id={CARD_TEST_ID}>
-            <Card.Banner>
-                <Card.BannerImage
-                    data-test-id="banner-image"
-                    src={TRANSPARENT_GIF}
-                    alt=""
-                    fit="contain"
-                    padding="small"
-                />
-            </Card.Banner>
-        </Card.Root>,
-    );
+    const wrapper = await mount('Card/PadASmallPaddedBannerImageBy16px');
     const image = wrapper.getByTestId('banner-image');
 
     const expectedPadding = await resolveToken(image, '--spacing-medium', 'width');
@@ -146,19 +98,7 @@ test('should pad a small padded banner image by 16px', async ({ mount }) => {
 });
 
 test('should apply inner padding to a padded banner image', async ({ mount }) => {
-    const wrapper = await mount(
-        <Card.Root data-test-id={CARD_TEST_ID}>
-            <Card.Banner>
-                <Card.BannerImage
-                    data-test-id="banner-image"
-                    src={TRANSPARENT_GIF}
-                    alt=""
-                    fit="contain"
-                    padding="medium"
-                />
-            </Card.Banner>
-        </Card.Root>,
-    );
+    const wrapper = await mount('Card/ApplyInnerPaddingToAPaddedBannerImage');
     const image = wrapper.getByTestId('banner-image');
 
     // `medium` maps to --spacing-large (24px) by value, not the same-named token.
@@ -168,15 +108,7 @@ test('should apply inner padding to a padded banner image', async ({ mount }) =>
 });
 
 test('should color the whole drop target card and show the banner icon in the primary color', async ({ mount }) => {
-    const wrapper = await mount(
-        <Card.Root data-test-id={CARD_TEST_ID} dropTarget>
-            <Card.Banner data-test-id="banner">
-                <Card.BannerIcon data-test-id="banner-icon">
-                    <svg />
-                </Card.BannerIcon>
-            </Card.Banner>
-        </Card.Root>,
-    );
+    const wrapper = await mount('Card/ColorTheWholeDropTargetCardAndShow');
     const card = wrapper.getByTestId(CARD_TEST_ID);
     const banner = wrapper.getByTestId('banner');
     const icon = wrapper.getByTestId('banner-icon');
@@ -190,24 +122,7 @@ test('should color the whole drop target card and show the banner icon in the pr
 });
 
 test('should keep the drop target color on a hovered, selected card', async ({ mount }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <Card.Root
-                data-test-id={CARD_TEST_ID}
-                href="/page"
-                aria-label="Card"
-                selected
-                onSelect={() => {}}
-                dropTarget
-            >
-                <Card.Banner>
-                    <Card.BannerIcon>
-                        <svg />
-                    </Card.BannerIcon>
-                </Card.Banner>
-            </Card.Root>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/KeepTheDropTargetColorOnAHovered');
     const card = wrapper.getByTestId(CARD_TEST_ID);
     const expectedBackground = await resolveToken(card, '--color-container-secondary-default');
 
@@ -218,17 +133,7 @@ test('should keep the drop target color on a hovered, selected card', async ({ m
 });
 
 test('should keep the banner background dim on hover', async ({ mount }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Card">
-                <Card.Banner data-test-id="banner">
-                    <Card.BannerIcon>
-                        <svg />
-                    </Card.BannerIcon>
-                </Card.Banner>
-            </Card.Root>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/KeepTheBannerBackgroundDimOnHover');
     const banner = wrapper.getByTestId('banner');
     const expectedDim = await resolveToken(banner, '--color-surface-dim');
 
@@ -247,13 +152,7 @@ const readHoverLayer = (card: Locator) =>
 const readHoverOpacity = (card: Locator) => card.evaluate((element) => getComputedStyle(element, '::before').opacity);
 
 test('should not transition the root background color', async ({ mount }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Card">
-                <Card.Title>Card title</Card.Title>
-            </Card.Root>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/NotTransitionTheRootBackgroundColor');
 
     // Chrome runs background-color transitions on the compositor and can paint the
     // start color for one frame when it hands back to the main thread, which reads
@@ -265,16 +164,7 @@ test('should not transition the root background color', async ({ mount }) => {
 });
 
 test('should fade the hover tint in on hover and out on leave', async ({ mount, page }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Card">
-                <Card.Banner>
-                    <Card.BannerImage src={TRANSPARENT_GIF} />
-                </Card.Banner>
-                <Card.Title>Card title</Card.Title>
-            </Card.Root>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/FadeTheHoverTintInOnHover');
     const card = wrapper.getByTestId(CARD_TEST_ID);
     const expectedHover = await resolveToken(card, '--color-surface-hover');
     expect(await readHoverOpacity(card)).toBe('0');
@@ -290,13 +180,7 @@ test('should fade the hover tint in on hover and out on leave', async ({ mount, 
 });
 
 test('should show the pressed tint while the card is pressed', async ({ mount, page }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Card">
-                <Card.Title>Card title</Card.Title>
-            </Card.Root>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/NotTransitionTheRootBackgroundColor');
     const card = wrapper.getByTestId(CARD_TEST_ID);
     const expectedActive = await resolveToken(card, '--color-surface-active');
 
@@ -308,11 +192,7 @@ test('should show the pressed tint while the card is pressed', async ({ mount, p
 });
 
 test('should not show the hover tint on a non-interactive card', async ({ mount }) => {
-    const wrapper = await mount(
-        <Card.Root data-test-id={CARD_TEST_ID}>
-            <Card.Title>Card title</Card.Title>
-        </Card.Root>,
-    );
+    const wrapper = await mount('Card/NotShowTheHoverTintOnANon');
     const card = wrapper.getByTestId(CARD_TEST_ID);
 
     await card.hover();
@@ -321,31 +201,14 @@ test('should not show the hover tint on a non-interactive card', async ({ mount 
 });
 
 test('should render lang on the card root', async ({ mount }) => {
-    const wrapper = await mount(
-        <Card.Root data-test-id={CARD_TEST_ID} lang="fr-CH">
-            <Card.Title>Card title</Card.Title>
-        </Card.Root>,
-    );
+    const wrapper = await mount('Card/LangOnTheCardRoot');
     await expect(wrapper.getByTestId(CARD_TEST_ID)).toHaveAttribute('lang', 'fr-CH');
 });
-
-const LONG_DESCRIPTION = Array.from({ length: 12 }, () => 'Central home for all campaign creative.').join(' ');
 
 const readOpacity = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).opacity);
 
 test('should fade the banner description in on hover and out on leave', async ({ mount, page }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <div style={{ width: 280 }}>
-                <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Card">
-                    <Card.Banner>
-                        <Card.BannerDescription data-test-id="banner-description">Description</Card.BannerDescription>
-                    </Card.Banner>
-                    <Card.Title>Card title</Card.Title>
-                </Card.Root>
-            </div>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/FadeTheBannerDescriptionInOnHover');
     const description = wrapper.getByTestId('banner-description');
     expect(await readOpacity(description)).toBe('0');
 
@@ -357,13 +220,7 @@ test('should fade the banner description in on hover and out on leave', async ({
 });
 
 test('should transition the banner description with a 100ms ease-out', async ({ mount }) => {
-    const wrapper = await mount(
-        <Card.Root>
-            <Card.Banner>
-                <Card.BannerDescription data-test-id="banner-description">Description</Card.BannerDescription>
-            </Card.Banner>
-        </Card.Root>,
-    );
+    const wrapper = await mount('Card/TransitionTheBannerDescriptionWithA100msEase');
     const transition = await wrapper.getByTestId('banner-description').evaluate((element) => {
         const style = getComputedStyle(element);
         return {
@@ -376,18 +233,7 @@ test('should transition the banner description with a 100ms ease-out', async ({ 
 });
 
 test('should reveal the banner description while the card has keyboard focus', async ({ mount, page }) => {
-    const wrapper = await mount(
-        <Card.Root>
-            <Card.Banner>
-                <Card.BannerDescription data-test-id="banner-description">Description</Card.BannerDescription>
-            </Card.Banner>
-            <Card.Action>
-                <Card.ActionButton aria-label="Settings">
-                    <svg />
-                </Card.ActionButton>
-            </Card.Action>
-        </Card.Root>,
-    );
+    const wrapper = await mount('Card/RevealTheBannerDescriptionWhileTheCard');
     const description = wrapper.getByTestId('banner-description');
     expect(await readOpacity(description)).toBe('0');
 
@@ -397,17 +243,7 @@ test('should reveal the banner description while the card has keyboard focus', a
 });
 
 test('should clamp a long banner description to the lines that fit the banner', async ({ mount }) => {
-    const wrapper = await mount(
-        <div style={{ width: 280 }}>
-            <Card.Root>
-                <Card.Banner data-test-id="banner">
-                    <Card.BannerDescription data-test-id="banner-description">
-                        {LONG_DESCRIPTION}
-                    </Card.BannerDescription>
-                </Card.Banner>
-            </Card.Root>
-        </div>,
-    );
+    const wrapper = await mount('Card/ClampALongBannerDescriptionToTheLines');
     const banner = wrapper.getByTestId('banner');
     const text = wrapper.getByTestId('banner-description').locator('p');
 
@@ -430,15 +266,7 @@ test('should clamp a long banner description to the lines that fit the banner', 
 });
 
 test('should center the banner description in the banner when the card is not selectable', async ({ mount }) => {
-    const wrapper = await mount(
-        <div style={{ width: 280 }}>
-            <Card.Root>
-                <Card.Banner data-test-id="banner">
-                    <Card.BannerDescription data-test-id="banner-description">Description</Card.BannerDescription>
-                </Card.Banner>
-            </Card.Root>
-        </div>,
-    );
+    const wrapper = await mount('Card/CenterTheBannerDescriptionInTheBanner');
     const bannerBox = await wrapper.getByTestId('banner').boundingBox();
     const textBox = await wrapper.getByTestId('banner-description').locator('p').boundingBox();
     expect(bannerBox).not.toBeNull();
@@ -450,17 +278,7 @@ test('should center the banner description in the banner when the card is not se
 });
 
 test('should start the banner description below the checkbox when the card is selectable', async ({ mount }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <div style={{ width: 280 }}>
-                <Card.Root href="/page" onSelect={() => {}} selected={false} aria-label="Card">
-                    <Card.Banner data-test-id="banner">
-                        <Card.BannerDescription data-test-id="banner-description">Description</Card.BannerDescription>
-                    </Card.Banner>
-                </Card.Root>
-            </div>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/StartTheBannerDescriptionBelowTheCheckbox');
     const checkboxBox = await wrapper.getByRole('button', { name: 'Select' }).boundingBox();
     const bannerBox = await wrapper.getByTestId('banner').boundingBox();
     const textBox = await wrapper.getByTestId('banner-description').locator('p').boundingBox();
@@ -482,17 +300,7 @@ test('should start the banner description below the checkbox when the card is se
 });
 
 test('should start the banner description after the checkbox in a small banner', async ({ mount }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <div style={{ width: 280 }}>
-                <Card.Root href="/page" onSelect={() => {}} selected={false} aria-label="Card">
-                    <Card.Banner data-test-id="banner" size="small">
-                        <Card.BannerDescription data-test-id="banner-description">Description</Card.BannerDescription>
-                    </Card.Banner>
-                </Card.Root>
-            </div>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/StartTheBannerDescriptionAfterTheCheckbox');
     const spacingXSmall = Number.parseFloat(await resolveToken(wrapper, '--spacing-x-small', 'width'));
     const checkboxBox = await boxOf(wrapper.getByRole('button', { name: 'Select' }));
     const bannerBox = await boxOf(wrapper.getByTestId('banner'));
@@ -503,15 +311,7 @@ test('should start the banner description after the checkbox in a small banner',
 });
 
 test('should cover the whole banner with the description background', async ({ mount }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <Card.Root href="/page" onSelect={() => {}} selected={false} aria-label="Card">
-                <Card.Banner data-test-id="banner">
-                    <Card.BannerDescription data-test-id="banner-description">Description</Card.BannerDescription>
-                </Card.Banner>
-            </Card.Root>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/CoverTheWholeBannerWithTheDescriptionBackground');
     const banner = await boxOf(wrapper.getByTestId('banner'));
     const background = await wrapper.getByTestId('banner-description').evaluate((element) => {
         const style = getComputedStyle(element, '::before');
@@ -526,7 +326,7 @@ test('should cover the whole banner with the description background', async ({ m
 });
 
 test('should render the checkbox inside the banner when the card has one', async ({ mount, page }) => {
-    await mount(designCard(false));
+    await mount<typeof DesignCard>('Card/DesignCard', { selected: false });
     const card = page.getByTestId(CARD_TEST_ID);
 
     await expect(card.getByRole('button', { name: 'Select' })).toHaveCount(1);
@@ -534,15 +334,7 @@ test('should render the checkbox inside the banner when the card has one', async
 });
 
 test('should paint the banner description on the dim surface without a border', async ({ mount }) => {
-    const wrapper = await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <Card.Root href="/page" aria-label="Card">
-                <Card.Banner>
-                    <Card.BannerDescription data-test-id="banner-description">Description</Card.BannerDescription>
-                </Card.Banner>
-            </Card.Root>
-        </RouterProvider>,
-    );
+    const wrapper = await mount('Card/PaintTheBannerDescriptionOnTheDimSurface');
     const description = wrapper.getByTestId('banner-description');
     const expectedDim = await resolveToken(description, '--color-surface-dim');
     const background = await description.evaluate((element) => getComputedStyle(element, '::before').backgroundColor);
@@ -550,42 +342,6 @@ test('should paint the banner description on the dim surface without a border', 
     expect(background).toBe(expectedDim);
     await expect(description).toHaveCSS('box-shadow', 'none');
 });
-
-const LONG_TITLE = 'A very long asset title that needs every pixel of the card footer to show';
-
-const actionsCard = (actionsVisibility: 'always' | 'hover', selected = false) => (
-    <RouterProvider navigate={() => {}} useHref={(path) => path}>
-        <div style={{ width: 280 }}>
-            <Card.Root
-                data-test-id={CARD_TEST_ID}
-                href="/page"
-                onSelect={() => {}}
-                selected={selected}
-                aria-label="Card"
-                actionsVisibility={actionsVisibility}
-            >
-                <Card.Title>{LONG_TITLE}</Card.Title>
-                <Card.Action>
-                    <Card.ActionButton aria-label="Settings">
-                        <svg width="16" height="16" />
-                    </Card.ActionButton>
-                </Card.Action>
-                <Card.Action>
-                    <Dropdown.Root>
-                        <Dropdown.Trigger>
-                            <Card.ActionButton aria-label="More actions">
-                                <svg width="16" height="16" />
-                            </Card.ActionButton>
-                        </Dropdown.Trigger>
-                        <Dropdown.Content>
-                            <Dropdown.Item onSelect={() => {}}>Edit</Dropdown.Item>
-                        </Dropdown.Content>
-                    </Dropdown.Root>
-                </Card.Action>
-            </Card.Root>
-        </div>
-    </RouterProvider>
-);
 
 const ACTIONS_TEST_ID = 'fondue-card-actions';
 
@@ -597,7 +353,7 @@ const readWidths = (card: Locator) =>
     });
 
 test('should show the actions without hover by default', async ({ mount, page }) => {
-    await mount(actionsCard('always'));
+    await mount<typeof ActionsCard>('Card/ActionsCard', { actionsVisibility: 'always' });
     const actions = page.getByTestId(ACTIONS_TEST_ID);
 
     await expect(actions).toHaveCSS('opacity', '1');
@@ -605,13 +361,13 @@ test('should show the actions without hover by default', async ({ mount, page })
 });
 
 test('should hide hover-only actions without taking space and give the title the width', async ({ mount, page }) => {
-    const component = await mount(actionsCard('always'));
+    const component = await mount<typeof ActionsCard>('Card/ActionsCard', { actionsVisibility: 'always' });
     const card = page.getByTestId(CARD_TEST_ID);
     const actions = page.getByTestId(ACTIONS_TEST_ID);
     const always = await readWidths(card);
     const gap = Number.parseFloat(await resolveToken(card, '--spacing-small', 'width'));
 
-    await component.update(actionsCard('hover'));
+    await component.update({ actionsVisibility: 'hover' });
 
     await expect(actions).toHaveCSS('width', '0px');
     await expect(actions).toHaveCSS('opacity', '0');
@@ -620,7 +376,7 @@ test('should hide hover-only actions without taking space and give the title the
 });
 
 test('should keep hover-only actions hidden on a selected card', async ({ mount, page }) => {
-    await mount(actionsCard('hover', true));
+    await mount<typeof ActionsCard>('Card/ActionsCard', { actionsVisibility: 'hover', selected: true });
     const actions = page.getByTestId(ACTIONS_TEST_ID);
     await expect(page.getByTestId(CARD_TEST_ID)).toHaveAttribute('data-selected', 'true');
 
@@ -629,7 +385,7 @@ test('should keep hover-only actions hidden on a selected card', async ({ mount,
 });
 
 test('should reveal hover-only actions on hover and hide them on leave', async ({ mount, page }) => {
-    await mount(actionsCard('hover', true));
+    await mount<typeof ActionsCard>('Card/ActionsCard', { actionsVisibility: 'hover', selected: true });
     const actions = page.getByTestId(ACTIONS_TEST_ID);
 
     await page.getByTestId(CARD_TEST_ID).hover();
@@ -642,16 +398,7 @@ test('should reveal hover-only actions on hover and hide them on leave', async (
 });
 
 test('should reveal hover-only actions when they get keyboard focus', async ({ mount, page }) => {
-    await mount(
-        <Card.Root data-test-id={CARD_TEST_ID} actionsVisibility="hover">
-            <Card.Title>{LONG_TITLE}</Card.Title>
-            <Card.Action>
-                <Card.ActionButton aria-label="Settings">
-                    <svg width="16" height="16" />
-                </Card.ActionButton>
-            </Card.Action>
-        </Card.Root>,
-    );
+    await mount('Card/RevealHoverOnlyActionsWhenTheyGetKeyboard');
     const actions = page.getByTestId(ACTIONS_TEST_ID);
     await expect(actions).toHaveCSS('width', '0px');
 
@@ -663,7 +410,7 @@ test('should reveal hover-only actions when they get keyboard focus', async ({ m
 });
 
 test('should keep hover-only actions visible while their menu is open', async ({ mount, page }) => {
-    await mount(actionsCard('hover'));
+    await mount<typeof ActionsCard>('Card/ActionsCard', { actionsVisibility: 'hover' });
     const actions = page.getByTestId(ACTIONS_TEST_ID);
 
     await page.getByTestId(CARD_TEST_ID).hover();
@@ -675,37 +422,6 @@ test('should keep hover-only actions visible while their menu is open', async ({
     await expect(actions).not.toHaveCSS('width', '0px');
 });
 
-const designCard = (selected: boolean) => (
-    <RouterProvider navigate={() => {}} useHref={(path) => path}>
-        <div style={{ width: 320 }}>
-            <Card.Root
-                data-test-id={CARD_TEST_ID}
-                href="/page"
-                onSelect={() => {}}
-                selected={selected}
-                aria-label="Card"
-            >
-                <Card.Banner>
-                    <Card.BannerImage src={TRANSPARENT_GIF} />
-                </Card.Banner>
-                <Card.Badges>
-                    <span data-test-id="badge">New</span>
-                </Card.Badges>
-                <Card.ThumbnailIcon>
-                    <svg />
-                </Card.ThumbnailIcon>
-                <Card.Title>Card title</Card.Title>
-                <Card.Description>Secondary text</Card.Description>
-                <Card.Action>
-                    <Card.ActionButton aria-label="Settings">
-                        <svg width="16" height="16" />
-                    </Card.ActionButton>
-                </Card.Action>
-            </Card.Root>
-        </div>
-    </RouterProvider>
-);
-
 const boxOf = async (locator: Locator) => {
     const box = await locator.boundingBox();
     expect(box).not.toBeNull();
@@ -713,7 +429,7 @@ const boxOf = async (locator: Locator) => {
 };
 
 test('should inset the banner and the label row by the card padding', async ({ mount, page }) => {
-    await mount(designCard(false));
+    await mount<typeof DesignCard>('Card/DesignCard', { selected: false });
     const card = page.getByTestId(CARD_TEST_ID);
     const padding = Number.parseFloat(await resolveToken(card, '--spacing-x-small', 'width'));
 
@@ -731,7 +447,7 @@ test('should inset the banner and the label row by the card padding', async ({ m
 });
 
 test('should render a 16:9 banner with rounded corners inside a rounded card', async ({ mount, page }) => {
-    await mount(designCard(false));
+    await mount<typeof DesignCard>('Card/DesignCard', { selected: false });
     const card = page.getByTestId(CARD_TEST_ID);
     const banner = card.getByTestId('fondue-card-banner');
 
@@ -748,7 +464,7 @@ test('should render a 16:9 banner with rounded corners inside a rounded card', a
 });
 
 test('should draw a subtle 1px line around the banner', async ({ mount, page }) => {
-    await mount(designCard(false));
+    await mount<typeof DesignCard>('Card/DesignCard', { selected: false });
     const card = page.getByTestId(CARD_TEST_ID);
     const banner = card.getByTestId('fondue-card-banner');
 
@@ -760,7 +476,7 @@ test('should draw a subtle 1px line around the banner', async ({ mount, page }) 
 });
 
 test('should keep the banner corners rounded on hover and when selected', async ({ mount, page }) => {
-    const component = await mount(designCard(false));
+    const component = await mount<typeof DesignCard>('Card/DesignCard', { selected: false });
     const card = page.getByTestId(CARD_TEST_ID);
     const banner = card.getByTestId('fondue-card-banner');
     const rounded = await resolveToken(card, '--border-radius-large', 'width');
@@ -768,12 +484,12 @@ test('should keep the banner corners rounded on hover and when selected', async 
     await card.hover();
     await expect(banner).toHaveCSS('border-bottom-left-radius', rounded);
 
-    await component.update(designCard(true));
+    await component.update({ selected: true });
     await expect(banner).toHaveCSS('border-bottom-left-radius', rounded);
 });
 
 test('should size the thumbnail to 36px with large rounded corners', async ({ mount, page }) => {
-    await mount(designCard(false));
+    await mount<typeof DesignCard>('Card/DesignCard', { selected: false });
     const thumbnail = page.getByTestId('fondue-card-thumbnail-icon');
 
     await expect(thumbnail).toHaveCSS('width', '36px');
@@ -785,7 +501,7 @@ test('should size the thumbnail to 36px with large rounded corners', async ({ mo
 });
 
 test('should set the title in the small strong text style', async ({ mount, page }) => {
-    await mount(designCard(false));
+    await mount<typeof DesignCard>('Card/DesignCard', { selected: false });
     const title = page.getByTestId('fondue-card-title');
 
     await expect(title).toHaveCSS('font-size', await resolveToken(title, '--typography-font-size-small', 'width'));
@@ -793,14 +509,14 @@ test('should set the title in the small strong text style', async ({ mount, page
 });
 
 test('should fill a selected card with the active surface', async ({ mount, page }) => {
-    await mount(designCard(true));
+    await mount<typeof DesignCard>('Card/DesignCard', { selected: true });
     const card = page.getByTestId(CARD_TEST_ID);
 
     await expect(card).toHaveCSS('background-color', await resolveToken(card, '--color-surface-active'));
 });
 
 test('should place the checkbox inside the banner by the card padding', async ({ mount, page }) => {
-    await mount(designCard(false));
+    await mount<typeof DesignCard>('Card/DesignCard', { selected: false });
     const card = page.getByTestId(CARD_TEST_ID);
     await card.hover();
     const padding = Number.parseFloat(await resolveToken(card, '--spacing-x-small', 'width'));
@@ -813,7 +529,7 @@ test('should place the checkbox inside the banner by the card padding', async ({
 });
 
 test('should place the banner badges by the small spacing from the banner corner', async ({ mount, page }) => {
-    await mount(designCard(false));
+    await mount<typeof DesignCard>('Card/DesignCard', { selected: false });
     const card = page.getByTestId(CARD_TEST_ID);
     const spacing = Number.parseFloat(await resolveToken(card, '--spacing-small', 'width'));
 
@@ -824,26 +540,8 @@ test('should place the banner badges by the small spacing from the banner corner
     expect(bannerBox.x + bannerBox.width - (badgesBox.x + badgesBox.width)).toBeCloseTo(spacing);
 });
 
-const folderCard = (color?: string, dropTarget = false) => (
-    <RouterProvider navigate={() => {}} useHref={(path) => path}>
-        <div style={{ width: 320 }}>
-            <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Folder" dropTarget={dropTarget}>
-                <Card.Banner>
-                    <Card.BannerIcon data-test-id="banner-icon">
-                        <IconFolderFilled color={color} />
-                    </Card.BannerIcon>
-                </Card.Banner>
-                <Card.ThumbnailIcon data-test-id="thumbnail-icon">
-                    <IconFolderFilled color={color} />
-                </Card.ThumbnailIcon>
-                <Card.Title>Folder</Card.Title>
-            </Card.Root>
-        </div>
-    </RouterProvider>
-);
-
 test('should size the banner icon to 48px and the thumbnail icon to 20px', async ({ mount, page }) => {
-    await mount(folderCard());
+    await mount('Card/FolderCard');
 
     const bannerIcon = page.getByTestId('banner-icon').locator('svg');
     const thumbnailIcon = page.getByTestId('thumbnail-icon').locator('svg');
@@ -854,34 +552,14 @@ test('should size the banner icon to 48px and the thumbnail icon to 20px', async
     await expect(thumbnailIcon).toHaveCSS('height', '20px');
 });
 
-const videoCard = () => (
-    <RouterProvider navigate={() => {}} useHref={(path) => path}>
-        <div style={{ width: 320 }}>
-            <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Card">
-                <Card.Banner>
-                    <Card.BannerImage
-                        data-test-id="banner-image"
-                        src={TRANSPARENT_GIF}
-                        backgroundColor="rgb(29, 58, 95)"
-                    />
-                    <Card.BannerIcon data-test-id="overlay-icon" variant="overlay">
-                        <svg />
-                    </Card.BannerIcon>
-                </Card.Banner>
-                <Card.Title>Card title</Card.Title>
-            </Card.Root>
-        </div>
-    </RouterProvider>
-);
-
 test('should paint the background color behind the banner image', async ({ mount, page }) => {
-    await mount(videoCard());
+    await mount('Card/VideoCard');
 
     await expect(page.getByTestId('banner-image')).toHaveCSS('background-color', 'rgb(29, 58, 95)');
 });
 
 test('should center a white 48px overlay icon with a shadow over the banner image', async ({ mount, page }) => {
-    await mount(videoCard());
+    await mount('Card/VideoCard');
     const card = page.getByTestId(CARD_TEST_ID);
     const banner = card.getByTestId('fondue-card-banner');
     const overlayIcon = page.getByTestId('overlay-icon');
@@ -900,7 +578,7 @@ test('should center a white 48px overlay icon with a shadow over the banner imag
 });
 
 test('should keep the overlay icon white on hover', async ({ mount, page }) => {
-    await mount(videoCard());
+    await mount('Card/VideoCard');
     const card = page.getByTestId(CARD_TEST_ID);
     await card.hover();
 
@@ -908,7 +586,7 @@ test('should keep the overlay icon white on hover', async ({ mount, page }) => {
 });
 
 test('should keep the color passed to the icon on hover', async ({ mount, page }) => {
-    await mount(folderCard('rgb(227, 167, 253)'));
+    await mount<typeof FolderCard>('Card/FolderCard', { color: 'rgb(227, 167, 253)' });
     await page.getByTestId(CARD_TEST_ID).hover();
 
     await expect(page.getByTestId('banner-icon').locator('svg')).toHaveCSS('color', 'rgb(227, 167, 253)');
@@ -916,7 +594,7 @@ test('should keep the color passed to the icon on hover', async ({ mount, page }
 });
 
 test('should keep the default icon colors when the icon has no color', async ({ mount, page }) => {
-    await mount(folderCard());
+    await mount('Card/FolderCard');
     const bannerIcon = page.getByTestId('banner-icon');
     const expected = await resolveToken(bannerIcon, '--color-low-contrast-default');
 
@@ -925,13 +603,13 @@ test('should keep the default icon colors when the icon has no color', async ({ 
 });
 
 test('should keep the color passed to the icon on a drop target card', async ({ mount, page }) => {
-    await mount(folderCard('rgb(227, 167, 253)', true));
+    await mount<typeof FolderCard>('Card/FolderCard', { color: 'rgb(227, 167, 253)', dropTarget: true });
 
     await expect(page.getByTestId('banner-icon').locator('svg')).toHaveCSS('color', 'rgb(227, 167, 253)');
 });
 
 test('should mirror the checkbox, badges and actions in a right-to-left layout', async ({ mount, page }) => {
-    await mount(<div dir="rtl">{designCard(false)}</div>);
+    await mount('Card/MirrorTheCheckboxBadgesAndActions');
     const card = page.getByTestId(CARD_TEST_ID);
     await card.hover();
     const padding = Number.parseFloat(await resolveToken(card, '--spacing-x-small', 'width'));
@@ -950,18 +628,7 @@ test('should mirror the checkbox, badges and actions in a right-to-left layout',
 });
 
 test('should center the checkbox over the thumbnail on a card without a banner', async ({ mount, page }) => {
-    await mount(
-        <RouterProvider navigate={() => {}} useHref={(path) => path}>
-            <div style={{ width: 320 }}>
-                <Card.Root data-test-id={CARD_TEST_ID} href="/page" onSelect={() => {}} aria-label="Card">
-                    <Card.ThumbnailIcon>
-                        <svg />
-                    </Card.ThumbnailIcon>
-                    <Card.Title>Card title</Card.Title>
-                </Card.Root>
-            </div>
-        </RouterProvider>,
-    );
+    await mount('Card/CenterTheCheckboxOverTheThumbnail');
     const card = page.getByTestId(CARD_TEST_ID);
     await card.hover();
 
@@ -973,7 +640,7 @@ test('should center the checkbox over the thumbnail on a card without a banner',
 });
 
 test('should not set a minimum width on the card', async ({ mount, page }) => {
-    await mount(designCard(false));
+    await mount<typeof DesignCard>('Card/DesignCard', { selected: false });
 
     await expect(page.getByTestId(CARD_TEST_ID)).toHaveCSS('min-width', '0px');
 });

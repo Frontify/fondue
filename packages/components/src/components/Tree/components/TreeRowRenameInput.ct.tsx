@@ -1,10 +1,11 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 
-import { Tree } from '../Tree';
-
-import { RenameMenuHarness } from './testutils/RenameMenuHarness';
+import {
+    type ClickingIntoTheInputDoesNotSelect,
+    type OpeningAnotherRowsActionMenuCommitsWithoutClosing,
+} from './TreeRowRenameInput.ct.fixtures';
 
 /**
  * TreeRowRenameInput is internal — exercised through `<Tree.Root>` with a row whose
@@ -15,13 +16,7 @@ import { RenameMenuHarness } from './testutils/RenameMenuHarness';
 
 test.describe('TreeRowRenameInput', () => {
     test('is focused with the full label pre-selected on mount', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isRenaming onRename={() => {}}>
-                    <Tree.Label>Document</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRowRenameInput/IsFocusedWithTheFullLabelPreSelected');
 
         const input = component.getByRole('textbox');
         await expect(input).toBeFocused();
@@ -34,13 +29,7 @@ test.describe('TreeRowRenameInput', () => {
     });
 
     test('the programmatic focus on mount does not show the TextInput focus ring', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isRenaming onRename={() => {}}>
-                    <Tree.Label>Document</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRowRenameInput/IsFocusedWithTheFullLabelPreSelected');
 
         const input = component.getByRole('textbox');
         await expect(input).toBeFocused();
@@ -48,24 +37,12 @@ test.describe('TreeRowRenameInput', () => {
     });
 
     test('carries a translated aria-label', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isRenaming onRename={() => {}}>
-                    <Tree.Label>Document</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRowRenameInput/IsFocusedWithTheFullLabelPreSelected');
         await expect(component.getByRole('textbox')).toHaveAttribute('aria-label', 'New name');
     });
 
     test('typing replaces the selected text', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isRenaming onRename={() => {}}>
-                    <Tree.Label>Document</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRowRenameInput/IsFocusedWithTheFullLabelPreSelected');
 
         const input = component.getByRole('textbox');
         await input.pressSequentially('New');
@@ -74,12 +51,11 @@ test.describe('TreeRowRenameInput', () => {
 
     test('clicking into the input does not select or toggle the row', async ({ mount }) => {
         let rowClicks = 0;
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isRenaming onRename={() => {}} onClick={() => (rowClicks += 1)}>
-                    <Tree.Label>Document</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
+        const component = await mount<typeof ClickingIntoTheInputDoesNotSelect>(
+            'TreeRowRenameInput/ClickingIntoTheInputDoesNotSelect',
+            {
+                onClick: () => (rowClicks += 1),
+            },
         );
 
         await component.getByRole('textbox').click();
@@ -88,7 +64,12 @@ test.describe('TreeRowRenameInput', () => {
 
     test("opening another row's action menu commits without closing the menu", async ({ mount, page }) => {
         const renames: string[] = [];
-        const component = await mount(<RenameMenuHarness onRename={(newName) => renames.push(newName)} />);
+        const component = await mount<typeof OpeningAnotherRowsActionMenuCommitsWithoutClosing>(
+            'TreeRowRenameInput/OpeningAnotherRowsActionMenuCommitsWithoutClosing',
+            {
+                onRename: (newName) => renames.push(newName),
+            },
+        );
 
         await component.getByRole('textbox').fill('Renamed');
         await component.getByRole('button', { name: 'Other actions' }).click();
@@ -103,16 +84,7 @@ test.describe('TreeRowRenameInput', () => {
 
     test("Tab from the input leaves focus on the row's action", async ({ mount, page, browserName }) => {
         test.skip(browserName === 'webkit', 'WebKit does not move Tab focus to buttons by default');
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isRenaming onRename={() => {}}>
-                    <Tree.Label>Document</Tree.Label>
-                    <Tree.Action>
-                        <button type="button">Document actions</button>
-                    </Tree.Action>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRowRenameInput/TabFromTheInputLeavesFocus');
 
         await component.getByRole('textbox').press('Tab');
 
@@ -122,16 +94,7 @@ test.describe('TreeRowRenameInput', () => {
     });
 
     test('the row is not draggable while renaming', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root reorderable>
-                <Tree.Item id="1" isRenaming onRename={() => {}}>
-                    <Tree.Label>Document</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Other</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRowRenameInput/TheRowIsNotDraggableWhileRenaming');
 
         await expect(component.getByRole('treeitem', { name: /Other/ })).toHaveAttribute('draggable', 'true');
         await expect(component.locator('[role="treeitem"][draggable="false"]')).toHaveCount(1);

@@ -1,10 +1,15 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 
-import { Tabs } from '../Tabs';
-
-import { ControlledTabs } from './ControlledTabs';
+import {
+    type CallAgainWhenTheParentRefusesTheChange,
+    type CallOncePerClickWhenControlled,
+    type CallOncePerClickWhenUncontrolled,
+    type OverflowingTabsInDropdown,
+    type RerenderWhenTheTriggerContentChanges,
+    type UpdateTheDisabledStateAfterTheInitialRender,
+} from './Tabs.ct.fixtures';
 
 const TABS_ROOT_TEST_ID = 'test-tabs-root';
 const FIRST_TAB_TRIGGER_TEST_ID = 'test-first-tab-trigger';
@@ -19,18 +24,7 @@ const DROPDOWN_TRIGGER_TEST_ID = 'overflow-items-dropdown-trigger';
 const DROPDOWN_CONTENT_TEST_ID = 'overflow-items-dropdown-content';
 
 test('should render with first tab active', async ({ mount }) => {
-    const wrapper = await mount(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second">
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    const wrapper = await mount('Tabs/FirstTabActive');
     const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
     await expect(component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toBeVisible();
@@ -43,52 +37,21 @@ test('should render with first tab active', async ({ mount }) => {
 });
 
 test('should rerender when the trigger content changes', async ({ mount }) => {
-    const wrapper = await mount(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second">
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
+    const wrapper = await mount<typeof RerenderWhenTheTriggerContentChanges>(
+        'Tabs/RerenderWhenTheTriggerContentChanges',
     );
     const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
     const firstTrigger = component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID);
     await expect(firstTrigger).toContainText('First Tab');
     await expect(firstTrigger).not.toContainText('Swapped Tab');
 
-    await wrapper.update(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>Swapped Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second">
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    await wrapper.update({ isUpdated: true });
     await expect(firstTrigger).not.toContainText('First Tab');
     await expect(firstTrigger).toContainText('Swapped Tab');
 });
 
 test('should render with default tab active', async ({ mount }) => {
-    const wrapper = await mount(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID} defaultActiveTab="second">
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second">
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    const wrapper = await mount('Tabs/DefaultTabActive');
     const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
     await expect(component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toBeVisible();
@@ -99,18 +62,7 @@ test('should render with default tab active', async ({ mount }) => {
 
 test('should render indicator under active tab', async ({ mount, page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const wrapper = await mount(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID} defaultActiveTab="second">
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second">
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    const wrapper = await mount('Tabs/DefaultTabActive');
     const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
     await expect(component.getByTestId(SECOND_TAB_CONTENT_TEST_ID)).toBeVisible();
@@ -141,18 +93,7 @@ test('should render indicator under active tab', async ({ mount, page }) => {
 });
 
 test('should allow switching tabs with mouse', async ({ mount }) => {
-    const wrapper = await mount(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second">
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    const wrapper = await mount('Tabs/FirstTabActive');
     const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
     await expect(component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toBeVisible();
@@ -171,18 +112,7 @@ test('should allow switching tabs with mouse', async ({ mount }) => {
 });
 
 test('should allow switching tabs with keyboard', async ({ mount }) => {
-    const wrapper = await mount(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second">
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    const wrapper = await mount('Tabs/FirstTabActive');
     const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
     await expect(component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toBeVisible();
@@ -202,22 +132,7 @@ test('should allow switching tabs with keyboard', async ({ mount }) => {
 });
 
 test('should not allow disabled tab to be selected', async ({ mount }) => {
-    const wrapper = await mount(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second" disabled>
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="third">
-                <Tabs.Trigger data-test-id={THIRD_TAB_TRIGGER_TEST_ID}>Third Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={THIRD_TAB_CONTENT_TEST_ID}>Third Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    const wrapper = await mount('Tabs/NotAllowDisabledTabToBeSelected');
     const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
     await expect(component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toBeVisible();
@@ -242,34 +157,14 @@ test('should not allow disabled tab to be selected', async ({ mount }) => {
 });
 
 test('should update the disabled state after the initial render', async ({ mount }) => {
-    const wrapper = await mount(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second">
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
+    const wrapper = await mount<typeof UpdateTheDisabledStateAfterTheInitialRender>(
+        'Tabs/UpdateTheDisabledStateAfterTheInitialRender',
     );
     const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
     await expect(component.getByTestId(SECOND_TAB_TRIGGER_TEST_ID)).not.toBeDisabled();
 
-    await wrapper.update(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second" disabled>
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    await wrapper.update({ isUpdated: true });
 
     await expect(component.getByTestId(SECOND_TAB_TRIGGER_TEST_ID)).toBeDisabled();
 
@@ -278,18 +173,7 @@ test('should update the disabled state after the initial render', async ({ mount
     await expect(component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toHaveAttribute('data-state', 'active');
     await expect(component.getByTestId(SECOND_TAB_CONTENT_TEST_ID)).not.toBeVisible();
 
-    await wrapper.update(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second">
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    await wrapper.update({});
 
     await expect(component.getByTestId(SECOND_TAB_TRIGGER_TEST_ID)).not.toBeDisabled();
 
@@ -300,18 +184,7 @@ test('should update the disabled state after the initial render', async ({ mount
 });
 
 test('should allow looping when switching tabs with keyboard', async ({ mount, page }) => {
-    const wrapper = await mount(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second">
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    const wrapper = await mount('Tabs/FirstTabActive');
     const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
     await expect(component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toBeVisible();
@@ -340,18 +213,7 @@ test('should allow looping when switching tabs with keyboard', async ({ mount, p
 
 test('should move indicator on tab change', async ({ mount, page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const wrapper = await mount(
-        <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-            <Tabs.Tab value="second">
-                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    const wrapper = await mount('Tabs/FirstTabActive');
     const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
     await expect(component.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toBeVisible();
@@ -402,63 +264,28 @@ test('should move indicator on tab change', async ({ mount, page }) => {
 });
 
 test('should render no padding', async ({ mount, page }) => {
-    await mount(
-        <Tabs.Root padding="none">
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    await mount('Tabs/NoPadding');
     await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding', '0px');
 });
 
 test('should render tight padding', async ({ mount, page }) => {
-    await mount(
-        <Tabs.Root padding="tight">
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    await mount('Tabs/TightPadding');
 
     await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding', '8px');
 });
 
 test('should render compact padding', async ({ mount, page }) => {
-    await mount(
-        <Tabs.Root padding="compact">
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    await mount('Tabs/CompactPadding');
     await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding', '12px');
 });
 
 test('should render comfortable padding', async ({ mount, page }) => {
-    await mount(
-        <Tabs.Root padding="comfortable">
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    await mount('Tabs/ComfortablePadding');
     await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding', '16px');
 });
 
 test('should render spacious padding', async ({ mount, page }) => {
-    await mount(
-        <Tabs.Root padding="spacious">
-            <Tabs.Tab value="first">
-                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-            </Tabs.Tab>
-        </Tabs.Root>,
-    );
+    await mount('Tabs/SpaciousPadding');
     await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding', '24px');
 });
 
@@ -466,24 +293,7 @@ test.describe('small viewports', () => {
     test.use({ viewport: { width: 400, height: 800 } });
 
     test('should render overflowing tabs', async ({ mount }) => {
-        const wrapper = await mount(
-            <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-                <Tabs.Tab value="first">
-                    <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab with long test after</Tabs.Trigger>
-                    <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="second" disabled>
-                    <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>
-                        Second Tab with long test after
-                    </Tabs.Trigger>
-                    <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="third">
-                    <Tabs.Trigger data-test-id={THIRD_TAB_TRIGGER_TEST_ID}>Third Tab with long test after</Tabs.Trigger>
-                    <Tabs.Content data-test-id={THIRD_TAB_CONTENT_TEST_ID}>Third Content</Tabs.Content>
-                </Tabs.Tab>
-            </Tabs.Root>,
-        );
+        const wrapper = await mount('Tabs/OverflowingTabs');
         const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
         await expect(component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toBeVisible();
@@ -498,24 +308,7 @@ test.describe('small viewports', () => {
     });
 
     test('should show overflowing tabs on select', async ({ mount, page }) => {
-        const wrapper = await mount(
-            <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-                <Tabs.Tab value="first">
-                    <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab with long test after</Tabs.Trigger>
-                    <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="second">
-                    <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>
-                        Second Tab with long test after
-                    </Tabs.Trigger>
-                    <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="third">
-                    <Tabs.Trigger data-test-id={THIRD_TAB_TRIGGER_TEST_ID}>Third Tab with long test after</Tabs.Trigger>
-                    <Tabs.Content data-test-id={THIRD_TAB_CONTENT_TEST_ID}>Third Content</Tabs.Content>
-                </Tabs.Tab>
-            </Tabs.Root>,
-        );
+        const wrapper = await mount('Tabs/ShowOverflowingTabsOnSelect');
         const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
         await expect(component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toBeInViewport();
@@ -549,22 +342,11 @@ test.describe('small viewports', () => {
         const FIRST_TAB_TRIGGER_TEXT = 'First Tab with long test after';
         const SECOND_TAB_TRIGGER_TEXT = 'Second Tab with long test after';
         const THIRD_TAB_TRIGGER_TEXT = 'Third Tab with long test after';
-        const wrapper = await mount(
-            <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-                <Tabs.Tab value="first">
-                    <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>{FIRST_TAB_TRIGGER_TEXT}</Tabs.Trigger>
-                    <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="second" disabled>
-                    <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>{SECOND_TAB_TRIGGER_TEXT}</Tabs.Trigger>
-                    <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="third">
-                    <Tabs.Trigger data-test-id={THIRD_TAB_TRIGGER_TEST_ID}>{THIRD_TAB_TRIGGER_TEXT}</Tabs.Trigger>
-                    <Tabs.Content data-test-id={THIRD_TAB_CONTENT_TEST_ID}>Third Content</Tabs.Content>
-                </Tabs.Tab>
-            </Tabs.Root>,
-        );
+        const wrapper = await mount<typeof OverflowingTabsInDropdown>('Tabs/OverflowingTabsInDropdown', {
+            firstTabTriggerText: FIRST_TAB_TRIGGER_TEXT,
+            secondTabTriggerText: SECOND_TAB_TRIGGER_TEXT,
+            thirdTabTriggerText: THIRD_TAB_TRIGGER_TEXT,
+        });
         const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
         await expect(component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toBeInViewport();
@@ -586,22 +368,7 @@ test.describe('small viewports', () => {
     });
 
     test('should name the overflow button', async ({ mount }) => {
-        const wrapper = await mount(
-            <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-                <Tabs.Tab value="first">
-                    <Tabs.Trigger>First Tab with long test after</Tabs.Trigger>
-                    <Tabs.Content>First Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="second">
-                    <Tabs.Trigger>Second Tab with long test after</Tabs.Trigger>
-                    <Tabs.Content>Second Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="third">
-                    <Tabs.Trigger>Third Tab with long test after</Tabs.Trigger>
-                    <Tabs.Content>Third Content</Tabs.Content>
-                </Tabs.Tab>
-            </Tabs.Root>,
-        );
+        const wrapper = await mount('Tabs/NameTheOverflowButton');
 
         await expect(wrapper.getByRole('button', { name: 'More tabs' })).toBeVisible();
     });
@@ -610,22 +377,11 @@ test.describe('small viewports', () => {
         const FIRST_TAB_TRIGGER_TEXT = 'First Tab with long test after';
         const SECOND_TAB_TRIGGER_TEXT = 'Second Tab with long test after';
         const THIRD_TAB_TRIGGER_TEXT = 'Third Tab with long test after';
-        const wrapper = await mount(
-            <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-                <Tabs.Tab value="first">
-                    <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>{FIRST_TAB_TRIGGER_TEXT}</Tabs.Trigger>
-                    <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="second" disabled>
-                    <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>{SECOND_TAB_TRIGGER_TEXT}</Tabs.Trigger>
-                    <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="third">
-                    <Tabs.Trigger data-test-id={THIRD_TAB_TRIGGER_TEST_ID}>{THIRD_TAB_TRIGGER_TEXT}</Tabs.Trigger>
-                    <Tabs.Content data-test-id={THIRD_TAB_CONTENT_TEST_ID}>Third Content</Tabs.Content>
-                </Tabs.Tab>
-            </Tabs.Root>,
-        );
+        const wrapper = await mount<typeof OverflowingTabsInDropdown>('Tabs/OverflowingTabsInDropdown', {
+            firstTabTriggerText: FIRST_TAB_TRIGGER_TEXT,
+            secondTabTriggerText: SECOND_TAB_TRIGGER_TEXT,
+            thirdTabTriggerText: THIRD_TAB_TRIGGER_TEXT,
+        });
         const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
         await expect(component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toBeInViewport();
@@ -656,22 +412,11 @@ test.describe('small viewports', () => {
         const FIRST_TAB_TRIGGER_TEXT = 'First Tab with long test after';
         const SECOND_TAB_TRIGGER_TEXT = 'Second Tab with long test after';
         const THIRD_TAB_TRIGGER_TEXT = 'Third Tab with long test after';
-        const wrapper = await mount(
-            <Tabs.Root data-test-id={TABS_ROOT_TEST_ID}>
-                <Tabs.Tab value="first">
-                    <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>{FIRST_TAB_TRIGGER_TEXT}</Tabs.Trigger>
-                    <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="second" disabled>
-                    <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>{SECOND_TAB_TRIGGER_TEXT}</Tabs.Trigger>
-                    <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="third">
-                    <Tabs.Trigger data-test-id={THIRD_TAB_TRIGGER_TEST_ID}>{THIRD_TAB_TRIGGER_TEXT}</Tabs.Trigger>
-                    <Tabs.Content data-test-id={THIRD_TAB_CONTENT_TEST_ID}>Third Content</Tabs.Content>
-                </Tabs.Tab>
-            </Tabs.Root>,
-        );
+        const wrapper = await mount<typeof OverflowingTabsInDropdown>('Tabs/OverflowingTabsInDropdown', {
+            firstTabTriggerText: FIRST_TAB_TRIGGER_TEXT,
+            secondTabTriggerText: SECOND_TAB_TRIGGER_TEXT,
+            thirdTabTriggerText: THIRD_TAB_TRIGGER_TEXT,
+        });
         const component = wrapper.getByTestId(TABS_ROOT_TEST_ID);
 
         await expect(component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toBeInViewport();
@@ -710,7 +455,9 @@ test.describe('small viewports', () => {
 test.describe('onActiveTabChange', () => {
     test('should call once per click when controlled', async ({ mount }) => {
         const calls: string[] = [];
-        const component = await mount(<ControlledTabs onActiveTabChange={(value) => calls.push(value)} />);
+        const component = await mount<typeof CallOncePerClickWhenControlled>('Tabs/CallOncePerClickWhenControlled', {
+            onActiveTabChange: (value) => calls.push(value),
+        });
 
         await component.getByTestId(SECOND_TAB_TRIGGER_TEST_ID).click();
         await expect(component.getByTestId(SECOND_TAB_TRIGGER_TEST_ID)).toHaveAttribute('data-state', 'active');
@@ -722,17 +469,11 @@ test.describe('onActiveTabChange', () => {
 
     test('should call once per click when uncontrolled', async ({ mount }) => {
         const calls: string[] = [];
-        const component = await mount(
-            <Tabs.Root defaultActiveTab="first" onActiveTabChange={(value) => calls.push(value)}>
-                <Tabs.Tab value="first">
-                    <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
-                    <Tabs.Content>First Content</Tabs.Content>
-                </Tabs.Tab>
-                <Tabs.Tab value="second">
-                    <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
-                    <Tabs.Content>Second Content</Tabs.Content>
-                </Tabs.Tab>
-            </Tabs.Root>,
+        const component = await mount<typeof CallOncePerClickWhenUncontrolled>(
+            'Tabs/CallOncePerClickWhenUncontrolled',
+            {
+                onActiveTabChange: (value) => calls.push(value),
+            },
         );
 
         await component.getByTestId(SECOND_TAB_TRIGGER_TEST_ID).click();
@@ -744,7 +485,9 @@ test.describe('onActiveTabChange', () => {
 
     test('should call once per tab change when using the keyboard', async ({ mount, page }) => {
         const calls: string[] = [];
-        const component = await mount(<ControlledTabs onActiveTabChange={(value) => calls.push(value)} />);
+        const component = await mount<typeof CallOncePerClickWhenControlled>('Tabs/CallOncePerClickWhenControlled', {
+            onActiveTabChange: (value) => calls.push(value),
+        });
 
         await component.getByTestId(FIRST_TAB_TRIGGER_TEST_ID).focus();
         await page.keyboard.press('ArrowRight');
@@ -760,8 +503,11 @@ test.describe('onActiveTabChange', () => {
 
     test('should call again when the parent refuses the change', async ({ mount }) => {
         const calls: string[] = [];
-        const component = await mount(
-            <ControlledTabs ignoreChanges onActiveTabChange={(value) => calls.push(value)} />,
+        const component = await mount<typeof CallAgainWhenTheParentRefusesTheChange>(
+            'Tabs/CallAgainWhenTheParentRefusesTheChange',
+            {
+                onActiveTabChange: (value) => calls.push(value),
+            },
         );
 
         await component.getByTestId(SECOND_TAB_TRIGGER_TEST_ID).click();

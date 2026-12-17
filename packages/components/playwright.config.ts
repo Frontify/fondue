@@ -1,7 +1,8 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { defineConfig, devices } from '@playwright/experimental-ct-react';
-import tsConfigPaths from 'vite-tsconfig-paths';
+import { defineConfig, devices } from '@playwright/test';
+
+const GALLERY_URL = 'http://localhost:3100/playwright/gallery/index.html';
 
 // https://playwright.dev/docs/test-configuration
 export default defineConfig({
@@ -16,11 +17,16 @@ export default defineConfig({
     testMatch: '**/*.ct.{ts,tsx}',
     use: {
         trace: 'on-first-retry',
-        ctPort: 3100,
-        ctViteConfig: {
-            plugins: [tsConfigPaths()],
-        },
+        // The `mount` fixture opens this page and renders the fixture in it.
+        baseURL: GALLERY_URL,
+        serviceWorkers: 'block',
+        reuseContext: true,
         testIdAttribute: 'data-test-id',
+    },
+    webServer: {
+        command: 'pnpm exec vite --config playwright/vite.config.ts',
+        url: GALLERY_URL,
+        reuseExistingServer: !process.env.CI,
     },
     expect: {
         toHaveScreenshot: {

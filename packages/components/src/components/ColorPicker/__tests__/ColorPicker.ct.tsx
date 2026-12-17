@@ -1,12 +1,18 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 import * as sinon from 'sinon';
 
-import { ColorPicker } from '../ColorPicker';
+import {
+    type MoveAlphaHandleOnValueChange,
+    type MoveHueHandleOnValueChange,
+    type MoveSaturationHandleOnValueChange,
+    type TriggerColorChangeEventFromLongHEXInput,
+    type TriggerColorChangeEventFromRGBInput,
+    type TriggerColorChangeOnGradientHandleMove,
+} from './ColorPicker.ct.fixtures';
 
-const COLOR_PICKER_TEST_ID = 'fondue-color-picker';
 const COLOR_PICKER_VALUE_INPUT_TEST_ID = 'fondue-color-picker-value-input';
 const COLOR_PICKER_GRADIENT_INPUT_TEST_ID = 'fondue-color-picker-gradient-input';
 const SELECT_TEST_ID = 'color-picker-select-format';
@@ -16,51 +22,28 @@ const COLOR_PICKER_VALUE_INPUT_BLUE_TEST_ID = 'color-picker-value-input-blue';
 const COLOR_PICKER_VALUE_INPUT_ALPHA_TEST_ID = 'color-picker-value-input-alpha';
 const COLOR_PICKER_VALUE_INPUT_HEX_TEST_ID = 'color-picker-value-input-hex';
 const HEX_INVALID_MESSAGE = 'Not a valid hex code. Use 3 or 6 characters from 0 to 9 and A to F, like 1A2B3C.';
-const SAMPLE_COLOR_INPUT_VALUE = {
-    red: 255,
-    green: 170,
-    blue: 0,
-    alpha: 0.8,
-};
 
 test('should render without error', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Root data-test-id={COLOR_PICKER_TEST_ID}>
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-            <ColorPicker.Gradient data-test-id={COLOR_PICKER_GRADIENT_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/Default');
     await expect(component).toBeVisible();
     await expect(component.getByTestId(COLOR_PICKER_VALUE_INPUT_TEST_ID)).toBeVisible();
     await expect(component.getByTestId(COLOR_PICKER_GRADIENT_INPUT_TEST_ID)).toBeVisible();
 });
 
 test('should show HEX color format by default', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Root data-test-id={COLOR_PICKER_TEST_ID}>
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/ShowHEXColorFormatByDefault');
     await expect(component).toBeVisible();
     await expect(component.getByTestId(COLOR_PICKER_VALUE_INPUT_TEST_ID).getByTestId(SELECT_TEST_ID)).toHaveText('HEX');
 });
 
 test('should show HEX color explicitly', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Root defaultFormat="HEX" data-test-id={COLOR_PICKER_TEST_ID}>
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/ShowHEXColorExplicitly');
     await expect(component).toBeVisible();
     await expect(component.getByTestId(COLOR_PICKER_VALUE_INPUT_TEST_ID).getByTestId(SELECT_TEST_ID)).toHaveText('HEX');
 });
 
 test('should show RGBA color explicitly', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Root defaultFormat="RGBA" data-test-id={COLOR_PICKER_TEST_ID}>
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/ShowRGBAColorExplicitly');
     await expect(component).toBeVisible();
     await expect(component.getByTestId(COLOR_PICKER_VALUE_INPUT_TEST_ID).getByTestId(SELECT_TEST_ID)).toHaveText(
         'RGBA',
@@ -68,30 +51,14 @@ test('should show RGBA color explicitly', async ({ mount }) => {
 });
 
 test('should show HEX color value', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Root
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="HEX"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/ShowHEXColorValue');
     await expect(component).toBeVisible();
     await expect(component.getByTestId(COLOR_PICKER_VALUE_INPUT_HEX_TEST_ID).locator('input')).toHaveValue('ffaa00');
     await expect(component.getByTestId(COLOR_PICKER_VALUE_INPUT_ALPHA_TEST_ID).locator('input')).toHaveValue('80');
 });
 
 test('should show RGBA color value', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Root
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="RGBA"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/ShowRGBAColorValue');
     await expect(component).toBeVisible();
     await expect(component.getByTestId(COLOR_PICKER_VALUE_INPUT_RED_TEST_ID).locator('input')).toHaveValue('255');
     await expect(component.getByTestId(COLOR_PICKER_VALUE_INPUT_GREEN_TEST_ID).locator('input')).toHaveValue('170');
@@ -101,15 +68,9 @@ test('should show RGBA color value', async ({ mount }) => {
 
 test('should trigger color change event from long HEX input', async ({ mount }) => {
     const onChange = sinon.spy();
-    const component = await mount(
-        <ColorPicker.Root
-            onColorChange={onChange}
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="HEX"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
+    const component = await mount<typeof TriggerColorChangeEventFromLongHEXInput>(
+        'ColorPicker/TriggerColorChangeEventFromLongHEXInput',
+        { onChange },
     );
     await expect(component).toBeVisible();
     await component.getByTestId(COLOR_PICKER_VALUE_INPUT_HEX_TEST_ID).locator('input').fill('aa00cc');
@@ -120,15 +81,9 @@ test('should trigger color change event from long HEX input', async ({ mount }) 
 
 test('should trigger color change event from short HEX input', async ({ mount }) => {
     const onChange = sinon.spy();
-    const component = await mount(
-        <ColorPicker.Root
-            onColorChange={onChange}
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="HEX"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
+    const component = await mount<typeof TriggerColorChangeEventFromLongHEXInput>(
+        'ColorPicker/TriggerColorChangeEventFromLongHEXInput',
+        { onChange },
     );
     await expect(component).toBeVisible();
     await component.getByTestId(COLOR_PICKER_VALUE_INPUT_HEX_TEST_ID).locator('input').fill('a0c');
@@ -139,15 +94,9 @@ test('should trigger color change event from short HEX input', async ({ mount })
 
 test('should trigger color change event from RGB input', async ({ mount }) => {
     const onChange = sinon.spy();
-    const component = await mount(
-        <ColorPicker.Root
-            onColorChange={onChange}
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="RGBA"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
+    const component = await mount<typeof TriggerColorChangeEventFromRGBInput>(
+        'ColorPicker/TriggerColorChangeEventFromRGBInput',
+        { onChange },
     );
     await expect(component).toBeVisible();
     await component.getByTestId(COLOR_PICKER_VALUE_INPUT_RED_TEST_ID).locator('input').fill('200');
@@ -161,15 +110,8 @@ test('should trigger color change event from RGB input', async ({ mount }) => {
 });
 
 test('should move saturation handle on value change', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Root
-            currentColor={{ red: 255, green: 0, blue: 0, alpha: 0.4 }}
-            defaultFormat="RGBA"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-            <ColorPicker.Gradient data-test-id={COLOR_PICKER_GRADIENT_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
+    const component = await mount<typeof MoveSaturationHandleOnValueChange>(
+        'ColorPicker/MoveSaturationHandleOnValueChange',
     );
     await expect(component).toBeVisible();
     const oldPosition = await component
@@ -178,16 +120,7 @@ test('should move saturation handle on value change', async ({ mount }) => {
         .first()
         .boundingBox();
 
-    await component.update(
-        <ColorPicker.Root
-            currentColor={{ red: 100, green: 0, blue: 0, alpha: 0.4 }}
-            defaultFormat="RGBA"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-            <ColorPicker.Gradient data-test-id={COLOR_PICKER_GRADIENT_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    await component.update({ isUpdated: true });
     const newPosition = await component
         .getByTestId(COLOR_PICKER_GRADIENT_INPUT_TEST_ID)
         .locator('div.react-colorful__saturation-pointer')
@@ -197,16 +130,7 @@ test('should move saturation handle on value change', async ({ mount }) => {
 });
 
 test('should move hue handle on value change', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Root
-            currentColor={{ red: 255, green: 0, blue: 0, alpha: 0.4 }}
-            defaultFormat="RGBA"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-            <ColorPicker.Gradient data-test-id={COLOR_PICKER_GRADIENT_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount<typeof MoveHueHandleOnValueChange>('ColorPicker/MoveHueHandleOnValueChange');
     await expect(component).toBeVisible();
     const oldPosition = await component
         .getByTestId(COLOR_PICKER_GRADIENT_INPUT_TEST_ID)
@@ -214,16 +138,7 @@ test('should move hue handle on value change', async ({ mount }) => {
         .first()
         .boundingBox();
 
-    await component.update(
-        <ColorPicker.Root
-            currentColor={{ red: 0, green: 255, blue: 0, alpha: 0.4 }}
-            defaultFormat="RGBA"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-            <ColorPicker.Gradient data-test-id={COLOR_PICKER_GRADIENT_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    await component.update({ isUpdated: true });
     const newPosition = await component
         .getByTestId(COLOR_PICKER_GRADIENT_INPUT_TEST_ID)
         .locator('div.react-colorful__hue-pointer')
@@ -233,16 +148,7 @@ test('should move hue handle on value change', async ({ mount }) => {
 });
 
 test('should move alpha handle on value change', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Root
-            currentColor={{ red: 255, green: 0, blue: 0, alpha: 0.4 }}
-            defaultFormat="RGBA"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-            <ColorPicker.Gradient data-test-id={COLOR_PICKER_GRADIENT_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount<typeof MoveAlphaHandleOnValueChange>('ColorPicker/MoveAlphaHandleOnValueChange');
     await expect(component).toBeVisible();
     const oldPosition = await component
         .getByTestId(COLOR_PICKER_GRADIENT_INPUT_TEST_ID)
@@ -250,16 +156,7 @@ test('should move alpha handle on value change', async ({ mount }) => {
         .first()
         .boundingBox();
 
-    await component.update(
-        <ColorPicker.Root
-            currentColor={{ red: 255, green: 0, blue: 0, alpha: 0.9 }}
-            defaultFormat="RGBA"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-            <ColorPicker.Gradient data-test-id={COLOR_PICKER_GRADIENT_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    await component.update({ isUpdated: true });
     const newPosition = await component
         .getByTestId(COLOR_PICKER_GRADIENT_INPUT_TEST_ID)
         .locator('div.react-colorful__alpha-pointer')
@@ -270,16 +167,9 @@ test('should move alpha handle on value change', async ({ mount }) => {
 
 test('should trigger color change on gradient handle move', async ({ mount, page }) => {
     const onChange = sinon.spy();
-    const component = await mount(
-        <ColorPicker.Root
-            onColorChange={onChange}
-            currentColor={{ red: 255, green: 0, blue: 0, alpha: 0.4 }}
-            defaultFormat="RGBA"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-            <ColorPicker.Gradient data-test-id={COLOR_PICKER_GRADIENT_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
+    const component = await mount<typeof TriggerColorChangeOnGradientHandleMove>(
+        'ColorPicker/TriggerColorChangeOnGradientHandleMove',
+        { onChange },
     );
     await expect(component).toBeVisible();
     const gradientHandle = component
@@ -304,16 +194,9 @@ test('should trigger color change on gradient handle move', async ({ mount, page
 
 test('should trigger color change on hue handle move', async ({ mount, page }) => {
     const onChange = sinon.spy();
-    const component = await mount(
-        <ColorPicker.Root
-            onColorChange={onChange}
-            currentColor={{ red: 255, green: 0, blue: 0, alpha: 0.4 }}
-            defaultFormat="RGBA"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-            <ColorPicker.Gradient data-test-id={COLOR_PICKER_GRADIENT_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
+    const component = await mount<typeof TriggerColorChangeOnGradientHandleMove>(
+        'ColorPicker/TriggerColorChangeOnGradientHandleMove',
+        { onChange },
     );
     await expect(component).toBeVisible();
     const gradientHandle = component
@@ -338,16 +221,9 @@ test('should trigger color change on hue handle move', async ({ mount, page }) =
 
 test('should trigger color change on alpha handle move', async ({ mount, page }) => {
     const onChange = sinon.spy();
-    const component = await mount(
-        <ColorPicker.Root
-            onColorChange={onChange}
-            currentColor={{ red: 255, green: 0, blue: 0, alpha: 0.4 }}
-            defaultFormat="RGBA"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-            <ColorPicker.Gradient data-test-id={COLOR_PICKER_GRADIENT_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
+    const component = await mount<typeof TriggerColorChangeOnGradientHandleMove>(
+        'ColorPicker/TriggerColorChangeOnGradientHandleMove',
+        { onChange },
     );
     await expect(component).toBeVisible();
     const gradientHandle = component
@@ -371,75 +247,25 @@ test('should trigger color change on alpha handle move', async ({ mount, page })
 });
 
 test('color picker input should render rgba value without error', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Input
-            aria-label="Color picker input"
-            currentColor={{
-                red: 255,
-                green: 0,
-                blue: 0,
-                alpha: 0.4,
-                name: 'rgba(255, 0, 0, 0.4)',
-            }}
-            onClear={() => {}}
-        />,
-    );
+    const component = await mount('ColorPicker/ColorPickerInputShouldRenderRgbaValue');
     await expect(component).toBeVisible();
     await expect(component).toHaveText('rgba(255, 0, 0, 0.4)');
 });
 
 test('color picker input should render hex value without error', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Input
-            aria-label="Color picker input"
-            currentColor={{
-                red: 255,
-                green: 0,
-                blue: 0,
-                alpha: 0.4,
-                name: '#ff0000',
-            }}
-            onClear={() => {}}
-        />,
-    );
+    const component = await mount('ColorPicker/ColorPickerInputShouldRenderHexValue');
     await expect(component).toBeVisible();
     await expect(component).toHaveText('#ff0000');
 });
 
 test('color picker input should display a disabled button when disabled', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Input
-            aria-label="Color picker input"
-            currentColor={{
-                red: 255,
-                green: 0,
-                blue: 0,
-                alpha: 0.4,
-                name: '#ff0000',
-            }}
-            disabled
-            onClear={() => {}}
-        />,
-    );
+    const component = await mount('ColorPicker/ColorPickerInputShouldDisplayADisabledButton');
     const button = component.locator('button').first();
     await expect(button).toBeDisabled();
 });
 
 test('should display correct clearIcon colors in different hover states', async ({ mount }) => {
-    const wrapper = await mount(
-        <ColorPicker.Input
-            aria-label="Color picker input"
-            currentColor={{
-                red: 255,
-                green: 0,
-                blue: 0,
-                alpha: 0.4,
-                name: '#ff0000',
-            }}
-            onClear={() => {}}
-            data-test-id="color-picker-input"
-        />,
-    );
+    const wrapper = await mount('ColorPicker/DisplayCorrectClearIconColorsInDifferentHover');
     const component = wrapper.getByTestId('color-picker-input');
 
     const clearIcon = component.locator('svg[data-test-id="fondue-icons-cross"]');
@@ -462,15 +288,7 @@ test('should display correct clearIcon colors in different hover states', async 
 });
 
 test('should strip leading # when typing hex value', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Root
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="HEX"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/ShowHEXColorValue');
     await expect(component).toBeVisible();
     const hexInput = component.getByTestId(COLOR_PICKER_VALUE_INPUT_HEX_TEST_ID).locator('input');
     await hexInput.fill('#abc123');
@@ -478,15 +296,7 @@ test('should strip leading # when typing hex value', async ({ mount }) => {
 });
 
 test('should explain an invalid hex value and link it to the input', async ({ mount, page }) => {
-    const component = await mount(
-        <ColorPicker.Root
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="HEX"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/ShowHEXColorValue');
     await expect(component).toBeVisible();
     const hexInput = component.getByTestId(COLOR_PICKER_VALUE_INPUT_HEX_TEST_ID).locator('input');
     await hexInput.fill('zzz');
@@ -496,15 +306,7 @@ test('should explain an invalid hex value and link it to the input', async ({ mo
 });
 
 test('should not explain a valid hex value', async ({ mount, page }) => {
-    const component = await mount(
-        <ColorPicker.Root
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="HEX"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/ShowHEXColorValue');
     await expect(component).toBeVisible();
     const hexInput = component.getByTestId(COLOR_PICKER_VALUE_INPUT_HEX_TEST_ID).locator('input');
     await hexInput.fill('abc');
@@ -514,15 +316,7 @@ test('should not explain a valid hex value', async ({ mount, page }) => {
 });
 
 test('should have no accessibility violations with an invalid hex value', async ({ mount, page }) => {
-    const component = await mount(
-        <ColorPicker.Root
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="HEX"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/ShowHEXColorValue');
     await expect(component).toBeVisible();
     const hexInput = component.getByTestId(COLOR_PICKER_VALUE_INPUT_HEX_TEST_ID).locator('input');
     await hexInput.fill('zzz');
@@ -534,15 +328,7 @@ test('should have no accessibility violations with an invalid hex value', async 
 });
 
 test('should strip leading # when pasting hex value', async ({ mount, page }) => {
-    const component = await mount(
-        <ColorPicker.Root
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="HEX"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/ShowHEXColorValue');
     await expect(component).toBeVisible();
     const hexInput = component.getByTestId(COLOR_PICKER_VALUE_INPUT_HEX_TEST_ID).locator('input');
 
@@ -560,15 +346,7 @@ test('should strip leading # when pasting hex value', async ({ mount, page }) =>
 });
 
 test('should handle hex value without leading # normally', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Root
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="HEX"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/ShowHEXColorValue');
     await expect(component).toBeVisible();
     const hexInput = component.getByTestId(COLOR_PICKER_VALUE_INPUT_HEX_TEST_ID).locator('input');
     await hexInput.fill('def456');
@@ -576,15 +354,7 @@ test('should handle hex value without leading # normally', async ({ mount }) => 
 });
 
 test('should strip multiple # characters from beginning', async ({ mount }) => {
-    const component = await mount(
-        <ColorPicker.Root
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="HEX"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
-    );
+    const component = await mount('ColorPicker/ShowHEXColorValue');
     await expect(component).toBeVisible();
     const hexInput = component.getByTestId(COLOR_PICKER_VALUE_INPUT_HEX_TEST_ID).locator('input');
     await hexInput.fill('##abcdef');
@@ -594,15 +364,9 @@ test('should strip multiple # characters from beginning', async ({ mount }) => {
 
 test('should trigger color change with stripped # on blur', async ({ mount }) => {
     const onChange = sinon.spy();
-    const component = await mount(
-        <ColorPicker.Root
-            onColorChange={onChange}
-            currentColor={SAMPLE_COLOR_INPUT_VALUE}
-            defaultFormat="HEX"
-            data-test-id={COLOR_PICKER_TEST_ID}
-        >
-            <ColorPicker.Values data-test-id={COLOR_PICKER_VALUE_INPUT_TEST_ID} />
-        </ColorPicker.Root>,
+    const component = await mount<typeof TriggerColorChangeEventFromLongHEXInput>(
+        'ColorPicker/TriggerColorChangeEventFromLongHEXInput',
+        { onChange },
     );
     await expect(component).toBeVisible();
     const hexInput = component.getByTestId(COLOR_PICKER_VALUE_INPUT_HEX_TEST_ID).locator('input');

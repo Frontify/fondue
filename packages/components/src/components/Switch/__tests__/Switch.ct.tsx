@@ -1,18 +1,21 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 import sinon from 'sinon';
 
-import { Switch } from '../Switch';
+import {
+    type ApplySizeDataAttributes,
+    type HandleControlledComponentBehavior,
+    type PreventFormSubmissionIfSwitchIsRequired,
+    type ToggleSwitchState,
+    type UpdateValueWhenUserFocusesAndPressesEnter,
+} from './Switch.ct.fixtures';
 
-const ARIA_LABEL = 'Toggle airplane mode';
 const SWITCH_TEST_ID = 'switch';
 
 test('should toggle switch state', async ({ mount }) => {
     const onChange = sinon.spy();
-    const wrapper = await mount(
-        <Switch aria-label={ARIA_LABEL} onChange={onChange} defaultValue={false} data-test-id={SWITCH_TEST_ID} />,
-    );
+    const wrapper = await mount<typeof ToggleSwitchState>('Switch/ToggleSwitchState', { onChange });
     const component = wrapper.getByTestId(SWITCH_TEST_ID);
 
     await expect(component).toHaveAttribute('aria-checked', 'false');
@@ -28,9 +31,10 @@ test('should handle controlled component behavior', async ({ mount }) => {
         checked = newChecked;
     });
 
-    const wrapper = await mount(
-        <Switch aria-label={ARIA_LABEL} value={checked} onChange={onChange} data-test-id={SWITCH_TEST_ID} />,
-    );
+    const wrapper = await mount<typeof HandleControlledComponentBehavior>('Switch/HandleControlledComponentBehavior', {
+        checked,
+        onChange,
+    });
     const component = wrapper.getByTestId(SWITCH_TEST_ID);
 
     expect(await component.getAttribute('aria-checked')).toBe('false');
@@ -40,20 +44,23 @@ test('should handle controlled component behavior', async ({ mount }) => {
 });
 
 test('should apply size data attributes', async ({ mount }) => {
-    const wrapper = await mount(<Switch aria-label={ARIA_LABEL} data-test-id={SWITCH_TEST_ID} />);
+    const wrapper = await mount<typeof ApplySizeDataAttributes>('Switch/ApplySizeDataAttributes');
     const component = wrapper.getByTestId(SWITCH_TEST_ID);
     await expect(component).toHaveAttribute('data-size', 'medium');
 
-    await wrapper.update(<Switch aria-label={ARIA_LABEL} size="large" data-test-id={SWITCH_TEST_ID} />);
+    await wrapper.update({ step: 1 });
     await expect(component).toHaveAttribute('data-size', 'large');
 
-    await wrapper.update(<Switch aria-label={ARIA_LABEL} size="small" data-test-id={SWITCH_TEST_ID} />);
+    await wrapper.update({ step: 2 });
     await expect(component).toHaveAttribute('data-size', 'small');
 });
 
 test('should update value when user focuses and presses enter', async ({ mount }) => {
     const onChange = sinon.spy();
-    const wrapper = await mount(<Switch aria-label={ARIA_LABEL} onChange={onChange} data-test-id={SWITCH_TEST_ID} />);
+    const wrapper = await mount<typeof UpdateValueWhenUserFocusesAndPressesEnter>(
+        'Switch/UpdateValueWhenUserFocusesAndPressesEnter',
+        { onChange },
+    );
     const component = wrapper.getByTestId(SWITCH_TEST_ID);
 
     await component.focus();
@@ -68,7 +75,7 @@ test('should update value when user focuses and presses enter', async ({ mount }
 });
 
 test('should respect the disabled state', async ({ mount }) => {
-    const wrapper = await mount(<Switch aria-label={ARIA_LABEL} disabled data-test-id={SWITCH_TEST_ID} />);
+    const wrapper = await mount('Switch/RespectTheDisabledState');
     const component = wrapper.getByTestId(SWITCH_TEST_ID);
     await expect(component).toHaveAttribute('disabled');
 });
@@ -76,14 +83,9 @@ test('should respect the disabled state', async ({ mount }) => {
 test('should prevent form submission if switch is required and not toggled', async ({ mount }) => {
     const onSubmit = sinon.spy();
 
-    const component = await mount(
-        <form onSubmit={onSubmit}>
-            <Switch aria-label={ARIA_LABEL} name="consent" data-test-id="consent-switch" required />
-            <br />
-            <button data-test-id="submit-button" type="submit">
-                Submit
-            </button>
-        </form>,
+    const component = await mount<typeof PreventFormSubmissionIfSwitchIsRequired>(
+        'Switch/PreventFormSubmissionIfSwitchIsRequired',
+        { onSubmit },
     );
 
     await component.getByTestId('submit-button').click();

@@ -73,7 +73,8 @@ runs:
       run: |
         mkdir -p ~/.cache/playwright-apt
         sudo find ~/.cache/playwright-apt -name '*.deb' -exec cp -t /var/cache/apt/archives {} +
-        pnpm --stream --filter {packages/components} install:playwright
+        # The packages use different Playwright versions, which need different browsers. One at a time, as apt takes a lock.
+        pnpm --stream --workspace-concurrency=1 --filter {packages/components} --filter {packages/rich-text-editor} install:playwright
         # Drops package versions the mirror no longer serves, so the cache does not grow with every update.
         sudo apt-get autoclean
         rm -rf ~/.cache/playwright-apt

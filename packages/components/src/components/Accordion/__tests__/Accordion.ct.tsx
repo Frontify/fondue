@@ -1,10 +1,12 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 
-import { TextInput } from '#/components/TextInput/TextInput';
-
-import { Accordion } from '../Accordion';
+import {
+    type CallHeaderAction,
+    type CorrectlyNavigateWithKeyboard,
+    type NotTriggerAccordionWhenClickingButtonInSlot,
+} from './Accordion.ct.fixtures';
 
 const ACCORDION_ITEM_CONTENT_ID = '[data-test-id="inner-collapsible-wrap"]';
 const ACCORDION_ITEM_ID = '[data-test-id=fondue-accordion-item]';
@@ -12,47 +14,13 @@ const ACCORDION_ITEM_TRIGGER_ID = '[data-test-id="fondue-accordion-header"]';
 
 test.describe('Accordion Component', () => {
     test('should render 3 items', async ({ mount }) => {
-        const component = await mount(
-            <Accordion.Root>
-                <Accordion.Item value="1">
-                    <Accordion.Header>1</Accordion.Header>
-                    <Accordion.Content>1</Accordion.Content>
-                </Accordion.Item>
-
-                <Accordion.Item value="2">
-                    <Accordion.Header>2</Accordion.Header>
-                    <Accordion.Content>2</Accordion.Content>
-                </Accordion.Item>
-
-                <Accordion.Item value="3">
-                    <Accordion.Header>3</Accordion.Header>
-                    <Accordion.Content>3</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const component = await mount('Accordion/Story3Items');
 
         await expect(component.locator(ACCORDION_ITEM_ID)).toHaveCount(3);
     });
 
     test('should open item 2', async ({ mount }) => {
-        const component = await mount(
-            <Accordion.Root>
-                <Accordion.Item value="1">
-                    <Accordion.Header>1</Accordion.Header>
-                    <Accordion.Content>1</Accordion.Content>
-                </Accordion.Item>
-
-                <Accordion.Item value="2">
-                    <Accordion.Header>2</Accordion.Header>
-                    <Accordion.Content>2</Accordion.Content>
-                </Accordion.Item>
-
-                <Accordion.Item value="3">
-                    <Accordion.Header>3</Accordion.Header>
-                    <Accordion.Content>3</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const component = await mount('Accordion/Story3Items');
 
         await expect(component.locator(ACCORDION_ITEM_CONTENT_ID)).not.toBeVisible();
         await component.getByRole('heading', { name: '2' }).click();
@@ -64,24 +32,7 @@ test.describe('Accordion Component', () => {
 
         const onClick = () => (isClicked = true);
 
-        const component = await mount(
-            <Accordion.Root>
-                <Accordion.Item value="1">
-                    <Accordion.Header>1</Accordion.Header>
-                    <Accordion.Content>1</Accordion.Content>
-                </Accordion.Item>
-
-                <Accordion.Item value="2">
-                    <Accordion.Header>2</Accordion.Header>
-                    <Accordion.Content>2</Accordion.Content>
-                </Accordion.Item>
-
-                <Accordion.Item value="3">
-                    <Accordion.Header onClick={onClick}>3</Accordion.Header>
-                    <Accordion.Content>3</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const component = await mount<typeof CallHeaderAction>('Accordion/CallHeaderAction', { onClick });
 
         expect(isClicked).toBe(false);
         await component.locator(ACCORDION_ITEM_ID).nth(2).click();
@@ -89,48 +40,14 @@ test.describe('Accordion Component', () => {
     });
 
     test('should not have any open section by default', async ({ mount }) => {
-        const component = await mount(
-            <Accordion.Root>
-                <Accordion.Item value="1">
-                    <Accordion.Header>1</Accordion.Header>
-                    <Accordion.Content>1</Accordion.Content>
-                </Accordion.Item>
-
-                <Accordion.Item value="2">
-                    <Accordion.Header>2</Accordion.Header>
-                    <Accordion.Content>2</Accordion.Content>
-                </Accordion.Item>
-
-                <Accordion.Item value="3">
-                    <Accordion.Header>3</Accordion.Header>
-                    <Accordion.Content>3</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const component = await mount('Accordion/Story3Items');
 
         await expect(component.locator(ACCORDION_ITEM_ID)).toHaveCount(3);
         await expect(component.locator(ACCORDION_ITEM_CONTENT_ID)).toHaveCount(0);
     });
 
     test('allows multiple sections to be open by default', async ({ mount }) => {
-        const component = await mount(
-            <Accordion.Root value={['2', '3']}>
-                <Accordion.Item value="1">
-                    <Accordion.Header>1</Accordion.Header>
-                    <Accordion.Content>1</Accordion.Content>
-                </Accordion.Item>
-
-                <Accordion.Item value="2">
-                    <Accordion.Header>2</Accordion.Header>
-                    <Accordion.Content>2</Accordion.Content>
-                </Accordion.Item>
-
-                <Accordion.Item value="3">
-                    <Accordion.Header>3</Accordion.Header>
-                    <Accordion.Content>3</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const component = await mount('Accordion/AllowsMultipleSectionsToBeOpenByDefault');
 
         await expect(component.locator(ACCORDION_ITEM_ID)).toHaveCount(3);
         await expect(component.locator(ACCORDION_ITEM_CONTENT_ID)).toHaveCount(2);
@@ -140,14 +57,7 @@ test.describe('Accordion Component', () => {
     });
 
     test('shows dividers when divider prop is set to true', async ({ mount }) => {
-        const component = await mount(
-            <Accordion.Root value={['1']}>
-                <Accordion.Item value="1">
-                    <Accordion.Header>1</Accordion.Header>
-                    <Accordion.Content divider>1</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const component = await mount('Accordion/ShowsDividersWhenDividerPropIsSet');
 
         await expect(component.locator(ACCORDION_ITEM_CONTENT_ID)).toHaveCSS(
             'border-top',
@@ -156,14 +66,7 @@ test.describe('Accordion Component', () => {
     });
 
     test('does not show dividers between items when divider prop is set to false', async ({ mount }) => {
-        const component = await mount(
-            <Accordion.Root value={['1']}>
-                <Accordion.Item value="1">
-                    <Accordion.Header>1</Accordion.Header>
-                    <Accordion.Content divider={false}>1</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const component = await mount('Accordion/DoesNotShowDividersBetweenItemsWhenDivider');
 
         await expect(component.locator(ACCORDION_ITEM_CONTENT_ID)).not.toHaveCSS(
             'border-top',
@@ -172,14 +75,7 @@ test.describe('Accordion Component', () => {
     });
 
     test('shows borders when border prop is set to true', async ({ mount }) => {
-        const wrapper = await mount(
-            <Accordion.Root value={['1']} border data-test-id="accordion-root">
-                <Accordion.Item value="1">
-                    <Accordion.Header>1</Accordion.Header>
-                    <Accordion.Content>1</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const wrapper = await mount('Accordion/ShowsBordersWhenBorderPropIsSet');
         const component = wrapper.getByTestId('accordion-root');
 
         await expect(component).toHaveCSS('border-top', '1px solid rgba(135, 135, 129, 0.2)');
@@ -187,14 +83,7 @@ test.describe('Accordion Component', () => {
     });
 
     test('does not show borders when border prop is set to false', async ({ mount }) => {
-        const wrapper = await mount(
-            <Accordion.Root value={['1']} border={false} data-test-id="accordion-root">
-                <Accordion.Item value="1">
-                    <Accordion.Header>1</Accordion.Header>
-                    <Accordion.Content>1</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const wrapper = await mount('Accordion/DoesNotShowBordersWhenBorderProp');
         const component = wrapper.getByTestId('accordion-root');
 
         await expect(component).not.toHaveCSS('border-top', '1px solid rgba(135, 135, 129, 0.1)');
@@ -206,30 +95,11 @@ test.describe('Accordion Component', () => {
         const TEXT_INPUT_2 = 'text-input-2';
         const TEXT_INPUT_3 = 'text-input-3';
 
-        const component = await mount(
-            <Accordion.Root>
-                <Accordion.Item value="1">
-                    <Accordion.Header>1</Accordion.Header>
-                    <Accordion.Content data-test-id="content-item-1">
-                        <TextInput data-test-id={TEXT_INPUT_1} />
-                    </Accordion.Content>
-                </Accordion.Item>
-
-                <Accordion.Item value="2">
-                    <Accordion.Header>2</Accordion.Header>
-                    <Accordion.Content data-test-id="content-item-2">
-                        <TextInput data-test-id={TEXT_INPUT_2} />
-                    </Accordion.Content>
-                </Accordion.Item>
-
-                <Accordion.Item value="3">
-                    <Accordion.Header>3</Accordion.Header>
-                    <Accordion.Content data-test-id="content-item-3">
-                        <TextInput data-test-id={TEXT_INPUT_3} />
-                    </Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const component = await mount<typeof CorrectlyNavigateWithKeyboard>('Accordion/CorrectlyNavigateWithKeyboard', {
+            textInput1: TEXT_INPUT_1,
+            textInput2: TEXT_INPUT_2,
+            textInput3: TEXT_INPUT_3,
+        });
 
         const firstTrigger = component.locator(ACCORDION_ITEM_TRIGGER_ID).first();
         await firstTrigger.waitFor({ state: 'visible' });
@@ -243,26 +113,7 @@ test.describe('Accordion Component', () => {
     });
 
     test('should render with custom data test ids', async ({ mount }) => {
-        const component = await mount(
-            <div>
-                <Accordion.Root data-test-id="accordion-custom-test-id">
-                    <Accordion.Item value="1" data-test-id="accordion-item-custom-test-id-1">
-                        <Accordion.Header>1</Accordion.Header>
-                        <Accordion.Content data-test-id="content-item-1">1</Accordion.Content>
-                    </Accordion.Item>
-
-                    <Accordion.Item value="2" data-test-id="accordion-item-custom-test-id-2">
-                        <Accordion.Header>2</Accordion.Header>
-                        <Accordion.Content data-test-id="content-item-2">2</Accordion.Content>
-                    </Accordion.Item>
-
-                    <Accordion.Item value="3" data-test-id="accordion-item-custom-test-id-3">
-                        <Accordion.Header>3</Accordion.Header>
-                        <Accordion.Content data-test-id="content-item-3">3</Accordion.Content>
-                    </Accordion.Item>
-                </Accordion.Root>
-            </div>,
-        );
+        const component = await mount('Accordion/CustomDataTestIds');
 
         await expect(component.locator('[data-test-id="accordion-custom-test-id"]')).toHaveCount(1);
         await expect(component.locator('[data-test-id="accordion-item-custom-test-id-1"]')).toHaveCount(1);
@@ -271,21 +122,7 @@ test.describe('Accordion Component', () => {
     });
 
     test('should render Accordion.Slot button on the right side', async ({ mount }) => {
-        const component = await mount(
-            <Accordion.Root>
-                <Accordion.Item value="1">
-                    <Accordion.Header>
-                        Header Content
-                        <Accordion.Slot name="action">
-                            <button type="button" data-test-id="slot-button">
-                                Action
-                            </button>
-                        </Accordion.Slot>
-                    </Accordion.Header>
-                    <Accordion.Content>Content</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const component = await mount('Accordion/AccordionSlotButtonOnTheRightSide');
 
         const header = component.locator(ACCORDION_ITEM_TRIGGER_ID);
         const slotButton = component.getByTestId('slot-button');
@@ -306,20 +143,9 @@ test.describe('Accordion Component', () => {
         let slotButtonClicked = false;
         const onSlotClick = () => (slotButtonClicked = true);
 
-        const component = await mount(
-            <Accordion.Root>
-                <Accordion.Item value="1">
-                    <Accordion.Header>
-                        Header Content
-                        <Accordion.Slot>
-                            <button type="button" data-test-id="slot-button" onClick={onSlotClick}>
-                                Action
-                            </button>
-                        </Accordion.Slot>
-                    </Accordion.Header>
-                    <Accordion.Content>Content</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
+        const component = await mount<typeof NotTriggerAccordionWhenClickingButtonInSlot>(
+            'Accordion/NotTriggerAccordionWhenClickingButtonInSlot',
+            { onSlotClick },
         );
 
         const slotButton = component.getByTestId('slot-button');
@@ -331,14 +157,7 @@ test.describe('Accordion Component', () => {
     });
 
     test('should adjust header padding based on root padding small', async ({ mount }) => {
-        const componentSmall = await mount(
-            <Accordion.Root padding="small">
-                <Accordion.Item value="1">
-                    <Accordion.Header>Header Content</Accordion.Header>
-                    <Accordion.Content>Content</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const componentSmall = await mount('Accordion/AdjustHeaderPaddingBasedOnRootPaddingSmall');
 
         await expect(componentSmall.locator(ACCORDION_ITEM_TRIGGER_ID)).toHaveCSS('padding-left', '16px');
         await expect(componentSmall.locator(ACCORDION_ITEM_TRIGGER_ID)).toHaveCSS('padding-right', '16px');
@@ -347,14 +166,7 @@ test.describe('Accordion Component', () => {
     });
 
     test('should adjust header padding based on root padding medium', async ({ mount }) => {
-        const componentSmall = await mount(
-            <Accordion.Root padding="medium">
-                <Accordion.Item value="1">
-                    <Accordion.Header>Header Content</Accordion.Header>
-                    <Accordion.Content>Content</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const componentSmall = await mount('Accordion/AdjustHeaderPaddingBasedOnRootPaddingMedium');
 
         await expect(componentSmall.locator(ACCORDION_ITEM_TRIGGER_ID)).toHaveCSS('padding-left', '24px');
         await expect(componentSmall.locator(ACCORDION_ITEM_TRIGGER_ID)).toHaveCSS('padding-right', '24px');
@@ -363,14 +175,7 @@ test.describe('Accordion Component', () => {
     });
 
     test('should adjust header padding based on root padding large', async ({ mount }) => {
-        const componentSmall = await mount(
-            <Accordion.Root padding="large">
-                <Accordion.Item value="1">
-                    <Accordion.Header>Header Content</Accordion.Header>
-                    <Accordion.Content>Content</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const componentSmall = await mount('Accordion/AdjustHeaderPaddingBasedOnRootPaddingLarge');
 
         await expect(componentSmall.locator(ACCORDION_ITEM_TRIGGER_ID)).toHaveCSS('padding-left', '32px');
         await expect(componentSmall.locator(ACCORDION_ITEM_TRIGGER_ID)).toHaveCSS('padding-right', '32px');
@@ -379,14 +184,7 @@ test.describe('Accordion Component', () => {
     });
 
     test('should adjust header padding based on root padding none', async ({ mount }) => {
-        const componentSmall = await mount(
-            <Accordion.Root padding="none">
-                <Accordion.Item value="1">
-                    <Accordion.Header>Header Content</Accordion.Header>
-                    <Accordion.Content>Content</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const componentSmall = await mount('Accordion/AdjustHeaderPaddingBasedOnRootPaddingNone');
 
         await expect(componentSmall.locator(ACCORDION_ITEM_TRIGGER_ID)).toHaveCSS('padding-left', '0px');
         await expect(componentSmall.locator(ACCORDION_ITEM_TRIGGER_ID)).toHaveCSS('padding-right', '0px');
@@ -395,14 +193,7 @@ test.describe('Accordion Component', () => {
     });
 
     test('keeps the pill variant header background when the accordion is also sticky', async ({ mount }) => {
-        const component = await mount(
-            <Accordion.Root variant="pill" sticky>
-                <Accordion.Item value="1">
-                    <Accordion.Header>Header Content</Accordion.Header>
-                    <Accordion.Content>Content</Accordion.Content>
-                </Accordion.Item>
-            </Accordion.Root>,
-        );
+        const component = await mount('Accordion/KeepsThePillVariantHeaderBackground');
 
         const header = component.getByRole('heading', { name: 'Header Content' });
 

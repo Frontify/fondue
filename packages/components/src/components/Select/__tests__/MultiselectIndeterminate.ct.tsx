@@ -1,12 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
-import { type Locator } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import * as sinon from 'sinon';
 
-import { Select } from '#/components/Select';
-
-import { SelectMultiple } from '../SelectMultiple';
+import { type SwapTheDashForACheckmark } from './MultiselectIndeterminate.ct.fixtures';
 
 const SELECT_TEST_ID = 'test-multiselect';
 const SELECTED_ITEM_TEST_ID = 'test-item-selected';
@@ -19,26 +16,7 @@ const CHECKMARK_TEST_ID = 'fondue-icons-check-mark';
 const DASH_TEST_ID = 'fondue-icons-minus';
 
 test('render a dash on a partially applied item and a checkmark on a selected one', async ({ mount, page }) => {
-    const wrapper = await mount(
-        <SelectMultiple
-            aria-label="test"
-            data-test-id={SELECT_TEST_ID}
-            value={['selected']}
-            indeterminateValues={['partial']}
-        >
-            <Select.Slot name="menu">
-                <Select.Item data-test-id={SELECTED_ITEM_TEST_ID} value="selected">
-                    Selected item
-                </Select.Item>
-                <Select.Item data-test-id={PARTIAL_ITEM_TEST_ID} value="partial">
-                    Partial item
-                </Select.Item>
-                <Select.Item data-test-id={PLAIN_ITEM_TEST_ID} value="plain">
-                    Plain item
-                </Select.Item>
-            </Select.Slot>
-        </SelectMultiple>,
-    );
+    const wrapper = await mount('MultiselectIndeterminate/DashOnAPartiallyAppliedItem');
     await wrapper.getByTestId(SELECT_TEST_ID).click();
 
     // `toBeVisible` respects `display: none`, so this is what actually verifies the stylesheet.
@@ -63,24 +41,9 @@ test('render a dash on a partially applied item and a checkmark on a selected on
 
 test('swap the dash for a checkmark when a partially applied item is clicked', async ({ mount, page }) => {
     const onSelectChange = sinon.spy();
-    const wrapper = await mount(
-        <SelectMultiple
-            onSelect={onSelectChange}
-            aria-label="test"
-            data-test-id={SELECT_TEST_ID}
-            defaultValue={[]}
-            indeterminateValues={['partial', 'other-partial']}
-        >
-            <Select.Slot name="menu">
-                <Select.Item data-test-id={PARTIAL_ITEM_TEST_ID} value="partial">
-                    Partial item
-                </Select.Item>
-                <Select.Item data-test-id={PLAIN_ITEM_TEST_ID} value="other-partial">
-                    Other partial item
-                </Select.Item>
-            </Select.Slot>
-        </SelectMultiple>,
-    );
+    const wrapper = await mount<typeof SwapTheDashForACheckmark>('MultiselectIndeterminate/SwapTheDashForACheckmark', {
+        onSelectChange,
+    });
     await wrapper.getByTestId(SELECT_TEST_ID).click();
 
     const partialItem = page.getByTestId(PARTIAL_ITEM_TEST_ID);
@@ -101,43 +64,14 @@ test('swap the dash for a checkmark when a partially applied item is clicked', a
 });
 
 test('render the mixed count badge next to the selection badges', async ({ mount }) => {
-    const wrapper = await mount(
-        <SelectMultiple
-            aria-label="test"
-            data-test-id={SELECT_TEST_ID}
-            value={['selected']}
-            indeterminateValues={['partial', 'other-partial']}
-        >
-            <Select.Slot name="menu">
-                <Select.Item value="selected">Selected item</Select.Item>
-                <Select.Item value="partial">Partial item</Select.Item>
-                <Select.Item value="other-partial">Other partial item</Select.Item>
-            </Select.Slot>
-        </SelectMultiple>,
-    );
+    const wrapper = await mount('MultiselectIndeterminate/MixedCountBadgeNextToTheSelectionBadges');
 
     await expect(wrapper.getByTestId(MIXED_VALUE_TEST_ID)).toHaveText('2 mixed');
     await expect(wrapper.getByTestId('badge')).toHaveText('Selected item');
 });
 
 test('keep the mixed badge inside the field when the selection badges collapse', async ({ mount }) => {
-    const wrapper = await mount(
-        <div style={{ width: 300 }}>
-            <SelectMultiple
-                aria-label="test"
-                data-test-id={SELECT_TEST_ID}
-                value={['first', 'second', 'third']}
-                indeterminateValues={['partial']}
-            >
-                <Select.Slot name="menu">
-                    <Select.Item value="first">A long first value</Select.Item>
-                    <Select.Item value="second">A long second value</Select.Item>
-                    <Select.Item value="third">A long third value</Select.Item>
-                    <Select.Item value="partial">Partial item</Select.Item>
-                </Select.Slot>
-            </SelectMultiple>
-        </div>,
-    );
+    const wrapper = await mount('MultiselectIndeterminate/KeepTheMixedBadgeInsideTheField');
 
     // The badges collapsed, so an overflow badge stands in for the hidden ones.
     await expect(wrapper.getByText(/^\+\d+$/)).toBeVisible();
@@ -152,17 +86,7 @@ test('keep the mixed badge inside the field when the selection badges collapse',
 });
 
 test('replace the "+N" badge with a count once no selection badge fits', async ({ mount }) => {
-    const wrapper = await mount(
-        <div style={{ width: 150 }}>
-            <SelectMultiple aria-label="test" data-test-id={SELECT_TEST_ID} value={['first', 'second', 'third']}>
-                <Select.Slot name="menu">
-                    <Select.Item value="first">A long first value</Select.Item>
-                    <Select.Item value="second">A long second value</Select.Item>
-                    <Select.Item value="third">A long third value</Select.Item>
-                </Select.Slot>
-            </SelectMultiple>
-        </div>,
-    );
+    const wrapper = await mount('MultiselectIndeterminate/ReplaceTheNBadgeWithACount');
 
     await expect(wrapper.getByTestId(SELECTED_COUNT_TEST_ID)).toBeVisible();
     await expect(wrapper.getByTestId(SELECTED_COUNT_TEST_ID)).toHaveText('3 selected');
@@ -173,23 +97,7 @@ test('replace the "+N" badge with a count once no selection badge fits', async (
 });
 
 test('show both counts once no selection badge fits next to the mixed count', async ({ mount }) => {
-    const wrapper = await mount(
-        <div style={{ width: 200 }}>
-            <SelectMultiple
-                aria-label="test"
-                data-test-id={SELECT_TEST_ID}
-                value={['first', 'second', 'third']}
-                indeterminateValues={['partial']}
-            >
-                <Select.Slot name="menu">
-                    <Select.Item value="first">A long first value</Select.Item>
-                    <Select.Item value="second">A long second value</Select.Item>
-                    <Select.Item value="third">A long third value</Select.Item>
-                    <Select.Item value="partial">Partial item</Select.Item>
-                </Select.Slot>
-            </SelectMultiple>
-        </div>,
-    );
+    const wrapper = await mount('MultiselectIndeterminate/ShowBothCountsOnceNoSelectionBadgeFits');
 
     await expect(wrapper.getByTestId(SELECTED_COUNT_TEST_ID)).toHaveText('3 selected');
     await expect(wrapper.getByTestId(SELECTED_COUNT_TEST_ID)).toBeVisible();
@@ -199,23 +107,7 @@ test('show both counts once no selection badge fits next to the mixed count', as
 });
 
 test('collapse everything into a single "Mixed" badge once even the counts do not fit', async ({ mount }) => {
-    const wrapper = await mount(
-        <div style={{ width: 110 }}>
-            <SelectMultiple
-                aria-label="test"
-                data-test-id={SELECT_TEST_ID}
-                value={['first', 'second', 'third']}
-                indeterminateValues={['partial']}
-            >
-                <Select.Slot name="menu">
-                    <Select.Item value="first">A long first value</Select.Item>
-                    <Select.Item value="second">A long second value</Select.Item>
-                    <Select.Item value="third">A long third value</Select.Item>
-                    <Select.Item value="partial">Partial item</Select.Item>
-                </Select.Slot>
-            </SelectMultiple>
-        </div>,
-    );
+    const wrapper = await mount('MultiselectIndeterminate/CollapseEverythingIntoASingleMixedBadge');
 
     const mixedBadge = wrapper.getByTestId(MIXED_TEST_ID);
     await expect(mixedBadge).toHaveText('Mixed');

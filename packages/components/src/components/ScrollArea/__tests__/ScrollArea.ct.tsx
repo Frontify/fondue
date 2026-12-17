@@ -1,8 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
-
-import { ScrollArea } from '../ScrollArea';
+import { expect, test } from '@playwright/test';
 
 const SCROLLAREA_ROOT_TEST_ID = 'fondue-scroll-area';
 const SCROLLAREA_VIEWPORT_TEST_ID = 'fondue-scroll-area-viewport';
@@ -11,11 +9,7 @@ const SCROLLAREA_SCROLLBAR_VERTICAL_TEST_ID = 'fondue-scroll-area-vertical-scrol
 const SCROLLAREA_SCROLLBAR_HORIZONTAL_TEST_ID = 'fondue-scroll-area-horizontal-scrollbar';
 
 test('renders with default props', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div style={{ height: '1000px', width: '1000px' }}>Scrollable content</div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/DefaultProps');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     await expect(component).toBeVisible();
@@ -28,11 +22,7 @@ test('renders with default props', async ({ mount }) => {
 });
 
 test('renders with custom maxHeight and maxWidth', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea maxHeight="500px" maxWidth="800px" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div style={{ height: '1000px', width: '1000px' }}>Scrollable content</div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/CustomMaxHeightAndMaxWidth');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     await expect(component).toBeVisible();
@@ -45,11 +35,7 @@ test('renders with custom maxHeight and maxWidth', async ({ mount }) => {
 });
 
 test('renders scrollbars on hover', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea maxHeight="300px" maxWidth="300px" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div style={{ height: '1000px', width: '1000px' }}>Scrollable content</div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/ScrollbarsOnHover');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     const verticalScrollbar = component.getByTestId(SCROLLAREA_SCROLLBAR_VERTICAL_TEST_ID);
@@ -65,11 +51,7 @@ test('renders scrollbars on hover', async ({ mount }) => {
 });
 
 test('renders scrollbars always', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea type="always" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            Scrollable content
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/ScrollbarsAlways');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     const verticalScrollbar = component.getByTestId(SCROLLAREA_SCROLLBAR_VERTICAL_TEST_ID);
@@ -80,11 +62,7 @@ test('renders scrollbars always', async ({ mount }) => {
 });
 
 test('renders scrollbars only when content overflows (and it does not)', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea type="auto" maxHeight="300px" maxWidth="300px" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            Scrollable content
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/ScrollbarsOnlyWhenContentOverflows');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     const verticalScrollbar = component.getByTestId(SCROLLAREA_SCROLLBAR_VERTICAL_TEST_ID);
@@ -95,11 +73,7 @@ test('renders scrollbars only when content overflows (and it does not)', async (
 });
 
 test('renders scrollbars only when content overflows (and it does)', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea type="auto" maxHeight="300px" maxWidth="300px" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div style={{ height: '1000px', width: '1000px' }}>Scrollable content</div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/ScrollbarsOnlyWhenContentOverflowsAnd');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     const verticalScrollbar = component.getByTestId(SCROLLAREA_SCROLLBAR_VERTICAL_TEST_ID);
@@ -110,11 +84,7 @@ test('renders scrollbars only when content overflows (and it does)', async ({ mo
 });
 
 test('renders scrollbars only when scrolling', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea type="scroll" maxHeight="300px" maxWidth="300px" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div style={{ height: '1000px', width: '1000px' }}>Scrollable content</div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/ScrollbarsOnlyWhenScrolling');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     const verticalScrollbar = component.getByTestId(SCROLLAREA_SCROLLBAR_VERTICAL_TEST_ID);
@@ -134,17 +104,7 @@ test('renders scrollbars only when scrolling', async ({ mount }) => {
 });
 
 test('scrolls content vertically by dragging the scrollbar thumb', async ({ mount, page }) => {
-    const wrapper = await mount(
-        <ScrollArea maxHeight="300px" maxWidth="300px" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div style={{ height: '1000px', width: '100%' }}>
-                {Array.from({ length: 20 }, (_, i) => (
-                    <p key={i} data-test-id={`paragraph-${i}`}>
-                        Paragraph {i + 1}
-                    </p>
-                ))}
-            </div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/ScrollsContentVerticallyByDraggingTheScrollbarThumb');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     await component.hover();
@@ -174,15 +134,7 @@ test('scrolls content vertically by dragging the scrollbar thumb', async ({ moun
 });
 
 test('scrolls content horizontally by dragging the scrollbar thumb', async ({ mount, page }) => {
-    const wrapper = await mount(
-        <ScrollArea maxHeight="300px" maxWidth="300px" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div style={{ height: '100%', width: '1000px' }}>
-                <p style={{ whiteSpace: 'nowrap' }} data-test-id="long-text">
-                    {Array.from({ length: 50 }, (_, i) => `Word${i} `).join('')}
-                </p>
-            </div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/ScrollsContentHorizontallyByDraggingTheScrollbarThumb');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     await component.hover();
@@ -211,11 +163,7 @@ test('scrolls content horizontally by dragging the scrollbar thumb', async ({ mo
 });
 
 test('renders corner when both scrollbars are visible', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea maxHeight="300px" maxWidth="300px" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div style={{ height: '1000px', width: '1000px' }}>Scrollable content</div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/ScrollbarsOnHover');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     await component.hover();
@@ -225,65 +173,39 @@ test('renders corner when both scrollbars are visible', async ({ mount }) => {
     await expect(corner).toBeVisible();
 });
 test('should render no padding', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div />
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/NoPadding');
     const component = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
 
     await expect(component).toHaveCSS('padding', '0px');
 });
 
 test('should render tight padding', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea padding="tight" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div />
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/TightPadding');
     const component = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
 
     await expect(component).toHaveCSS('padding', '8px');
 });
 
 test('should render compact padding', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea padding="compact" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div />
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/CompactPadding');
     const component = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
     await expect(component).toHaveCSS('padding', '8px 16px');
 });
 
 test('should render comfortable padding', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea padding="comfortable" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div />
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/ComfortablePadding');
     const component = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
     await expect(component).toHaveCSS('padding', '16px 24px');
 });
 
 test('should render spacious padding', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea padding="spacious" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div />
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/SpaciousPadding');
     const component = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
     await expect(component).toHaveCSS('padding', '24px 40px');
 });
 
 test('renders without gutter', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea maxHeight={500} maxWidth={600} data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div data-test-id={SCROLLAREA_CONTENT_TEST_ID} style={{ height: '1000px', width: '100%' }}>
-                Scrollable content
-            </div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/WithoutGutter');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     await expect(component).toBeVisible();
@@ -294,13 +216,7 @@ test('renders without gutter', async ({ mount }) => {
 });
 
 test('renders with gutter', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea maxHeight={500} maxWidth={600} scrollbarGutter="stable" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div data-test-id={SCROLLAREA_CONTENT_TEST_ID} style={{ height: '1000px', width: '100%' }}>
-                Scrollable content
-            </div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/Gutter');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     await expect(component).toBeVisible();
@@ -311,13 +227,7 @@ test('renders with gutter', async ({ mount }) => {
 });
 
 test('renders with gutter when type is always', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea maxHeight={500} maxWidth={600} type="always" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div data-test-id={SCROLLAREA_CONTENT_TEST_ID} style={{ height: '1000px', width: '100%' }}>
-                Scrollable content
-            </div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/GutterWhenTypeIsAlways');
     const component = wrapper.getByTestId(SCROLLAREA_ROOT_TEST_ID);
 
     await expect(component).toBeVisible();
@@ -328,17 +238,7 @@ test('renders with gutter when type is always', async ({ mount }) => {
 });
 
 test('programmatically scrolls vertically using ref', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea maxHeight="300px" maxWidth="300px" type="always" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div style={{ height: '1000px' }}>
-                {Array.from({ length: 50 }, (_, i) => (
-                    <p key={i} data-test-id={`paragraph-${i}`}>
-                        Paragraph {i + 1}
-                    </p>
-                ))}
-            </div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/ProgrammaticallyScrollsVerticallyUsingRef');
 
     const viewport = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
 
@@ -352,13 +252,7 @@ test('programmatically scrolls vertically using ref', async ({ mount }) => {
 });
 
 test('programmatically scrolls horizontally using ref', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea maxHeight="300px" maxWidth="300px" type="always" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div style={{ width: '1000px' }}>
-                <p style={{ whiteSpace: 'nowrap' }}>{Array.from({ length: 100 }, (_, i) => `Word${i} `).join('')}</p>
-            </div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/ProgrammaticallyScrollsHorizontallyUsingRef');
 
     const viewport = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
 
@@ -372,11 +266,7 @@ test('programmatically scrolls horizontally using ref', async ({ mount }) => {
 });
 
 test('reads scroll position and dimensions via viewport ref', async ({ mount }) => {
-    const wrapper = await mount(
-        <ScrollArea maxHeight="300px" maxWidth="300px" type="always" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
-            <div style={{ height: '1000px', width: '1000px' }}>Scrollable content</div>
-        </ScrollArea>,
-    );
+    const wrapper = await mount('ScrollArea/ReadsScrollPositionAndDimensionsViaViewportRef');
 
     const viewport = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
 

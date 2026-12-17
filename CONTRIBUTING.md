@@ -64,6 +64,7 @@ This will add a folder inside `src/components` with the name `FancyComponent` co
 - `FancyComponent.tsx` - Your React component 🧙‍♀️
 - `FancyComponent.spec.ts` - Unit tests 🔬
 - `FancyComponent.ct.tsx` - Visual/component tests with Playwright 🎭
+- `FancyComponent.ct.fixtures.tsx` - The JSX that the Playwright tests mount: `mount('FancyComponent/Default')` renders its `Default` export 🧩
 - `FancyComponent.stories.tsx` - Storybook stories 📄
 - `styles/fancy-component.module.scss` - SCSS module for styling 🎨
 

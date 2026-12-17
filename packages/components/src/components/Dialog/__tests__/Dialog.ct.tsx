@@ -1,26 +1,26 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 import sinon from 'sinon';
 
-import { Button } from '#/components/Button/Button';
-import { Dropdown } from '#/components/Dropdown/Dropdown';
-import { TextInput } from '#/components/TextInput/TextInput';
-import { Tooltip } from '#/components/Tooltip/Tooltip';
 import { FOCUS_BORDER_CSS, FOCUS_OUTLINE_CSS } from '#/helpers/constants';
 
-import { Dialog } from '../Dialog';
-
-import { DialogWithCustomContainer } from './DialogWithCustomContainer';
+import {
+    type CallEventHandlerOnOpenAndClose,
+    type CallOnEscapeKeyDownWhenEscape,
+    type CloseInnerDialogBeforeOuterDialogWhenEscape,
+    type ForwardOnEscapeKeyDownWhenDismissable,
+    type PreventDialogCloseWhenOnEscapeKeyDown,
+} from './Dialog.ct.fixtures';
 
 const DIALOG_TRIGGER_TEXT = 'Click Me';
 const DIALOG_TRIGGER_TEST_ID = 'fondue-dialog-trigger';
-const DIALOG_HEADER_TEXT = 'Dialog Header';
+
 const DIALOG_HEADER_TEST_ID = 'fondue-dialog-header';
 const DIALOG_HEADER_CLOSE_TEST_ID = 'fondue-dialog-header-close';
 const DIALOG_BODY_TEXT = 'Dialog Body';
 const DIALOG_BODY_TEST_ID = 'fondue-dialog-body';
-const DIALOG_FOOTER_TEXT = 'Dialog Footer';
+
 const DIALOG_FOOTER_TEST_ID = 'fondue-dialog-footer';
 const DIALOG_CONTENT_TEST_ID = 'fondue-dialog-content';
 const DIALOG_SIDE_CONTENT_TEST_ID = 'fondue-dialog-side-content';
@@ -29,44 +29,13 @@ const TEXT_INPUT_TEST_ID_2 = 'fondue-text-input-2';
 const TEXT_INPUT_TEST_ID_3 = 'fondue-text-input-3';
 
 test('should render without error', async ({ mount }) => {
-    const component = await mount(
-        <Dialog.Root>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.SideContent data-test-id={DIALOG_SIDE_CONTENT_TEST_ID}>
-                    <div className="tw-bg-success tw-h-full tw-w-full"></div>
-                </Dialog.SideContent>
-                <Dialog.Header data-test-id={DIALOG_HEADER_TEST_ID}>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>{DIALOG_BODY_TEXT}</Dialog.Body>
-                <Dialog.Footer data-test-id={DIALOG_FOOTER_TEST_ID}>{DIALOG_FOOTER_TEXT}</Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    const component = await mount('Dialog/Default');
     await expect(component).toBeVisible();
     await expect(component).toContainText(DIALOG_TRIGGER_TEXT);
 });
 
 test('should render no padding', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.Header padding="none" data-test-id={DIALOG_HEADER_TEST_ID}>
-                    {DIALOG_HEADER_TEXT}
-                </Dialog.Header>
-                <Dialog.Body padding="none" data-test-id={DIALOG_BODY_TEST_ID}>
-                    {DIALOG_BODY_TEXT}
-                </Dialog.Body>
-                <Dialog.Footer padding="none" data-test-id={DIALOG_FOOTER_TEST_ID}>
-                    {DIALOG_FOOTER_TEXT}
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/NoPadding');
     const dialogContent = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(dialogContent.getByTestId(DIALOG_HEADER_TEST_ID)).toHaveCSS('padding', '0px');
     await expect(dialogContent.getByTestId(DIALOG_BODY_TEST_ID)).toHaveCSS('padding', '0px');
@@ -74,24 +43,7 @@ test('should render no padding', async ({ mount, page }) => {
 });
 
 test('should render tight padding', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.Header padding="tight" data-test-id={DIALOG_HEADER_TEST_ID}>
-                    {DIALOG_HEADER_TEXT}
-                </Dialog.Header>
-                <Dialog.Body padding="tight" data-test-id={DIALOG_BODY_TEST_ID}>
-                    {DIALOG_BODY_TEXT}
-                </Dialog.Body>
-                <Dialog.Footer padding="tight" data-test-id={DIALOG_FOOTER_TEST_ID}>
-                    {DIALOG_FOOTER_TEXT}
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/TightPadding');
     const dialogContent = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(dialogContent.getByTestId(DIALOG_HEADER_TEST_ID)).toHaveCSS('padding', '8px');
     await expect(dialogContent.getByTestId(DIALOG_BODY_TEST_ID)).toHaveCSS('padding', '8px');
@@ -99,24 +51,7 @@ test('should render tight padding', async ({ mount, page }) => {
 });
 
 test('should render compact padding', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.Header padding="compact" data-test-id={DIALOG_HEADER_TEST_ID}>
-                    {DIALOG_HEADER_TEXT}
-                </Dialog.Header>
-                <Dialog.Body padding="compact" data-test-id={DIALOG_BODY_TEST_ID}>
-                    {DIALOG_BODY_TEXT}
-                </Dialog.Body>
-                <Dialog.Footer padding="compact" data-test-id={DIALOG_FOOTER_TEST_ID}>
-                    {DIALOG_FOOTER_TEXT}
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/CompactPadding');
     const dialogContent = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(dialogContent.getByTestId(DIALOG_HEADER_TEST_ID)).toHaveCSS('padding', '16px');
     await expect(dialogContent.getByTestId(DIALOG_BODY_TEST_ID)).toHaveCSS('padding', '8px 16px');
@@ -124,24 +59,7 @@ test('should render compact padding', async ({ mount, page }) => {
 });
 
 test('should render comfortable padding', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.Header padding="comfortable" data-test-id={DIALOG_HEADER_TEST_ID}>
-                    {DIALOG_HEADER_TEXT}
-                </Dialog.Header>
-                <Dialog.Body padding="comfortable" data-test-id={DIALOG_BODY_TEST_ID}>
-                    {DIALOG_BODY_TEXT}
-                </Dialog.Body>
-                <Dialog.Footer padding="comfortable" data-test-id={DIALOG_FOOTER_TEST_ID}>
-                    <Button>{DIALOG_FOOTER_TEXT}</Button>
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/ComfortablePadding');
     const dialogContent = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(dialogContent.getByTestId(DIALOG_HEADER_TEST_ID)).toHaveCSS('padding', '24px');
     await expect(dialogContent.getByTestId(DIALOG_BODY_TEST_ID)).toHaveCSS('padding', '16px 24px');
@@ -149,24 +67,7 @@ test('should render comfortable padding', async ({ mount, page }) => {
 });
 
 test('should render spacious padding', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.Header padding="spacious" data-test-id={DIALOG_HEADER_TEST_ID}>
-                    {DIALOG_HEADER_TEXT}
-                </Dialog.Header>
-                <Dialog.Body padding="spacious" data-test-id={DIALOG_BODY_TEST_ID}>
-                    {DIALOG_BODY_TEXT}
-                </Dialog.Body>
-                <Dialog.Footer padding="spacious" data-test-id={DIALOG_FOOTER_TEST_ID}>
-                    <Button>{DIALOG_FOOTER_TEXT}</Button>
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/SpaciousPadding');
     const dialogContent = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(dialogContent.getByTestId(DIALOG_HEADER_TEST_ID)).toHaveCSS('padding', '40px');
     await expect(dialogContent.getByTestId(DIALOG_BODY_TEST_ID)).toHaveCSS('padding', '24px 40px');
@@ -174,50 +75,14 @@ test('should render spacious padding', async ({ mount, page }) => {
 });
 
 test('should render trigger element', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.SideContent data-test-id={DIALOG_SIDE_CONTENT_TEST_ID}>
-                    <div className="tw-bg-success tw-h-full tw-w-full"></div>
-                </Dialog.SideContent>
-                <Dialog.Header data-test-id={DIALOG_HEADER_TEST_ID}>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>{DIALOG_BODY_TEXT}</Dialog.Body>
-                <Dialog.Footer data-test-id={DIALOG_FOOTER_TEST_ID}>
-                    <div className="tw-flex tw-h-fit tw-justify-end tw-gap-2">
-                        <Button>{DIALOG_FOOTER_TEXT}</Button>
-                    </div>
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/TriggerElement');
     const triggerElement = page.getByTestId(DIALOG_TRIGGER_TEST_ID);
     await expect(triggerElement).toBeVisible();
     await expect(triggerElement).toContainText(DIALOG_TRIGGER_TEXT);
 });
 
 test('should open on trigger click', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.SideContent data-test-id={DIALOG_SIDE_CONTENT_TEST_ID}>
-                    <div className="tw-bg-success tw-h-full tw-w-full"></div>
-                </Dialog.SideContent>
-                <Dialog.Header data-test-id={DIALOG_HEADER_TEST_ID}>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>{DIALOG_BODY_TEXT}</Dialog.Body>
-                <Dialog.Footer data-test-id={DIALOG_FOOTER_TEST_ID}>
-                    <div className="tw-flex tw-h-fit tw-justify-end tw-gap-2">
-                        <Button>{DIALOG_FOOTER_TEXT}</Button>
-                    </div>
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/TriggerElement');
     const triggerElement = page.getByTestId(DIALOG_TRIGGER_TEST_ID);
     const contentElement = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(triggerElement).toBeVisible();
@@ -227,25 +92,7 @@ test('should open on trigger click', async ({ mount, page }) => {
 });
 
 test('should close on close button click', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.SideContent data-test-id={DIALOG_SIDE_CONTENT_TEST_ID}>
-                    <div className="tw-bg-success tw-h-full tw-w-full"></div>
-                </Dialog.SideContent>
-                <Dialog.Header data-test-id={DIALOG_HEADER_TEST_ID}>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>{DIALOG_BODY_TEXT}</Dialog.Body>
-                <Dialog.Footer data-test-id={DIALOG_FOOTER_TEST_ID}>
-                    <div className="tw-flex tw-h-fit tw-justify-end tw-gap-2">
-                        <Button>{DIALOG_FOOTER_TEXT}</Button>
-                    </div>
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/TriggerElement');
     const triggerElement = page.getByTestId(DIALOG_TRIGGER_TEST_ID);
     const contentElement = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     const closeElement = page.getByTestId(DIALOG_HEADER_CLOSE_TEST_ID);
@@ -258,25 +105,7 @@ test('should close on close button click', async ({ mount, page }) => {
 });
 
 test('should open show open from prop', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.SideContent data-test-id={DIALOG_SIDE_CONTENT_TEST_ID}>
-                    <div className="tw-bg-success tw-h-full tw-w-full"></div>
-                </Dialog.SideContent>
-                <Dialog.Header data-test-id={DIALOG_HEADER_TEST_ID}>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>{DIALOG_BODY_TEXT}</Dialog.Body>
-                <Dialog.Footer data-test-id={DIALOG_FOOTER_TEST_ID}>
-                    <div className="tw-flex tw-h-fit tw-justify-end tw-gap-2">
-                        <Button>{DIALOG_FOOTER_TEXT}</Button>
-                    </div>
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/OpenShowOpenFromProp');
     const triggerElement = page.getByTestId(DIALOG_TRIGGER_TEST_ID);
     const contentElement = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(triggerElement).toBeVisible();
@@ -285,25 +114,7 @@ test('should open show open from prop', async ({ mount, page }) => {
 
 test('should call event handler on open and close', async ({ mount, page }) => {
     const onOpenChange = sinon.spy();
-    await mount(
-        <Dialog.Root onOpenChange={onOpenChange}>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.SideContent data-test-id={DIALOG_SIDE_CONTENT_TEST_ID}>
-                    <div className="tw-bg-success tw-h-full tw-w-full"></div>
-                </Dialog.SideContent>
-                <Dialog.Header data-test-id={DIALOG_HEADER_TEST_ID}>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>{DIALOG_BODY_TEXT}</Dialog.Body>
-                <Dialog.Footer data-test-id={DIALOG_FOOTER_TEST_ID}>
-                    <div className="tw-flex tw-h-fit tw-justify-end tw-gap-2">
-                        <Button>{DIALOG_FOOTER_TEXT}</Button>
-                    </div>
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount<typeof CallEventHandlerOnOpenAndClose>('Dialog/CallEventHandlerOnOpenAndClose', { onOpenChange });
     const triggerElement = page.getByTestId(DIALOG_TRIGGER_TEST_ID);
     const closeElement = page.getByTestId(DIALOG_HEADER_CLOSE_TEST_ID);
     expect(onOpenChange.callCount).toBe(0);
@@ -314,17 +125,7 @@ test('should call event handler on open and close', async ({ mount, page }) => {
 });
 
 test('should render the header close button as a single tab stop', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root>
-            <Dialog.Trigger>
-                <Button data-test-id={DIALOG_TRIGGER_TEST_ID}>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.Header data-test-id={DIALOG_HEADER_TEST_ID}>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>{DIALOG_BODY_TEXT}</Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/HeaderCloseButtonAsASingleTabStop');
     await page.getByTestId(DIALOG_TRIGGER_TEST_ID).click();
     const closeElement = page.getByTestId(DIALOG_HEADER_CLOSE_TEST_ID);
     await expect(closeElement).toBeVisible();
@@ -333,25 +134,7 @@ test('should render the header close button as a single tab stop', async ({ moun
 });
 
 test('should show layout elements', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.SideContent data-test-id={DIALOG_SIDE_CONTENT_TEST_ID}>
-                    <div className="tw-bg-success tw-h-full tw-w-full"></div>
-                </Dialog.SideContent>
-                <Dialog.Header data-test-id={DIALOG_HEADER_TEST_ID}>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>{DIALOG_BODY_TEXT}</Dialog.Body>
-                <Dialog.Footer data-test-id={DIALOG_FOOTER_TEST_ID}>
-                    <div className="tw-flex tw-h-fit tw-justify-end tw-gap-2">
-                        <Button>{DIALOG_FOOTER_TEXT}</Button>
-                    </div>
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/OpenShowOpenFromProp');
     const sideContentElement = page.getByTestId(DIALOG_SIDE_CONTENT_TEST_ID);
     const headerElement = page.getByTestId(DIALOG_HEADER_TEST_ID);
     const bodyElement = page.getByTestId(DIALOG_BODY_TEST_ID);
@@ -363,20 +146,7 @@ test('should show layout elements', async ({ mount, page }) => {
 });
 
 test('should render focus visible input on enter press', async ({ mount, page }) => {
-    const component = await mount(
-        <Dialog.Root>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content>
-                <Dialog.Body>
-                    <TextInput data-test-id={TEXT_INPUT_TEST_ID_1} />
-                    <TextInput data-test-id={TEXT_INPUT_TEST_ID_2} />
-                    <TextInput data-test-id={TEXT_INPUT_TEST_ID_3} />
-                </Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    const component = await mount('Dialog/FocusVisibleInputOnEnterPress');
     const dialogTrigger = page.getByTestId(DIALOG_TRIGGER_TEST_ID);
     const textInput1 = page.getByTestId(TEXT_INPUT_TEST_ID_1);
     const textInput2 = page.getByTestId(TEXT_INPUT_TEST_ID_2);
@@ -396,20 +166,7 @@ test('should render focus visible input on enter press', async ({ mount, page })
 });
 
 test('should not render focus visible input on click', async ({ mount, page }) => {
-    const component = await mount(
-        <Dialog.Root>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content>
-                <Dialog.Body>
-                    <TextInput data-test-id={TEXT_INPUT_TEST_ID_1} />
-                    <TextInput data-test-id={TEXT_INPUT_TEST_ID_2} />
-                    <TextInput data-test-id={TEXT_INPUT_TEST_ID_3} />
-                </Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    const component = await mount('Dialog/FocusVisibleInputOnEnterPress');
     const dialogTrigger = page.getByTestId(DIALOG_TRIGGER_TEST_ID);
     const textInput1 = page.getByTestId(TEXT_INPUT_TEST_ID_1);
     const textInput2 = page.getByTestId(TEXT_INPUT_TEST_ID_2);
@@ -429,18 +186,7 @@ test('should not render focus visible input on click', async ({ mount, page }) =
 });
 
 test('should render borders on footer and header by default', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content>
-                <Dialog.Header data-test-id={DIALOG_HEADER_TEST_ID}>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>{DIALOG_BODY_TEXT}</Dialog.Body>
-                <Dialog.Footer data-test-id={DIALOG_FOOTER_TEST_ID}>{DIALOG_FOOTER_TEXT}</Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/BordersOnFooterAndHeaderByDefault');
     const headerElement = page.getByTestId(DIALOG_HEADER_TEST_ID);
     const footerElement = page.getByTestId(DIALOG_FOOTER_TEST_ID);
     const headerBorderWidth = await headerElement.evaluate(
@@ -454,22 +200,7 @@ test('should render borders on footer and header by default', async ({ mount, pa
 });
 
 test('should not render borders when showBorder is false', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content>
-                <Dialog.Header showBorder={false} data-test-id={DIALOG_HEADER_TEST_ID}>
-                    {DIALOG_HEADER_TEXT}
-                </Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>{DIALOG_BODY_TEXT}</Dialog.Body>
-                <Dialog.Footer showBorder={false} data-test-id={DIALOG_FOOTER_TEST_ID}>
-                    {DIALOG_FOOTER_TEXT}
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/NotRenderBordersWhenShowBorderIsFalse');
     const headerElement = page.getByTestId(DIALOG_HEADER_TEST_ID);
     const footerElement = page.getByTestId(DIALOG_FOOTER_TEST_ID);
     await expect(headerElement).not.toHaveCSS('border-bottom-width', '1px');
@@ -477,22 +208,7 @@ test('should not render borders when showBorder is false', async ({ mount, page 
 });
 
 test('should have its content to expand to max width set by user', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-
-            <Dialog.Content maxWidth="810px">
-                <Dialog.Header showBorder={false} data-test-id={DIALOG_HEADER_TEST_ID}>
-                    <Dialog.Title>{DIALOG_HEADER_TEXT}</Dialog.Title>
-                </Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>
-                    <div style={{ width: '1234px' }}>Content</div>
-                </Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/HaveItsContentToExpandToMaxWidth');
 
     const contentElement = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(contentElement).toHaveCSS('max-width', '810px');
@@ -500,33 +216,13 @@ test('should have its content to expand to max width set by user', async ({ moun
 });
 
 test('should render fit size by default', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.Header data-test-id={DIALOG_HEADER_TEST_ID}>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>{DIALOG_BODY_TEXT}</Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/FitSizeByDefault');
     const contentElement = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(contentElement).toHaveAttribute('data-dialog-size', 'fit');
 });
 
 test('should render fullscreen size', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content size="fullscreen" data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.Header data-test-id={DIALOG_HEADER_TEST_ID}>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body data-test-id={DIALOG_BODY_TEST_ID}>{DIALOG_BODY_TEXT}</Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/FullscreenSize');
     const contentElement = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(contentElement).toHaveAttribute('data-dialog-size', 'fullscreen');
 
@@ -540,19 +236,7 @@ test('should render fullscreen size', async ({ mount, page }) => {
 });
 
 test('should focus first input in body when dialog opens', async ({ mount, page }) => {
-    const component = await mount(
-        <Dialog.Root>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content>
-                <Dialog.Header>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body>
-                    <input data-test-id={TEXT_INPUT_TEST_ID_1} />
-                </Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    const component = await mount('Dialog/FocusFirstInputInBodyWhenDialogOpens');
 
     const dialogTrigger = page.getByTestId(DIALOG_TRIGGER_TEST_ID);
 
@@ -568,25 +252,7 @@ test('should focus first input in body when dialog opens', async ({ mount, page 
 });
 
 test('should not focus the tooltip trigger when dialog opens', async ({ mount, page }) => {
-    const component = await mount(
-        <Dialog.Root>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content>
-                <Dialog.Header>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body>
-                    <Tooltip.Root>
-                        <Tooltip.Trigger data-test-id="tooltip-trigger">Tooltip Trigger</Tooltip.Trigger>
-                        <Tooltip.Content side="right" padding="compact">
-                            Tooltip Content
-                        </Tooltip.Content>
-                    </Tooltip.Root>
-                    <input data-test-id={TEXT_INPUT_TEST_ID_1} />
-                </Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    const component = await mount('Dialog/NotFocusTheTooltipTriggerWhenDialogOpens');
 
     const dialogTrigger = page.getByTestId(DIALOG_TRIGGER_TEST_ID);
 
@@ -600,23 +266,7 @@ test('should not focus the tooltip trigger when dialog opens', async ({ mount, p
 });
 
 test('should focus first button in footer when body has no focusable elements', async ({ mount, page }) => {
-    const component = await mount(
-        <Dialog.Root>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content>
-                <Dialog.Header>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body>
-                    <p>Just some text, no focusable elements</p>
-                </Dialog.Body>
-                <Dialog.Footer>
-                    <Button data-test-id="footer-button-1">Cancel</Button>
-                    <Button data-test-id="footer-button-2">Submit</Button>
-                </Dialog.Footer>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    const component = await mount('Dialog/FocusFirstButtonInFooterWhenBody');
 
     const dialogTrigger = page.getByTestId(DIALOG_TRIGGER_TEST_ID);
 
@@ -632,17 +282,7 @@ test('should focus first button in footer when body has no focusable elements', 
 
 test('should call onEscapeKeyDown when escape is pressed', async ({ mount, page }) => {
     const onEscapeKeyDown = sinon.spy();
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID} onEscapeKeyDown={onEscapeKeyDown}>
-                <Dialog.Header>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body>{DIALOG_BODY_TEXT}</Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount<typeof CallOnEscapeKeyDownWhenEscape>('Dialog/CallOnEscapeKeyDownWhenEscape', { onEscapeKeyDown });
 
     const contentElement = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(contentElement).toBeVisible();
@@ -652,20 +292,10 @@ test('should call onEscapeKeyDown when escape is pressed', async ({ mount, page 
 });
 
 test('should prevent dialog close when onEscapeKeyDown calls preventDefault', async ({ mount, page }) => {
-    const onEscapeKeyDown = sinon.spy((event: KeyboardEvent) => {
-        event.preventDefault();
+    const onEscapeKeyDown = sinon.spy();
+    await mount<typeof PreventDialogCloseWhenOnEscapeKeyDown>('Dialog/PreventDialogCloseWhenOnEscapeKeyDown', {
+        onEscapeKeyDown,
     });
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID} onEscapeKeyDown={onEscapeKeyDown}>
-                <Dialog.Header>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body>{DIALOG_BODY_TEXT}</Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
 
     const contentElement = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(contentElement).toBeVisible();
@@ -677,27 +307,7 @@ test('should prevent dialog close when onEscapeKeyDown calls preventDefault', as
 });
 
 test('should close nested dropdown before dialog when escape is pressed', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root>
-            <Dialog.Trigger data-test-id="dialog-trigger">
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.Header>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body>
-                    <Dropdown.Root>
-                        <Dropdown.Trigger>
-                            <Button data-test-id="nested-dropdown-trigger">Open Dropdown</Button>
-                        </Dropdown.Trigger>
-                        <Dropdown.Content data-test-id="nested-dropdown-content">
-                            <Dropdown.Item onSelect={() => {}}>Item 1</Dropdown.Item>
-                            <Dropdown.Item onSelect={() => {}}>Item 2</Dropdown.Item>
-                        </Dropdown.Content>
-                    </Dropdown.Root>
-                </Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/CloseNestedDropdownBeforeDialogWhenEscape');
 
     // Open the dialog
     const dialogTrigger = page.getByTestId('dialog-trigger');
@@ -723,17 +333,7 @@ test('should close nested dropdown before dialog when escape is pressed', async 
 });
 
 test('should not close on escape when dismissable is false', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open dismissable={false}>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.Header>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body>{DIALOG_BODY_TEXT}</Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/NotCloseOnEscapeWhenDismissableIsFalse');
 
     const contentElement = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(contentElement).toBeVisible();
@@ -742,17 +342,7 @@ test('should not close on escape when dismissable is false', async ({ mount, pag
 });
 
 test('should not close on underlay click when dismissable is false', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open dismissable={false} modal>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID} showUnderlay>
-                <Dialog.Header>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body>{DIALOG_BODY_TEXT}</Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/NotCloseOnUnderlayClickWhenDismissable');
 
     const contentElement = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(contentElement).toBeVisible();
@@ -763,17 +353,7 @@ test('should not close on underlay click when dismissable is false', async ({ mo
 });
 
 test('should still close via Dialog.Close when dismissable is false', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root dismissable={false}>
-            <Dialog.Trigger data-test-id={DIALOG_TRIGGER_TEST_ID}>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.Header data-test-id={DIALOG_HEADER_TEST_ID}>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body>{DIALOG_BODY_TEXT}</Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/StillCloseViaDialogCloseWhenDismissable');
 
     const triggerElement = page.getByTestId(DIALOG_TRIGGER_TEST_ID);
     const contentElement = page.getByTestId(DIALOG_CONTENT_TEST_ID);
@@ -788,17 +368,9 @@ test('should still close via Dialog.Close when dismissable is false', async ({ m
 
 test('should forward onEscapeKeyDown when dismissable is false', async ({ mount, page }) => {
     const onEscapeKeyDown = sinon.spy();
-    await mount(
-        <Dialog.Root open dismissable={false}>
-            <Dialog.Trigger>
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID} onEscapeKeyDown={onEscapeKeyDown}>
-                <Dialog.Header>{DIALOG_HEADER_TEXT}</Dialog.Header>
-                <Dialog.Body>{DIALOG_BODY_TEXT}</Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount<typeof ForwardOnEscapeKeyDownWhenDismissable>('Dialog/ForwardOnEscapeKeyDownWhenDismissable', {
+        onEscapeKeyDown,
+    });
 
     const contentElement = page.getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(contentElement).toBeVisible();
@@ -815,26 +387,9 @@ test('should close inner dialog before outer dialog when escape is pressed in ne
     const outerOnEscapeKeyDown = sinon.spy();
     const innerOnEscapeKeyDown = sinon.spy();
 
-    await mount(
-        <Dialog.Root>
-            <Dialog.Trigger data-test-id="outer-dialog-trigger">
-                <Button>{DIALOG_TRIGGER_TEXT}</Button>
-            </Dialog.Trigger>
-            <Dialog.Content data-test-id="outer-dialog-content" onEscapeKeyDown={outerOnEscapeKeyDown}>
-                <Dialog.Header>Outer Dialog</Dialog.Header>
-                <Dialog.Body>
-                    <Dialog.Root>
-                        <Dialog.Trigger data-test-id="inner-dialog-trigger">
-                            <Button>Open Inner Dialog</Button>
-                        </Dialog.Trigger>
-                        <Dialog.Content data-test-id="inner-dialog-content" onEscapeKeyDown={innerOnEscapeKeyDown}>
-                            <Dialog.Header>Inner Dialog</Dialog.Header>
-                            <Dialog.Body>Inner dialog content</Dialog.Body>
-                        </Dialog.Content>
-                    </Dialog.Root>
-                </Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
+    await mount<typeof CloseInnerDialogBeforeOuterDialogWhenEscape>(
+        'Dialog/CloseInnerDialogBeforeOuterDialogWhenEscape',
+        { outerOnEscapeKeyDown, innerOnEscapeKeyDown },
     );
 
     // Open the outer dialog
@@ -869,22 +424,14 @@ test('should close inner dialog before outer dialog when escape is pressed in ne
 });
 
 test('should portal into document.body by default', async ({ mount, page }) => {
-    await mount(
-        <Dialog.Root open>
-            <Dialog.Content data-test-id={DIALOG_CONTENT_TEST_ID}>
-                <Dialog.Body>{DIALOG_BODY_TEXT}</Dialog.Body>
-            </Dialog.Content>
-        </Dialog.Root>,
-    );
+    await mount('Dialog/PortalIntoDocumentBodyByDefault');
 
     await expect(page.getByTestId(DIALOG_CONTENT_TEST_ID)).toBeVisible();
     await expect(page.locator('#root').getByTestId(DIALOG_CONTENT_TEST_ID)).toHaveCount(0);
 });
 
 test('should render inside the given container', async ({ mount, page }) => {
-    await mount(
-        <DialogWithCustomContainer containerTestId="custom-container" contentTestId={DIALOG_CONTENT_TEST_ID} />,
-    );
+    await mount('Dialog/InsideTheGivenContainer');
 
     const dialogContent = page.getByTestId('custom-container').getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(dialogContent).toBeVisible();

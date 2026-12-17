@@ -1,8 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 
-import { OrderableList } from '../OrderableList';
+import {
+    type CallOnSelectOnClick,
+    type NotBeDraggableFromContentAreaWhenDisabled,
+    type NotLeaveStaleAccessibilityAttributesOnTheItem,
+    type ToggleSelectionOnClickWhenAlreadySelected,
+} from './OrderableList.ct.fixtures';
 
 const LIST_TEST_ID = 'fondue-orderable-list';
 const ITEM_TEST_ID = 'fondue-orderable-list-item';
@@ -10,19 +15,7 @@ const ITEM_TEST_ID = 'fondue-orderable-list-item';
 test.describe('OrderableList', () => {
     test.describe('rendering', () => {
         test('should render all items', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1', '2', '3']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                    <OrderableList.Item id="2">
-                        <OrderableList.ItemTitle>Item 2</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                    <OrderableList.Item id="3">
-                        <OrderableList.ItemTitle>Item 3</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/AllItems');
 
             await expect(component.getByText('Item 1')).toBeVisible();
             await expect(component.getByText('Item 2')).toBeVisible();
@@ -30,19 +23,7 @@ test.describe('OrderableList', () => {
         });
 
         test('should render items in the given order', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['3', '1', '2']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                    <OrderableList.Item id="2">
-                        <OrderableList.ItemTitle>Item 2</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                    <OrderableList.Item id="3">
-                        <OrderableList.ItemTitle>Item 3</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/ItemsInTheGivenOrder');
 
             const items = component.locator(`[data-test-id="${ITEM_TEST_ID}"]`);
             await expect(items.nth(0)).toContainText('Item 3');
@@ -51,61 +32,26 @@ test.describe('OrderableList', () => {
         });
 
         test('should render descriptions', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.ItemDescription>Description 1</OrderableList.ItemDescription>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/Descriptions');
 
             await expect(component.getByText('Description 1')).toBeVisible();
         });
 
         test('should render drag handles', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1', '2']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                    <OrderableList.Item id="2">
-                        <OrderableList.ItemTitle>Item 2</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/DragHandles');
 
             const handles = component.getByRole('button', { name: /Reorder/ });
             await expect(handles).toHaveCount(2);
         });
 
         test('should render decorator content', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemDecorator>A</OrderableList.ItemDecorator>
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/DecoratorContent');
 
             await expect(component.getByText('A')).toBeVisible();
         });
 
         test('should render action items', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.ItemAction>
-                            <button type="button">Delete</button>
-                        </OrderableList.ItemAction>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/ActionItems');
 
             await expect(component.getByRole('button', { name: 'Delete' })).toBeVisible();
         });
@@ -113,13 +59,7 @@ test.describe('OrderableList', () => {
 
     test.describe('accessibility', () => {
         test('should have sortable list role description', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/HaveSortableListRoleDescription');
 
             const list = component.locator(`[data-test-id="${LIST_TEST_ID}"]`);
             await expect(list).toHaveAttribute('aria-roledescription', 'sortable list');
@@ -127,16 +67,7 @@ test.describe('OrderableList', () => {
         });
 
         test('should have sortable item role description', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1', '2']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                    <OrderableList.Item id="2">
-                        <OrderableList.ItemTitle>Item 2</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/HaveSortableItemRoleDescription');
 
             const items = component.locator(`[data-test-id="${ITEM_TEST_ID}"]`);
             await expect(items.nth(0)).toHaveAttribute('aria-roledescription', 'sortable item');
@@ -144,28 +75,14 @@ test.describe('OrderableList', () => {
         });
 
         test('should label drag handles with item title', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/LabelDragHandlesWithItemTitle');
 
             const handle = component.getByRole('button', { name: /Reorder/ });
             await expect(handle).toHaveAccessibleName('Reorder Item 1');
         });
 
         test('should set title and description ids for aria references', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.ItemDescription>Description 1</OrderableList.ItemDescription>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/Descriptions');
 
             const title = component.locator('#orderable-item-1-title');
             const description = component.locator('#orderable-item-1-description');
@@ -176,14 +93,7 @@ test.describe('OrderableList', () => {
 
     test.describe('selection', () => {
         test('should render content as a button when selectable', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1" selected={false} onSelect={() => {}}>
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/ContentAsAButtonWhenSelectable');
 
             const contentButton = component.locator('div[role="button"]');
             await expect(contentButton).toBeVisible();
@@ -192,14 +102,9 @@ test.describe('OrderableList', () => {
 
         test('should call onSelect on click', async ({ mount }) => {
             let selectValue: boolean | null = null;
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1" selected={false} onSelect={(v) => (selectValue = v)}>
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount<typeof CallOnSelectOnClick>('OrderableList/CallOnSelectOnClick', {
+                onSelect: (v) => (selectValue = v),
+            });
 
             await component.locator('div[role="button"]').click();
             expect(selectValue).toBe(true);
@@ -207,14 +112,9 @@ test.describe('OrderableList', () => {
 
         test('should call onSelect on Enter key', async ({ mount }) => {
             let selectValue: boolean | null = null;
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1" selected={false} onSelect={(v) => (selectValue = v)}>
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount<typeof CallOnSelectOnClick>('OrderableList/CallOnSelectOnClick', {
+                onSelect: (v) => (selectValue = v),
+            });
 
             const contentButton = component.locator('div[role="button"]');
             await contentButton.focus();
@@ -224,14 +124,9 @@ test.describe('OrderableList', () => {
 
         test('should call onSelect on Space key', async ({ mount }) => {
             let selectValue: boolean | null = null;
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1" selected={false} onSelect={(v) => (selectValue = v)}>
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount<typeof CallOnSelectOnClick>('OrderableList/CallOnSelectOnClick', {
+                onSelect: (v) => (selectValue = v),
+            });
 
             const contentButton = component.locator('div[role="button"]');
             await contentButton.focus();
@@ -240,13 +135,7 @@ test.describe('OrderableList', () => {
         });
 
         test('should show selected state', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1" selected onSelect={() => {}}>
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/ShowSelectedState');
 
             const item = component.locator(`[data-test-id="${ITEM_TEST_ID}"]`);
             await expect(item).toHaveAttribute('data-selected', 'true');
@@ -256,28 +145,14 @@ test.describe('OrderableList', () => {
 
     test.describe('disabled', () => {
         test('should render disabled state', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1" disabled>
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/DisabledState');
 
             const item = component.locator(`[data-test-id="${ITEM_TEST_ID}"]`);
             await expect(item).toHaveAttribute('data-disabled', 'true');
         });
 
         test('should apply disabled visual styles', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1" disabled>
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/DisabledState');
 
             const content = component.locator(`[data-test-id="${ITEM_TEST_ID}"] > div`).first();
             await expect(content).toHaveCSS('opacity', '0.5');
@@ -285,21 +160,11 @@ test.describe('OrderableList', () => {
 
         test('should not be draggable from content area when disabled', async ({ mount, page }) => {
             const orderChanges: string[][] = [];
-            const component = await mount(
-                <OrderableList.Root order={['1', '2', '3']} onOrderChange={(order) => orderChanges.push(order)}>
-                    <OrderableList.Item id="1" disabled>
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                    <OrderableList.Item id="2">
-                        <OrderableList.ItemTitle>Item 2</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                    <OrderableList.Item id="3">
-                        <OrderableList.ItemTitle>Item 3</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
+            const component = await mount<typeof NotBeDraggableFromContentAreaWhenDisabled>(
+                'OrderableList/NotBeDraggableFromContentAreaWhenDisabled',
+                {
+                    onOrderChange: (order) => orderChanges.push(order),
+                },
             );
 
             const disabledItem = component.locator(`[data-test-id="${ITEM_TEST_ID}"]`).nth(0);
@@ -325,21 +190,11 @@ test.describe('OrderableList', () => {
 
         test('should not be draggable from the drag handle when disabled', async ({ mount, page }) => {
             const orderChanges: string[][] = [];
-            const component = await mount(
-                <OrderableList.Root order={['1', '2', '3']} onOrderChange={(order) => orderChanges.push(order)}>
-                    <OrderableList.Item id="1" disabled>
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                    <OrderableList.Item id="2">
-                        <OrderableList.ItemTitle>Item 2</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                    <OrderableList.Item id="3">
-                        <OrderableList.ItemTitle>Item 3</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
+            const component = await mount<typeof NotBeDraggableFromContentAreaWhenDisabled>(
+                'OrderableList/NotBeDraggableFromContentAreaWhenDisabled',
+                {
+                    onOrderChange: (order) => orderChanges.push(order),
+                },
             );
 
             const handle = component
@@ -370,23 +225,20 @@ test.describe('OrderableList', () => {
         });
 
         test('should not leave stale accessibility attributes on the item after re-enabling', async ({ mount }) => {
-            const renderList = (disabled: boolean) => (
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1" disabled={disabled}>
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>
+            const component = await mount<typeof NotLeaveStaleAccessibilityAttributesOnTheItem>(
+                'OrderableList/NotLeaveStaleAccessibilityAttributesOnTheItem',
+                {
+                    disabled: false,
+                },
             );
-            const component = await mount(renderList(false));
             const item = component.locator(`[data-test-id="${ITEM_TEST_ID}"]`);
             const handle = item.getByRole('button', { name: /Reorder/ });
 
-            await component.update(renderList(true));
+            await component.update({ disabled: true });
             await expect(item).toHaveAttribute('data-disabled', 'true');
             await expect(handle).toHaveAttribute('aria-disabled', 'true');
 
-            await component.update(renderList(false));
+            await component.update({ disabled: false });
             await expect(item).not.toHaveAttribute('data-disabled');
             await expect(handle).toHaveAttribute('aria-disabled', 'false');
             await expect(item).not.toHaveAttribute('role');
@@ -397,13 +249,7 @@ test.describe('OrderableList', () => {
 
     test.describe('spacing', () => {
         test('should set tight spacing', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']} spacing="tight">
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/SetTightSpacing');
 
             await expect(component.locator(`[data-test-id="${LIST_TEST_ID}"]`)).toHaveAttribute(
                 'data-spacing',
@@ -412,13 +258,7 @@ test.describe('OrderableList', () => {
         });
 
         test('should set compact spacing', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']} spacing="compact">
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/SetCompactSpacing');
 
             await expect(component.locator(`[data-test-id="${LIST_TEST_ID}"]`)).toHaveAttribute(
                 'data-spacing',
@@ -427,13 +267,7 @@ test.describe('OrderableList', () => {
         });
 
         test('should set comfortable spacing', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']} spacing="comfortable">
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/SetComfortableSpacing');
 
             await expect(component.locator(`[data-test-id="${LIST_TEST_ID}"]`)).toHaveAttribute(
                 'data-spacing',
@@ -444,13 +278,7 @@ test.describe('OrderableList', () => {
 
     test.describe('direction', () => {
         test('should default to vertical', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/HaveSortableListRoleDescription');
 
             await expect(component.locator(`[data-test-id="${LIST_TEST_ID}"]`)).toHaveAttribute(
                 'data-direction',
@@ -459,13 +287,7 @@ test.describe('OrderableList', () => {
         });
 
         test('should support horizontal direction', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']} direction="horizontal">
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/SupportHorizontalDirection');
 
             await expect(component.locator(`[data-test-id="${LIST_TEST_ID}"]`)).toHaveAttribute(
                 'data-direction',
@@ -479,14 +301,7 @@ test.describe('OrderableList', () => {
             mount,
             page,
         }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/LabelDragHandlesWithItemTitle');
 
             await expect(component.locator(`[data-test-id="${ITEM_TEST_ID}"] > div[tabindex]`)).toHaveCount(0);
             await page.keyboard.press('Tab');
@@ -494,13 +309,7 @@ test.describe('OrderableList', () => {
         });
 
         test('should not double-focus when no drag handle is present', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/HaveSortableListRoleDescription');
 
             const content = component.locator(`[data-test-id="${ITEM_TEST_ID}"] > div[tabindex="0"]`);
             await expect(content).toHaveCount(0);
@@ -509,47 +318,20 @@ test.describe('OrderableList', () => {
 
     test.describe('custom handle', () => {
         test('should render custom handle content', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.CustomHandle>
-                            <span>Drag here</span>
-                        </OrderableList.CustomHandle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/CustomHandleContent');
 
             await expect(component.getByText('Drag here')).toBeVisible();
         });
 
         test('should not render default drag handle when custom handle is used', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.CustomHandle>
-                            <span>Drag here</span>
-                        </OrderableList.CustomHandle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/CustomHandleContent');
 
             const defaultHandles = component.getByRole('button', { name: /Reorder/ });
             await expect(defaultHandles).toHaveCount(0);
         });
 
         test('should render custom handle with asChild', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.CustomHandle asChild>
-                            <button type="button">Custom drag</button>
-                        </OrderableList.CustomHandle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/CustomHandleWithAsChild');
 
             await expect(component.getByRole('button', { name: 'Custom drag' })).toBeVisible();
         });
@@ -557,13 +339,7 @@ test.describe('OrderableList', () => {
 
     test.describe('live region announcements', () => {
         test('should render a live region for screen reader announcements', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/HaveSortableListRoleDescription');
 
             const liveRegion = component.locator('[aria-live="polite"]');
             await expect(liveRegion).toHaveCount(1);
@@ -573,26 +349,14 @@ test.describe('OrderableList', () => {
 
     test.describe('aria-label', () => {
         test('should use default aria-label', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/HaveSortableListRoleDescription');
 
             const list = component.locator(`[data-test-id="${LIST_TEST_ID}"]`);
             await expect(list).toHaveAttribute('aria-label', 'Sortable list');
         });
 
         test('should support custom aria-label', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']} aria-label="Reorder layers">
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/SupportCustomAriaLabel');
 
             const list = component.locator(`[data-test-id="${LIST_TEST_ID}"]`);
             await expect(list).toHaveAttribute('aria-label', 'Reorder layers');
@@ -601,26 +365,14 @@ test.describe('OrderableList', () => {
 
     test.describe('selection state', () => {
         test('should not have data-selected attribute when item is not selectable', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/HaveSortableListRoleDescription');
 
             const item = component.locator(`[data-test-id="${ITEM_TEST_ID}"]`);
             await expect(item).not.toHaveAttribute('data-selected');
         });
 
         test('should not render role="button" when item is not selectable', async ({ mount }) => {
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1">
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                    </OrderableList.Item>
-                </OrderableList.Root>,
-            );
+            const component = await mount('OrderableList/HaveSortableListRoleDescription');
 
             const contentButton = component.locator('div[role="button"]');
             await expect(contentButton).toHaveCount(0);
@@ -628,13 +380,11 @@ test.describe('OrderableList', () => {
 
         test('should toggle selection on click when already selected', async ({ mount }) => {
             let selectValue: boolean | null = null;
-            const component = await mount(
-                <OrderableList.Root order={['1']}>
-                    <OrderableList.Item id="1" selected onSelect={(v) => (selectValue = v)}>
-                        <OrderableList.ItemTitle>Item 1</OrderableList.ItemTitle>
-                        <OrderableList.DragHandle />
-                    </OrderableList.Item>
-                </OrderableList.Root>,
+            const component = await mount<typeof ToggleSelectionOnClickWhenAlreadySelected>(
+                'OrderableList/ToggleSelectionOnClickWhenAlreadySelected',
+                {
+                    onSelect: (v) => (selectValue = v),
+                },
             );
 
             await component.locator('div[role="button"]').click();

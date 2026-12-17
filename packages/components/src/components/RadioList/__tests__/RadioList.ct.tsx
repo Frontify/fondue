@@ -1,26 +1,22 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 import sinon from 'sinon';
 
-import { Label } from '../../Label/Label';
-import { RadioList } from '../RadioList';
+import {
+    type EmitValueChangeEventOnSelection,
+    type RespectDisabledStateOnEntireGroup,
+    type RespectIndividualRadioButtonDisabledState,
+    type RespectIndividualRadioButtonReadOnlyState,
+    type RespectReadOnlyState,
+} from './RadioList.ct.fixtures';
 
 const RADIO_BUTTON_1_TEST_ID = 'radio-option-1';
 const RADIO_BUTTON_2_TEST_ID = 'radio-option-2';
 const RADIO_BUTTON_3_TEST_ID = 'radio-option-3';
 
 test('should render with all radio buttons visible', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root>
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-            <RadioList.RadioButton id="option-3" value="3" data-test-id={RADIO_BUTTON_3_TEST_ID} />
-            <Label htmlFor="option-3">Option 3</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/AllRadioButtonsVisible');
 
     await expect(component.getByTestId(RADIO_BUTTON_1_TEST_ID)).toBeVisible();
     await expect(component.getByTestId(RADIO_BUTTON_2_TEST_ID)).toBeVisible();
@@ -28,16 +24,7 @@ test('should render with all radio buttons visible', async ({ mount }) => {
 });
 
 test('should render with default value selected', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root value="2">
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-            <RadioList.RadioButton id="option-3" value="3" data-test-id={RADIO_BUTTON_3_TEST_ID} />
-            <Label htmlFor="option-3">Option 3</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/DefaultValueSelected');
 
     await expect(component.getByTestId(RADIO_BUTTON_1_TEST_ID)).not.toBeChecked();
     await expect(component.getByTestId(RADIO_BUTTON_2_TEST_ID)).toBeChecked();
@@ -46,16 +33,9 @@ test('should render with default value selected', async ({ mount }) => {
 
 test('should emit value change event on selection', async ({ mount }) => {
     const onValueChange = sinon.spy();
-    const component = await mount(
-        <RadioList.Root onValueChange={onValueChange}>
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-            <RadioList.RadioButton id="option-3" value="3" data-test-id={RADIO_BUTTON_3_TEST_ID} />
-            <Label htmlFor="option-3">Option 3</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount<typeof EmitValueChangeEventOnSelection>('RadioList/EmitValueChangeEventOnSelection', {
+        onValueChange,
+    });
 
     await component.getByTestId(RADIO_BUTTON_2_TEST_ID).click();
 
@@ -63,16 +43,7 @@ test('should emit value change event on selection', async ({ mount }) => {
 });
 
 test('should allow only one selection at a time', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root>
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-            <RadioList.RadioButton id="option-3" value="3" data-test-id={RADIO_BUTTON_3_TEST_ID} />
-            <Label htmlFor="option-3">Option 3</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/AllRadioButtonsVisible');
 
     await component.getByTestId(RADIO_BUTTON_1_TEST_ID).click();
     await expect(component.getByTestId(RADIO_BUTTON_1_TEST_ID)).toBeChecked();
@@ -84,16 +55,7 @@ test('should allow only one selection at a time', async ({ mount }) => {
 });
 
 test('should handle keyboard navigation with arrow keys', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root>
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-            <RadioList.RadioButton id="option-3" value="3" data-test-id={RADIO_BUTTON_3_TEST_ID} />
-            <Label htmlFor="option-3">Option 3</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/AllRadioButtonsVisible');
 
     // Since RadioGroup root doesn't render in test environment,
     // just verify the radio buttons are present and can be focused
@@ -109,16 +71,7 @@ test('should handle keyboard navigation with arrow keys', async ({ mount }) => {
 });
 
 test('should handle keyboard navigation with arrow keys in reverse', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root value="2">
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-            <RadioList.RadioButton id="option-3" value="3" data-test-id={RADIO_BUTTON_3_TEST_ID} />
-            <Label htmlFor="option-3">Option 3</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/DefaultValueSelected');
 
     // Since RadioGroup root doesn't render in test environment,
     // just verify the radio buttons are present and can be focused
@@ -133,16 +86,7 @@ test('should handle keyboard navigation with arrow keys in reverse', async ({ mo
 });
 
 test('should handle space key selection', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root>
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-            <RadioList.RadioButton id="option-3" value="3" data-test-id={RADIO_BUTTON_3_TEST_ID} />
-            <Label htmlFor="option-3">Option 3</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/AllRadioButtonsVisible');
 
     await component.getByTestId(RADIO_BUTTON_2_TEST_ID).focus();
     await component.getByTestId(RADIO_BUTTON_2_TEST_ID).press('Space');
@@ -152,15 +96,9 @@ test('should handle space key selection', async ({ mount }) => {
 
 test('should respect disabled state on entire group', async ({ mount }) => {
     const onValueChange = sinon.spy();
-    const component = await mount(
-        <RadioList.Root disabled onValueChange={onValueChange}>
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-            <RadioList.RadioButton id="option-3" value="3" data-test-id={RADIO_BUTTON_3_TEST_ID} />
-            <Label htmlFor="option-3">Option 3</Label>
-        </RadioList.Root>,
+    const component = await mount<typeof RespectDisabledStateOnEntireGroup>(
+        'RadioList/RespectDisabledStateOnEntireGroup',
+        { onValueChange },
     );
 
     await expect(component.getByTestId(RADIO_BUTTON_1_TEST_ID)).toBeDisabled();
@@ -173,16 +111,7 @@ test('should respect disabled state on entire group', async ({ mount }) => {
 
 test('should respect readOnly state', async ({ mount }) => {
     const onValueChange = sinon.spy();
-    const component = await mount(
-        <RadioList.Root readOnly onValueChange={onValueChange}>
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-            <RadioList.RadioButton id="option-3" value="3" data-test-id={RADIO_BUTTON_3_TEST_ID} />
-            <Label htmlFor="option-3">Option 3</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount<typeof RespectReadOnlyState>('RadioList/RespectReadOnlyState', { onValueChange });
 
     // Verify all radio buttons are visible and have readOnly styling
     const button1 = component.getByTestId(RADIO_BUTTON_1_TEST_ID);
@@ -198,13 +127,9 @@ test('should respect readOnly state', async ({ mount }) => {
 
 test('should respect individual radio button disabled state', async ({ mount }) => {
     const onValueChange = sinon.spy();
-    const component = await mount(
-        <RadioList.Root onValueChange={onValueChange}>
-            <RadioList.RadioButton id="option-1" value="1" disabled data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-        </RadioList.Root>,
+    const component = await mount<typeof RespectIndividualRadioButtonDisabledState>(
+        'RadioList/RespectIndividualRadioButtonDisabledState',
+        { onValueChange },
     );
 
     await expect(component.getByTestId(RADIO_BUTTON_1_TEST_ID)).toBeDisabled();
@@ -219,13 +144,9 @@ test('should respect individual radio button disabled state', async ({ mount }) 
 
 test('should respect individual radio button readOnly state', async ({ mount }) => {
     const onValueChange = sinon.spy();
-    const component = await mount(
-        <RadioList.Root onValueChange={onValueChange}>
-            <RadioList.RadioButton id="option-1" value="1" readOnly data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-        </RadioList.Root>,
+    const component = await mount<typeof RespectIndividualRadioButtonReadOnlyState>(
+        'RadioList/RespectIndividualRadioButtonReadOnlyState',
+        { onValueChange },
     );
 
     // Verify readOnly attribute is set on individual button
@@ -242,14 +163,7 @@ test('should respect individual radio button readOnly state', async ({ mount }) 
 });
 
 test('should handle vertical orientation', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root orientation="vertical" value="1">
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/HandleVerticalOrientation');
 
     // Since RadioGroup root doesn't render in test environment,
     // just verify the radio buttons are present and rendered correctly
@@ -264,14 +178,7 @@ test('should handle vertical orientation', async ({ mount }) => {
 });
 
 test('should handle horizontal orientation', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root orientation="horizontal" value="1">
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/HandleHorizontalOrientation');
 
     // Since RadioGroup root doesn't render in test environment,
     // just verify the radio buttons are present and rendered correctly
@@ -286,12 +193,7 @@ test('should handle horizontal orientation', async ({ mount }) => {
 });
 
 test('should render with emphasis styling', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root emphasis="highlight">
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/EmphasisStyling');
 
     // Since root doesn't render in test environment, verify the radio button is visible
     // The emphasis styling would be applied via CSS classes in real usage
@@ -304,12 +206,7 @@ test('should render with emphasis styling', async ({ mount }) => {
 });
 
 test('should render with required attribute', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root required>
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/RequiredAttribute');
 
     // Since root doesn't render in test environment, verify the radio button is visible
     // The required attribute would be applied to the radio group in real usage
@@ -322,14 +219,7 @@ test('should render with required attribute', async ({ mount }) => {
 });
 
 test('should not cause layout shift on hover', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root>
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/NotCauseLayoutShiftOnHover');
 
     const button1 = component.getByTestId(RADIO_BUTTON_1_TEST_ID);
     const button2 = component.getByTestId(RADIO_BUTTON_2_TEST_ID);
@@ -356,14 +246,7 @@ test('should not cause layout shift on hover', async ({ mount }) => {
 });
 
 test('should not cause layout shift on selection', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root>
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/NotCauseLayoutShiftOnHover');
 
     const button1 = component.getByTestId(RADIO_BUTTON_1_TEST_ID);
     const button2 = component.getByTestId(RADIO_BUTTON_2_TEST_ID);
@@ -390,14 +273,7 @@ test('should not cause layout shift on selection', async ({ mount }) => {
 });
 
 test('should not cause layout shift when hovering selected item', async ({ mount }) => {
-    const component = await mount(
-        <RadioList.Root value="1">
-            <RadioList.RadioButton id="option-1" value="1" data-test-id={RADIO_BUTTON_1_TEST_ID} />
-            <Label htmlFor="option-1">Option 1</Label>
-            <RadioList.RadioButton id="option-2" value="2" data-test-id={RADIO_BUTTON_2_TEST_ID} />
-            <Label htmlFor="option-2">Option 2</Label>
-        </RadioList.Root>,
-    );
+    const component = await mount('RadioList/NotCauseLayoutShiftWhenHoveringSelectedItem');
 
     const button1 = component.getByTestId(RADIO_BUTTON_1_TEST_ID);
     const button2 = component.getByTestId(RADIO_BUTTON_2_TEST_ID);

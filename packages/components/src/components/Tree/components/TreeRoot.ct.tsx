@@ -1,80 +1,68 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 
-import { Dropdown } from '#/index';
-
-import { Flyout } from '../../Flyout/Flyout';
 import { INDENT_STEP_PX } from '../constants';
-import { Tree } from '../Tree';
+import { type TreeChangeState } from '../Tree';
 
-import { ControlledExpansionHarness } from './testutils/ControlledExpansionHarness';
-import { RowDialogHarness } from './testutils/RowDialogHarness';
-import { TestHarness } from './testutils/TestHarness';
+import {
+    type ADisabledRowDoesNotFireOnDouble,
+    type ADoubleClickFiresOnDoubleClick,
+    type ADoubleClickOnAnUnselectedFolder,
+    type AddsAndRemovesDragBehaviorWhenReorderableChanges,
+    type BubblesClicksFromTheDecoratorToTheRow,
+    type ClickingAnUnselectedFolderSelectsItWithoutToggling,
+    type ClickingOutsideTheTreeCommitsWithoutStealingFocus,
+    type ClickingTheSelectedFolderTogglesItOpen,
+    type DoesNotBubbleClicksFromTheActionArea,
+    type DoesNotBubbleClicksFromTheDecorator,
+    type DoesNotSelectOrExpandAFolder,
+    type EmitsOnChangeWithIndeterminateOnAPartially,
+    type EmitsOnChangeWithToggledIsSelected,
+    type FiresPerItemOnClickWhenTheRow,
+    type FocusReturnsToTheRenamedRowOnCommit,
+    type KeepsDOMFocusOnTheFocusedRow,
+    type MovesDOMFocusAndTheTabStop,
+    type MovesDOMFocusToTheCollapsedFolder,
+    type MovesDOMFocusToTheNextRow,
+    type MovesDOMFocusToThePreviousRow,
+    type OnChangeCarriesTheNewNameOnCommit,
+    type RemovingTheLastFocusedRowLeavesThePage,
+    type RowDialog,
+    type RowRemovedAfterActionVanished,
+    type RowRemovedAfterFocusMovedOutside,
+    type RowRemovedAfterMenuDismissed,
+    type RowRemovedWhileItsActionHasFocus,
+    type SelectionChangedWhileFocusInside,
+    type SelectionChangedWhileFocusOutside,
+    type SelectsAClickedRowWhenMultiSelect,
+    type StartingARenameFromAnActionTyping,
+    type TabLandsOnTheSelectedRow,
+    type TabStopRowRemoved,
+    type TabbingBackInAfterTheFocusedRow,
+    type WithFolderClickTypeToggleTheFirstClick,
+} from './TreeRoot.ct.fixtures';
 
 test.describe('TreeRoot rendering', () => {
     test('renders each item and folder as a treeitem with its label', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>Alpha</Tree.Label>
-                </Tree.Item>
-                <Tree.Folder id="f">
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="2">
-                        <Tree.Label>Beta</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/EachItemAndFolderAsATreeitem');
 
         await expect(component.getByRole('treeitem', { name: /Alpha/ })).toBeVisible();
         await expect(component.getByRole('treeitem', { name: /Folder/ })).toBeVisible();
     });
 
     test('hides children of a collapsed folder', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f">
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="hidden">
-                        <Tree.Label>HiddenChild</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/HidesChildrenOfACollapsedFolder');
         await expect(component.getByRole('treeitem', { name: /HiddenChild/ })).toHaveCount(0);
     });
 
     test('shows children of an expanded folder', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f" isExpanded>
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="visible">
-                        <Tree.Label>VisibleChild</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/ShowsChildrenOfAnExpandedFolder');
         await expect(component.getByRole('treeitem', { name: /VisibleChild/ })).toBeVisible();
     });
 
     test('moves the selected highlight to the clicked row in single-select mode', async ({ mount }) => {
-        const component = await mount(
-            <TestHarness
-                initial={[
-                    { id: '1', name: 'First', isFolder: false, isSelected: true },
-                    { id: '2', name: 'Second', isFolder: false },
-                ]}
-            />,
-        );
+        const component = await mount('TreeRoot/MovesTheSelectedHighlightToTheClickedRow');
 
         const first = component.getByRole('treeitem', { name: /First/ });
         const second = component.getByRole('treeitem', { name: /Second/ });
@@ -87,31 +75,10 @@ test.describe('TreeRoot rendering', () => {
     });
 
     test('moves DOM focus and the tab stop to the next row when the focused row is removed', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>First</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Second</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Third</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount<typeof MovesDOMFocusAndTheTabStop>('TreeRoot/MovesDOMFocusAndTheTabStop');
 
         await component.getByRole('treeitem', { name: /Second/ }).click();
-        await component.update(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>First</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Third</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        await component.update({ isUpdated: true });
 
         await expect(component.getByRole('treeitem', { name: /Third/ })).toHaveAttribute('tabindex', '0');
         await expect(component.getByRole('treeitem', { name: /Third/ })).toBeFocused();
@@ -120,105 +87,45 @@ test.describe('TreeRoot rendering', () => {
     test('removing the last focused row leaves the page without errors', async ({ mount, page }) => {
         const errors: Error[] = [];
         page.on('pageerror', (error) => errors.push(error));
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>Only</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
+        const component = await mount<typeof RemovingTheLastFocusedRowLeavesThePage>(
+            'TreeRoot/RemovingTheLastFocusedRowLeavesThePage',
         );
 
         await component.getByRole('treeitem', { name: /Only/ }).click();
-        await component.update(<Tree.Root>{[]}</Tree.Root>);
+        await component.update({ isUpdated: true });
 
         await expect(component.getByRole('treeitem')).toHaveCount(0);
         expect(errors).toEqual([]);
     });
 
     test('moves DOM focus to the previous row when the focused last row is removed', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>First</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Second</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount<typeof MovesDOMFocusToThePreviousRow>('TreeRoot/MovesDOMFocusToThePreviousRow');
 
         await component.getByRole('treeitem', { name: /Second/ }).click();
-        await component.update(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>First</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        await component.update({ isUpdated: true });
 
         await expect(component.getByRole('treeitem', { name: /First/ })).toHaveAttribute('tabindex', '0');
         await expect(component.getByRole('treeitem', { name: /First/ })).toBeFocused();
     });
 
     test('keeps DOM focus on the focused row when another row is removed', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>First</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Second</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Third</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount<typeof KeepsDOMFocusOnTheFocusedRow>('TreeRoot/KeepsDOMFocusOnTheFocusedRow');
 
         await component.getByRole('treeitem', { name: /First/ }).click();
         await component.getByRole('treeitem', { name: /Third/ }).click();
-        await component.update(
-            <Tree.Root>
-                <Tree.Item id="2">
-                    <Tree.Label>Second</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Third</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        await component.update({ isUpdated: true });
 
         await expect(component.getByRole('treeitem', { name: /Third/ })).toBeFocused();
         await expect(component.getByRole('treeitem', { name: /Third/ })).toHaveAttribute('tabindex', '0');
     });
 
     test('moves DOM focus to the collapsed folder when a collapse hides the focused row', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f" isExpanded>
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="child">
-                        <Tree.Label>Child</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
+        const component = await mount<typeof MovesDOMFocusToTheCollapsedFolder>(
+            'TreeRoot/MovesDOMFocusToTheCollapsedFolder',
         );
 
         await component.getByRole('treeitem', { name: /Child/ }).click();
-        await component.update(
-            <Tree.Root>
-                <Tree.Folder id="f" isExpanded={false}>
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="child">
-                        <Tree.Label>Child</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        await component.update({ isUpdated: true });
 
         await expect(component.getByRole('treeitem', { name: /Folder/ })).toBeFocused();
         await expect(component.getByRole('treeitem', { name: /Folder/ })).toHaveAttribute('tabindex', '0');
@@ -228,29 +135,9 @@ test.describe('TreeRoot rendering', () => {
         mount,
         page,
     }) => {
-        const rows = (withActionsRow: boolean) => (
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>Row1</Tree.Label>
-                </Tree.Item>
-                {withActionsRow && (
-                    <Tree.Item id="2">
-                        <Tree.Label>Row2</Tree.Label>
-                        <Tree.Action>
-                            <Dropdown.Root>
-                                <Dropdown.Trigger>
-                                    <button type="button">Row2 actions</button>
-                                </Dropdown.Trigger>
-                                <Dropdown.Content>
-                                    <Dropdown.Item onSelect={() => {}}>Do thing</Dropdown.Item>
-                                </Dropdown.Content>
-                            </Dropdown.Root>
-                        </Tree.Action>
-                    </Tree.Item>
-                )}
-            </Tree.Root>
-        );
-        const component = await mount(rows(true));
+        const component = await mount<typeof RowRemovedAfterMenuDismissed>('TreeRoot/RowRemovedAfterMenuDismissed', {
+            withActionsRow: true,
+        });
 
         await component.getByRole('button', { name: 'Row2 actions' }).click();
         await expect(page.getByRole('menuitem', { name: 'Do thing' })).toBeVisible();
@@ -261,7 +148,7 @@ test.describe('TreeRoot rendering', () => {
         await page.mouse.click(5, 400);
         await expect(page.getByRole('menuitem', { name: 'Do thing' })).toHaveCount(0);
 
-        await component.update(rows(false));
+        await component.update({ withActionsRow: false });
         await page.evaluate(
             () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
         );
@@ -273,35 +160,10 @@ test.describe('TreeRoot rendering', () => {
         mount,
         page,
     }) => {
-        const rows = (withActionsRow: boolean) => (
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>
-                    <Tree.Item id="1">
-                        <Tree.Label>Row1</Tree.Label>
-                    </Tree.Item>
-                    {withActionsRow && (
-                        <Tree.Item id="2">
-                            <Tree.Label>Row2</Tree.Label>
-                            <Tree.Action>
-                                <Dropdown.Root>
-                                    <Dropdown.Trigger>
-                                        <button type="button">Row2 actions</button>
-                                    </Dropdown.Trigger>
-                                    <Dropdown.Content>
-                                        <Dropdown.Item onSelect={() => {}}>Do thing</Dropdown.Item>
-                                    </Dropdown.Content>
-                                </Dropdown.Root>
-                            </Tree.Action>
-                        </Tree.Item>
-                    )}
-                    <Tree.Item id="3">
-                        <Tree.Label>Row3</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-            </div>
+        const component = await mount<typeof RowRemovedAfterFocusMovedOutside>(
+            'TreeRoot/RowRemovedAfterFocusMovedOutside',
+            { withActionsRow: true },
         );
-        const component = await mount(rows(true));
 
         await component.getByRole('button', { name: 'Row2 actions' }).click();
         await expect(page.getByRole('menuitem', { name: 'Do thing' })).toBeVisible();
@@ -313,7 +175,7 @@ test.describe('TreeRoot rendering', () => {
         await expect(page.getByRole('menuitem', { name: 'Do thing' })).toHaveCount(0);
 
         await component.getByRole('button', { name: 'Outside' }).focus();
-        await component.update(rows(false));
+        await component.update({ withActionsRow: false });
         await page.evaluate(
             () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
         );
@@ -325,37 +187,17 @@ test.describe('TreeRoot rendering', () => {
         mount,
         page,
     }) => {
-        const rows = (withActionsRow: boolean, withAction: boolean) => (
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>
-                    <Tree.Item id="1">
-                        <Tree.Label>Row1</Tree.Label>
-                    </Tree.Item>
-                    {withActionsRow && (
-                        <Tree.Item id="2">
-                            <Tree.Label>Row2</Tree.Label>
-                            {withAction && (
-                                <Tree.Action>
-                                    <button type="button">Row2 action</button>
-                                </Tree.Action>
-                            )}
-                        </Tree.Item>
-                    )}
-                    <Tree.Item id="3">
-                        <Tree.Label>Row3</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-            </div>
-        );
-        const component = await mount(rows(true, true));
+        const component = await mount<typeof RowRemovedAfterActionVanished>('TreeRoot/RowRemovedAfterActionVanished', {
+            withActionsRow: true,
+            withAction: true,
+        });
 
         await component.getByRole('button', { name: 'Row2 action' }).focus();
-        await component.update(rows(true, false));
+        await component.update({ withActionsRow: true, withAction: false });
         await expect(page.locator('body')).toBeFocused();
 
         await component.getByRole('button', { name: 'Outside' }).focus();
-        await component.update(rows(false, false));
+        await component.update({ withActionsRow: false, withAction: false });
         await page.evaluate(
             () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
         );
@@ -366,93 +208,29 @@ test.describe('TreeRoot rendering', () => {
     test('moves DOM focus into the tree when a row is removed while one of its actions has focus', async ({
         mount,
     }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>First</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Second</Tree.Label>
-                    <Tree.Action>
-                        <button type="button">Delete Second</button>
-                    </Tree.Action>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Third</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
+        const component = await mount<typeof RowRemovedWhileItsActionHasFocus>(
+            'TreeRoot/RowRemovedWhileItsActionHasFocus',
         );
 
         await component.getByRole('button', { name: 'Delete Second' }).focus();
-        await component.update(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>First</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Third</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        await component.update({ isUpdated: true });
 
         await expect(component.getByRole('treeitem', { name: /Third/ })).toBeFocused();
     });
 
     test('removing the tab-stop row while focus is outside leaves focus outside', async ({ mount }) => {
-        const component = await mount(
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>
-                    <Tree.Item id="1">
-                        <Tree.Label>First</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="2">
-                        <Tree.Label>Second</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-            </div>,
-        );
+        const component = await mount<typeof TabStopRowRemoved>('TreeRoot/TabStopRowRemoved');
 
         const outside = component.getByRole('button', { name: 'Outside' });
         await outside.focus();
-        await component.update(
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>
-                    <Tree.Item id="2">
-                        <Tree.Label>Second</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-            </div>,
-        );
+        await component.update({ isUpdated: true });
 
         await expect(component.getByRole('treeitem', { name: /Second/ })).toHaveAttribute('tabindex', '0');
         await expect(outside).toBeFocused();
     });
 
     test('Tab lands on the selected row, then arrows navigate from there', async ({ mount, page }) => {
-        const component = await mount(
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>
-                    <Tree.Item id="1">
-                        <Tree.Label>First</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="2">
-                        <Tree.Label>Second</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="3" isSelected>
-                        <Tree.Label>Third</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="4">
-                        <Tree.Label>Fourth</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="5">
-                        <Tree.Label>Fifth</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-            </div>,
-        );
+        const component = await mount('TreeRoot/TabLandsOnTheSelectedRowThenArrows');
 
         await component.getByRole('button', { name: 'Outside' }).focus();
         await page.keyboard.press('Tab');
@@ -466,89 +244,27 @@ test.describe('TreeRoot rendering', () => {
         mount,
         page,
     }) => {
-        const component = await mount(
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>
-                    <Tree.Item id="1">
-                        <Tree.Label>First</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="2">
-                        <Tree.Label>Second</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="3">
-                        <Tree.Label>Third</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="4">
-                        <Tree.Label>Fourth</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-            </div>,
+        const component = await mount<typeof SelectionChangedWhileFocusOutside>(
+            'TreeRoot/SelectionChangedWhileFocusOutside',
         );
 
         await component.getByRole('treeitem', { name: /First/ }).click();
         await component.getByRole('button', { name: 'Outside' }).focus();
-        await component.update(
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>
-                    <Tree.Item id="1">
-                        <Tree.Label>First</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="2">
-                        <Tree.Label>Second</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="3">
-                        <Tree.Label>Third</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="4" isSelected>
-                        <Tree.Label>Fourth</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-            </div>,
-        );
+        await component.update({ isUpdated: true });
 
         await page.keyboard.press('Tab');
         await expect(component.getByRole('treeitem', { name: /Fourth/ })).toBeFocused();
     });
 
     test('a prop-driven selection change does not move DOM focus while focus is inside the tree', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>First</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2" isSelected>
-                    <Tree.Label>Second</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Third</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="4">
-                    <Tree.Label>Fourth</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
+        const component = await mount<typeof SelectionChangedWhileFocusInside>(
+            'TreeRoot/SelectionChangedWhileFocusInside',
         );
 
         await component.getByRole('treeitem', { name: /Second/ }).click();
         await expect(component.getByRole('treeitem', { name: /Second/ })).toBeFocused();
 
-        await component.update(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>First</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Second</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Third</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="4" isSelected>
-                    <Tree.Label>Fourth</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        await component.update({ isUpdated: true });
 
         await expect(component.getByRole('treeitem', { name: /Second/ })).toBeFocused();
         await expect(component.getByRole('treeitem', { name: /Second/ })).toHaveAttribute('tabindex', '0');
@@ -556,24 +272,7 @@ test.describe('TreeRoot rendering', () => {
     });
 
     test('a selected row hidden in a collapsed folder does not take the tab stop', async ({ mount, page }) => {
-        const component = await mount(
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>
-                    <Tree.Item id="1">
-                        <Tree.Label>First</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Folder id="f">
-                        <Tree.FolderHeader>
-                            <Tree.Label>Folder</Tree.Label>
-                        </Tree.FolderHeader>
-                        <Tree.Item id="hidden" isSelected>
-                            <Tree.Label>HiddenChild</Tree.Label>
-                        </Tree.Item>
-                    </Tree.Folder>
-                </Tree.Root>
-            </div>,
-        );
+        const component = await mount('TreeRoot/ASelectedRowHiddenInACollapsedFolder');
 
         await component.getByRole('button', { name: 'Outside' }).focus();
         await page.keyboard.press('Tab');
@@ -581,22 +280,8 @@ test.describe('TreeRoot rendering', () => {
     });
 
     test('Tabbing back in after the focused row is removed returns to the selected row', async ({ mount, page }) => {
-        const component = await mount(
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>
-                    <Tree.Item id="1" isSelected>
-                        <Tree.Label>First</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="2">
-                        <Tree.Label>Second</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="3">
-                        <Tree.Label>Third</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-                <button type="button">After</button>
-            </div>,
+        const component = await mount<typeof TabbingBackInAfterTheFocusedRow>(
+            'TreeRoot/TabbingBackInAfterTheFocusedRow',
         );
 
         await component.getByRole('button', { name: 'Outside' }).focus();
@@ -605,20 +290,7 @@ test.describe('TreeRoot rendering', () => {
         await page.keyboard.press('ArrowDown');
         await expect(component.getByRole('treeitem', { name: /Third/ })).toBeFocused();
 
-        await component.update(
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>
-                    <Tree.Item id="1" isSelected>
-                        <Tree.Label>First</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="2">
-                        <Tree.Label>Second</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-                <button type="button">After</button>
-            </div>,
-        );
+        await component.update({ isUpdated: true });
         await expect(component.getByRole('treeitem', { name: /Second/ })).toBeFocused();
 
         await page.keyboard.press('Tab');
@@ -631,22 +303,7 @@ test.describe('TreeRoot rendering', () => {
         mount,
         page,
     }) => {
-        const component = await mount(
-            <div>
-                <Tree.Root>
-                    <Tree.Item id="a">
-                        <Tree.Label>A</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="b" isSelected>
-                        <Tree.Label>B</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="c">
-                        <Tree.Label>C</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-                <button type="button">After</button>
-            </div>,
-        );
+        const component = await mount('TreeRoot/TabbingBackInAfterLeavingTheTreeReturns');
 
         await component.getByRole('treeitem', { name: /C/ }).click();
         await expect(component.getByRole('treeitem', { name: /C/ })).toBeFocused();
@@ -661,22 +318,7 @@ test.describe('TreeRoot rendering', () => {
     test('clicking empty page space after focusing a row returns the tab stop to the selected row', async ({
         mount,
     }) => {
-        const component = await mount(
-            <div>
-                <div data-testid="pad" style={{ height: 40 }} />
-                <Tree.Root>
-                    <Tree.Item id="a">
-                        <Tree.Label>A</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="b" isSelected>
-                        <Tree.Label>B</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="c">
-                        <Tree.Label>C</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-            </div>,
-        );
+        const component = await mount('TreeRoot/ClickingEmptyPageSpaceAfterFocusingARow');
 
         await component.getByRole('treeitem', { name: /C/ }).click();
         await expect(component.getByRole('treeitem', { name: /C/ })).toHaveAttribute('tabindex', '0');
@@ -690,22 +332,7 @@ test.describe('TreeRoot rendering', () => {
         mount,
         page,
     }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="0" isSelected>
-                    <Tree.Label>Row0</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="1">
-                    <Tree.Label>Row1</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Row2</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Row3</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/ASameRowDOMBlurFocusRoundTrip');
 
         await component.getByRole('treeitem', { name: /Row0/ }).click();
         await page.keyboard.press('ArrowDown');
@@ -728,35 +355,7 @@ test.describe('TreeRoot rendering', () => {
         mount,
         page,
     }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isSelected>
-                    <Tree.Label>Row1</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Row2</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Row3</Tree.Label>
-                    <Tree.Action>
-                        <Dropdown.Root>
-                            <Dropdown.Trigger>
-                                <button type="button">Row3 actions</button>
-                            </Dropdown.Trigger>
-                            <Dropdown.Content>
-                                <Dropdown.Item onSelect={() => {}}>Do thing</Dropdown.Item>
-                            </Dropdown.Content>
-                        </Dropdown.Root>
-                    </Tree.Action>
-                </Tree.Item>
-                <Tree.Item id="4">
-                    <Tree.Label>Row4</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="5">
-                    <Tree.Label>Row5</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/EscapeClosingAPortalledDropdownDoesNotDesync');
 
         await component.getByRole('button', { name: 'Row3 actions' }).click();
         // The menu portals to `document.body`, outside `component`'s scoped locator.
@@ -774,37 +373,11 @@ test.describe('TreeRoot rendering', () => {
         mount,
         page,
     }) => {
-        const component = await mount(
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>
-                    <Tree.Item id="1">
-                        <Tree.Label>Only</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-            </div>,
-        );
+        const component = await mount<typeof TabLandsOnTheSelectedRow>('TreeRoot/TabLandsOnTheSelectedRow');
 
         await component.getByRole('treeitem', { name: /Only/ }).click();
-        await component.update(
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>{[]}</Tree.Root>
-            </div>,
-        );
-        await component.update(
-            <div>
-                <button type="button">Outside</button>
-                <Tree.Root>
-                    <Tree.Item id="a">
-                        <Tree.Label>First</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Item id="b" isSelected>
-                        <Tree.Label>Second</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-            </div>,
-        );
+        await component.update({ step: 1 });
+        await component.update({ step: 2 });
 
         await component.getByRole('button', { name: 'Outside' }).focus();
         await page.keyboard.press('Tab');
@@ -815,35 +388,7 @@ test.describe('TreeRoot rendering', () => {
         mount,
         page,
     }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isSelected>
-                    <Tree.Label>Row1</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Row2</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Row3</Tree.Label>
-                    <Tree.Action>
-                        <Dropdown.Root>
-                            <Dropdown.Trigger>
-                                <button type="button">Row3 actions</button>
-                            </Dropdown.Trigger>
-                            <Dropdown.Content>
-                                <Dropdown.Item onSelect={() => {}}>Do thing</Dropdown.Item>
-                            </Dropdown.Content>
-                        </Dropdown.Root>
-                    </Tree.Action>
-                </Tree.Item>
-                <Tree.Item id="4">
-                    <Tree.Label>Row4</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="5">
-                    <Tree.Label>Row5</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/ClickingAwayFromAnOpenPortalledDropdown');
 
         await component.getByRole('button', { name: 'Row3 actions' }).click();
         await expect(page.getByRole('menuitem', { name: 'Do thing' })).toBeVisible();
@@ -854,35 +399,7 @@ test.describe('TreeRoot rendering', () => {
 
         await page.mouse.click(5, 400);
         await expect(page.getByRole('menuitem', { name: 'Do thing' })).toHaveCount(0);
-        await component.update(
-            <Tree.Root>
-                <Tree.Item id="1" isSelected>
-                    <Tree.Label>Row1</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Row2</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Row3</Tree.Label>
-                    <Tree.Action>
-                        <Dropdown.Root>
-                            <Dropdown.Trigger>
-                                <button type="button">Row3 actions</button>
-                            </Dropdown.Trigger>
-                            <Dropdown.Content>
-                                <Dropdown.Item onSelect={() => {}}>Do thing</Dropdown.Item>
-                            </Dropdown.Content>
-                        </Dropdown.Root>
-                    </Tree.Action>
-                </Tree.Item>
-                <Tree.Item id="4">
-                    <Tree.Label>Row4</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="5">
-                    <Tree.Label>Row5</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        await component.update({});
 
         // Let the commit's passive effects run before asserting that nothing pulled focus.
         await page.evaluate(
@@ -896,42 +413,11 @@ test.describe('TreeRoot rendering', () => {
         mount,
         page,
     }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>First</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Second</Tree.Label>
-                    <Tree.Action>
-                        <Dropdown.Root>
-                            <Dropdown.Trigger>
-                                <button type="button">Second actions</button>
-                            </Dropdown.Trigger>
-                            <Dropdown.Content>
-                                <Dropdown.Item onSelect={() => {}}>Delete</Dropdown.Item>
-                            </Dropdown.Content>
-                        </Dropdown.Root>
-                    </Tree.Action>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Third</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount<typeof MovesDOMFocusToTheNextRow>('TreeRoot/MovesDOMFocusToTheNextRow');
 
         await component.getByRole('button', { name: 'Second actions' }).press('Enter');
         await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeFocused();
-        await component.update(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>First</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="3">
-                    <Tree.Label>Third</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        await component.update({ isUpdated: true });
 
         await expect(component.getByRole('treeitem', { name: /Third/ })).toBeFocused();
     });
@@ -941,7 +427,7 @@ test.describe('TreeRoot rendering', () => {
             mount,
             page,
         }) => {
-            const component = await mount(<RowDialogHarness modal={modal} />);
+            const component = await mount<typeof RowDialog>('TreeRoot/RowDialog', { modal });
 
             await component.getByRole('button', { name: 'Row2 settings' }).click();
             await page.getByRole('button', { name: 'Save' }).click();
@@ -960,13 +446,9 @@ test.describe('TreeRoot rendering', () => {
 test.describe('TreeRoot row click', () => {
     test('fires per-item onClick when the row is clicked', async ({ mount }) => {
         let clickCount = 0;
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" onClick={() => (clickCount += 1)}>
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount<typeof FiresPerItemOnClickWhenTheRow>('TreeRoot/FiresPerItemOnClickWhenTheRow', {
+            onClick: () => (clickCount += 1),
+        });
 
         await component.getByRole('treeitem', { name: /Row/ }).click();
         expect(clickCount).toBe(1);
@@ -974,15 +456,13 @@ test.describe('TreeRoot row click', () => {
 
     test('a double-click fires onDoubleClick once and onClick only for the first click', async ({ mount }) => {
         const calls: string[] = [];
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" onClick={() => calls.push('click')} onDoubleClick={() => calls.push('double')}>
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2" onClick={() => calls.push('sentinel')}>
-                    <Tree.Label>Other</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
+        const component = await mount<typeof ADoubleClickFiresOnDoubleClick>(
+            'TreeRoot/ADoubleClickFiresOnDoubleClick',
+            {
+                onClick: () => calls.push('click'),
+                onDoubleClick: () => calls.push('double'),
+                onClick2: () => calls.push('sentinel'),
+            },
         );
 
         await component.getByRole('treeitem', { name: /Row/ }).dblclick();
@@ -993,19 +473,11 @@ test.describe('TreeRoot row click', () => {
 
     test('a double-click on an unselected folder with onDoubleClick does not expand it', async ({ mount }) => {
         const doubleClicked: string[] = [];
-        const component = await mount(
-            <TestHarness
-                initial={[
-                    {
-                        id: 'f',
-                        name: 'Folder',
-                        isFolder: true,
-                        isExpanded: false,
-                        children: [{ id: 'c', name: 'Child', isFolder: false }],
-                    },
-                ]}
-                onDoubleClick={(id) => doubleClicked.push(id)}
-            />,
+        const component = await mount<typeof ADoubleClickOnAnUnselectedFolder>(
+            'TreeRoot/ADoubleClickOnAnUnselectedFolder',
+            {
+                onDoubleClick: (id) => doubleClicked.push(id),
+            },
         );
 
         await component.getByRole('treeitem', { name: /Folder/ }).dblclick();
@@ -1017,15 +489,12 @@ test.describe('TreeRoot row click', () => {
 
     test('a disabled row does not fire onDoubleClick', async ({ mount }) => {
         const doubleClicked: string[] = [];
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="off" isDisabled onDoubleClick={() => doubleClicked.push('off')}>
-                    <Tree.Label>Off</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="on" onDoubleClick={() => doubleClicked.push('on')}>
-                    <Tree.Label>On</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
+        const component = await mount<typeof ADisabledRowDoesNotFireOnDouble>(
+            'TreeRoot/ADisabledRowDoesNotFireOnDouble',
+            {
+                onDoubleClick: () => doubleClicked.push('off'),
+                onDoubleClick2: () => doubleClicked.push('on'),
+            },
         );
 
         // `aria-disabled` makes Playwright refuse the click, though the row still receives real clicks.
@@ -1038,50 +507,26 @@ test.describe('TreeRoot row click', () => {
 
 test.describe('TreeRoot multi-select', () => {
     test('renders a checkbox per row only when multiSelect is set', async ({ mount }) => {
-        const off = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>One</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Two</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const off = await mount('TreeRoot/CheckboxPerRowOnlyWhenMultiSelect');
         await expect(off.getByRole('checkbox')).toHaveCount(0);
         await off.unmount();
 
-        const on = await mount(
-            <Tree.Root multiSelect>
-                <Tree.Item id="1">
-                    <Tree.Label>One</Tree.Label>
-                </Tree.Item>
-                <Tree.Item id="2">
-                    <Tree.Label>Two</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const on = await mount('TreeRoot/CheckboxPerRowOnlyWhenMultiSelectIs');
         await expect(on.getByRole('checkbox')).toHaveCount(2);
     });
 
     test('selects a clicked row when multiSelect is turned off after mount', async ({ mount }) => {
         const changes: Array<Array<{ id: string; isSelected?: boolean | 'indeterminate' }>> = [];
-        const handleChange = (state: Array<{ id: string; isSelected?: boolean | 'indeterminate' }>) => {
+        const handleChange = (state: TreeChangeState) => {
             changes.push(state.map((node) => ({ id: node.id, isSelected: node.isSelected })));
         };
-        const rows = (
-            <Tree.Item id="1">
-                <Tree.Label>One</Tree.Label>
-            </Tree.Item>
-        );
-        const component = await mount(
-            <Tree.Root multiSelect onChange={handleChange}>
-                {rows}
-            </Tree.Root>,
+        const component = await mount<typeof SelectsAClickedRowWhenMultiSelect>(
+            'TreeRoot/SelectsAClickedRowWhenMultiSelect',
+            { onChange: handleChange },
         );
         await expect(component.getByRole('checkbox')).toHaveCount(1);
 
-        await component.update(<Tree.Root onChange={handleChange}>{rows}</Tree.Root>);
+        await component.update({ onChange: handleChange, isUpdated: true });
         await expect(component.getByRole('checkbox')).toHaveCount(0);
         await component.getByRole('treeitem', { name: /One/ }).click();
 
@@ -1090,15 +535,7 @@ test.describe('TreeRoot multi-select', () => {
     });
 
     test('toggles aria-checked when a checkbox is clicked', async ({ mount }) => {
-        const component = await mount(
-            <TestHarness
-                multiSelect
-                initial={[
-                    { id: '1', name: 'One', isFolder: false },
-                    { id: '2', name: 'Two', isFolder: false },
-                ]}
-            />,
-        );
+        const component = await mount('TreeRoot/TogglesAriaCheckedWhenACheckboxIsClicked');
 
         const firstCheckbox = component.getByRole('checkbox').first();
         await expect(firstCheckbox).toHaveAttribute('aria-checked', 'false');
@@ -1108,17 +545,13 @@ test.describe('TreeRoot multi-select', () => {
 
     test('emits onChange with toggled isSelected', async ({ mount }) => {
         const onChange: Array<{ id: string; isSelected?: boolean | 'indeterminate' }[]> = [];
-        const component = await mount(
-            <TestHarness
-                multiSelect
-                initial={[
-                    { id: '1', name: 'One', isFolder: false },
-                    { id: '2', name: 'Two', isFolder: false },
-                ]}
-                onChange={(state) => {
+        const component = await mount<typeof EmitsOnChangeWithToggledIsSelected>(
+            'TreeRoot/EmitsOnChangeWithToggledIsSelected',
+            {
+                onChange: (state) => {
                     onChange.push(state.map((node) => ({ id: node.id, isSelected: node.isSelected })));
-                }}
-            />,
+                },
+            },
         );
 
         await component.getByRole('checkbox').first().click();
@@ -1130,25 +563,13 @@ test.describe('TreeRoot multi-select', () => {
 
     test("emits onChange with 'indeterminate' on a partially checked folder", async ({ mount }) => {
         const folderStates: Array<boolean | 'indeterminate' | undefined> = [];
-        const component = await mount(
-            <TestHarness
-                multiSelect
-                initial={[
-                    {
-                        id: 'f',
-                        name: 'Folder',
-                        isFolder: true,
-                        isExpanded: true,
-                        children: [
-                            { id: 'a', name: 'A', isFolder: false },
-                            { id: 'b', name: 'B', isFolder: false },
-                        ],
-                    },
-                ]}
-                onChange={(state) => {
+        const component = await mount<typeof EmitsOnChangeWithIndeterminateOnAPartially>(
+            'TreeRoot/EmitsOnChangeWithIndeterminateOnAPartially',
+            {
+                onChange: (state) => {
                     folderStates.push(state.find((node) => node.id === 'f')?.isSelected);
-                }}
-            />,
+                },
+            },
         );
 
         const checkboxes = component.getByRole('checkbox');
@@ -1164,23 +585,7 @@ test.describe('TreeRoot multi-select', () => {
     });
 
     test('folder checkbox cascades to descendants', async ({ mount }) => {
-        const component = await mount(
-            <TestHarness
-                multiSelect
-                initial={[
-                    {
-                        id: 'f',
-                        name: 'Folder',
-                        isFolder: true,
-                        isExpanded: true,
-                        children: [
-                            { id: 'a', name: 'A', isFolder: false },
-                            { id: 'b', name: 'B', isFolder: false },
-                        ],
-                    },
-                ]}
-            />,
-        );
+        const component = await mount('TreeRoot/FolderCheckboxCascadesToDescendants');
 
         const checkboxes = component.getByRole('checkbox');
         await expect(checkboxes).toHaveCount(3);
@@ -1195,21 +600,12 @@ test.describe('TreeRoot expansion', () => {
     test('clicking an unselected folder selects it without toggling', async ({ mount }) => {
         const expandCalls: boolean[] = [];
         const selectCalls: boolean[] = [];
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder
-                    id="f"
-                    onExpandChange={(v) => expandCalls.push(v)}
-                    onSelectChange={(v) => selectCalls.push(v)}
-                >
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="child">
-                        <Tree.Label>Child</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
+        const component = await mount<typeof ClickingAnUnselectedFolderSelectsItWithoutToggling>(
+            'TreeRoot/ClickingAnUnselectedFolderSelectsItWithoutToggling',
+            {
+                onExpandChange: (v) => expandCalls.push(v),
+                onSelectChange: (v) => selectCalls.push(v),
+            },
         );
 
         await component.getByRole('treeitem', { name: /Folder/ }).click();
@@ -1219,17 +615,11 @@ test.describe('TreeRoot expansion', () => {
 
     test('clicking the selected folder toggles it open and fires onExpandChange', async ({ mount }) => {
         const calls: boolean[] = [];
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f" isSelected onExpandChange={(v) => calls.push(v)}>
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="child">
-                        <Tree.Label>Child</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
+        const component = await mount<typeof ClickingTheSelectedFolderTogglesItOpen>(
+            'TreeRoot/ClickingTheSelectedFolderTogglesItOpen',
+            {
+                onExpandChange: (v) => calls.push(v),
+            },
         );
 
         await expect(component.getByRole('treeitem', { name: /Child/ })).toHaveCount(0);
@@ -1240,7 +630,7 @@ test.describe('TreeRoot expansion', () => {
     test('with folderClickType="toggle", every click on a folder toggles it, even when it never becomes selected', async ({
         mount,
     }) => {
-        const component = await mount(<ControlledExpansionHarness folderClickType="toggle" />);
+        const component = await mount('TreeRoot/WithFolderClickTypeToggleEveryClick');
 
         const row = component.getByRole('treeitem', { name: /Folder/ });
         await row.click();
@@ -1255,21 +645,12 @@ test.describe('TreeRoot expansion', () => {
     }) => {
         const expandCalls: boolean[] = [];
         const selectCalls: boolean[] = [];
-        const component = await mount(
-            <Tree.Root folderClickType="toggle">
-                <Tree.Folder
-                    id="f"
-                    onExpandChange={(v) => expandCalls.push(v)}
-                    onSelectChange={(v) => selectCalls.push(v)}
-                >
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="child">
-                        <Tree.Label>Child</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
+        const component = await mount<typeof WithFolderClickTypeToggleTheFirstClick>(
+            'TreeRoot/WithFolderClickTypeToggleTheFirstClick',
+            {
+                onExpandChange: (v) => expandCalls.push(v),
+                onSelectChange: (v) => selectCalls.push(v),
+            },
         );
 
         await component.getByRole('treeitem', { name: /Folder/ }).click();
@@ -1282,21 +663,12 @@ test.describe('TreeRoot expansion', () => {
     }) => {
         const expandCalls: boolean[] = [];
         const selectCalls: boolean[] = [];
-        const component = await mount(
-            <Tree.Root folderClickType="toggle">
-                <Tree.Folder
-                    id="f"
-                    onExpandChange={(v) => expandCalls.push(v)}
-                    onSelectChange={(v) => selectCalls.push(v)}
-                >
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="child">
-                        <Tree.Label>Child</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
+        const component = await mount<typeof WithFolderClickTypeToggleTheFirstClick>(
+            'TreeRoot/WithFolderClickTypeToggleTheFirstClick',
+            {
+                onExpandChange: (v) => expandCalls.push(v),
+                onSelectChange: (v) => selectCalls.push(v),
+            },
         );
 
         const row = component.getByRole('treeitem', { name: /Folder/ });
@@ -1309,21 +681,12 @@ test.describe('TreeRoot expansion', () => {
     test('clicking the chevron toggles a folder without selecting it', async ({ mount }) => {
         const expandCalls: boolean[] = [];
         const selectCalls: boolean[] = [];
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder
-                    id="f"
-                    onExpandChange={(v) => expandCalls.push(v)}
-                    onSelectChange={(v) => selectCalls.push(v)}
-                >
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="child">
-                        <Tree.Label>Child</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
+        const component = await mount<typeof ClickingAnUnselectedFolderSelectsItWithoutToggling>(
+            'TreeRoot/ClickingAnUnselectedFolderSelectsItWithoutToggling',
+            {
+                onExpandChange: (v) => expandCalls.push(v),
+                onSelectChange: (v) => selectCalls.push(v),
+            },
         );
 
         const row = component.getByRole('treeitem', { name: /Folder/ });
@@ -1336,97 +699,39 @@ test.describe('TreeRoot expansion', () => {
 
 test.describe('TreeRoot loading rows', () => {
     test('renders a loading row inside an expanded folder that contains <Tree.Loading>', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f" isExpanded>
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Loading />
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/LoadingRowInsideAnExpandedFolderThatContains');
         await expect(component.getByText('Loading', { exact: false })).toBeVisible();
     });
 
     test('does not render a loading row when the folder is collapsed', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f">
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Loading />
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/DoesNotRenderALoadingRow');
         await expect(component.getByText('Loading', { exact: false })).toHaveCount(0);
     });
 
     test('renders a root-level loading row when <Tree.Loading> is a direct child', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>Existing</Tree.Label>
-                </Tree.Item>
-                <Tree.Loading />
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/RootLevelLoadingRowWhenTreeLoading');
         await expect(component.getByText('Loading', { exact: false })).toBeVisible();
     });
 });
 
 test.describe('TreeRoot item actions', () => {
     test('renders <Tree.Action> content', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>Row</Tree.Label>
-                    <Tree.Action>
-                        <button type="button" data-test-id="row-action">
-                            do-thing
-                        </button>
-                    </Tree.Action>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/TreeActionContent');
         await expect(component.getByTestId('row-action')).toBeVisible();
     });
 
     test('renders <Tree.Action> from a folder header', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f">
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                        <Tree.Action>
-                            <button type="button" data-test-id="folder-action">
-                                do-thing
-                            </button>
-                        </Tree.Action>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="x">
-                        <Tree.Label>X</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/TreeActionFromAFolderHeader');
         await expect(component.getByTestId('folder-action')).toBeVisible();
     });
 
     test('does not bubble clicks from the action area to the row', async ({ mount }) => {
         let rowClicks = 0;
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" onClick={() => (rowClicks += 1)}>
-                    <Tree.Label>Row</Tree.Label>
-                    <Tree.Action>
-                        <button type="button" data-test-id="row-action">
-                            go
-                        </button>
-                    </Tree.Action>
-                </Tree.Item>
-            </Tree.Root>,
+        const component = await mount<typeof DoesNotBubbleClicksFromTheActionArea>(
+            'TreeRoot/DoesNotBubbleClicksFromTheActionArea',
+            {
+                onClick: () => (rowClicks += 1),
+            },
         );
 
         await component.getByTestId('row-action').click();
@@ -1436,49 +741,22 @@ test.describe('TreeRoot item actions', () => {
 
 test.describe('TreeRoot item decorators', () => {
     test('renders <Tree.Decorator> content after the label', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>Row</Tree.Label>
-                    <Tree.Decorator>
-                        <span data-test-id="row-decorator">hidden</span>
-                    </Tree.Decorator>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/TreeDecoratorContentAfterTheLabel');
         await expect(component.getByTestId('row-decorator')).toBeVisible();
     });
 
     test('renders <Tree.Decorator> from a folder header', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f">
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                        <Tree.Decorator>
-                            <span data-test-id="folder-decorator">hidden</span>
-                        </Tree.Decorator>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="x">
-                        <Tree.Label>X</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/TreeDecoratorFromAFolderHeader');
         await expect(component.getByTestId('folder-decorator')).toBeVisible();
     });
 
     test('does not bubble clicks from the decorator to the row', async ({ mount }) => {
         let rowClicks = 0;
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" onClick={() => (rowClicks += 1)}>
-                    <Tree.Label>Row</Tree.Label>
-                    <Tree.Decorator>
-                        <span data-test-id="row-decorator">hidden</span>
-                    </Tree.Decorator>
-                </Tree.Item>
-            </Tree.Root>,
+        const component = await mount<typeof DoesNotBubbleClicksFromTheDecorator>(
+            'TreeRoot/DoesNotBubbleClicksFromTheDecorator',
+            {
+                onClick: () => (rowClicks += 1),
+            },
         );
 
         await component.getByTestId('row-decorator').click();
@@ -1488,15 +766,11 @@ test.describe('TreeRoot item decorators', () => {
 
     test('bubbles clicks from the decorator to the row with propagateClicks', async ({ mount }) => {
         let rowClicks = 0;
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" onClick={() => (rowClicks += 1)}>
-                    <Tree.Label>Row</Tree.Label>
-                    <Tree.Decorator propagateClicks>
-                        <span data-test-id="row-decorator">hidden</span>
-                    </Tree.Decorator>
-                </Tree.Item>
-            </Tree.Root>,
+        const component = await mount<typeof BubblesClicksFromTheDecoratorToTheRow>(
+            'TreeRoot/BubblesClicksFromTheDecoratorToTheRow',
+            {
+                onClick: () => (rowClicks += 1),
+            },
         );
 
         await component.getByTestId('row-decorator').click();
@@ -1506,32 +780,10 @@ test.describe('TreeRoot item decorators', () => {
     test('does not select or expand a folder from clicks in portaled decorator content', async ({ mount, page }) => {
         let rowClicks = 0;
         let expandChanges = 0;
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f" onClick={() => (rowClicks += 1)} onExpandChange={() => (expandChanges += 1)}>
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                        <Tree.Decorator>
-                            <Flyout.Root open>
-                                <Flyout.Trigger>
-                                    <button type="button">targets</button>
-                                </Flyout.Trigger>
-                                <Flyout.Content>
-                                    <Flyout.Body>
-                                        <button type="button" data-test-id="flyout-option">
-                                            All viewers
-                                        </button>
-                                    </Flyout.Body>
-                                </Flyout.Content>
-                            </Flyout.Root>
-                        </Tree.Decorator>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="x">
-                        <Tree.Label>X</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount<typeof DoesNotSelectOrExpandAFolder>('TreeRoot/DoesNotSelectOrExpandAFolder', {
+            onClick: () => (rowClicks += 1),
+            onExpandChange: () => (expandChanges += 1),
+        });
 
         await page.getByTestId('flyout-option').click();
         await page.getByTestId('flyout-option').click();
@@ -1541,16 +793,7 @@ test.describe('TreeRoot item decorators', () => {
     });
 
     test('hides the decorator while the row is renaming', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Item id="1" isRenaming onRename={() => {}}>
-                    <Tree.Label>Row</Tree.Label>
-                    <Tree.Decorator>
-                        <span data-test-id="row-decorator">hidden</span>
-                    </Tree.Decorator>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/HidesTheDecoratorWhileTheRowIsRenaming');
 
         await expect(component.getByRole('textbox')).toBeVisible();
         await expect(component.getByTestId('row-decorator')).toBeHidden();
@@ -1566,13 +809,13 @@ test.describe('TreeRoot renaming', () => {
     test('starting a rename from an action, typing, and pressing Enter commits', async ({ mount }) => {
         const renames: Array<[string, string]> = [];
         const renamingChanges: Array<[string, boolean]> = [];
-        const component = await mount(
-            <TestHarness
-                renameable
-                initial={initial}
-                onRename={(id, newName) => renames.push([id, newName])}
-                onRenamingChange={(id, isRenaming) => renamingChanges.push([id, isRenaming])}
-            />,
+        const component = await mount<typeof StartingARenameFromAnActionTyping>(
+            'TreeRoot/StartingARenameFromAnActionTyping',
+            {
+                initial,
+                onRename: (id, newName) => renames.push([id, newName]),
+                onRenamingChange: (id, isRenaming) => renamingChanges.push([id, isRenaming]),
+            },
         );
 
         await component.getByRole('button', { name: 'Rename First' }).click();
@@ -1588,7 +831,10 @@ test.describe('TreeRoot renaming', () => {
     });
 
     test('focus returns to the renamed row on commit, not the first row', async ({ mount }) => {
-        const component = await mount(<TestHarness renameable initial={initial} onRename={() => {}} />);
+        const component = await mount<typeof FocusReturnsToTheRenamedRowOnCommit>(
+            'TreeRoot/FocusReturnsToTheRenamedRowOnCommit',
+            { initial },
+        );
 
         await component.getByRole('button', { name: 'Rename Second' }).click();
         const input = component.getByRole('textbox');
@@ -1604,7 +850,10 @@ test.describe('TreeRoot renaming', () => {
     });
 
     test('focus returns to the renamed row on Escape', async ({ mount }) => {
-        const component = await mount(<TestHarness renameable initial={initial} onRename={() => {}} />);
+        const component = await mount<typeof FocusReturnsToTheRenamedRowOnCommit>(
+            'TreeRoot/FocusReturnsToTheRenamedRowOnCommit',
+            { initial },
+        );
 
         await component.getByRole('button', { name: 'Rename Second' }).click();
         await component.getByRole('textbox').press('Escape');
@@ -1615,8 +864,12 @@ test.describe('TreeRoot renaming', () => {
 
     test('clicking outside the tree commits without stealing focus back', async ({ mount, page }) => {
         const renames: Array<[string, string]> = [];
-        const component = await mount(
-            <TestHarness renameable initial={initial} onRename={(id, newName) => renames.push([id, newName])} />,
+        const component = await mount<typeof ClickingOutsideTheTreeCommitsWithoutStealingFocus>(
+            'TreeRoot/ClickingOutsideTheTreeCommitsWithoutStealingFocus',
+            {
+                initial,
+                onRename: (id, newName) => renames.push([id, newName]),
+            },
         );
 
         await component.getByRole('button', { name: 'Rename First' }).click();
@@ -1638,16 +891,7 @@ test.describe('TreeRoot renaming', () => {
         mount,
         page,
     }) => {
-        const component = await mount(
-            <TestHarness
-                renameable
-                initial={[
-                    { id: '1', name: 'First', isFolder: false, isSelected: true },
-                    { id: '2', name: 'Second', isFolder: false },
-                ]}
-                onRename={() => {}}
-            />,
-        );
+        const component = await mount('TreeRoot/ClickingOutsideWhileRenamingANonSelectedRow');
 
         await component.getByRole('button', { name: 'Rename Second' }).click();
         await component.getByRole('textbox').fill('Renamed');
@@ -1660,8 +904,12 @@ test.describe('TreeRoot renaming', () => {
 
     test('onChange carries the new name on commit', async ({ mount }) => {
         const names: string[][] = [];
-        const component = await mount(
-            <TestHarness renameable initial={initial} onChange={(state) => names.push(state.map((n) => n.name))} />,
+        const component = await mount<typeof OnChangeCarriesTheNewNameOnCommit>(
+            'TreeRoot/OnChangeCarriesTheNewNameOnCommit',
+            {
+                initial,
+                onChange: (state) => names.push(state.map((n) => n.name)),
+            },
         );
 
         await component.getByRole('button', { name: 'Rename Second' }).click();
@@ -1675,8 +923,12 @@ test.describe('TreeRoot renaming', () => {
 
     test('Escape cancels without firing onRename', async ({ mount }) => {
         const renames: Array<[string, string]> = [];
-        const component = await mount(
-            <TestHarness renameable initial={initial} onRename={(id, newName) => renames.push([id, newName])} />,
+        const component = await mount<typeof ClickingOutsideTheTreeCommitsWithoutStealingFocus>(
+            'TreeRoot/ClickingOutsideTheTreeCommitsWithoutStealingFocus',
+            {
+                initial,
+                onRename: (id, newName) => renames.push([id, newName]),
+            },
         );
 
         await component.getByRole('button', { name: 'Rename First' }).click();
@@ -1691,8 +943,12 @@ test.describe('TreeRoot renaming', () => {
 
     test('blur commits the edit', async ({ mount }) => {
         const renames: Array<[string, string]> = [];
-        const component = await mount(
-            <TestHarness renameable initial={initial} onRename={(id, newName) => renames.push([id, newName])} />,
+        const component = await mount<typeof ClickingOutsideTheTreeCommitsWithoutStealingFocus>(
+            'TreeRoot/ClickingOutsideTheTreeCommitsWithoutStealingFocus',
+            {
+                initial,
+                onRename: (id, newName) => renames.push([id, newName]),
+            },
         );
 
         await component.getByRole('button', { name: 'Rename First' }).click();
@@ -1705,7 +961,10 @@ test.describe('TreeRoot renaming', () => {
     });
 
     test('clicking another row while renaming leaves focus on the clicked row', async ({ mount, page }) => {
-        const component = await mount(<TestHarness renameable initial={initial} onRename={() => {}} />);
+        const component = await mount<typeof FocusReturnsToTheRenamedRowOnCommit>(
+            'TreeRoot/FocusReturnsToTheRenamedRowOnCommit',
+            { initial },
+        );
 
         await component.getByRole('button', { name: 'Rename First' }).click();
         await component.getByRole('treeitem', { name: /Second/ }).click();
@@ -1717,8 +976,12 @@ test.describe('TreeRoot renaming', () => {
 
     test('committing an unchanged name fires no onRename', async ({ mount }) => {
         const renames: Array<[string, string]> = [];
-        const component = await mount(
-            <TestHarness renameable initial={initial} onRename={(id, newName) => renames.push([id, newName])} />,
+        const component = await mount<typeof ClickingOutsideTheTreeCommitsWithoutStealingFocus>(
+            'TreeRoot/ClickingOutsideTheTreeCommitsWithoutStealingFocus',
+            {
+                initial,
+                onRename: (id, newName) => renames.push([id, newName]),
+            },
         );
 
         await component.getByRole('button', { name: 'Rename First' }).click();
@@ -1731,23 +994,11 @@ test.describe('TreeRoot renaming', () => {
 
 test.describe('TreeRoot reorderable mode', () => {
     test('renders draggable rows only when reorderable', async ({ mount, page }) => {
-        const without = await mount(
-            <Tree.Root>
-                <Tree.Item id="1">
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const without = await mount('TreeRoot/DraggableRowsOnlyWhenReorderable');
         await expect(without.locator('[draggable="true"]')).toHaveCount(0);
         await without.unmount();
 
-        const reorderable = await mount(
-            <Tree.Root reorderable>
-                <Tree.Item id="1">
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const reorderable = await mount('TreeRoot/DraggableRowsOnlyWhenReorderable2');
         await expect(reorderable.locator('[draggable="true"]')).toHaveCount(1);
         const handle = reorderable.locator('span[class*="handle"]');
         await expect(handle).toHaveCSS('visibility', 'hidden');
@@ -1762,37 +1013,21 @@ test.describe('TreeRoot reorderable mode', () => {
     test('adds and removes drag behavior when reorderable changes after mount', async ({ mount, page }) => {
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
-        const rows = (
-            <Tree.Item id="1">
-                <Tree.Label>Row</Tree.Label>
-            </Tree.Item>
+        const component = await mount<typeof AddsAndRemovesDragBehaviorWhenReorderableChanges>(
+            'TreeRoot/AddsAndRemovesDragBehaviorWhenReorderableChanges',
         );
-        const component = await mount(<Tree.Root>{rows}</Tree.Root>);
         await expect(component.locator('[draggable="true"]')).toHaveCount(0);
 
-        await component.update(<Tree.Root reorderable>{rows}</Tree.Root>);
+        await component.update({ isUpdated: true });
         await expect(component.locator('[draggable="true"]')).toHaveCount(1);
 
-        await component.update(<Tree.Root>{rows}</Tree.Root>);
+        await component.update({});
         await expect(component.locator('[draggable="true"]')).toHaveCount(0);
         expect(errors).toEqual([]);
     });
 
     test('aligns reorderable and static rows, with the handle inside the row before the chevron', async ({ mount }) => {
-        const component = await mount(
-            <div>
-                <Tree.Root>
-                    <Tree.Item id="static-1">
-                        <Tree.Label>Static row</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-                <Tree.Root reorderable>
-                    <Tree.Item id="reorderable-1">
-                        <Tree.Label>Reorderable row</Tree.Label>
-                    </Tree.Item>
-                </Tree.Root>
-            </div>,
-        );
+        const component = await mount('TreeRoot/AlignsReorderableAndStaticRowsWithTheHandle');
 
         const row = component.getByRole('treeitem', { name: /Reorderable row/ });
         await row.hover();
@@ -1817,13 +1052,7 @@ test.describe('TreeRoot reorderable mode', () => {
     });
 
     test('exposes a screen-reader hint announcing checkbox / reorder shortcuts', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root multiSelect reorderable>
-                <Tree.Item id="1">
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/ExposesAScreenReaderHintAnnouncingCheckboxReorder');
 
         const row = component.getByRole('treeitem', { name: /Row/ });
         const hintId = await row.getAttribute('aria-describedby');
@@ -1839,18 +1068,7 @@ test.describe('TreeRoot indentation', () => {
         await page.evaluate(() => {
             document.documentElement.style.fontSize = '24px';
         });
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f" isExpanded>
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="1">
-                        <Tree.Label>Child</Tree.Label>
-                    </Tree.Item>
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/IndentsEachLevelByTheStepHeadlessTree');
 
         const folderChevronBox = await component
             .getByRole('treeitem', { name: /Folder/ })
@@ -1870,13 +1088,7 @@ test.describe('TreeRoot indentation', () => {
 
 test.describe('TreeRoot accepts predicate', () => {
     test('mounts without crashing when a custom root `accepts` predicate is provided', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root reorderable accepts={() => false}>
-                <Tree.Item id="1">
-                    <Tree.Label>Row</Tree.Label>
-                </Tree.Item>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeRoot/MountsWithoutCrashingWhenACustomRootAccepts');
         await expect(component.getByRole('treeitem', { name: /Row/ })).toBeVisible();
     });
 });

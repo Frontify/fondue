@@ -1,40 +1,26 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 import * as sinon from 'sinon';
 
-import { Button } from '#/components/Button/Button';
-
-import { Tooltip } from '../Tooltip';
+import {
+    type NotSubmitFormWhenClickingTooltipTrigger,
+    type SubmitFormWhenClickingTooltipTrigger,
+    type TriggerCallbackOnOpenStateChange,
+} from './Tooltip.ct.fixtures';
 
 const TOOLTIP_TRIGGER_TEST_ID = 'fondue-tooltip-trigger';
 const TOOLTIP_CONTENT_TEST_ID = 'fondue-tooltip-content';
-const TOOLTIP_TEXT =
-    'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.';
 
 const BUTTON_TEST_ID = 'fondue-button';
 
 test('should render without error', async ({ mount }) => {
-    const component = await mount(
-        <Tooltip.Root>
-            <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                <Button>Hover over me!</Button>
-            </Tooltip.Trigger>
-            <Tooltip.Content>{TOOLTIP_TEXT}</Tooltip.Content>
-        </Tooltip.Root>,
-    );
+    const component = await mount('Tooltip/Default');
     await expect(component).toBeVisible();
 });
 
 test('should appear on hover', async ({ mount, page }) => {
-    const component = await mount(
-        <Tooltip.Root>
-            <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                <Button>Hover over me!</Button>
-            </Tooltip.Trigger>
-            <Tooltip.Content data-test-id={TOOLTIP_CONTENT_TEST_ID}>{TOOLTIP_TEXT}</Tooltip.Content>
-        </Tooltip.Root>,
-    );
+    const component = await mount('Tooltip/AppearOnHover');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     await component.getByTestId(TOOLTIP_TRIGGER_TEST_ID).hover();
@@ -42,16 +28,7 @@ test('should appear on hover', async ({ mount, page }) => {
 });
 
 test('should have correct padding spacious', async ({ mount, page }) => {
-    const component = await mount(
-        <Tooltip.Root>
-            <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                <Button>Hover over me!</Button>
-            </Tooltip.Trigger>
-            <Tooltip.Content data-test-id={TOOLTIP_CONTENT_TEST_ID} padding="spacious">
-                {TOOLTIP_TEXT}
-            </Tooltip.Content>
-        </Tooltip.Root>,
-    );
+    const component = await mount('Tooltip/HaveCorrectPaddingSpacious');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     await component.getByTestId(TOOLTIP_TRIGGER_TEST_ID).hover();
@@ -60,16 +37,7 @@ test('should have correct padding spacious', async ({ mount, page }) => {
 });
 
 test('should have correct padding compact', async ({ mount, page }) => {
-    const component = await mount(
-        <Tooltip.Root>
-            <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                <Button>Hover over me!</Button>
-            </Tooltip.Trigger>
-            <Tooltip.Content data-test-id={TOOLTIP_CONTENT_TEST_ID} padding="compact">
-                {TOOLTIP_TEXT}
-            </Tooltip.Content>
-        </Tooltip.Root>,
-    );
+    const component = await mount('Tooltip/HaveCorrectPaddingCompact');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     await component.getByTestId(TOOLTIP_TRIGGER_TEST_ID).hover();
@@ -78,14 +46,7 @@ test('should have correct padding compact', async ({ mount, page }) => {
 });
 
 test('should have correct max width', async ({ mount, page }) => {
-    const component = await mount(
-        <Tooltip.Root>
-            <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                <Button>Hover over me!</Button>
-            </Tooltip.Trigger>
-            <Tooltip.Content data-test-id={TOOLTIP_CONTENT_TEST_ID}>{TOOLTIP_TEXT}</Tooltip.Content>
-        </Tooltip.Root>,
-    );
+    const component = await mount('Tooltip/AppearOnHover');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     await component.getByTestId(TOOLTIP_TRIGGER_TEST_ID).hover();
@@ -94,16 +55,7 @@ test('should have correct max width', async ({ mount, page }) => {
 });
 
 test('should have custom max width', async ({ mount, page }) => {
-    const component = await mount(
-        <Tooltip.Root>
-            <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                <Button>Hover over me!</Button>
-            </Tooltip.Trigger>
-            <Tooltip.Content data-test-id={TOOLTIP_CONTENT_TEST_ID} maxWidth="400px">
-                {TOOLTIP_TEXT}
-            </Tooltip.Content>
-        </Tooltip.Root>,
-    );
+    const component = await mount('Tooltip/HaveCustomMaxWidth');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     await component.getByTestId(TOOLTIP_TRIGGER_TEST_ID).hover();
@@ -112,17 +64,7 @@ test('should have custom max width', async ({ mount, page }) => {
 });
 
 test('should show on correct default side top', async ({ mount, page }) => {
-    const component = await mount(
-        <div style={{ margin: 250 }}>
-            <Tooltip.Root enterDelay={0}>
-                <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                    <Button>Hover over me!</Button>
-                </Tooltip.Trigger>
-                <Tooltip.Content data-test-id={TOOLTIP_CONTENT_TEST_ID}>{TOOLTIP_TEXT}</Tooltip.Content>
-            </Tooltip.Root>
-            ,
-        </div>,
-    );
+    const component = await mount('Tooltip/ShowOnCorrectDefaultSideTop');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     const tooltipTrigger = page.getByTestId(TOOLTIP_TRIGGER_TEST_ID);
@@ -138,19 +80,7 @@ test('should show on correct default side top', async ({ mount, page }) => {
 });
 
 test('should show on custom side top', async ({ mount, page }) => {
-    const component = await mount(
-        <div style={{ margin: 250 }}>
-            <Tooltip.Root>
-                <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                    <Button>Hover over me!</Button>
-                </Tooltip.Trigger>
-                <Tooltip.Content side="top" data-test-id={TOOLTIP_CONTENT_TEST_ID}>
-                    {TOOLTIP_TEXT}
-                </Tooltip.Content>
-            </Tooltip.Root>
-            ,
-        </div>,
-    );
+    const component = await mount('Tooltip/ShowOnCustomSideTop');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     const tooltipTrigger = page.getByTestId(TOOLTIP_TRIGGER_TEST_ID);
@@ -166,19 +96,7 @@ test('should show on custom side top', async ({ mount, page }) => {
 });
 
 test('should show on custom side bottom', async ({ mount, page }) => {
-    const component = await mount(
-        <div style={{ margin: 250 }}>
-            <Tooltip.Root>
-                <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                    <Button>Hover over me!</Button>
-                </Tooltip.Trigger>
-                <Tooltip.Content side="bottom" data-test-id={TOOLTIP_CONTENT_TEST_ID}>
-                    {TOOLTIP_TEXT}
-                </Tooltip.Content>
-            </Tooltip.Root>
-            ,
-        </div>,
-    );
+    const component = await mount('Tooltip/ShowOnCustomSideBottom');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     const tooltipTrigger = page.getByTestId(TOOLTIP_TRIGGER_TEST_ID);
@@ -194,19 +112,7 @@ test('should show on custom side bottom', async ({ mount, page }) => {
 });
 
 test('should show on custom side left', async ({ mount, page }) => {
-    const component = await mount(
-        <div style={{ margin: 250 }}>
-            <Tooltip.Root>
-                <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                    <Button>Hover over me!</Button>
-                </Tooltip.Trigger>
-                <Tooltip.Content side="left" data-test-id={TOOLTIP_CONTENT_TEST_ID}>
-                    {TOOLTIP_TEXT}
-                </Tooltip.Content>
-            </Tooltip.Root>
-            ,
-        </div>,
-    );
+    const component = await mount('Tooltip/ShowOnCustomSideLeft');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     const tooltipTrigger = page.getByTestId(TOOLTIP_TRIGGER_TEST_ID);
@@ -222,19 +128,7 @@ test('should show on custom side left', async ({ mount, page }) => {
 });
 
 test('should show on custom side right', async ({ mount, page }) => {
-    const component = await mount(
-        <div style={{ margin: 250 }}>
-            <Tooltip.Root>
-                <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                    <Button>Hover over me!</Button>
-                </Tooltip.Trigger>
-                <Tooltip.Content side="right" data-test-id={TOOLTIP_CONTENT_TEST_ID}>
-                    {TOOLTIP_TEXT}
-                </Tooltip.Content>
-            </Tooltip.Root>
-            ,
-        </div>,
-    );
+    const component = await mount('Tooltip/ShowOnCustomSideRight');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     const tooltipTrigger = page.getByTestId(TOOLTIP_TRIGGER_TEST_ID);
@@ -250,16 +144,7 @@ test('should show on custom side right', async ({ mount, page }) => {
 });
 
 test('should detect left collision and show on the right', async ({ mount, page }) => {
-    const component = await mount(
-        <Tooltip.Root>
-            <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                <Button>Hover over me!</Button>
-            </Tooltip.Trigger>
-            <Tooltip.Content side="left" data-test-id={TOOLTIP_CONTENT_TEST_ID}>
-                {TOOLTIP_TEXT}
-            </Tooltip.Content>
-        </Tooltip.Root>,
-    );
+    const component = await mount('Tooltip/DetectLeftCollisionAndShowOnTheRight');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     const tooltipTrigger = page.getByTestId(TOOLTIP_TRIGGER_TEST_ID);
     await expect(component).toBeVisible();
@@ -275,16 +160,7 @@ test('should detect left collision and show on the right', async ({ mount, page 
 });
 
 test('should detect top collision and show on the bottom', async ({ mount, page }) => {
-    const component = await mount(
-        <Tooltip.Root>
-            <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                <Button>Hover over me!</Button>
-            </Tooltip.Trigger>
-            <Tooltip.Content side="top" data-test-id={TOOLTIP_CONTENT_TEST_ID}>
-                {TOOLTIP_TEXT}
-            </Tooltip.Content>
-        </Tooltip.Root>,
-    );
+    const component = await mount('Tooltip/DetectTopCollisionAndShowOnTheBottom');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     await component.getByTestId(TOOLTIP_TRIGGER_TEST_ID).hover();
@@ -299,16 +175,7 @@ test('should detect top collision and show on the bottom', async ({ mount, page 
 });
 
 test('should allow for external control of open state', async ({ mount, page }) => {
-    const component = await mount(
-        <Tooltip.Root open>
-            <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                <Button>Hover over me!</Button>
-            </Tooltip.Trigger>
-            <Tooltip.Content side="top" data-test-id={TOOLTIP_CONTENT_TEST_ID}>
-                {TOOLTIP_TEXT}
-            </Tooltip.Content>
-        </Tooltip.Root>,
-    );
+    const component = await mount('Tooltip/AllowForExternalControlOfOpenState');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     await expect(tooltipContent).toBeVisible();
@@ -316,16 +183,9 @@ test('should allow for external control of open state', async ({ mount, page }) 
 
 test('should trigger callback on open state change', async ({ mount, page }) => {
     const onOpenChange = sinon.spy();
-    const component = await mount(
-        <Tooltip.Root onOpenChange={onOpenChange} enterDelay={0}>
-            <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                <Button>Hover over me!</Button>
-            </Tooltip.Trigger>
-            <Tooltip.Content side="top" data-test-id={TOOLTIP_CONTENT_TEST_ID}>
-                {TOOLTIP_TEXT}
-            </Tooltip.Content>
-        </Tooltip.Root>,
-    );
+    const component = await mount<typeof TriggerCallbackOnOpenStateChange>('Tooltip/TriggerCallbackOnOpenStateChange', {
+        onOpenChange,
+    });
     await expect(component).toBeVisible();
     expect(onOpenChange.callCount).toBe(0);
     await component.getByTestId(TOOLTIP_TRIGGER_TEST_ID).hover();
@@ -335,13 +195,9 @@ test('should trigger callback on open state change', async ({ mount, page }) => 
 
 test('should not submit form when clicking TooltipTrigger', async ({ mount, page }) => {
     const onSubmit = sinon.spy();
-    const component = await mount(
-        <form onSubmit={onSubmit}>
-            <Tooltip.Root>
-                <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>Click me in form</Tooltip.Trigger>
-                <Tooltip.Content data-test-id={TOOLTIP_CONTENT_TEST_ID}>{TOOLTIP_TEXT}</Tooltip.Content>
-            </Tooltip.Root>
-        </form>,
+    const component = await mount<typeof NotSubmitFormWhenClickingTooltipTrigger>(
+        'Tooltip/NotSubmitFormWhenClickingTooltipTrigger',
+        { onSubmit },
     );
 
     await expect(component).toBeVisible();
@@ -355,17 +211,9 @@ test('should submit form when clicking TooltipTrigger with a Button type submit 
     page,
 }) => {
     const onSubmit = sinon.spy();
-    const component = await mount(
-        <form onSubmit={onSubmit}>
-            <Tooltip.Root>
-                <Tooltip.Trigger asChild>
-                    <Button data-test-id={BUTTON_TEST_ID} type="submit">
-                        Click me in form
-                    </Button>
-                </Tooltip.Trigger>
-                <Tooltip.Content data-test-id={TOOLTIP_CONTENT_TEST_ID}>{TOOLTIP_TEXT}</Tooltip.Content>
-            </Tooltip.Root>
-        </form>,
+    const component = await mount<typeof SubmitFormWhenClickingTooltipTrigger>(
+        'Tooltip/SubmitFormWhenClickingTooltipTrigger',
+        { onSubmit },
     );
 
     await expect(component).toBeVisible();
@@ -375,14 +223,7 @@ test('should submit form when clicking TooltipTrigger with a Button type submit 
 });
 
 test('should close when the pointer enters an iframe', async ({ mount, page }) => {
-    const component = await mount(
-        <Tooltip.Root enterDelay={0}>
-            <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                <Button>Hover over me!</Button>
-            </Tooltip.Trigger>
-            <Tooltip.Content data-test-id={TOOLTIP_CONTENT_TEST_ID}>{TOOLTIP_TEXT}</Tooltip.Content>
-        </Tooltip.Root>,
-    );
+    const component = await mount('Tooltip/CloseWhenThePointerEntersAnIframe');
     const tooltipContent = page.getByTestId(TOOLTIP_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
     await component.getByTestId(TOOLTIP_TRIGGER_TEST_ID).hover();
@@ -400,16 +241,7 @@ test('should close when the pointer enters an iframe', async ({ mount, page }) =
 });
 
 test('should render lang on the tooltip content', async ({ mount, page }) => {
-    const component = await mount(
-        <Tooltip.Root>
-            <Tooltip.Trigger data-test-id={TOOLTIP_TRIGGER_TEST_ID}>
-                <Button>Hover over me!</Button>
-            </Tooltip.Trigger>
-            <Tooltip.Content data-test-id={TOOLTIP_CONTENT_TEST_ID} lang="fr-CH">
-                {TOOLTIP_TEXT}
-            </Tooltip.Content>
-        </Tooltip.Root>,
-    );
+    const component = await mount('Tooltip/LangOnTheTooltipContent');
     await component.getByTestId(TOOLTIP_TRIGGER_TEST_ID).hover();
     await expect(page.getByTestId(TOOLTIP_CONTENT_TEST_ID)).toHaveAttribute('lang', 'fr-CH');
 });

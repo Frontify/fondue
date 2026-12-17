@@ -12,10 +12,7 @@ import { Tree, type TreeChangeState, type TreeDropCandidate, type TreeNodeState 
  * harness's `renamingId`, exercising the controlled `isRenaming` flow end-to-end
  * (renames land back in the tree through the `onChange` round-trip).
  *
- * Lives in `testutils/` (rather than inline in a `.ct.tsx` file) because Playwright's
- * component tests can only mount components reachable via a static `importSource`.
- * Inline components have no path to register against and fail with "Component ... cannot
- * be mounted".
+ * The component tests mount it through the fixtures in `../*.ct.fixtures.tsx`.
  */
 export type TestHarnessProps = {
     initial: TreeChangeState;

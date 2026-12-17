@@ -1,8 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
-
-import { Tree } from '../Tree';
+import { expect, test } from '@playwright/test';
 
 /**
  * The loading row is rendered when `<Tree.Loading>` is declared as a (direct or nested)
@@ -13,69 +11,31 @@ import { Tree } from '../Tree';
 
 test.describe('TreeLoadingRow', () => {
     test('renders the translated loading label', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Loading />
-            </Tree.Root>,
-        );
+        const component = await mount('TreeLoadingRow/TranslatedLoadingLabel');
         await expect(component.getByText('Loading', { exact: false })).toBeVisible();
     });
 
     test('declares aria-live="polite" and aria-busy="true" for assistive tech', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Loading />
-            </Tree.Root>,
-        );
+        const component = await mount('TreeLoadingRow/TranslatedLoadingLabel');
         const live = component.locator('[aria-live="polite"]');
         await expect(live).toHaveCount(1);
         await expect(live).toHaveAttribute('aria-busy', 'true');
     });
 
     test('renders inside an expanded folder when nested', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f" isExpanded>
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Loading />
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeLoadingRow/InsideAnExpandedFolderWhenNested');
         await expect(component.getByText('Loading', { exact: false })).toBeVisible();
     });
 
     test('is omitted when the surrounding folder is collapsed', async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root>
-                <Tree.Folder id="f">
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Loading />
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeLoadingRow/IsOmittedWhenTheSurroundingFolderIsCollapsed');
         await expect(component.getByText('Loading', { exact: false })).toHaveCount(0);
     });
 });
 
 test.describe('TreeLoadingRow alignment', () => {
     test("lines its chevron slot up with a real row's chevron", async ({ mount }) => {
-        const component = await mount(
-            <Tree.Root multiSelect reorderable>
-                <Tree.Folder id="f" isExpanded>
-                    <Tree.FolderHeader>
-                        <Tree.Label>Folder</Tree.Label>
-                    </Tree.FolderHeader>
-                    <Tree.Item id="1">
-                        <Tree.Label>Sibling</Tree.Label>
-                    </Tree.Item>
-                    <Tree.Loading />
-                </Tree.Folder>
-            </Tree.Root>,
-        );
+        const component = await mount('TreeLoadingRow/LinesItsChevronSlotUpWithAReal');
 
         const realRow = component.locator('[role="treeitem"]').filter({ hasText: 'Sibling' });
         const loadingRow = component.locator('[aria-busy="true"]');

@@ -1,15 +1,15 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 import sinon from 'sinon';
 
-import { Checkbox } from '../Checkbox';
+import { type EmitsTheChangeEvent, type EmitsTheFocusAndBlurEvents } from './Checkbox.ct.fixtures';
 
 const CHECKBOX_ICON_CHECKED_TEST_ID = 'icon-checked';
 const CHECKBOX_ICON_INDETERMINATE_TEST_ID = 'icon-indeterminate';
 
 test('render with the checked icon', async ({ mount }) => {
-    const wrapper = await mount(<Checkbox defaultValue data-test-id="checkbox-root" />);
+    const wrapper = await mount('Checkbox/CheckedIcon');
     const component = wrapper.getByTestId('checkbox-root');
 
     await expect(component).toBeVisible();
@@ -17,7 +17,7 @@ test('render with the checked icon', async ({ mount }) => {
 });
 
 test('render with the indeterminate icon', async ({ mount }) => {
-    const wrapper = await mount(<Checkbox defaultValue="indeterminate" data-test-id="checkbox-root" />);
+    const wrapper = await mount('Checkbox/IndeterminateIcon');
     const component = wrapper.getByTestId('checkbox-root');
 
     await expect(component).toBeVisible();
@@ -25,7 +25,7 @@ test('render with the indeterminate icon', async ({ mount }) => {
 });
 
 test('render without any icon if unchecked', async ({ mount }) => {
-    const wrapper = await mount(<Checkbox defaultValue={false} data-test-id="checkbox-root" />);
+    const wrapper = await mount('Checkbox/WithoutAnyIconIfUnchecked');
     const component = wrapper.getByTestId('checkbox-root');
 
     await expect(component).toBeVisible();
@@ -35,7 +35,7 @@ test('render without any icon if unchecked', async ({ mount }) => {
 
 test('emits the change event', async ({ mount }) => {
     const onChange = sinon.spy();
-    const wrapper = await mount(<Checkbox onChange={onChange} data-test-id="checkbox-root" />);
+    const wrapper = await mount<typeof EmitsTheChangeEvent>('Checkbox/EmitsTheChangeEvent', { onChange });
     const component = wrapper.getByTestId('checkbox-root');
 
     await component.click();
@@ -45,7 +45,10 @@ test('emits the change event', async ({ mount }) => {
 test('emits the focus and blur events', async ({ mount }) => {
     const onFocus = sinon.spy();
     const onBlur = sinon.spy();
-    const wrapper = await mount(<Checkbox onFocus={onFocus} onBlur={onBlur} data-test-id="checkbox-root" />);
+    const wrapper = await mount<typeof EmitsTheFocusAndBlurEvents>('Checkbox/EmitsTheFocusAndBlurEvents', {
+        onFocus,
+        onBlur,
+    });
     const component = wrapper.getByTestId('checkbox-root');
 
     await component.focus();
@@ -56,7 +59,7 @@ test('emits the focus and blur events', async ({ mount }) => {
 });
 
 test('loop through the checkbox state (without indeterminate)', async ({ mount }) => {
-    const wrapper = await mount(<Checkbox defaultValue={false} data-test-id="checkbox-root" />);
+    const wrapper = await mount('Checkbox/WithoutAnyIconIfUnchecked');
     const component = wrapper.getByTestId('checkbox-root');
 
     await component.click();
@@ -67,7 +70,7 @@ test('loop through the checkbox state (without indeterminate)', async ({ mount }
 });
 
 test('loop through the checkbox state (with indeterminate)', async ({ mount }) => {
-    const wrapper = await mount(<Checkbox defaultValue="indeterminate" data-test-id="checkbox-root" />);
+    const wrapper = await mount('Checkbox/IndeterminateIcon');
     const component = wrapper.getByTestId('checkbox-root');
 
     await expect(component.getByTestId(CHECKBOX_ICON_INDETERMINATE_TEST_ID)).toBeVisible();
@@ -87,7 +90,7 @@ test('loop through the checkbox state (with indeterminate)', async ({ mount }) =
 });
 
 test('loop through the checkbox state with keyboard', async ({ mount }) => {
-    const wrapper = await mount(<Checkbox defaultValue={false} data-test-id="checkbox-root" />);
+    const wrapper = await mount('Checkbox/WithoutAnyIconIfUnchecked');
     const component = wrapper.getByTestId('checkbox-root');
 
     await component.focus();
@@ -99,7 +102,7 @@ test('loop through the checkbox state with keyboard', async ({ mount }) => {
 });
 
 test('render with error status', async ({ mount }) => {
-    const wrapper = await mount(<Checkbox status="error" data-test-id="checkbox-root" />);
+    const wrapper = await mount('Checkbox/ErrorStatus');
     const component = wrapper.getByTestId('checkbox-root');
 
     await expect(component).toBeVisible();
@@ -108,7 +111,7 @@ test('render with error status', async ({ mount }) => {
 });
 
 test('render with error status has error border color', async ({ mount }) => {
-    const wrapper = await mount(<Checkbox status="error" data-test-id="checkbox-root" />);
+    const wrapper = await mount('Checkbox/ErrorStatus');
     const component = wrapper.getByTestId('checkbox-root');
 
     await expect(component).toHaveCSS('border-color', 'rgb(222, 36, 23)');

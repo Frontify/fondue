@@ -1,20 +1,14 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { test, expect } from '@playwright/experimental-ct-react';
+import { test, expect } from '@playwright/test';
 import sinon from 'sinon';
 
-import { RouterProvider } from '../../RouterProvider/RouterProvider';
-import { Link } from '../Link';
+import { type AppliesTruncateClass, type CallsNavigateOnClick, type LinkWithCorrectText } from './Link.ct.fixtures';
 
 test('renders link with correct text', async ({ mount }) => {
     const navigateStub = sinon.stub();
-    const useHrefStub = sinon.stub();
 
-    const component = await mount(
-        <RouterProvider navigate={navigateStub} useHref={useHrefStub}>
-            <Link href="/foo">Test Link</Link>
-        </RouterProvider>,
-    );
+    const component = await mount<typeof LinkWithCorrectText>('Link/LinkWithCorrectText', { navigateStub });
 
     await expect(component).toBeVisible();
     await expect(component).toHaveText('Test Link');
@@ -22,15 +16,8 @@ test('renders link with correct text', async ({ mount }) => {
 
 test('calls navigate on click', async ({ mount }) => {
     const navigateStub = sinon.stub();
-    const useHrefStub = sinon.stub().returns('/resolved/bar');
 
-    const wrapper = await mount(
-        <RouterProvider navigate={navigateStub} useHref={useHrefStub}>
-            <Link href="/bar" data-test-id="link-root">
-                Navigate Link
-            </Link>
-        </RouterProvider>,
-    );
+    const wrapper = await mount<typeof CallsNavigateOnClick>('Link/CallsNavigateOnClick', { navigateStub });
     const component = wrapper.getByTestId('link-root');
 
     await component.click();
@@ -39,17 +26,8 @@ test('calls navigate on click', async ({ mount }) => {
 
 test('applies truncate class', async ({ mount }) => {
     const navigateStub = sinon.stub();
-    const useHrefStub = sinon.stub().returns('/resolved/truncate');
 
-    const component = await mount(
-        <RouterProvider navigate={navigateStub} useHref={useHrefStub}>
-            <div style={{ width: 100 }}>
-                <Link href="/truncate" truncate>
-                    Truncated Link With A Very Long Text That Should Be Truncated
-                </Link>
-            </div>
-        </RouterProvider>,
-    );
+    const component = await mount<typeof AppliesTruncateClass>('Link/AppliesTruncateClass', { navigateStub });
 
     await expect(component.locator('a')).toHaveClass(/truncate/);
 });

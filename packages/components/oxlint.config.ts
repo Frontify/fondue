@@ -76,7 +76,7 @@ export default defineConfig({
                             {
                                 group: ['#/testutils', '#/testutils/*', '**/testutils', '**/testutils/*'],
                                 message:
-                                    'testutils are for tests only. Import them from *.ct.tsx or *.spec.ts(x) files.',
+                                    'testutils are for tests only. Import them from *.ct.tsx, *.ct.fixtures.tsx or *.spec.ts(x) files.',
                             },
                         ],
                     },
@@ -84,7 +84,14 @@ export default defineConfig({
             },
         },
         {
-            files: ['**/*.ct.tsx', '**/*.spec.{ts,tsx}', '**/*.test.{ts,tsx}', '**/__tests__/**', '**/testutils/**'],
+            files: [
+                '**/*.ct.tsx',
+                '**/*.ct.fixtures.tsx',
+                '**/*.spec.{ts,tsx}',
+                '**/*.test.{ts,tsx}',
+                '**/__tests__/**',
+                '**/testutils/**',
+            ],
             rules: {
                 'no-restricted-imports': 'off',
             },

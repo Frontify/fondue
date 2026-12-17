@@ -1,17 +1,11 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
-
-import { Section } from '../Section';
+import { expect, test } from '@playwright/test';
 
 const SECTION_TEXT = 'sample section';
 
 test('should render without error', async ({ mount }) => {
-    const wrapper = await mount(
-        <Section p="100px" m="40px" maxWidth="1000px" data-test-id="section-root">
-            {SECTION_TEXT}
-        </Section>,
-    );
+    const wrapper = await mount('Section/Default');
     const component = wrapper.getByTestId('section-root');
     await expect(component).toBeVisible();
     await expect(component).toContainText(SECTION_TEXT);
@@ -21,11 +15,7 @@ test('should render without error', async ({ mount }) => {
 });
 
 test('should not inherit parent props', async ({ mount }) => {
-    const wrapper = await mount(
-        <Section p="20px" m="50px" data-test-id="section-root">
-            <Section data-test-id="flex-child">{SECTION_TEXT}</Section>
-        </Section>,
-    );
+    const wrapper = await mount('Section/NotInheritParentProps');
     const component = wrapper.getByTestId('section-root');
 
     await expect(component).toHaveCSS('padding', '20px');
@@ -38,23 +28,7 @@ test('should not inherit parent props', async ({ mount }) => {
 });
 
 test('should render with size tokens', async ({ mount }) => {
-    const wrapper = await mount(
-        <Section
-            p={6}
-            m={20}
-            minWidth={120}
-            width={256}
-            minHeight={18}
-            height={20}
-            bottom={16}
-            top={15}
-            right={14}
-            left={13}
-            data-test-id="section-root"
-        >
-            {SECTION_TEXT}
-        </Section>,
-    );
+    const wrapper = await mount('Section/SizeTokens');
     const component = wrapper.getByTestId('section-root');
 
     await expect(component).toHaveCSS('padding', '24px');
@@ -70,10 +44,6 @@ test('should render with size tokens', async ({ mount }) => {
 });
 
 test('should render lang on the root element', async ({ mount }) => {
-    const wrapper = await mount(
-        <Section data-test-id="section-root" lang="fr-CH">
-            {SECTION_TEXT}
-        </Section>,
-    );
+    const wrapper = await mount('Section/LangOnTheRootElement');
     await expect(wrapper.getByTestId('section-root')).toHaveAttribute('lang', 'fr-CH');
 });

@@ -1,19 +1,17 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
+import { expect, test } from '@playwright/test';
 import sinon from 'sinon';
 
-import { Button } from '#/components/Button/Button';
-import { RadioList } from '#/components/RadioList/RadioList';
-import { SegmentedControl } from '#/components/SegmentedControl/SegmentedControl';
-import { Switch } from '#/components/Switch/Switch';
-import { TextInput } from '#/components/TextInput/TextInput';
 import { FOCUS_BORDER_CSS, FOCUS_OUTLINE_CSS } from '#/helpers/constants';
 
-import { Flyout } from '../Flyout';
-
-import { FlyoutWithFocusRedirect } from './FlyoutWithFocusRedirect';
-import { FlyoutWithOutsideInteractionBlocked } from './FlyoutWithOutsideInteractionBlocked';
+import {
+    type CallOnCloseAutoFocusWhenTheFlyout,
+    type CallOnEscapeKeyDownWhenEscape,
+    type CallOnInteractOutsideAndCloseWhenClicking,
+    type PreventFlyoutCloseWhenOnEscapeKeyDown,
+    type TriggerCallbackOnOpenAndClose,
+} from './Flyout.ct.fixtures';
 
 const FLYOUT_TRIGGER_TEST_ID = 'fondue-flyout-trigger';
 const FLYOUT_CONTENT_TEST_ID = 'fondue-flyout-content';
@@ -32,20 +30,7 @@ const TEXT_INPUT_TEST_ID_2 = 'fondue-text-input-2';
 const TEXT_INPUT_TEST_ID_3 = 'fondue-text-input-3';
 
 test('should render trigger', async ({ mount, page }) => {
-    const component = await mount(
-        <Flyout.Root>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <Flyout.Header showCloseButton>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    const component = await mount('Flyout/Trigger');
     const tooltipTrigger = page.getByTestId(FLYOUT_TRIGGER_TEST_ID);
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
@@ -55,20 +40,7 @@ test('should render trigger', async ({ mount, page }) => {
 });
 
 test('should render content on click', async ({ mount, page }) => {
-    const component = await mount(
-        <Flyout.Root>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <Flyout.Header showCloseButton>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    const component = await mount('Flyout/Trigger');
     const tooltipTrigger = page.getByTestId(FLYOUT_TRIGGER_TEST_ID);
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(component).toBeVisible();
@@ -80,20 +52,7 @@ test('should render content on click', async ({ mount, page }) => {
 });
 
 test('should close on click outside', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <Flyout.Header showCloseButton>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/Trigger');
     const tooltipTrigger = page.getByTestId(FLYOUT_TRIGGER_TEST_ID);
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await tooltipTrigger.click();
@@ -103,20 +62,7 @@ test('should close on click outside', async ({ mount, page }) => {
 });
 
 test('should close on cross button click', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <Flyout.Header showCloseButton>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/Trigger');
     const tooltipTrigger = page.getByTestId(FLYOUT_TRIGGER_TEST_ID);
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await tooltipTrigger.click();
@@ -126,36 +72,14 @@ test('should close on cross button click', async ({ mount, page }) => {
 });
 
 test('should not render close button when prop is not passed', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/NotRenderCloseButtonWhenProp');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent).toBeVisible();
     await expect(page.getByTestId('fondue-flyout-header-close')).not.toBeVisible();
 });
 
 test('should render only flyout header', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/OnlyFlyoutHeader');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent.getByTestId(FLYOUT_HEADER_TEST_ID)).toBeVisible();
     await expect(flyoutContent).toContainText(FLYOUT_HEADER_TEXT);
@@ -166,16 +90,7 @@ test('should render only flyout header', async ({ mount, page }) => {
 });
 
 test('should render only flyout body', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/OnlyFlyoutBody');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent.getByTestId(FLYOUT_HEADER_TEST_ID)).not.toBeVisible();
     await expect(flyoutContent).not.toContainText(FLYOUT_HEADER_TEXT);
@@ -186,18 +101,7 @@ test('should render only flyout body', async ({ mount, page }) => {
 });
 
 test('should render only flyout footer', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/OnlyFlyoutFooter');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent.getByTestId(FLYOUT_HEADER_TEST_ID)).not.toBeVisible();
     await expect(flyoutContent).not.toContainText(FLYOUT_HEADER_TEXT);
@@ -208,20 +112,7 @@ test('should render only flyout footer', async ({ mount, page }) => {
 });
 
 test('should render full flyout layout', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/NotRenderCloseButtonWhenProp');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent.getByTestId(FLYOUT_HEADER_TEST_ID)).toBeVisible();
     await expect(flyoutContent).toContainText(FLYOUT_HEADER_TEXT);
@@ -232,18 +123,7 @@ test('should render full flyout layout', async ({ mount, page }) => {
 });
 
 test('should render custom content', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <div data-test-id="custom-content" className="tw-bg-[red]">
-                    {FLYOUT_BODY_TEXT}
-                </div>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/CustomContent');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent).toContainText(FLYOUT_BODY_TEXT);
     await expect(flyoutContent.getByTestId('custom-content')).toBeVisible();
@@ -251,20 +131,7 @@ test('should render custom content', async ({ mount, page }) => {
 });
 
 test('should render compact padding by default', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/NotRenderCloseButtonWhenProp');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent.getByTestId(FLYOUT_HEADER_TEST_ID)).toHaveCSS('padding', '16px');
     await expect(flyoutContent.getByTestId(FLYOUT_BODY_TEST_ID)).toHaveCSS('padding', '8px 16px');
@@ -272,20 +139,7 @@ test('should render compact padding by default', async ({ mount, page }) => {
 });
 
 test('should render no padding', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content padding="none">
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/NoPadding');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent.getByTestId(FLYOUT_HEADER_TEST_ID)).toHaveCSS('padding', '0px');
     await expect(flyoutContent.getByTestId(FLYOUT_BODY_TEST_ID)).toHaveCSS('padding', '0px');
@@ -293,20 +147,7 @@ test('should render no padding', async ({ mount, page }) => {
 });
 
 test('should render tight padding', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content padding="tight">
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/TightPadding');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent.getByTestId(FLYOUT_HEADER_TEST_ID)).toHaveCSS('padding', '8px');
     await expect(flyoutContent.getByTestId(FLYOUT_BODY_TEST_ID)).toHaveCSS('padding', '8px');
@@ -314,20 +155,7 @@ test('should render tight padding', async ({ mount, page }) => {
 });
 
 test('should render compact padding', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content padding="compact">
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/CompactPadding');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent.getByTestId(FLYOUT_HEADER_TEST_ID)).toHaveCSS('padding', '16px');
     await expect(flyoutContent.getByTestId(FLYOUT_BODY_TEST_ID)).toHaveCSS('padding', '8px 16px');
@@ -335,20 +163,7 @@ test('should render compact padding', async ({ mount, page }) => {
 });
 
 test('should render comfortable padding', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content padding="comfortable">
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/ComfortablePadding');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent.getByTestId(FLYOUT_HEADER_TEST_ID)).toHaveCSS('padding', '24px');
     await expect(flyoutContent.getByTestId(FLYOUT_BODY_TEST_ID)).toHaveCSS('padding', '16px 24px');
@@ -356,20 +171,7 @@ test('should render comfortable padding', async ({ mount, page }) => {
 });
 
 test('should render spacious padding', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content padding="spacious">
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/SpaciousPadding');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent.getByTestId(FLYOUT_HEADER_TEST_ID)).toHaveCSS('padding', '40px');
     await expect(flyoutContent.getByTestId(FLYOUT_BODY_TEST_ID)).toHaveCSS('padding', '24px 40px');
@@ -377,20 +179,7 @@ test('should render spacious padding', async ({ mount, page }) => {
 });
 
 test('should render open', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content padding="spacious">
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/SpaciousPadding');
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(flyoutContent).toBeVisible();
 });
@@ -398,20 +187,9 @@ test('should render open', async ({ mount, page }) => {
 test('should trigger callback on open and close', async ({ mount, page }) => {
     const onOpenChange = sinon.spy();
 
-    const component = await mount(
-        <Flyout.Root onOpenChange={onOpenChange}>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content padding="spacious">
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    const component = await mount<typeof TriggerCallbackOnOpenAndClose>('Flyout/TriggerCallbackOnOpenAndClose', {
+        onOpenChange,
+    });
     const tooltipTrigger = page.getByTestId(FLYOUT_TRIGGER_TEST_ID);
     await expect(component).toBeVisible();
     await expect(tooltipTrigger).toBeVisible();
@@ -422,20 +200,7 @@ test('should trigger callback on open and close', async ({ mount, page }) => {
 });
 
 test('should render focus visible input on enter press', async ({ mount, page }) => {
-    const component = await mount(
-        <Flyout.Root>
-            <Flyout.Trigger>
-                <Button>Open flyout</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <Flyout.Body>
-                    <TextInput data-test-id={TEXT_INPUT_TEST_ID_1} />
-                    <TextInput data-test-id={TEXT_INPUT_TEST_ID_2} />
-                    <TextInput data-test-id={TEXT_INPUT_TEST_ID_3} />
-                </Flyout.Body>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    const component = await mount('Flyout/FocusVisibleInputOnEnterPress');
     const tooltipTrigger = page.getByTestId(FLYOUT_TRIGGER_TEST_ID);
     const textInput1 = page.getByTestId(TEXT_INPUT_TEST_ID_1);
     const textInput2 = page.getByTestId(TEXT_INPUT_TEST_ID_2);
@@ -455,20 +220,7 @@ test('should render focus visible input on enter press', async ({ mount, page })
 });
 
 test('should not render focus visible input on click', async ({ mount, page }) => {
-    const component = await mount(
-        <Flyout.Root>
-            <Flyout.Trigger>
-                <Button>Open flyout</Button>
-            </Flyout.Trigger>
-            <Flyout.Content>
-                <Flyout.Body>
-                    <TextInput data-test-id={TEXT_INPUT_TEST_ID_1} />
-                    <TextInput data-test-id={TEXT_INPUT_TEST_ID_2} />
-                    <TextInput data-test-id={TEXT_INPUT_TEST_ID_3} />
-                </Flyout.Body>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    const component = await mount('Flyout/FocusVisibleInputOnEnterPress');
     const tooltipTrigger = page.getByTestId(FLYOUT_TRIGGER_TEST_ID);
     const textInput1 = page.getByTestId(TEXT_INPUT_TEST_ID_1);
     const textInput2 = page.getByTestId(TEXT_INPUT_TEST_ID_2);
@@ -488,20 +240,7 @@ test('should not render focus visible input on click', async ({ mount, page }) =
 });
 
 test('should render with spacious trigger offset', async ({ mount, page }) => {
-    const component = await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content triggerOffset="spacious">
-                <Flyout.Header showCloseButton>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-                <Flyout.Footer>
-                    <Button>{FLYOUT_FOOTER_TEXT}</Button>
-                </Flyout.Footer>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    const component = await mount('Flyout/SpaciousTriggerOffset');
     await expect(component).toBeVisible();
     await expect(page.getByTestId(FLYOUT_TRIGGER_TEST_ID)).toBeVisible();
     await expect(page.getByTestId(FLYOUT_CONTENT_TEST_ID)).toBeVisible();
@@ -515,17 +254,7 @@ test('should render with spacious trigger offset', async ({ mount, page }) => {
 
 test('should call onEscapeKeyDown when escape is pressed', async ({ mount, page }) => {
     const onEscapeKeyDown = sinon.spy();
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content data-test-id={FLYOUT_CONTENT_TEST_ID} onEscapeKeyDown={onEscapeKeyDown}>
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount<typeof CallOnEscapeKeyDownWhenEscape>('Flyout/CallOnEscapeKeyDownWhenEscape', { onEscapeKeyDown });
 
     const contentElement = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(contentElement).toBeVisible();
@@ -535,20 +264,10 @@ test('should call onEscapeKeyDown when escape is pressed', async ({ mount, page 
 });
 
 test('should prevent flyout close when onEscapeKeyDown calls preventDefault', async ({ mount, page }) => {
-    const onEscapeKeyDown = sinon.spy((event: KeyboardEvent) => {
-        event.preventDefault();
+    const onEscapeKeyDown = sinon.spy();
+    await mount<typeof PreventFlyoutCloseWhenOnEscapeKeyDown>('Flyout/PreventFlyoutCloseWhenOnEscapeKeyDown', {
+        onEscapeKeyDown,
     });
-    await mount(
-        <Flyout.Root open>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content data-test-id={FLYOUT_CONTENT_TEST_ID} onEscapeKeyDown={onEscapeKeyDown}>
-                <Flyout.Header>{FLYOUT_HEADER_TEXT}</Flyout.Header>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
 
     const contentElement = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await expect(contentElement).toBeVisible();
@@ -561,16 +280,9 @@ test('should prevent flyout close when onEscapeKeyDown calls preventDefault', as
 
 test('should call onCloseAutoFocus when the flyout closes', async ({ mount, page }) => {
     const onCloseAutoFocus = sinon.spy();
-    await mount(
-        <Flyout.Root>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content onCloseAutoFocus={onCloseAutoFocus}>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount<typeof CallOnCloseAutoFocusWhenTheFlyout>('Flyout/CallOnCloseAutoFocusWhenTheFlyout', {
+        onCloseAutoFocus,
+    });
 
     const flyoutTrigger = page.getByTestId(FLYOUT_TRIGGER_TEST_ID);
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
@@ -584,7 +296,7 @@ test('should call onCloseAutoFocus when the flyout closes', async ({ mount, page
 });
 
 test('should allow redirecting focus when onCloseAutoFocus calls preventDefault', async ({ mount, page }) => {
-    await mount(<FlyoutWithFocusRedirect focusTargetTestId="focus-target" />);
+    await mount('Flyout/AllowRedirectingFocusWhenOnCloseAutoFocus');
 
     const flyoutTrigger = page.getByTestId(FLYOUT_TRIGGER_TEST_ID);
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
@@ -598,81 +310,46 @@ test('should allow redirecting focus when onCloseAutoFocus calls preventDefault'
 
 test('should call onInteractOutside and close when clicking outside the flyout', async ({ mount, page }) => {
     const onInteractOutside = sinon.spy();
-    await mount(
-        <Flyout.Root>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content onInteractOutside={onInteractOutside}>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount<typeof CallOnInteractOutsideAndCloseWhenClicking>('Flyout/CallOnInteractOutsideAndCloseWhenClicking', {
+        onInteractOutside,
+    });
 
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).click();
     await expect(flyoutContent).toBeVisible();
     expect(onInteractOutside.callCount).toBe(0);
+    // Radix arms its outside-press dismissal a task after opening.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.mouse.click(OUTSIDE_CLICK_POSITION, OUTSIDE_CLICK_POSITION);
     await expect(flyoutContent).not.toBeVisible();
     expect(onInteractOutside.callCount).toBeGreaterThan(0);
 });
 
 test('should keep the flyout open when onInteractOutside calls preventDefault', async ({ mount, page }) => {
-    await mount(<FlyoutWithOutsideInteractionBlocked blockedCountTestId={BLOCKED_COUNT_TEST_ID} />);
+    await mount('Flyout/KeepTheFlyoutOpenWhenOnInteractOutside');
 
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).click();
     await expect(flyoutContent).toBeVisible();
+    // Radix arms its outside-press dismissal a task after opening.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.mouse.click(OUTSIDE_CLICK_POSITION, OUTSIDE_CLICK_POSITION);
     await expect(page.getByTestId(BLOCKED_COUNT_TEST_ID)).not.toHaveText('0');
     await expect(flyoutContent).toBeVisible();
 });
 
 test('should set aria-label on the flyout content', async ({ mount, page }) => {
-    await mount(
-        <Flyout.Root>
-            <Flyout.Trigger>
-                <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-            </Flyout.Trigger>
-            <Flyout.Content aria-label={FLYOUT_ARIA_LABEL}>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
-            </Flyout.Content>
-        </Flyout.Root>,
-    );
+    await mount('Flyout/SetAriaLabelOnTheFlyoutContent');
 
     await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).click();
     await expect(page.getByTestId(FLYOUT_CONTENT_TEST_ID)).toHaveAttribute('aria-label', FLYOUT_ARIA_LABEL);
 });
 
-const AFTER_BUTTON_TEST_ID = 'after-flyout';
-
 test('should wrap Shift+Tab from a SegmentedControl item to the last control and keep the flyout open', async ({
     mount,
     page,
 }) => {
-    await mount(
-        <div>
-            <Flyout.Root>
-                <Flyout.Trigger>
-                    <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-                </Flyout.Trigger>
-                <Flyout.Content>
-                    <Flyout.Body>
-                        <SegmentedControl.Root defaultValue="M" aria-label="Size">
-                            <SegmentedControl.Item value="S">S</SegmentedControl.Item>
-                            <SegmentedControl.Item value="M">M</SegmentedControl.Item>
-                            <SegmentedControl.Item value="L">L</SegmentedControl.Item>
-                        </SegmentedControl.Root>
-                        <Switch aria-label="Labels" data-test-id="flyout-switch" />
-                    </Flyout.Body>
-                </Flyout.Content>
-            </Flyout.Root>
-            <button type="button" data-test-id={AFTER_BUTTON_TEST_ID}>
-                After
-            </button>
-        </div>,
-    );
+    await mount('Flyout/WrapShiftTabFromASegmentedControlItem');
 
     await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
@@ -685,28 +362,7 @@ test('should wrap Shift+Tab from a SegmentedControl item to the last control and
 });
 
 test('should wrap Tab from the last control to the SegmentedControl item', async ({ mount, page }) => {
-    await mount(
-        <div>
-            <Flyout.Root>
-                <Flyout.Trigger>
-                    <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-                </Flyout.Trigger>
-                <Flyout.Content>
-                    <Flyout.Body>
-                        <SegmentedControl.Root defaultValue="M" aria-label="Size">
-                            <SegmentedControl.Item value="S">S</SegmentedControl.Item>
-                            <SegmentedControl.Item value="M">M</SegmentedControl.Item>
-                            <SegmentedControl.Item value="L">L</SegmentedControl.Item>
-                        </SegmentedControl.Root>
-                        <Switch aria-label="Labels" data-test-id="flyout-switch" />
-                    </Flyout.Body>
-                </Flyout.Content>
-            </Flyout.Root>
-            <button type="button" data-test-id={AFTER_BUTTON_TEST_ID}>
-                After
-            </button>
-        </div>,
-    );
+    await mount('Flyout/WrapShiftTabFromASegmentedControlItem');
 
     await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
@@ -723,27 +379,7 @@ test('should wrap Shift+Tab from a RadioList radio to the last control and keep 
     mount,
     page,
 }) => {
-    await mount(
-        <div>
-            <Flyout.Root>
-                <Flyout.Trigger>
-                    <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-                </Flyout.Trigger>
-                <Flyout.Content>
-                    <Flyout.Body>
-                        <RadioList.Root value="a" aria-label="Options">
-                            <RadioList.RadioButton id="radio-a" value="a" aria-label="Option A" />
-                            <RadioList.RadioButton id="radio-b" value="b" aria-label="Option B" />
-                        </RadioList.Root>
-                        <Button data-test-id="flyout-last-button">Last</Button>
-                    </Flyout.Body>
-                </Flyout.Content>
-            </Flyout.Root>
-            <button type="button" data-test-id={AFTER_BUTTON_TEST_ID}>
-                After
-            </button>
-        </div>,
-    );
+    await mount('Flyout/WrapShiftTabFromARadioListRadio');
 
     await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
@@ -756,24 +392,7 @@ test('should wrap Shift+Tab from a RadioList radio to the last control and keep 
 });
 
 test('should keep Shift+Tab and Tab wrapping between plain buttons', async ({ mount, page }) => {
-    await mount(
-        <div>
-            <Flyout.Root>
-                <Flyout.Trigger>
-                    <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-                </Flyout.Trigger>
-                <Flyout.Content>
-                    <Flyout.Body>
-                        <Button data-test-id="flyout-button-a">A</Button>
-                        <Button data-test-id="flyout-button-b">B</Button>
-                    </Flyout.Body>
-                </Flyout.Content>
-            </Flyout.Root>
-            <button type="button" data-test-id={AFTER_BUTTON_TEST_ID}>
-                After
-            </button>
-        </div>,
-    );
+    await mount('Flyout/KeepShiftTabAndTabWrappingBetweenPlain');
 
     await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
@@ -789,27 +408,7 @@ test('should keep Shift+Tab and Tab wrapping between plain buttons', async ({ mo
 });
 
 test('should keep focus on the selected item when a SegmentedControl is the only control', async ({ mount, page }) => {
-    await mount(
-        <div>
-            <Flyout.Root>
-                <Flyout.Trigger>
-                    <Button>{FLYOUT_TRIGGER_TEXT}</Button>
-                </Flyout.Trigger>
-                <Flyout.Content>
-                    <Flyout.Body>
-                        <SegmentedControl.Root defaultValue="M" aria-label="Size">
-                            <SegmentedControl.Item value="S">S</SegmentedControl.Item>
-                            <SegmentedControl.Item value="M">M</SegmentedControl.Item>
-                            <SegmentedControl.Item value="L">L</SegmentedControl.Item>
-                        </SegmentedControl.Root>
-                    </Flyout.Body>
-                </Flyout.Content>
-            </Flyout.Root>
-            <button type="button" data-test-id={AFTER_BUTTON_TEST_ID}>
-                After
-            </button>
-        </div>,
-    );
+    await mount('Flyout/KeepFocusOnTheSelectedItem');
 
     await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');

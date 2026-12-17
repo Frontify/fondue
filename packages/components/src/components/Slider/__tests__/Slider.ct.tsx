@@ -1,13 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { expect, test } from '@playwright/experimental-ct-react';
-import { type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import sinon from 'sinon';
 
-import { itIT } from '../../../locales';
-import { Label } from '../../Label/Label';
-import { ThemeProvider } from '../../ThemeProvider/ThemeProvider';
-import { Slider } from '../Slider';
+import {
+    type HandleControlledComponentBehavior,
+    type SetAndEnforceMinAndMaxValues,
+    type UpdateValuesWhenMouseDragged,
+} from './Slider.ct.fixtures';
 
 const SLIDER_TEST_ID = 'test-slider';
 const ARIA_LABEL = 'test slider';
@@ -40,9 +40,7 @@ async function dragSlider(
 }
 
 test('should render two sliders', async ({ mount }) => {
-    const component = await mount(
-        <Slider data-test-id={SLIDER_TEST_ID} aria-label={ARIA_LABEL} defaultValue={[33, 67]} />,
-    );
+    const component = await mount('Slider/TwoSliders');
     await expect(component).toBeVisible();
     const sliders = component.getByRole('slider');
     const allSliders = await sliders.all();
@@ -54,27 +52,19 @@ test('should render two sliders', async ({ mount }) => {
 });
 
 test('should render with default value', async ({ mount }) => {
-    const component = await mount(<Slider aria-label={ARIA_LABEL} defaultValue={[50]} />);
+    const component = await mount('Slider/DefaultValue');
     const slider = component.getByRole('slider');
     expect(await slider.getAttribute('aria-valuenow')).toBe('50');
 });
 
 test('should render with controlled value', async ({ mount }) => {
-    const component = await mount(<Slider aria-label={ARIA_LABEL} value={[20]} />);
+    const component = await mount('Slider/ControlledValue');
     const slider = component.getByRole('slider');
     expect(await slider.getAttribute('aria-valuenow')).toBe('20');
 });
 
 test('should render with custom aria attributes and test id', async ({ mount }) => {
-    const wrapper = await mount(
-        <Slider
-            data-test-id={SLIDER_TEST_ID}
-            aria-label="custom-label"
-            aria-labelledby="custom-label"
-            aria-describedby="custom-description"
-            defaultValue={[0]}
-        />,
-    );
+    const wrapper = await mount('Slider/CustomAriaAttributesAndTestId');
     const component = wrapper.getByTestId(SLIDER_TEST_ID);
     expect(await component.getAttribute('data-test-id')).toBe('test-slider');
     expect(await component.getAttribute('aria-label')).toBeNull();
@@ -85,14 +75,12 @@ test('should render with custom aria attributes and test id', async ({ mount }) 
 });
 
 test('should name the thumb of a single slider', async ({ mount }) => {
-    const component = await mount(<Slider aria-label={ARIA_LABEL} defaultValue={[50]} />);
+    const component = await mount('Slider/DefaultValue');
     await expect(component.getByRole('slider', { name: ARIA_LABEL })).toBeVisible();
 });
 
 test('should name a range slider as a group and name each thumb', async ({ mount }) => {
-    const wrapper = await mount(
-        <Slider data-test-id={SLIDER_TEST_ID} aria-label={ARIA_LABEL} defaultValue={[20, 80]} />,
-    );
+    const wrapper = await mount('Slider/NameARangeSliderAsAGroup');
     const component = wrapper.getByTestId(SLIDER_TEST_ID);
     expect(await component.getAttribute('role')).toBe('group');
     expect(await component.getAttribute('aria-label')).toBe(ARIA_LABEL);
@@ -101,14 +89,7 @@ test('should name a range slider as a group and name each thumb', async ({ mount
 });
 
 test('should describe every thumb of a range slider', async ({ mount }) => {
-    const wrapper = await mount(
-        <Slider
-            data-test-id={SLIDER_TEST_ID}
-            aria-label={ARIA_LABEL}
-            aria-describedby="range-description"
-            defaultValue={[20, 80]}
-        />,
-    );
+    const wrapper = await mount('Slider/DescribeEveryThumbOfARangeSlider');
     expect(await wrapper.getByTestId(SLIDER_TEST_ID).getAttribute('aria-describedby')).toBeNull();
     for (const thumb of await wrapper.getByRole('slider').all()) {
         await expect(thumb).toHaveAttribute('aria-describedby', 'range-description');
@@ -116,23 +97,19 @@ test('should describe every thumb of a range slider', async ({ mount }) => {
 });
 
 test('should translate the thumb names of a range slider', async ({ mount }) => {
-    const wrapper = await mount(
-        <ThemeProvider locale={itIT}>
-            <Slider aria-label={ARIA_LABEL} defaultValue={[20, 80]} />
-        </ThemeProvider>,
-    );
+    const wrapper = await mount('Slider/TranslateTheThumbNamesOfARangeSlider');
     await expect(wrapper.getByRole('slider', { name: 'Minimo' })).toBeVisible();
     await expect(wrapper.getByRole('slider', { name: 'Massimo' })).toBeVisible();
 });
 
 test('should number the thumbs of a slider with more than two thumbs', async ({ mount }) => {
-    const wrapper = await mount(<Slider aria-label={ARIA_LABEL} defaultValue={[10, 50, 90]} />);
+    const wrapper = await mount('Slider/NumberTheThumbsOfASlider');
     await expect(wrapper.getByRole('slider', { name: 'Value 1 of 3' })).toBeVisible();
     await expect(wrapper.getByRole('slider', { name: 'Value 3 of 3' })).toBeVisible();
 });
 
 test('should mark the thumbs of a disabled slider as disabled', async ({ mount }) => {
-    const wrapper = await mount(<Slider aria-label={ARIA_LABEL} defaultValue={[20, 80]} disabled />);
+    const wrapper = await mount('Slider/MarkTheThumbsOfADisabledSliderAs');
     const thumbs = wrapper.getByRole('slider');
     await expect(thumbs).toHaveCount(2);
     for (const thumb of await thumbs.all()) {
@@ -141,28 +118,21 @@ test('should mark the thumbs of a disabled slider as disabled', async ({ mount }
 });
 
 test('should focus the thumb when its label is clicked', async ({ mount, page }) => {
-    await mount(
-        <div>
-            <Label id="slider-label" htmlFor="slider">
-                Volume
-            </Label>
-            <Slider id="slider" aria-labelledby="slider-label" defaultValue={[50]} />
-        </div>,
-    );
+    await mount('Slider/FocusTheThumbWhenItsLabelIsClicked');
     await page.locator('label[for="slider"]').click();
     await expect(page.getByRole('slider', { name: 'Volume' })).toBeFocused();
 });
 
 test('should handle controlled component behavior', async ({ mount }) => {
     let value = [20];
-    const component = await mount(
-        <Slider
-            aria-label="volume-control"
-            value={value}
-            onChange={(newValue) => {
+    const component = await mount<typeof HandleControlledComponentBehavior>(
+        'Slider/HandleControlledComponentBehavior',
+        {
+            value,
+            onChange: (newValue) => {
                 value = newValue;
-            }}
-        />,
+            },
+        },
     );
     const slider = component.getByRole('slider');
     const ariaValue = await slider.getAttribute('aria-valuenow');
@@ -173,9 +143,10 @@ test('should update values when mouse dragged', async ({ mount, page }) => {
     const onChange = sinon.spy();
     const onCommit = sinon.spy();
 
-    const component = await mount(
-        <Slider aria-label="volume-control" onChange={onChange} onCommit={onCommit} defaultValue={[50]} />,
-    );
+    const component = await mount<typeof UpdateValuesWhenMouseDragged>('Slider/UpdateValuesWhenMouseDragged', {
+        onChange,
+        onCommit,
+    });
 
     const slider = component.getByRole('slider');
 
@@ -185,27 +156,18 @@ test('should update values when mouse dragged', async ({ mount, page }) => {
         expect(onCommit.notCalled).toBe(true);
     }
 
-    sinon.assert.calledWithExactly(onChange, [60]);
-    sinon.assert.calledWithExactly(onCommit, [60]);
+    await expect(() => sinon.assert.calledWithExactly(onChange, [60])).toPass();
+    await expect(() => sinon.assert.calledWithExactly(onCommit, [60])).toPass();
     expect(await slider.getAttribute('aria-valuenow')).toBe('60');
 });
 
 test('should set and enforce min and max values', async ({ mount, page }) => {
     const onChange = sinon.spy();
     const onCommit = sinon.spy();
-    const wrapper = await mount(
-        <div style={{ position: 'relative', display: 'block', width: '300px', padding: '0 100px' }}>
-            <Slider
-                data-test-id={SLIDER_TEST_ID}
-                aria-label="range"
-                min={20}
-                max={40}
-                defaultValue={[30]}
-                onChange={onChange}
-                onCommit={onCommit}
-            />
-        </div>,
-    );
+    const wrapper = await mount<typeof SetAndEnforceMinAndMaxValues>('Slider/SetAndEnforceMinAndMaxValues', {
+        onChange,
+        onCommit,
+    });
     const component = wrapper.getByTestId(SLIDER_TEST_ID);
 
     const slider = component.getByRole('slider');
@@ -215,21 +177,19 @@ test('should set and enforce min and max values', async ({ mount, page }) => {
 
     await dragSlider(page, component, slider, -100);
 
-    sinon.assert.calledWithExactly(onChange, [20]);
-    sinon.assert.calledWithExactly(onCommit, [20]);
+    await expect(() => sinon.assert.calledWithExactly(onChange, [20])).toPass();
+    await expect(() => sinon.assert.calledWithExactly(onCommit, [20])).toPass();
     expect(await slider.getAttribute('aria-valuenow')).toBe('20');
 
     await dragSlider(page, component, slider, 100);
 
-    sinon.assert.calledWithExactly(onChange, [40]);
-    sinon.assert.calledWithExactly(onCommit, [40]);
+    await expect(() => sinon.assert.calledWithExactly(onChange, [40])).toPass();
+    await expect(() => sinon.assert.calledWithExactly(onCommit, [40])).toPass();
     expect(await slider.getAttribute('aria-valuenow')).toBe('40');
 });
 
 test('should not interact with slider when disabled', async ({ mount }) => {
-    const wrapper = await mount(
-        <Slider aria-label="disabled-slider" disabled defaultValue={[50]} data-test-id={SLIDER_TEST_ID} />,
-    );
+    const wrapper = await mount('Slider/NotInteractWithSliderWhenDisabled');
     const component = wrapper.getByTestId(SLIDER_TEST_ID);
 
     expect(await component.getAttribute('aria-disabled')).toBe('true');
@@ -242,7 +202,7 @@ test('should not interact with slider when disabled', async ({ mount }) => {
 test('should enforce min steps between thumbs', async ({ mount, page }) => {
     const onChange = sinon.spy();
     const onCommit = sinon.spy();
-    const component = await mount(<Slider aria-label="range" minStepsBetweenThumbs={10} defaultValue={[0, 50]} />);
+    const component = await mount('Slider/EnforceMinStepsBetweenThumbs');
 
     const sliders = component.getByRole('slider');
     const allSliders = await sliders.all();
@@ -262,26 +222,27 @@ test('should enforce min steps between thumbs', async ({ mount, page }) => {
 test('should update values when arrows used', async ({ mount, page }) => {
     const onChange = sinon.spy();
     const onCommit = sinon.spy();
-    const component = await mount(
-        <Slider aria-label="volume-control" onChange={onChange} onCommit={onCommit} defaultValue={[50]} />,
-    );
+    const component = await mount<typeof UpdateValuesWhenMouseDragged>('Slider/UpdateValuesWhenMouseDragged', {
+        onChange,
+        onCommit,
+    });
     const slider = component.getByRole('slider');
     await slider.focus();
     await page.keyboard.press('ArrowRight');
 
-    sinon.assert.calledWithExactly(onChange, [51]);
-    sinon.assert.calledWithExactly(onCommit, [51]);
+    await expect(() => sinon.assert.calledWithExactly(onChange, [51])).toPass();
+    await expect(() => sinon.assert.calledWithExactly(onCommit, [51])).toPass();
     expect(await slider.getAttribute('aria-valuenow')).toBe('51');
 
     await page.keyboard.press('ArrowLeft');
 
-    sinon.assert.calledWithExactly(onChange, [50]);
-    sinon.assert.calledWithExactly(onCommit, [50]);
+    await expect(() => sinon.assert.calledWithExactly(onChange, [50])).toPass();
+    await expect(() => sinon.assert.calledWithExactly(onCommit, [50])).toPass();
     expect(await slider.getAttribute('aria-valuenow')).toBe('50');
 
     await page.keyboard.press('Shift+ArrowRight');
 
-    sinon.assert.calledWithExactly(onChange, [60]);
-    sinon.assert.calledWithExactly(onCommit, [60]);
+    await expect(() => sinon.assert.calledWithExactly(onChange, [60])).toPass();
+    await expect(() => sinon.assert.calledWithExactly(onCommit, [60])).toPass();
     expect(await slider.getAttribute('aria-valuenow')).toBe('60');
 });
