@@ -194,6 +194,36 @@ export const WithShadow: Story = {
     },
 };
 
+const SHADOW_COLORS = [
+    { shadowColor: 'surface-default', background: 'var(--color-surface-default)' },
+    { shadowColor: 'surface-dim', background: 'var(--color-surface-dim)' },
+    { shadowColor: 'container-subtle', background: 'var(--color-container-subtle-default)' },
+    { shadowColor: 'container-secondary', background: 'var(--color-container-secondary-default)' },
+] as const;
+
+/**
+ * Set `shadowColor` to the background behind the scroll area to fade the content out at the bottom edge.
+ */
+export const WithShadowColor: Story = {
+    render: (args) => {
+        return (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+                {SHADOW_COLORS.map(({ shadowColor, background }) => (
+                    <div key={shadowColor} style={{ width: 240, background }}>
+                        <ScrollArea {...args} maxHeight={200} padding="compact" showShadow shadowColor={shadowColor}>
+                            {Array.from({ length: 20 }, (_, index) => (
+                                <p key={index}>
+                                    {shadowColor} {index + 1}
+                                </p>
+                            ))}
+                        </ScrollArea>
+                    </div>
+                ))}
+            </div>
+        );
+    },
+};
+
 export const WithTightPadding: Story = {
     render: (args) => {
         return (
@@ -319,9 +349,7 @@ export const LazyLoading: Story = {
 
             setTimeout(() => {
                 setItems((previousItems) =>
-                    previousItems.concat(
-                        Array.from({ length: PAGE_SIZE }, (_, i) => previousItems.length + i),
-                    ),
+                    previousItems.concat(Array.from({ length: PAGE_SIZE }, (_, i) => previousItems.length + i)),
                 );
                 isLoadingRef.current = false;
                 setIsLoading(false);
@@ -363,4 +391,3 @@ export const LazyLoading: Story = {
         );
     },
 };
-

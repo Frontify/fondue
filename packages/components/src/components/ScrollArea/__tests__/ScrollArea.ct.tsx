@@ -7,6 +7,7 @@ import { ScrollArea } from '../ScrollArea';
 const SCROLLAREA_ROOT_TEST_ID = 'fondue-scroll-area';
 const SCROLLAREA_VIEWPORT_TEST_ID = 'fondue-scroll-area-viewport';
 const SCROLLAREA_CONTENT_TEST_ID = 'fondue-scroll-area-content';
+const SCROLLAREA_FADE_TEST_ID = 'fondue-scroll-area-fade';
 const SCROLLAREA_SCROLLBAR_VERTICAL_TEST_ID = 'fondue-scroll-area-vertical-scrollbar';
 const SCROLLAREA_SCROLLBAR_HORIZONTAL_TEST_ID = 'fondue-scroll-area-horizontal-scrollbar';
 
@@ -398,4 +399,116 @@ test('reads scroll position and dimensions via viewport ref', async ({ mount }) 
     expect(scrollInfo.scrollLeft).toBe(50);
     expect(scrollInfo.scrollHeight).toBeGreaterThan(300);
     expect(scrollInfo.scrollWidth).toBeGreaterThan(300);
+});
+
+test('should show the inset shadow without a fade when no shadow color is set', async ({ mount }) => {
+    const wrapper = await mount(
+        <ScrollArea maxHeight="300px" showShadow data-test-id={SCROLLAREA_ROOT_TEST_ID}>
+            <div style={{ height: '1000px' }}>Scrollable content</div>
+        </ScrollArea>,
+    );
+
+    await expect(wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID)).toHaveCSS('box-shadow', /inset/);
+    await expect(wrapper.getByTestId(SCROLLAREA_FADE_TEST_ID)).toHaveCount(0);
+});
+
+test('should not show a fade when only the shadow color is set', async ({ mount }) => {
+    const wrapper = await mount(
+        <ScrollArea maxHeight="300px" shadowColor="surface-dim" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
+            <div style={{ height: '1000px' }}>Scrollable content</div>
+        </ScrollArea>,
+    );
+
+    await expect(wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID)).toHaveCSS('box-shadow', 'none');
+    await expect(wrapper.getByTestId(SCROLLAREA_FADE_TEST_ID)).toHaveCount(0);
+});
+
+for (const { shadowColor, token } of [
+    { shadowColor: 'surface-default', token: '--color-surface-default' },
+    { shadowColor: 'surface-dim', token: '--color-surface-dim' },
+    { shadowColor: 'container-subtle', token: '--color-container-subtle-default' },
+    { shadowColor: 'container-secondary', token: '--color-container-secondary-default' },
+] as const) {
+    test(`should fade into the ${shadowColor} color instead of showing the inset shadow`, async ({ mount }) => {
+        const wrapper = await mount(
+            <ScrollArea maxHeight="300px" showShadow shadowColor={shadowColor} data-test-id={SCROLLAREA_ROOT_TEST_ID}>
+                <div style={{ height: '1000px' }}>Scrollable content</div>
+            </ScrollArea>,
+        );
+        const fade = wrapper.getByTestId(SCROLLAREA_FADE_TEST_ID);
+
+        await expect(wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID)).toHaveCSS('box-shadow', 'none');
+        await expect(fade).toHaveCSS('opacity', '1');
+
+        const { fadeColor, tokenColor } = await fade.evaluate((element, tokenName) => {
+            const computedStyle = getComputedStyle(element);
+            return {
+                fadeColor: computedStyle.getPropertyValue('--scroll-area-fade-color'),
+                tokenColor: computedStyle.getPropertyValue(tokenName),
+            };
+        }, token);
+        expect(tokenColor).not.toBe('');
+        expect(fadeColor).toBe(tokenColor);
+    });
+}
+
+test('should hide the fade at the end of the content', async ({ mount }) => {
+    const wrapper = await mount(
+        <ScrollArea maxHeight="300px" showShadow shadowColor="surface-default" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
+            <div style={{ height: '1000px' }}>Scrollable content</div>
+        </ScrollArea>,
+    );
+    const viewport = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
+    const fade = wrapper.getByTestId(SCROLLAREA_FADE_TEST_ID);
+
+    await expect(fade).toHaveCSS('opacity', '1');
+
+    await viewport.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+    });
+    await expect(fade).toHaveCSS('opacity', '0');
+
+    await viewport.evaluate((element) => {
+        element.scrollTop = 0;
+    });
+    await expect(fade).toHaveCSS('opacity', '1');
+});
+
+test('should show the fade only once the content overflows', async ({ mount }) => {
+    const wrapper = await mount(
+        <ScrollArea maxHeight="300px" showShadow shadowColor="surface-default" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
+            <div data-test-id={SCROLLAREA_CONTENT_TEST_ID} style={{ height: '100px' }}>
+                Scrollable content
+            </div>
+        </ScrollArea>,
+    );
+    const fade = wrapper.getByTestId(SCROLLAREA_FADE_TEST_ID);
+
+    await expect(fade).toHaveCSS('opacity', '0');
+
+    await wrapper.getByTestId(SCROLLAREA_CONTENT_TEST_ID).evaluate((element) => {
+        element.style.height = '1000px';
+    });
+    await expect(fade).toHaveCSS('opacity', '1');
+});
+
+test('should keep the fade on the bottom edge of a viewport that is shorter than its parent', async ({ mount }) => {
+    const wrapper = await mount(
+        <div style={{ height: '500px' }}>
+            <ScrollArea
+                maxHeight="300px"
+                showShadow
+                shadowColor="surface-default"
+                data-test-id={SCROLLAREA_ROOT_TEST_ID}
+            >
+                <div style={{ height: '1000px' }}>Scrollable content</div>
+            </ScrollArea>
+        </div>,
+    );
+
+    const viewportBox = await wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID).boundingBox();
+    const fadeBox = await wrapper.getByTestId(SCROLLAREA_FADE_TEST_ID).boundingBox();
+
+    expect(viewportBox?.height).toBe(300);
+    expect(fadeBox).toEqual(viewportBox);
 });

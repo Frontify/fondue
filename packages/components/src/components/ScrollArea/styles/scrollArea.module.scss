@@ -36,6 +36,11 @@
         box-shadow: inset 0 -15px 8px -10px var(--color-shadow-default);
     }
 
+    // Keeps positioned content, such as a sticky header, below the fade.
+    &[data-has-fade='true'] {
+        isolation: isolate;
+    }
+
     &[data-scrollbar-gutter='stable'],
     &[data-scrollbar-type='always'] {
         padding-inline-end: var(--scrollbar-size);
@@ -48,6 +53,42 @@
 
     &[data-scrollbar-gutter='stable-vertical'] {
         padding-inline-end: var(--scrollbar-size);
+    }
+}
+
+// Sized like the viewport, so the fade stays on its bottom edge when `maxHeight` makes it shorter than the root.
+.fade {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(to top, var(--scroll-area-fade-color), transparent) bottom / 100% sizeToken.get(8)
+        no-repeat;
+
+    & {
+        @include transitions.transition-opacity;
+    }
+
+    &[data-visible='true'] {
+        opacity: 1;
+    }
+
+    &[data-shadow-color='surface-default'] {
+        --scroll-area-fade-color: var(--color-surface-default);
+    }
+
+    &[data-shadow-color='surface-dim'] {
+        --scroll-area-fade-color: var(--color-surface-dim);
+    }
+
+    &[data-shadow-color='container-subtle'] {
+        --scroll-area-fade-color: var(--color-container-subtle-default);
+    }
+
+    &[data-shadow-color='container-secondary'] {
+        --scroll-area-fade-color: var(--color-container-secondary-default);
     }
 }
 

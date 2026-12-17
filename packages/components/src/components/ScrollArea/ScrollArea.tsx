@@ -1,10 +1,11 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import * as RadixScrollArea from '@radix-ui/react-scroll-area';
-import { type ForwardedRef, forwardRef, type ReactElement, type ReactNode } from 'react';
+import { type ForwardedRef, forwardRef, type ReactElement, type ReactNode, useImperativeHandle, useRef } from 'react';
 
 import { useFondueTheme } from '../ThemeProvider/ThemeProvider';
 
+import { ScrollAreaFade } from './ScrollAreaFade';
 import styles from './styles/scrollArea.module.scss';
 
 export type ScrollAreaProps = {
@@ -37,9 +38,16 @@ export type ScrollAreaProps = {
      */
     padding?: 'none' | 'tight' | 'compact' | 'comfortable' | 'spacious';
     /**
-     * Determines if a inset shadow should be shown the edge of the component
+     * Determines if an inset shadow should be shown at the bottom edge of the component
+     * @default false
      */
     showShadow?: boolean;
+    /**
+     * Replaces the inset shadow with a fade into this color. Use the color of the background behind the scroll area.
+     * The fade covers the content and disappears when the end of the content is reached.
+     * Only applies when `showShadow` is set. Without it, the default inset shadow is shown.
+     */
+    shadowColor?: 'surface-default' | 'surface-dim' | 'container-subtle' | 'container-secondary';
     'data-test-id'?: string;
     children: ReactNode;
 };
@@ -50,6 +58,7 @@ const ScrollAreaComponent = (
         maxHeight = '100%',
         maxWidth = '100%',
         showShadow = false,
+        shadowColor,
         scrollbarGutter = 'auto',
         padding,
         children,
@@ -58,6 +67,10 @@ const ScrollAreaComponent = (
     ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement => {
     const { dir } = useFondueTheme();
+    const viewportRef = useRef<HTMLDivElement>(null);
+    const hasFade = showShadow && shadowColor !== undefined;
+
+    useImperativeHandle(ref, () => viewportRef.current as HTMLDivElement, []);
 
     return (
         <RadixScrollArea.Root
@@ -69,17 +82,26 @@ const ScrollAreaComponent = (
             data-test-id={dataTestId}
         >
             <RadixScrollArea.Viewport
-                ref={ref}
+                ref={viewportRef}
                 className={styles.viewport}
                 style={{ maxHeight }}
                 data-scroll-padding={padding}
-                data-show-shadow={showShadow}
+                data-show-shadow={showShadow && !hasFade}
+                data-has-fade={hasFade}
                 data-scrollbar-type={type}
                 data-scrollbar-gutter={scrollbarGutter}
                 data-test-id={`${dataTestId}-viewport`}
             >
                 {children}
             </RadixScrollArea.Viewport>
+            {hasFade && (
+                <ScrollAreaFade
+                    viewportRef={viewportRef}
+                    color={shadowColor}
+                    maxHeight={maxHeight}
+                    data-test-id={`${dataTestId}-fade`}
+                />
+            )}
             <RadixScrollArea.Scrollbar
                 className={styles.scrollbar}
                 orientation="vertical"
