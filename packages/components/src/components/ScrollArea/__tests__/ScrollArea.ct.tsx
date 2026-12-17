@@ -17,6 +17,8 @@ const readFadeOffsets = (element: HTMLElement) => {
     return { top: readPixels(maskPosition.split(',')[1]), bottom: readPixels(maskSize.split(',')[0]) };
 };
 
+const HIDDEN_FADE_OFFSETS = { top: 32, bottom: 32 };
+
 const supportsScrollTimelines = () => CSS.supports('animation-timeline: scroll(self y)');
 
 test('renders with default props', async ({ mount }) => {
@@ -410,11 +412,8 @@ test('reads scroll position and dimensions via viewport ref', async ({ mount }) 
 });
 
 test('should fade each edge only while there is more content in that direction', async ({ mount, page }) => {
-    test.skip(
-        !(await page.evaluate(supportsScrollTimelines)),
-        'This browser has no scroll timelines, so it shows no fade.',
-    );
-
+    // Browsers without scroll timelines show no fade, so the content stays readable.
+    const hasFade = await page.evaluate(supportsScrollTimelines);
     const wrapper = await mount(
         <ScrollArea maxHeight="300px" showShadow data-test-id={SCROLLAREA_ROOT_TEST_ID}>
             <div style={{ height: '1000px' }}>Scrollable content</div>
@@ -432,16 +431,15 @@ test('should fade each edge only while there is more content in that direction',
         await viewport.evaluate((element, top) => {
             element.scrollTop = top;
         }, scrollTop);
-        await expect.poll(() => viewport.evaluate(readFadeOffsets)).toEqual(offsets);
+        await expect(async () => {
+            expect(await viewport.evaluate(readFadeOffsets)).toEqual(hasFade ? offsets : HIDDEN_FADE_OFFSETS);
+        }).toPass({ timeout: 5000 });
     }
 });
 
 test('should fade the content only once it overflows', async ({ mount, page }) => {
-    test.skip(
-        !(await page.evaluate(supportsScrollTimelines)),
-        'This browser has no scroll timelines, so it shows no fade.',
-    );
-
+    // Browsers without scroll timelines show no fade, so the content stays readable.
+    const hasFade = await page.evaluate(supportsScrollTimelines);
     const wrapper = await mount(
         <ScrollArea maxHeight="300px" showShadow data-test-id={SCROLLAREA_ROOT_TEST_ID}>
             <div data-test-id={SCROLLAREA_CONTENT_TEST_ID} style={{ height: '100px' }}>
@@ -451,12 +449,18 @@ test('should fade the content only once it overflows', async ({ mount, page }) =
     );
     const viewport = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
 
-    await expect.poll(() => viewport.evaluate(readFadeOffsets)).toEqual({ top: 32, bottom: 32 });
+    await expect(async () => {
+        expect(await viewport.evaluate(readFadeOffsets)).toEqual(HIDDEN_FADE_OFFSETS);
+    }).toPass({ timeout: 5000 });
 
     await wrapper.getByTestId(SCROLLAREA_CONTENT_TEST_ID).evaluate((element) => {
         element.style.height = '1000px';
     });
-    await expect.poll(() => viewport.evaluate(readFadeOffsets)).toEqual({ top: 32, bottom: 0 });
+    await expect(async () => {
+        expect(await viewport.evaluate(readFadeOffsets)).toEqual(
+            hasFade ? { top: 32, bottom: 0 } : HIDDEN_FADE_OFFSETS,
+        );
+    }).toPass({ timeout: 5000 });
 });
 
 test('should let scripts read the computed mask', async ({ mount }) => {
