@@ -81,6 +81,49 @@ describe('typing a mark shortcut', () => {
         expect(typed('an *aside*')).toEqual([paragraph(text('an '), text('aside', { italic: true }))]);
     });
 
+    it('turns *text* and _text_ italic at the start of a line', () => {
+        expect(typed('*aside* and _another_')).toEqual([
+            paragraph(text('aside', { italic: true }), text(' and '), text('another', { italic: true })),
+        ]);
+    });
+
+    it('turns *text* and _text_ italic after whitespace, an opening bracket or a quote', () => {
+        expect(typed('a *aside* (*aside*) "_aside_"')).toEqual([
+            paragraph(
+                text('a '),
+                text('aside', { italic: true }),
+                text(' ('),
+                text('aside', { italic: true }),
+                text(') "'),
+                text('aside', { italic: true }),
+                text('"'),
+            ),
+        ]);
+    });
+
+    it.each(['logo_final_v2', '3*5=5*3'])('leaves %s unchanged', (value) => {
+        expect(typed(value)).toEqual([paragraph(text(value))]);
+    });
+
+    it('applies italic before punctuation typed after the closing delimiter', () => {
+        expect(typed('*aside*,')).toEqual([paragraph(text('aside', { italic: true }), text(','))]);
+    });
+
+    it.each(['word', '.'])('leaves *text* literal before an existing %s', (suffix) => {
+        const editor = editorWith(defaultPlugins, [paragraph(text(suffix))]);
+        editor.caretBefore(suffix);
+
+        editor.type('*aside*');
+
+        expect(editor.stored()).toEqual([paragraph(text(`*aside*${suffix}`))]);
+    });
+
+    it('keeps the longer bold delimiters ahead of the italic rule', () => {
+        expect(typed('**bold** and __strong__')).toEqual([
+            paragraph(text('bold', { bold: true }), text(' and '), text('strong', { bold: true })),
+        ]);
+    });
+
     it('turns *text* italic when the browser reports the typed characters in one input', () => {
         const editor = editorWith(defaultPlugins, [paragraph(text('ital', { italic: true }))]);
         editor.caretAfter('ital');
