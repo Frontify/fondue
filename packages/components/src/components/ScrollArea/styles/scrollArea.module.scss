@@ -32,12 +32,8 @@
         padding: sizeToken.get(6) sizeToken.get(10);
     }
 
-    &[data-show-shadow='true'] {
-        box-shadow: inset 0 -15px 8px -10px var(--color-shadow-default);
-    }
-
     // Keeps positioned content, such as a sticky header, below the fade.
-    &[data-has-fade='true'] {
+    &[data-show-shadow='true'] {
         isolation: isolate;
     }
 

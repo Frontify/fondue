@@ -38,14 +38,13 @@ export type ScrollAreaProps = {
      */
     padding?: 'none' | 'tight' | 'compact' | 'comfortable' | 'spacious';
     /**
-     * Determines if an inset shadow should be shown at the bottom edge of the component
+     * Determines if the content should fade out at the bottom edge while there is more content below
      * @default false
      */
     showShadow?: boolean;
     /**
-     * Replaces the inset shadow with a fade into this color. Use the color of the background behind the scroll area.
-     * The fade covers the content and disappears when the end of the content is reached.
-     * Only applies when `showShadow` is set. Without it, the default inset shadow is shown.
+     * The color the content fades into when `showShadow` is set. Use the color of the background behind the scroll area.
+     * @default 'surface-default'
      */
     shadowColor?: 'surface-default' | 'surface-dim' | 'container-subtle' | 'container-secondary';
     'data-test-id'?: string;
@@ -58,7 +57,7 @@ const ScrollAreaComponent = (
         maxHeight = '100%',
         maxWidth = '100%',
         showShadow = false,
-        shadowColor,
+        shadowColor = 'surface-default',
         scrollbarGutter = 'auto',
         padding,
         children,
@@ -68,7 +67,6 @@ const ScrollAreaComponent = (
 ): ReactElement => {
     const { dir } = useFondueTheme();
     const viewportRef = useRef<HTMLDivElement>(null);
-    const hasFade = showShadow && shadowColor !== undefined;
 
     useImperativeHandle(ref, () => viewportRef.current as HTMLDivElement, []);
 
@@ -86,15 +84,14 @@ const ScrollAreaComponent = (
                 className={styles.viewport}
                 style={{ maxHeight }}
                 data-scroll-padding={padding}
-                data-show-shadow={showShadow && !hasFade}
-                data-has-fade={hasFade}
+                data-show-shadow={showShadow}
                 data-scrollbar-type={type}
                 data-scrollbar-gutter={scrollbarGutter}
                 data-test-id={`${dataTestId}-viewport`}
             >
                 {children}
             </RadixScrollArea.Viewport>
-            {hasFade && (
+            {showShadow && (
                 <ScrollAreaFade
                     viewportRef={viewportRef}
                     color={shadowColor}
