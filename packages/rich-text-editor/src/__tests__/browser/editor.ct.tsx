@@ -227,6 +227,18 @@ test.describe('editor', () => {
         await expect(editable.locator('strong')).toHaveText('strong');
     });
 
+    test('keeps delimiters inside words literal and formats standalone marks', async ({ mount, page }) => {
+        const component = await mount(<RichTextEditor />);
+        const editable = component.getByRole('textbox');
+
+        await editable.click();
+        await page.keyboard.type('logo_final_v2 3*5=5*3 *aside* _another_ **bold** __strong__');
+
+        await expect(editable).toHaveText('logo_final_v2 3*5=5*3 aside another bold strong');
+        await expect(editable.locator('em').allTextContents()).resolves.toEqual(['aside', 'another']);
+        await expect(editable.locator('strong').allTextContents()).resolves.toEqual(['bold', 'strong']);
+    });
+
     test('keeps the text typed after italic when one input closes a mark shortcut', async ({ mount, page }) => {
         const errors: Error[] = [];
         page.on('pageerror', (error) => errors.push(error));
