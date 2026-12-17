@@ -45,5 +45,5 @@ export const strikethroughPlugin = () =>
                 shortcut: 'Mod-Shift-x',
             },
         ],
-        inputRules: [{ delimiter: '~~' }],
+        inputRules: [{ delimiter: '~~', wordBounded: true }],
     });
