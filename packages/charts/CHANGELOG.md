@@ -1,5 +1,15 @@
 # @frontify/fondue-charts
 
+## 10.0.0-rc.3
+
+### Minor Changes
+
+- [#3218](https://github.com/Frontify/fondue/pull/3218) [`d21c8dd`](https://github.com/Frontify/fondue/commit/d21c8ddfb93e492edcb80feb640a0b346efef56b) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat: make the package compatible with React 19, `@frontify/fondue` itself still requires React 18
+
+### Patch Changes
+
+- [#3223](https://github.com/Frontify/fondue/pull/3223) [`aa0b940`](https://github.com/Frontify/fondue/commit/aa0b9404e08b67604a0c1e8c0e4717e805d4026c) Thanks [@noahwaldner](https://github.com/noahwaldner)! - refactor(Charts): use nullish fallbacks and `Number` parsing methods where the result is the same
+
 ## 10.0.0-rc.2
 
 ### Minor Changes
