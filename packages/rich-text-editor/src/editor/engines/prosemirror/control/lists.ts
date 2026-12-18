@@ -295,33 +295,21 @@ const liftWithin = ({ view, itemType }: ToggleListParams, selection: Selection):
 };
 
 /**
- * Puts the selection back over the text it covered: Select All stays Select All, a text selection keeps its direction,
- * a selected inline element stays selected, any other selection spans the range's ends. `moved` holds the steps that
- * move text; replacing a whole list keeps every position, so it is left out.
+ * Maps the selection through the change, so its kind and direction stay. A selected node the change removed (the list
+ * itself) spans the range's ends instead. `moved` holds the steps that move text; replacing a whole list keeps every
+ * position, so it is left out.
  */
 const keepSelection = (transaction: Transaction, original: Selection, range: TextRange, moved: Mapping): void => {
     const { doc } = transaction;
-    if (original instanceof AllSelection) {
-        transaction.setSelection(new AllSelection(doc));
+    const mapped = original.map(doc, moved);
+    if (original instanceof NodeSelection && !(mapped instanceof NodeSelection)) {
+        transaction.setSelection(
+            TextSelection.between(doc.resolve(moved.map(range.$from.pos)), doc.resolve(moved.map(range.$to.pos))),
+        );
         return;
     }
 
-    // An inline element survives the change; a selected block (the list itself) may not, and falls to the range below.
-    if (original instanceof NodeSelection && original.node.isInline) {
-        transaction.setSelection(original.map(doc, moved));
-        return;
-    }
-
-    if (original instanceof TextSelection) {
-        const $anchor = doc.resolve(moved.map(original.anchor));
-        const $head = doc.resolve(moved.map(original.head));
-        transaction.setSelection(TextSelection.between($anchor, $head));
-        return;
-    }
-
-    transaction.setSelection(
-        TextSelection.between(doc.resolve(moved.map(range.$from.pos)), doc.resolve(moved.map(range.$to.pos))),
-    );
+    transaction.setSelection(mapped);
 };
 
 /** Takes the items the range touches out of every list in it, as one transaction, or changes nothing. */
@@ -421,7 +409,13 @@ const toggleList = (params: ToggleListParams): void => {
     }
 
     if (current.node.type === listType) {
-        const lift = liftWithin(params, TextSelection.between(range.$from, range.$to));
+        // Select All ends between blocks, where no list command works, so it lifts from the text it covers.
+        let lifting = view.state.selection;
+        if (lifting instanceof AllSelection) {
+            lifting = TextSelection.between(range.$from, range.$to);
+        }
+
+        const lift = liftWithin(params, lifting);
         if (lift) {
             keepSelection(lift, view.state.selection, range, lift.mapping);
             dispatch(lift);

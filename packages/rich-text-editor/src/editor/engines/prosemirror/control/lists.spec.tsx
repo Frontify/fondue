@@ -487,6 +487,27 @@ describe('toggling a list', () => {
             expect((selection as NodeSelection).node.type.name).toBe('tag');
         });
 
+        it('keeps a selected paragraph selected when it is wrapped', () => {
+            const editor = editorWith(plugins, [paragraph(text('a'))]);
+            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 0)));
+
+            editor.api.lists.toggle('bulletList');
+
+            const { selection } = editor.view.state;
+            expect(editor.stored()).toEqual([bullets('a')]);
+            expect(selection).toBeInstanceOf(NodeSelection);
+            expect((selection as NodeSelection).node.type.name).toBe('paragraph');
+        });
+
+        it('lifts only the item of a selected paragraph from its list', () => {
+            const editor = editorWith(plugins, [bullets('a', 'b')]);
+            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 7)));
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([bullets('a'), paragraph(text('b'))]);
+        });
+
         it('is one undo step', () => {
             const editor = editorWith([...shipped('history'), ...plugins], [paragraph(text('before')), bullets('one')]);
             selectAll(editor);
