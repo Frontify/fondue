@@ -16,11 +16,14 @@ import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/co
 
 import { inlineFromEngine } from '../schema/documentConversion';
 import { isCodeType } from '../schema/nodeKinds';
-import { warnBlockNotCreatable, warnNotBlockType, warnUnknownType } from '../schema/warnings';
+import { warnBlockNotInserted, warnUnknownType } from '../schema/warnings';
 
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
 import { liftOutOfLists } from './lists';
+
+const NOT_A_BLOCK_REASON = 'is not a block type';
+const NOT_CREATABLE_EMPTY_REASON = 'cannot be created empty';
 
 /** Every text block the selection touches, with the given attributes applied. */
 const applyToTextBlocks = (view: EditorView, dispatch: Dispatch, attributes: Record<string, unknown>): void => {
@@ -279,7 +282,7 @@ export const createBlockApi = (
                 return;
             }
             if (!nodeType.isBlock) {
-                warnNotBlockType('blocks.insertAfter', type);
+                warnBlockNotInserted('blocks.insertAfter', type, NOT_A_BLOCK_REASON);
                 return;
             }
             const view = getView();
@@ -287,7 +290,7 @@ export const createBlockApi = (
             const position = endOfTopLevelBlock(view.state);
             const node = nodeType.createAndFill(value);
             if (!node) {
-                warnBlockNotCreatable('blocks.insertAfter', type);
+                warnBlockNotInserted('blocks.insertAfter', type, NOT_CREATABLE_EMPTY_REASON);
                 return;
             }
 

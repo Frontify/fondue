@@ -59,9 +59,9 @@ const inactiveBreaksClassNameFor = (columns: number): string | undefined => {
 };
 
 /** The layout classes: the gap, and with collapse the layout that shows the columns once the container has room for all of them. */
-const layoutClassNameFor = ({ columns, collapse }: ContentClassNameOptions): string | undefined => {
+const layoutClassNameFor = ({ columns, collapse }: ContentClassNameOptions): string => {
     if (!collapse) {
-        return styles.columns;
+        return styles.columns ?? '';
     }
 
     if (columns >= MANY_COLUMNS) {
@@ -72,17 +72,14 @@ const layoutClassNameFor = ({ columns, collapse }: ContentClassNameOptions): str
         return `${styles.columns} ${styles.fromSmall}`;
     }
 
-    return styles.columns;
+    return styles.columns ?? '';
 };
 
 /** The classes of the content: its layout, and the one that styles the column breaks that start no column. */
 const contentClassNameFor = (options: ContentClassNameOptions): string => {
     const classNames: string[] = [];
 
-    const layout = layoutClassNameFor(options);
-    if (layout !== undefined) {
-        classNames.push(layout);
-    }
+    classNames.push(layoutClassNameFor(options));
 
     const inactiveBreaks = inactiveBreaksClassNameFor(options.columns);
     if (inactiveBreaks !== undefined) {
@@ -145,18 +142,6 @@ const insertionOf = (columns: number, api: EditorControlApi): ColumnBreakInserti
     return 'allowed';
 };
 
-const isInsertionAllowed = (insertion: ColumnBreakInsertion): boolean => {
-    switch (insertion) {
-        case 'allowed':
-            return true;
-        case 'maximumReached':
-        case 'nextToBreak':
-            return false;
-    }
-};
-
-const canInsertIn = (columns: number, api: EditorControlApi): boolean => isInsertionAllowed(insertionOf(columns, api));
-
 type ColumnBreakButtonProps = Pick<ToolbarItemProps, 'api' | 'label'> & {
     columns: number;
     description: string;
@@ -165,20 +150,15 @@ type ColumnBreakButtonProps = Pick<ToolbarItemProps, 'api' | 'label'> & {
 const ColumnBreakButton = ({ api, label, columns, description }: ColumnBreakButtonProps) => {
     const insertion = insertionOf(columns, api);
     let reason: string | undefined;
-    switch (insertion) {
-        case 'maximumReached':
-            reason = description;
-            break;
-        case 'allowed':
-        case 'nextToBreak':
-            break;
+    if (insertion === 'maximumReached') {
+        reason = description;
     }
 
     return (
         <ToolbarButton
             title={label}
             shortcut={COLUMN_BREAK_HOTKEY}
-            disabled={!isInsertionAllowed(insertion)}
+            disabled={insertion !== 'allowed'}
             aria-description={reason}
             onClick={() => api.blocks.insertAfter(COLUMN_BREAK)}
         >
@@ -220,7 +200,7 @@ export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) => {
                 icon: IconTextColumnBreak,
                 keywords: ['columns', 'break', 'split'],
                 group: 'insert',
-                isAvailable: (_selection, api) => canInsertIn(columns, api),
+                isAvailable: (_selection, api) => insertionOf(columns, api) === 'allowed',
                 run: (api) => api.blocks.insertAfter(COLUMN_BREAK),
             },
         ],
@@ -228,7 +208,7 @@ export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) => {
             [COLUMN_BREAK_HOTKEY]: {
                 label: 'Column break',
                 run: (api) => {
-                    if (canInsertIn(columns, api)) {
+                    if (insertionOf(columns, api) === 'allowed') {
                         api.blocks.insertAfter(COLUMN_BREAK);
                     }
 

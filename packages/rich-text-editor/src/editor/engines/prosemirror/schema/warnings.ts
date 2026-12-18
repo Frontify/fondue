@@ -8,20 +8,12 @@ export const warnUnknownType = (command: string, type: string): void => {
     console.warn(`[RichTextEditor] ${command}("${type}") does nothing: no mounted plugin provides "${type}".`);
 };
 
-/** Dev-only warning for a block command naming a type that is not a block (an inline element); the command itself does nothing. */
-export const warnNotBlockType = (command: string, type: string): void => {
+/** Dev-only warning for `insertAfter` naming a known type it cannot insert, with the reason as a phrase that follows the type; the command itself does nothing. */
+export const warnBlockNotInserted = (command: string, type: string, reason: string): void => {
     if (process.env.NODE_ENV === 'production') {
         return;
     }
-    console.warn(`[RichTextEditor] ${command}("${type}") does nothing: "${type}" is not a block type.`);
-};
-
-/** Dev-only warning for a block command naming a type that cannot be created empty (its content is required); the command itself does nothing. */
-export const warnBlockNotCreatable = (command: string, type: string): void => {
-    if (process.env.NODE_ENV === 'production') {
-        return;
-    }
-    console.warn(`[RichTextEditor] ${command}("${type}") does nothing: "${type}" cannot be created empty.`);
+    console.warn(`[RichTextEditor] ${command}("${type}") does nothing: "${type}" ${reason}.`);
 };
 
 const warnedUnknown = new Set<string>();
