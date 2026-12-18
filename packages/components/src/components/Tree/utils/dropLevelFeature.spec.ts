@@ -34,7 +34,7 @@ const makeRow = (direction: 'rtl' | 'ltr', chevron?: ChevronBox): HTMLElement =>
     return row;
 };
 
-const getWrappedProps = (direction: 'rtl' | 'ltr', chevron?: ChevronBox) => {
+const getWrappedProps = (direction: 'rtl' | 'ltr', chevron?: ChevronBox, isDetached = false) => {
     const onDragOver = vi.fn<DragHandler>();
     const onDrop = vi.fn<DragHandler>();
     let row: HTMLElement | undefined;
@@ -50,7 +50,9 @@ const getWrappedProps = (direction: 'rtl' | 'ltr', chevron?: ChevronBox) => {
         prev: () => ({ onDragOver, onDrop, draggable: true }),
     });
     // The row ref attaches after render, so the element must be read when the event fires.
-    row = makeRow(direction, chevron);
+    if (!isDetached) {
+        row = makeRow(direction, chevron);
+    }
     return { props, onDragOver, onDrop };
 };
 
@@ -137,6 +139,13 @@ describe('dropLevelFeature', () => {
     it('passes the same event object through in LTR without a chevron', () => {
         const { props, onDragOver } = getWrappedProps('ltr');
         const event = makeEvent(480);
+        props.onDragOver(event);
+        expect(onDragOver.mock.lastCall?.[0]).toBe(event);
+    });
+
+    it('passes the same event object through when the row element is not attached', () => {
+        const { props, onDragOver } = getWrappedProps('ltr', ltrChevron, true);
+        const event = makeEvent(200);
         props.onDragOver(event);
         expect(onDragOver.mock.lastCall?.[0]).toBe(event);
     });

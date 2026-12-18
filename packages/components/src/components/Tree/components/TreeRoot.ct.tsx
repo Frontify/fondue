@@ -2025,3 +2025,90 @@ test.describe('TreeRoot drop level follows the indent columns', () => {
         }
     }
 });
+
+const collapsedLastFolderTree: TreeChangeState = [
+    { id: 'x', name: 'X', isFolder: false },
+    {
+        id: 'f',
+        name: 'F',
+        isFolder: true,
+        isExpanded: false,
+        children: [{ id: 'f1', name: 'f1', isFolder: false }],
+    },
+];
+const INSIDE_DROP_Y_RATIO = 0.6;
+const LEADING_SPACE_CURSOR_INSET_PX = 2;
+
+test.describe('TreeRoot drop level clamp', () => {
+    // A cursor over the leading space maps below the row edge, which would outdent and refuse a drop into the last top-level folder.
+    for (const dir of ['ltr', 'rtl'] as const) {
+        test(`${dir}: dropping in the middle of a collapsed last folder at its inline start edge reparents into it`, async ({
+            mount,
+        }) => {
+            const states: string[][] = [];
+            const component = await mount(
+                <div dir={dir} style={{ width: HARNESS_WIDTH_PX }}>
+                    <TestHarness
+                        reorderable
+                        initial={collapsedLastFolderTree}
+                        onChange={(state) => states.push(dropTopology(state))}
+                    />
+                </div>,
+            );
+            const source = component.getByRole('treeitem', { name: 'X' });
+            const target = component.getByRole('treeitem', { name: 'F', exact: true });
+            const box = await target.boundingBox();
+            if (!box) {
+                throw new Error('F row has no box');
+            }
+            let x = LEADING_SPACE_CURSOR_INSET_PX;
+            if (dir === 'rtl') {
+                x = box.width - LEADING_SPACE_CURSOR_INSET_PX;
+            }
+            await source.dragTo(target, { targetPosition: { x, y: box.height * INSIDE_DROP_Y_RATIO } });
+            await expect.poll(() => states[states.length - 1]).toEqual(['f[f1,x]']);
+        });
+    }
+});
+
+test.describe('TreeRoot drag line follows the indent columns', () => {
+    // The line reads the drop level while the cursor is still dragging, before any drop.
+    const dragLineCases = [
+        { over: 'A', indent: 0 },
+        { over: 'a2', indent: INDENT_STEP_PX },
+    ];
+    for (const dir of ['ltr', 'rtl'] as const) {
+        for (const { over, indent } of dragLineCases) {
+            test(`${dir}: dragging over the chevron of ${over} shows the drag line at indent ${indent}px`, async ({
+                mount,
+                page,
+            }) => {
+                const component = await mount(
+                    <div dir={dir} style={{ width: HARNESS_WIDTH_PX }}>
+                        <TestHarness reorderable initial={dropTree} />
+                    </div>,
+                );
+                const source = await component.getByRole('treeitem', { name: 'X' }).boundingBox();
+                const target = await component.getByRole('treeitem', { name: 'a2', exact: true }).boundingBox();
+                const chevron = await component
+                    .getByRole('treeitem', { name: over, exact: true })
+                    .locator(CHEVRON_SELECTOR)
+                    .first()
+                    .boundingBox();
+                if (!source || !target || !chevron) {
+                    throw new Error('missing row or chevron box');
+                }
+                await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+                await page.mouse.down();
+                await page.mouse.move(source.x + source.width / 2, source.y + source.height, { steps: 4 });
+                await page.mouse.move(chevron.x + chevron.width / 2, target.y + target.height * LOWER_HALF_Y_RATIO, {
+                    steps: 8,
+                });
+                // The browser reports the last move of a native drag late, so a second move settles the dragover.
+                await page.mouse.move(chevron.x + chevron.width / 2, target.y + target.height * LOWER_HALF_Y_RATIO);
+
+                await expect(component.locator('[data-root-drop]')).toHaveCSS('--tree-drag-line-indent', `${indent}px`);
+            });
+        }
+    }
+});
