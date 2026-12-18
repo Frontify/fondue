@@ -83,10 +83,12 @@ test.describe('Accordion Component', () => {
                 </Accordion.Item>
             </Accordion.Root>,
         );
-        const caret = component.locator(ACCORDION_ITEM_TRIGGER_ID).locator('svg');
+        const trigger = component.locator(ACCORDION_ITEM_TRIGGER_ID);
+        const caret = trigger.locator('svg');
 
         await expect(caret).toHaveCSS('width', '12px');
         await expect(caret).toHaveCSS('height', '12px');
+        await expect(trigger.locator('..')).toHaveCSS('grid-template-columns', /^\S+ 12px \S+ \S+$/);
     });
 
     test('should render 3 items', async ({ mount }) => {
