@@ -4,7 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { type EditorControlApi, type RteBlockCommand, type RteSelectionSnapshot } from '#/core';
 
-import { activeCommand, availableCommands, matchCommands, TEXT_COMMAND } from './blockCommands';
+import { activeCommand, availableCommands, matchCommands, textCommandOf } from './blockCommands';
+
+const textCommand = textCommandOf({
+    itemTypeByList: new Map([
+        ['bulletList', 'listItem'],
+        ['numberedList', 'listItem'],
+    ]),
+});
 
 const command = (label: string, keywords: string[] = [], group: RteBlockCommand['group'] = 'turnInto') => ({
     id: label,
@@ -15,7 +22,7 @@ const command = (label: string, keywords: string[] = [], group: RteBlockCommand[
 });
 
 const commands = [
-    { ...TEXT_COMMAND, label: 'Text' },
+    { ...textCommand, label: 'Text' },
     command('Heading 1', ['h1', 'title']),
     command('Heading 2', ['h2']),
     command('Bulleted list', ['ul']),
@@ -51,7 +58,7 @@ describe('the active command', () => {
         const heading = { ...command('Heading 1'), isActive: () => true };
 
         expect(
-            activeCommand([TEXT_COMMAND, heading], {
+            activeCommand([textCommand, heading], {
                 kind: 'text' as const,
                 grid: null,
                 isCollapsed: true,
@@ -69,8 +76,8 @@ describe('the active command', () => {
         isActive: (selection: RteSelectionSnapshot) => selection.blocks.some((block) => block.type === type),
     });
 
-    // The menus hand over label-resolved copies, never TEXT_COMMAND itself.
-    const text = { ...TEXT_COMMAND, label: 'Text' };
+    // The menus hand over label-resolved copies of Text.
+    const text = { ...textCommand, label: 'Text' };
 
     // Innermost block first, as the editor reports them.
     const selectionIn = (types: [string, ...string[]]): RteSelectionSnapshot => ({
@@ -89,7 +96,7 @@ describe('the active command', () => {
         const numbered = listCommand('numberedList');
         const selection = selectionIn(['paragraph', 'listItem', 'numberedList', 'listItem', 'bulletList']);
 
-        expect(activeCommand([TEXT_COMMAND, bullet, numbered], selection)).toBe(numbered);
+        expect(activeCommand([textCommand, bullet, numbered], selection)).toBe(numbered);
     });
 
     it('is the built-in Text on a paragraph alone', () => {
@@ -110,6 +117,12 @@ describe('the active command', () => {
         const selection = selectionIn(['paragraph', 'listItem', 'bulletList']);
 
         expect(activeCommand([text, bullet], selection)).toBe(bullet);
+    });
+
+    it('is nothing on a paragraph inside a list item of a list with no command', () => {
+        const selection = selectionIn(['paragraph', 'listItem', 'bulletList']);
+
+        expect(activeCommand([text], selection)).toBeUndefined();
     });
 
     it('is nothing on a block no command claims', () => {

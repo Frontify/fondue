@@ -12,23 +12,25 @@ import { translatedLabel } from '#/ui/translation';
 /**
  * The paragraph is the editor's own block rather than a plugin's, so its
  * command is built in. Always first: it is what every other block turns back
- * into.
+ * into. Text is current on a paragraph outside every list, since inside one the
+ * paragraph is the list item's (whatever plugin's list it is).
  */
-export const TEXT_COMMAND: RteBlockCommand = {
+export const textCommandOf = ({ itemTypeByList }: Pick<PluginRegistry, 'itemTypeByList'>): RteBlockCommand => ({
     id: 'paragraph',
     label: translatedLabel('RichTextEditor_text'),
     keywords: ['paragraph', 'plain'],
     group: 'turnInto',
-    isActive: (selection) => selection.block?.type === PARAGRAPH,
+    isActive: (selection) =>
+        selection.block?.type === PARAGRAPH && !selection.blocks.some((block) => itemTypeByList.has(block.type)),
     run: (api) => api.blocks.setType(PARAGRAPH),
-};
+});
 
 /** A command as the menus show it: its label already resolved for the shown language. */
 export type ShownCommand = RteBlockCommand & { label: string };
 
 /** Every command the menus offer: the built-in Text, then the plugins' in mount order. */
 export const commandsOf = (registry: PluginRegistry): readonly RteBlockCommand[] => [
-    TEXT_COMMAND,
+    textCommandOf(registry),
     ...registry.commands,
 ];
 
@@ -38,23 +40,18 @@ export const turnIntoCommands = <TCommand extends RteBlockCommand>(
 ): readonly TCommand[] => commands.filter((command) => command.group === 'turnInto');
 
 /**
- * The command the selection already is, if any. A plugin's command that says so
- * wins over the built-in Text, which is the fallback (a paragraph in a list item
- * belongs to the list). When several plugin commands say so (a numbered list
- * inside a bulleted item), the one for the innermost block wins: that is the
- * block the caret is actually in.
+ * The command the selection already is, if any. When several say so (a numbered
+ * list inside a bulleted item), the one for the innermost block wins: that is
+ * the block the caret is actually in.
  */
 export const activeCommand = <TCommand extends RteBlockCommand>(
     commands: readonly TCommand[],
     selection: RteSelectionSnapshot,
 ): TCommand | undefined => {
     const active = commands.filter((command) => command.isActive?.(selection) === true);
-    // Commands are label-resolved copies by now, so the built-in one is found by id.
-    const pluginActive = active.filter((command) => command.id !== TEXT_COMMAND.id);
-    if (pluginActive.length === 0) {
+    if (active.length <= 1) {
         return active[0];
     }
-
     // How deep a command's block sits: the first block, innermost first, that
     // alone makes it active.
     const depthOf = (command: RteBlockCommand): number => {
@@ -63,7 +60,7 @@ export const activeCommand = <TCommand extends RteBlockCommand>(
         );
         return depth === -1 ? Number.POSITIVE_INFINITY : depth;
     };
-    return pluginActive.reduce((best, command) => (depthOf(command) < depthOf(best) ? command : best));
+    return active.reduce((best, command) => (depthOf(command) < depthOf(best) ? command : best));
 };
 
 /** The commands that can run on the selection: the menus list only these. */
