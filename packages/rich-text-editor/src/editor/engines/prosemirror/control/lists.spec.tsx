@@ -543,6 +543,24 @@ describe('toggling a list', () => {
             expect(editor.onDocChange).not.toHaveBeenCalled();
         });
 
+        it('lifts the selected item of the outer list, not the item nested in it', () => {
+            const editor = editorWith(plugins, [list('bulletList', item(bullets('x')), item(paragraph(text('b'))))]);
+            editor.selectOutermost('x', 'listItem');
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([bullets('x'), bullets('b')]);
+        });
+
+        it('lifts the items of a selected nested list out of the item around it', () => {
+            const editor = editorWith(plugins, [list('bulletList', item(paragraph(text('a')), bullets('a1')))]);
+            editor.selectEnclosing('a1', 'bulletList');
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([paragraph(text('a')), bullets('a1')]);
+        });
+
         it('is one undo step', () => {
             const editor = editorWith([...shipped('history'), ...plugins], [paragraph(text('before')), bullets('one')]);
             editor.selectAll();

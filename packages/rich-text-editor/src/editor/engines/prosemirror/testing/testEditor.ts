@@ -174,6 +174,19 @@ export const editorWith = (
 
             throw new Error(`"${text}" is not inside a ${type}`);
         },
+        /** Select, as a node, the outermost ancestor of type `type` around the first occurrence of `text`. */
+        selectOutermost: (text: string, type: string): void => {
+            const $text = resolveTextStart(view.state.doc, text);
+
+            for (let depth = 1; depth <= $text.depth; depth++) {
+                if ($text.node(depth).type.name === type) {
+                    selectNodeAt($text.before(depth));
+                    return;
+                }
+            }
+
+            throw new Error(`"${text}" is not inside a ${type}`);
+        },
         /** Select, as a node, the block at `index` of the document, counted from 0. */
         selectDocumentBlock: (index: number): void => {
             let pos = 0;

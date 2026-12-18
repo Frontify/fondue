@@ -29,7 +29,7 @@ import { warnUnknownType } from '../schema/warnings';
 
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
-import { type TextRange, textRangeOf } from './textRange';
+import { type TextRange, textRangeOf, textSelectionOf } from './textRange';
 
 /**
  * Lists: which list the caret is in, the commands that edit one, and the keys
@@ -398,6 +398,28 @@ const liftFromLists =
         return true;
     };
 
+/** Takes the items the range touches out of the one list it sits in. */
+const liftInList =
+    ({ itemType, registry }: ToggleListParams, range: TextRange): Command =>
+    (state, dispatch) => {
+        const lift = liftWithin(itemType, state.doc, textSelectionOf(state.selection));
+
+        if (!lift) {
+            return false;
+        }
+
+        keepSelection({
+            transaction: lift,
+            original: state.selection,
+            range,
+            moved: lift.mapping,
+            itemTypeByList: registry.itemTypeByList,
+        });
+        dispatch?.(lift);
+
+        return true;
+    };
+
 /**
  * Turns the text-holding blocks of `blocks` into one run of lists of `listType`: its lists stay, the lists of another
  * type convert in place, any other block is wrapped. Never wraps a list. Changes nothing unless every block fits.
@@ -504,7 +526,7 @@ const toggleList =
             return convertInPlace(params, current)(state, dispatch);
         }
 
-        return liftFromLists(params, range)(state, dispatch);
+        return liftInList(params, range)(state, dispatch);
     };
 
 // The list half of the control API
