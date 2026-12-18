@@ -111,7 +111,7 @@ const markPatternMatcher = (rule: RuleOfKind<'markPattern'>, context: RuleContex
 };
 
 /**
- * `https://example.com ` -> the token carries the mark, the space does not.
+ * A token then a space -> the token carries the mark, the space does not.
  * Punctuation right before the space is left out of the mark. A token that
  * already carries the mark, or one that opts out of rules, stays as typed.
  */
