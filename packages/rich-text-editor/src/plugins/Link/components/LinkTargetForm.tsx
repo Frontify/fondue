@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { Button, Checkbox, Label, Select, TextInput } from '@frontify/fondue-components';
-import { type KeyboardEvent, type ReactNode, type RefObject, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react';
 
 import { useTranslate } from '#/ui/translation';
 
@@ -18,6 +18,11 @@ import styles from './linkForm.module.scss';
 const NO_STYLE_VALUE = 'none';
 
 /**
+ * An input ref `ref` accepts. `RefObject<HTMLInputElement | null>` does not, under React 18.
+ */
+type InputFocusRef = { readonly current: HTMLInputElement | null };
+
+/**
  * A `create` form has a Text field and saves the text too. An `edit` form leaves the text to the editor.
  */
 export type LinkTargetFormProps = {
@@ -25,7 +30,7 @@ export type LinkTargetFormProps = {
     /**
      * Set to the field that takes focus first, for the caller to focus once its popover can hold focus.
      */
-    initialFocusRef: RefObject<HTMLInputElement | null>;
+    initialFocusRef: InputFocusRef;
     /**
      * Turns the "Link to" field into a search over the app's pages.
      */
