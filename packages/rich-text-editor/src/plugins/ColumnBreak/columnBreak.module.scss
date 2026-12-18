@@ -56,14 +56,19 @@ $many-column-min-width: 740px;
     break-after: column;
 }
 
-/** A break past the columns' count starts no column, so published output draws nothing for it, as legacy does. */
-.columns > .break.inactive {
-    display: none;
-}
+// The most columns that get a class hiding their inactive breaks; `MAX_COLUMNS_WITH_INACTIVE_BREAKS` in the plugin matches it.
+$max-columns: 6;
 
-// The editor keeps it as a dotted line; the extra attribute outweighs the collapse rules' break-after.
-.columns[data-rte-editable] > .break.inactive {
-    display: block;
-    break-after: auto;
-    border-top-style: dotted;
+// A break past the columns' count starts no column, so published output draws nothing for it, as legacy does.
+// The editor keeps it as a dotted line; its extra attribute outweighs the collapse rules' break-after.
+@for $columns from 1 through $max-columns {
+    .inactiveBreaksFrom#{$columns} > .break:nth-child(n + #{$columns} of .break) {
+        display: none;
+    }
+
+    .inactiveBreaksFrom#{$columns}[data-rte-editable] > .break:nth-child(n + #{$columns} of .break) {
+        display: block;
+        break-after: auto;
+        border-top-style: dotted;
+    }
 }

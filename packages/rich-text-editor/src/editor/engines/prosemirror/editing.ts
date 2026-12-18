@@ -23,7 +23,6 @@ import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './
 import { copiedExtrasPlugin } from './schema/extraAttributes';
 import { buildSchema } from './schema/schema';
 import { HOST_DOC } from './schema/transactionMeta';
-import { blockClassNamePlugin } from './views/blockClassName';
 import { createEditViewStore } from './views/editViews';
 import { createMarkViews, createNodeViews } from './views/nodeViews';
 import { type OpenEditors } from './views/openEditors';
@@ -152,7 +151,6 @@ const mount = ({
                 soleBlockPlugin(),
                 placeholderPlugin(() => currentPlaceholder, placeholderClassName),
                 textDirectionPlugin(),
-                blockClassNamePlugin(registry),
                 // Drawn in the view's offset parent, outside the text, so `currentColor` would be the host's colour.
                 dropCursor({ color: 'var(--color-primary-default)', width: 2 }),
             ],

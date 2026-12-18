@@ -21,8 +21,6 @@ import {
     type MarkDefinition,
     storedInlineChildren,
     type StyleMap,
-    type TypeIndexed,
-    withTypeIndexes,
 } from '#/core/schema';
 
 import styles from './document.module.scss';
@@ -372,37 +370,8 @@ export const blockNode = (block: RteBlockNode, registry: ContentRegistry, option
     return html({ ...spec, attrs: { ...spec.attrs, dir } }, content);
 };
 
-/** The drawn markup with a class added to its own, or as drawn when it has no element of its own to carry it (a component). */
-const withClassName = (drawn: DrawnNode, className: string | undefined): DrawnNode => {
-    if (className === undefined || typeof drawn === 'string' || drawn.kind !== 'html') {
-        return drawn;
-    }
-
-    const own = drawn.spec.attrs?.class;
-    let merged = className;
-    if (own !== undefined) {
-        merged = `${own} ${className}`;
-    }
-
-    return { ...drawn, spec: { ...drawn.spec, attrs: { ...drawn.spec.attrs, class: merged } } };
-};
-
-/** A top-level block drawn, with the class its definition gives it for its `typeIndex` among the top-level blocks of its type. */
-export const topLevelBlockNode = (
-    { item: block, typeIndex }: TypeIndexed<RteBlockNode>,
-    registry: ContentRegistry,
-    options: Options,
-): DrawnNode | null => {
-    const drawn = blockNode(block, registry, options);
-    if (drawn === null) {
-        return null;
-    }
-
-    return withClassName(drawn, registry.blocks.get(block.type)?.classNameAt?.(typeIndex));
-};
-
 export const documentTree = (doc: RteDocumentOf, registry: ContentRegistry, options: Options): DrawnNode[] =>
-    withTypeIndexes(doc.blocks).flatMap((indexed) => topLevelBlockNode(indexed, registry, options) ?? []);
+    doc.blocks.flatMap((block) => blockNode(block, registry, options) ?? []);
 
 export type DocumentRootSpecOptions = Pick<HtmlAttributes, 'id'> & {
     /**

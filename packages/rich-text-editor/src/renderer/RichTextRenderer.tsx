@@ -2,16 +2,10 @@
 
 import { memo, type ReactNode, useMemo } from 'react';
 
-import { documentRootSpec, type DocumentRootSpecOptions, topLevelBlockNode } from '#/codecs/html/documentTree';
+import { blockNode, documentRootSpec, type DocumentRootSpecOptions } from '#/codecs/html/documentTree';
 import { type RteBlockNode, type RteDocumentOf } from '#/core/model';
 import { type RtePlugin } from '#/core/plugin';
-import {
-    buildContentRegistry,
-    type ContentRegistry,
-    type RteContent,
-    type TypeIndexed,
-    withTypeIndexes,
-} from '#/core/schema';
+import { buildContentRegistry, type ContentRegistry, type RteContent } from '#/core/schema';
 
 import { specToReact, toReact } from './toReact';
 
@@ -30,14 +24,14 @@ type RegistryRendererProps = DocumentRootSpecOptions & {
     registry: ContentRegistry;
 };
 
-type BlockProps = Pick<TypeIndexed<RteBlockNode>, 'typeIndex'> & {
+type BlockProps = {
     block: RteBlockNode;
     registry: ContentRegistry;
 };
 
 /** One top-level block, memoized on the block itself: the editor keeps the same object for untouched blocks, so an edit redraws only its block. */
-const Block = memo(({ block, typeIndex, registry }: BlockProps): ReactNode => {
-    const drawn = topLevelBlockNode({ item: block, typeIndex }, registry, { useComponents: true });
+const Block = memo(({ block, registry }: BlockProps): ReactNode => {
+    const drawn = blockNode(block, registry, { useComponents: true });
     return drawn === null ? null : toReact([drawn]);
 });
 
@@ -52,10 +46,8 @@ export const RegistryRenderer = ({
     specToReact(
         documentRootSpec(registry, { id, className, 'data-test-id': dataTestId }),
         // Blocks carry no id; position is the only key, and the memo skips unchanged ones.
-        withTypeIndexes(value.blocks).map(({ item, typeIndex }, index) => (
-            // eslint-disable-next-line @eslint-react/no-array-index-key
-            <Block key={index} block={item} typeIndex={typeIndex} registry={registry} />
-        )),
+        // eslint-disable-next-line @eslint-react/no-array-index-key
+        value.blocks.map((block, index) => <Block key={index} block={block} registry={registry} />),
     );
 
 /** A stored document as React, with no editing engine: readonly display, client or server. */

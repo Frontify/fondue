@@ -8,7 +8,7 @@ import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
 import { translatedLabel } from '#/ui/translation';
 
 import styles from './columnBreak.module.scss';
-import { activeColumnBreakCount, canInsertColumnBreak } from './helpers/activeColumnBreaks';
+import { canInsertColumnBreak } from './helpers/activeColumnBreaks';
 
 /**
  * The void block this plugin adds, where the next column starts
@@ -20,6 +20,7 @@ export type ColumnBreakBlock = {
 export type ColumnBreakPluginOptions = {
     /**
      * How many columns the content is laid out in. Column breaks past `columns - 1` start no column and stay in the document.
+     * That holds up to 6 columns; with more, every column break starts a column.
      * @default 2
      */
     columns?: number;
@@ -47,8 +48,20 @@ const TWO_COLUMNS = 2;
 
 type ContentClassNameOptions = Required<Pick<ColumnBreakPluginOptions, 'columns' | 'collapse'>>;
 
-/** The classes of the content: the gap, and with collapse the layout that shows the columns once the container has room for all of them. */
-const contentClassNameFor = ({ columns, collapse }: ContentClassNameOptions): string | undefined => {
+/** The most columns whose inactive column breaks the stylesheet has a class for. */
+const MAX_COLUMNS_WITH_INACTIVE_BREAKS = 6;
+
+/** The class that hides the column breaks past `columns - 1`, or `undefined` for more columns than the stylesheet covers. */
+const inactiveBreaksClassNameFor = (columns: number): string | undefined => {
+    if (columns > MAX_COLUMNS_WITH_INACTIVE_BREAKS) {
+        return undefined;
+    }
+
+    return styles[`inactiveBreaksFrom${Math.max(columns, 1)}`];
+};
+
+/** The layout classes: the gap, and with collapse the layout that shows the columns once the container has room for all of them. */
+const layoutClassNameFor = ({ columns, collapse }: ContentClassNameOptions): string | undefined => {
     if (!collapse) {
         return styles.columns;
     }
@@ -64,13 +77,21 @@ const contentClassNameFor = ({ columns, collapse }: ContentClassNameOptions): st
     return styles.columns;
 };
 
-/** The class of the column break at `index` among the document's column breaks: a dotted line once it starts no column. */
-const columnBreakClassNameFor = (columns: number, index: number): string | undefined => {
-    if (index >= activeColumnBreakCount(columns)) {
-        return styles.inactive;
+/** The classes of the content: its layout, and the one that styles the column breaks that start no column. */
+const contentClassNameFor = (options: ContentClassNameOptions): string => {
+    const classNames: string[] = [];
+
+    const layout = layoutClassNameFor(options);
+    if (layout !== undefined) {
+        classNames.push(layout);
     }
 
-    return undefined;
+    const inactiveBreaks = inactiveBreaksClassNameFor(options.columns);
+    if (inactiveBreaks !== undefined) {
+        classNames.push(inactiveBreaks);
+    }
+
+    return classNames.join(' ');
 };
 
 /**
@@ -94,7 +115,6 @@ export const columnBreakContent = ({
                     },
                 }),
                 parse: [{ tag: 'div[data-column-break]' }],
-                classNameAt: (index) => columnBreakClassNameFor(columns, index),
             }),
         },
         // The layout belongs to the content as a whole, so it goes on the editable

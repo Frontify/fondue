@@ -141,11 +141,6 @@ type BlockDefinitionBase<TValue> = {
      * that move from slot to slot. See `GridRole`.
      */
     gridRole?: GridRole;
-    /**
-     * A class for a top-level block drawn from `toHtml` (not a `render.component`).
-     * `index` counts the top-level blocks of the same type before it.
-     */
-    classNameAt?: (index: number) => string | undefined;
     render?: {
         /**
          * Readonly view in place of `toHtml`. `style` carries what every text
