@@ -1,5 +1,19 @@
 # @frontify/fondue-rich-text-editor
 
+## 0.1.0-rc.9
+
+### Patch Changes
+
+- [#3088](https://github.com/Frontify/fondue/pull/3088) [`df4af2a`](https://github.com/Frontify/fondue/commit/df4af2a07e4b8ce095b3219d754892ae8573b78e) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): the Enter that confirms an input-method composition no longer picks an emoji in the emoji search
+
+- [#3230](https://github.com/Frontify/fondue/pull/3230) [`1562c2f`](https://github.com/Frontify/fondue/commit/1562c2ff2863f371ee5317d7ef201f274fdc579f) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): focus the link form inside dialogs
+
+  Opening a link form inside a dialog now focuses its first field so keyboard users can create and edit links.
+
+- [#3033](https://github.com/Frontify/fondue/pull/3033) [`5dcc006`](https://github.com/Frontify/fondue/commit/5dcc006e5da700bbcde41bb1d3a70a7cd2bd3b58) Thanks [@jcosta33](https://github.com/jcosta33)! - docs(RichTextEditor): the `markPattern` input rule docs describe any token that becomes a mark, not only links
+
+- [#3235](https://github.com/Frontify/fondue/pull/3235) [`a94b358`](https://github.com/Frontify/fondue/commit/a94b358ef260eab1493f962aaebccb42dc186329) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): mark Text as current in the "Turn into" menu for a paragraph inside a table cell
+
 ## 0.1.0-rc.8
 
 ### Minor Changes

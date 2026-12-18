@@ -1,5 +1,21 @@
 # @frontify/fondue-components
 
+## 37.0.0-rc.11
+
+### Patch Changes
+
+- [#3088](https://github.com/Frontify/fondue/pull/3088) [`df4af2a`](https://github.com/Frontify/fondue/commit/df4af2a07e4b8ce095b3219d754892ae8573b78e) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(EditableText, Textarea): ignore the Enter that confirms an input-method composition: EditableText no longer commits and Textarea no longer calls `onEnterPressed`
+
+## 37.0.0-rc.10
+
+### Minor Changes
+
+- [#3231](https://github.com/Frontify/fondue/pull/3231) [`269926c`](https://github.com/Frontify/fondue/commit/269926cb315e1a75cc960c5dfdba9a81808c8f3a) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat(ScrollArea): `showShadow` now fades the content out at the top and bottom edges while there is more content in that direction, instead of showing a grey inset shadow. The fade works on any background.
+
+### Patch Changes
+
+- [#3233](https://github.com/Frontify/fondue/pull/3233) [`92aa22b`](https://github.com/Frontify/fondue/commit/92aa22bc5e00bd91b2e24031df96873326c18615) Thanks [@mnoleto](https://github.com/mnoleto)! - fix(SegmentedControl): announce each item's label once
+
 ## 37.0.0-rc.9
 
 ### Major Changes
