@@ -130,6 +130,7 @@ describe('dropLevelFeature', () => {
         if (!received) {
             throw new Error('onDragOver was not called');
         }
+        expect(received).not.toBe(event);
         received.stopPropagation();
         received.preventDefault();
         expect(vi.mocked(event.stopPropagation).mock.contexts[0]).toBe(event);
