@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { type Locator } from '@playwright/test';
 
-import { ColumnBreakCountFrame } from './ColumnBreakCountFrame';
+import { ColumnBreakCountFrame, type ColumnBreakCountDocument } from './ColumnBreakCountFrame';
 
 // Only the first `columns - 1` column breaks start a column, as in the legacy editor: later breaks stay in the document and start none.
 
@@ -102,6 +102,44 @@ for (const surface of SURFACES) {
             });
         }
     });
+}
+
+const BREAK_AFTER_LAST_BLOCK: ColumnBreakCountDocument = {
+    version: 1,
+    blocks: [
+        { type: 'paragraph', children: [{ text: 'First' }] },
+        { type: 'columnBreak' },
+        { type: 'paragraph', children: [{ text: 'Second' }] },
+        { type: 'columnBreak' },
+    ],
+};
+
+/** The columns of the break after the last block: the count 2 leaves that break inactive, the count 3 makes it the last active one. */
+const TRAILING_BREAK_COLUMNS = [2, 3] as const;
+
+for (const surface of SURFACES) {
+    for (const columns of TRAILING_BREAK_COLUMNS) {
+        test(`a column break after the last block of ${columns} columns adds no empty trailing column in the ${surface}`, async ({
+            mount,
+        }) => {
+            const component = await mount(
+                <ColumnBreakCountFrame
+                    columns={columns}
+                    collapse={false}
+                    width={HOST_WIDTH}
+                    value={BREAK_AFTER_LAST_BLOCK}
+                />,
+            );
+            const host = component.getByTestId(surface);
+            const first = await boxOf(host.getByText('First', { exact: true }));
+            const second = await boxOf(host.getByText('Second', { exact: true }));
+            const hostBox = await boxOf(host);
+
+            expectNextColumn(first, second);
+            expect(second.x + second.width).toBeLessThanOrEqual(hostBox.x + hostBox.width);
+            expect(await hasNoSidewaysOverflow(host)).toBe(true);
+        });
+    }
 }
 
 const PUBLISHED_SURFACES = ['renderer', 'renderer-content'] as const;
