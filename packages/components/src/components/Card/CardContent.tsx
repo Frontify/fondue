@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type ForwardedRef, type ReactNode } from 'react';
+import { type ForwardedRef, type ReactNode, useEffect } from 'react';
 
 import { useCardContext } from './CardContext';
 import styles from './styles/card.module.scss';
@@ -74,6 +74,9 @@ export const CardTitle = (
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
     const context = useCardContext();
+    const registerTitle = context?.registerTitle;
+
+    useEffect(() => registerTitle?.(), [registerTitle]);
 
     return (
         <div ref={ref} id={context?.titleId} className={styles.title} data-test-id={dataTestId}>

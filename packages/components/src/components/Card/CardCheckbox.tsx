@@ -15,7 +15,8 @@ export const CardCheckbox = () => {
         return null;
     }
 
-    const { selection, hasOverlay, titleId } = context;
+    const { selection, hasOverlay, hasTitle, titleId } = context;
+    const isDescribedByTitle = hasTitle && !hasOverlay;
 
     return (
         <button
@@ -23,7 +24,7 @@ export const CardCheckbox = () => {
             type="button"
             tabIndex={selection.tabIndex}
             aria-label={selection.selected ? t('Card_deselect') : t('Card_select')}
-            aria-describedby={hasOverlay ? undefined : titleId}
+            aria-describedby={isDescribedByTitle ? titleId : undefined}
             aria-pressed={selection.selected}
             onClick={selection.onSelect}
         >

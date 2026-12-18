@@ -392,6 +392,23 @@ describe('Card Component', () => {
         expect(screen.getByRole('button', { name: 'Select' })).not.toHaveAccessibleDescription();
     });
 
+    it('should not point the checkbox description at a title that is not rendered', () => {
+        render(<Card.Root onSelect={() => {}} />);
+        expect(screen.getByRole('button', { name: 'Select' })).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('should stop describing the checkbox once the card title unmounts', () => {
+        const { rerender } = render(
+            <Card.Root onSelect={() => {}}>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        expect(screen.getByRole('button', { name: 'Select' })).toHaveAttribute('aria-describedby');
+
+        rerender(<Card.Root onSelect={() => {}} />);
+        expect(screen.getByRole('button', { name: 'Select' })).not.toHaveAttribute('aria-describedby');
+    });
+
     it('should call onSelect when button overlay is activated via Enter key', async () => {
         const handleSelect = vi.fn();
         renderWithRouter(

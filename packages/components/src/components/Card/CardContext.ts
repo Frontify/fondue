@@ -12,7 +12,9 @@ type CardContextValue = {
     titleId: string;
     bannerDescriptionId: string;
     hasOverlay: boolean;
+    hasTitle: boolean;
     selection?: CardSelection;
+    registerTitle: () => () => void;
     registerBanner: () => () => void;
     registerBannerDescription: () => () => void;
 };
