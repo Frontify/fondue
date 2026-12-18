@@ -58,7 +58,6 @@ type FormMode = {
     onSave: (value: LinkValue, text: string) => void;
 };
 
-// React 18 and React 19 give `RefObject` different type arguments, so the field refs meet here.
 type InputRef = {
     current: HTMLInputElement | null;
 };
