@@ -2,7 +2,7 @@
 
 import { type ItemInstance } from '@headless-tree/core';
 import { type DragEvent } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, type Mock } from 'vitest';
 
 import styles from '../styles/tree.module.scss';
 import { type TreeItemData } from '../types';
@@ -34,13 +34,12 @@ const makeRow = (direction: 'rtl' | 'ltr', chevron?: ChevronBox): HTMLElement =>
     return row;
 };
 
-const getWrappedProps = (direction: 'rtl' | 'ltr', chevron?: ChevronBox, isDetached = false) => {
+const wrapHandlers = (getRow: () => HTMLElement | undefined) => {
     const onDragOver = vi.fn<DragHandler>();
     const onDrop = vi.fn<DragHandler>();
-    let row: HTMLElement | undefined;
     // Partial test double with only the fields the feature reads.
     const item = {
-        getElement: () => row,
+        getElement: getRow,
         getItemMeta: () => ({ level: 2 }),
     } as unknown as ItemInstance<TreeItemData>;
     // headless-tree types getProps for every feature at once; narrow it to the row props this test reads.
@@ -49,11 +48,29 @@ const getWrappedProps = (direction: 'rtl' | 'ltr', chevron?: ChevronBox, isDetac
         item,
         prev: () => ({ onDragOver, onDrop, draggable: true }),
     });
-    // The row ref attaches after render, so the element must be read when the event fires.
-    if (!isDetached) {
-        row = makeRow(direction, chevron);
-    }
+
     return { props, onDragOver, onDrop };
+};
+
+const getWrappedProps = (direction: 'rtl' | 'ltr', chevron?: ChevronBox) => {
+    let row: HTMLElement | undefined;
+    const wrapped = wrapHandlers(() => row);
+
+    // The row ref attaches after render, so the element must be read when the event fires.
+    row = makeRow(direction, chevron);
+
+    return wrapped;
+};
+
+const getDetachedWrappedProps = () => wrapHandlers(() => undefined);
+
+const getLastEvent = (handler: Mock<DragHandler>): DragEvent<HTMLElement> => {
+    const received = handler.mock.lastCall?.[0];
+    if (!received) {
+        throw new Error('The handler was not called');
+    }
+
+    return received;
 };
 
 // Partial test double with only the fields the feature reads.
@@ -74,10 +91,7 @@ describe('dropLevelFeature', () => {
         const { props, onDragOver } = getWrappedProps('ltr', ltrChevron);
         const event = makeEvent(200);
         props.onDragOver(event);
-        const received = onDragOver.mock.lastCall?.[0];
-        if (!received) {
-            throw new Error('onDragOver was not called');
-        }
+        const received = getLastEvent(onDragOver);
         expect(received.clientX).toBe(172);
         expect(received.clientY).toBe(event.clientY);
         expect(received.dataTransfer).toBe(event.dataTransfer);
@@ -86,20 +100,14 @@ describe('dropLevelFeature', () => {
     it('clamps a cursor over the leading space to the row edge', () => {
         const { props, onDragOver } = getWrappedProps('ltr', ltrChevron);
         props.onDragOver(makeEvent(110));
-        const received = onDragOver.mock.lastCall?.[0];
-        if (!received) {
-            throw new Error('onDragOver was not called');
-        }
+        const received = getLastEvent(onDragOver);
         expect(received.clientX).toBe(100);
     });
 
     it('clamps a cursor over the leading space to the row inline start in RTL', () => {
         const { props, onDragOver } = getWrappedProps('rtl', rtlChevron);
         props.onDragOver(makeEvent(490));
-        const received = onDragOver.mock.lastCall?.[0];
-        if (!received) {
-            throw new Error('onDragOver was not called');
-        }
+        const received = getLastEvent(onDragOver);
         expect(received.clientX).toBe(500);
     });
 
@@ -107,10 +115,7 @@ describe('dropLevelFeature', () => {
         const { props, onDragOver } = getWrappedProps('rtl', rtlChevron);
         const event = makeEvent(440);
         props.onDragOver(event);
-        const received = onDragOver.mock.lastCall?.[0];
-        if (!received) {
-            throw new Error('onDragOver was not called');
-        }
+        const received = getLastEvent(onDragOver);
         expect(received.clientX).toBe(468);
     });
 
@@ -124,10 +129,7 @@ describe('dropLevelFeature', () => {
         const { props, onDragOver } = getWrappedProps('rtl', rtlChevron);
         const event = makeEvent(480);
         props.onDragOver(event);
-        const received = onDragOver.mock.lastCall?.[0];
-        if (!received) {
-            throw new Error('onDragOver was not called');
-        }
+        const received = getLastEvent(onDragOver);
         expect(received).not.toBe(event);
         received.stopPropagation();
         received.preventDefault();
@@ -143,7 +145,7 @@ describe('dropLevelFeature', () => {
     });
 
     it('passes the same event object through when the row element is not attached', () => {
-        const { props, onDragOver } = getWrappedProps('ltr', ltrChevron, true);
+        const { props, onDragOver } = getDetachedWrappedProps();
         const event = makeEvent(200);
         props.onDragOver(event);
         expect(onDragOver.mock.lastCall?.[0]).toBe(event);

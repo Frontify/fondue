@@ -2072,12 +2072,12 @@ test.describe('TreeRoot drop level clamp', () => {
     }
 });
 
-type DragOverA2Params = {
+type DragOverA2AtChevronOfAParams = {
     component: Locator;
     page: Page;
 };
 
-const dragOverA2AtChevronOfA = async ({ component, page }: DragOverA2Params) => {
+const dragOverA2AtChevronOfA = async ({ component, page }: DragOverA2AtChevronOfAParams) => {
     const source = await component.getByRole('treeitem', { name: 'X' }).boundingBox();
     const target = await component.getByRole('treeitem', { name: 'a2', exact: true }).boundingBox();
     const chevronA = await component

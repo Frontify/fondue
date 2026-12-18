@@ -1,15 +1,12 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type FeatureImplementation } from '@headless-tree/core';
-import { type DragEvent } from 'react';
+import { type DragEvent, type HTMLAttributes } from 'react';
 
 import { INDENT_STEP_PX } from '../constants';
 import styles from '../styles/tree.module.scss';
 
-type DropHandlers = {
-    onDragOver?: (event: DragEvent<HTMLElement>) => void;
-    onDrop?: (event: DragEvent<HTMLElement>) => void;
-};
+type DropHandlers = Pick<HTMLAttributes<HTMLElement>, 'onDragOver' | 'onDrop'>;
 
 type Span = { left: number; right: number };
 
@@ -27,11 +24,13 @@ const readRowGeometry = (row: HTMLElement | null | undefined, level: number): Ro
     }
 
     const chevronElement = row.querySelector(`.${styles.chevron}`);
+
     if (!chevronElement) {
         return { kind: 'unmeasured' };
     }
 
     const { left, right } = row.getBoundingClientRect();
+
     let direction: InlineDirection = 'ltr';
     if (getComputedStyle(row).direction === 'rtl') {
         direction = 'rtl';
@@ -80,11 +79,13 @@ const withClientX = (event: DragEvent<HTMLElement>, clientX: number): DragEvent<
             if (property === 'clientX') {
                 return clientX;
             }
+
             const value: unknown = Reflect.get(target, property);
             if (typeof value === 'function') {
                 // stopPropagation and preventDefault must act on React's original event; the cast keeps bind from returning any
                 return (value as (...args: unknown[]) => unknown).bind(target);
             }
+
             return value;
         },
     });
@@ -117,14 +118,18 @@ export const dropLevelFeature: FeatureImplementation = {
 
     itemInstance: {
         getProps: ({ item, prev }) => {
-            const props = prev?.();
-            const { onDragOver, onDrop }: DropHandlers = props ?? {};
+            const props: DropHandlers | null | undefined = prev?.();
+
             return {
                 ...props,
                 onDragOver: (event: DragEvent<HTMLElement>) =>
-                    onDragOver?.(toIndentClientX(event, readRowGeometry(item.getElement(), item.getItemMeta().level))),
+                    props?.onDragOver?.(
+                        toIndentClientX(event, readRowGeometry(item.getElement(), item.getItemMeta().level)),
+                    ),
                 onDrop: (event: DragEvent<HTMLElement>) =>
-                    onDrop?.(toIndentClientX(event, readRowGeometry(item.getElement(), item.getItemMeta().level))),
+                    props?.onDrop?.(
+                        toIndentClientX(event, readRowGeometry(item.getElement(), item.getItemMeta().level)),
+                    ),
             };
         },
     },
