@@ -122,7 +122,7 @@ const COLUMN_BREAK_HOTKEY = 'Ctrl-Shift-Enter';
 /** Whether a column break can go in now, or why not: the document holds as many as start a column, or one sits right next to the insert place. */
 type ColumnBreakInsertion = 'allowed' | 'maximumReached' | 'nextToBreak';
 
-// A break next to the insert position, before or after, would be a second in a row: it would start an empty column, and legacy keeps a break only on the block before it.
+/** Whether a column break can go in now. A break right before or after the insert place would be a second in a row, which starts an empty column and which legacy keeps only on the block before it. */
 const insertionOf = (columns: number, api: EditorControlApi): ColumnBreakInsertion => {
     if (!canInsertColumnBreak(columns, api.blocks.count(COLUMN_BREAK))) {
         return 'maximumReached';
