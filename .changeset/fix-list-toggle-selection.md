@@ -4,4 +4,4 @@
 
 fix(RichTextEditor): turn lists on and off for a selection that starts outside a list
 
-Turning a list on or off now works when the selection starts above a list or covers the whole document. Before, it wrapped the existing list in a new one, which showed a double marker. The selection stays over the same text. One click is one change and one undo step. A selection that holds a block that cannot be a list item changes nothing.
+Turning a list on or off now works when the selection starts above a list or covers the whole document. Before, it wrapped the existing list in a new one, which showed a double marker. The selection stays over the same text. One click is one change and one undo step. A selection that holds a block that cannot be a list item changes nothing. Within a list too, the selection keeps its direction and a selected element stays selected.

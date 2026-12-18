@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type Node as PmNode } from 'prosemirror-model';
-import { type Selection, TextSelection } from 'prosemirror-state';
+import { AllSelection, type Selection, TextSelection } from 'prosemirror-state';
 import { CellSelection } from 'prosemirror-tables';
 import { vi } from 'vitest';
 
@@ -141,6 +141,14 @@ export const editorWith = (
         /** Select from the start of `first` to the end of `last`, across blocks. */
         selectBetween: (first: string, last: string): void => {
             setSelection(findText(view.state.doc, first).from, findText(view.state.doc, last).to);
+        },
+        /** Select the whole document, as Select All does. */
+        selectAll: (): void => {
+            view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)));
+        },
+        /** Select from the end of `last` back to the start of `first`, so the anchor is after the head. */
+        selectBackwards: (first: string, last: string): void => {
+            setSelection(findText(view.state.doc, last).to, findText(view.state.doc, first).from);
         },
         caretBefore: (text: string): void => setSelection(findText(view.state.doc, text).from),
         caretAfter: (text: string): void => setSelection(findText(view.state.doc, text).to),

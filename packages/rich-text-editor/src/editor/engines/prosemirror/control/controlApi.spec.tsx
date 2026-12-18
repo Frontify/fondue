@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 
 import { undo } from 'prosemirror-history';
-import { AllSelection, NodeSelection, TextSelection } from 'prosemirror-state';
+import { NodeSelection, TextSelection } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -167,8 +167,7 @@ describe('the selection snapshot', () => {
         const editor = editorWith(plugins, [
             { type: 'bulletList', children: [{ type: 'listItem', children: [paragraph(text('one'))] }] },
         ]);
-        const { view } = editor;
-        view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)));
+        editor.selectAll();
 
         const { blocks } = editor.api.selection.get();
 

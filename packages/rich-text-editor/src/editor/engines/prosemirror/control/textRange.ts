@@ -10,12 +10,14 @@ export type TextRange = Pick<Selection, '$from' | '$to'>;
  */
 export const textRangeOf = (selection: Selection): TextRange => {
     const { $from, $to } = selection;
+
     if (!(selection instanceof AllSelection)) {
         return { $from, $to };
     }
 
     const first = Selection.findFrom($from, 1, true);
     const last = Selection.findFrom($to, -1, true);
+
     if (!first || !last) {
         return { $from, $to };
     }

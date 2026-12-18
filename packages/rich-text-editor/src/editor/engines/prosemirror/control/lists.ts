@@ -293,13 +293,11 @@ const sitsInList = (range: NodeRange, itemTypeByList: Map<string, string>): bool
 
 // Toggling
 
+type ListPart = Pick<Selection, 'from' | 'to'>;
+
 /** The outermost lists the selection touches, each with the part of the selection inside it, last first. */
-const touchedLists = (
-    doc: PmNode,
-    { from, to }: Selection,
-    itemTypeByList: Map<string, string>,
-): { from: number; to: number }[] => {
-    const parts: { from: number; to: number }[] = [];
+const touchedLists = (doc: PmNode, { from, to }: Selection, itemTypeByList: Map<string, string>): ListPart[] => {
+    const parts: ListPart[] = [];
     doc.nodesBetween(from, to, (node, pos) => {
         if (!itemTypeByList.has(node.type.name)) {
             return true;
@@ -307,6 +305,7 @@ const touchedLists = (
         parts.unshift({ from: Math.max(from, pos + 1), to: Math.min(to, pos + node.nodeSize - 1) });
         return false;
     });
+
     return parts;
 };
 
@@ -318,8 +317,10 @@ type ToggleListParams = {
     dispatch: Dispatch;
 };
 
+type LiftWithinParams = Pick<ToggleListParams, 'view' | 'itemType'>;
+
 /** The list command works on a selection inside one list, so it runs against `selection` instead of the editor's. */
-const liftWithin = ({ view, itemType }: ToggleListParams, selection: Selection): Transaction | null => {
+const liftWithin = ({ view, itemType }: LiftWithinParams, selection: Selection): Transaction | null => {
     // Created, not applied: no plugin can alter the document the lift is built against.
     const narrowed = EditorState.create({ doc: view.state.doc, selection });
     const lifts: Transaction[] = [];
@@ -333,7 +334,7 @@ type KeepSelectionParams = {
     original: Selection;
     range: TextRange;
     moved: Mapping;
-    itemTypeByList: PluginRegistry['itemTypeByList'];
+    itemTypeByList: Map<string, string>;
 };
 
 /**
@@ -480,7 +481,11 @@ const toggleList = (params: ToggleListParams): void => {
     }
 
     // Only whether the range is in a list decides; the list acted on is the innermost one at its start.
-    const current = sitsInList(blocks, itemTypeByList) ? findList(range.$from, itemTypeByList) : null;
+    let current: NodeAt | null = null;
+
+    if (sitsInList(blocks, itemTypeByList)) {
+        current = findList(range.$from, itemTypeByList);
+    }
 
     if (current === null) {
         const textBlocks = blocksOf(blocks).filter(({ node }) => holdsTextblock(node));

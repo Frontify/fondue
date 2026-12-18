@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 
 import { undo } from 'prosemirror-history';
-import { AllSelection, NodeSelection, TextSelection } from 'prosemirror-state';
+import { AllSelection, NodeSelection } from 'prosemirror-state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { defineBlock, defineContent, definePlugin, PARAGRAPH, type RteBlockNode, type RtePlugin } from '#/core';
@@ -64,18 +64,6 @@ const dots = (...texts: string[]) => rows('dotList', ...texts);
 const steps = (...texts: string[]) => rows('stepList', ...texts);
 
 afterEach(destroyEditors);
-
-/** Selects from the end of `last` back to the start of `first`, so the anchor is after the head. */
-const selectBackwards = (editor: ReturnType<typeof editorWith>, first: string, last: string): void => {
-    editor.selectBetween(first, last);
-    const { from, to } = editor.view.state.selection;
-    editor.view.dispatch(editor.view.state.tr.setSelection(TextSelection.create(editor.view.state.doc, to, from)));
-};
-
-const selectAll = (editor: ReturnType<typeof editorWith>): void => {
-    const { view } = editor;
-    view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)));
-};
 
 describe('toggling a list', () => {
     it('wraps the paragraph at the caret', () => {
@@ -255,10 +243,10 @@ describe('toggling a list', () => {
         expect(editor.stored()).toEqual([steps('one', 'two', 'three')]);
     });
 
-    describe('with a selection that does not start in a list', () => {
+    describe('with a range, Select All or a selected node', () => {
         it('unwraps a list that Select All covers', () => {
             const editor = editorWith(plugins, [bullets('one', 'two')]);
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
 
@@ -267,7 +255,7 @@ describe('toggling a list', () => {
 
         it('joins a paragraph above a list into it when Select All covers both, without nesting the list', () => {
             const editor = editorWith(plugins, [paragraph(text('before')), bullets('one')]);
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
 
@@ -285,7 +273,7 @@ describe('toggling a list', () => {
 
         it('converts a list of another type in place and joins it with the paragraph above', () => {
             const editor = editorWith(plugins, [paragraph(text('a')), numbered(1, 'b')]);
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
 
@@ -294,7 +282,7 @@ describe('toggling a list', () => {
 
         it('lifts one level of a list holding a nested list, never nesting a list in a new one', () => {
             const editor = editorWith(plugins, [list('bulletList', item(paragraph(text('one')), bullets('nested')))]);
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
 
@@ -303,7 +291,7 @@ describe('toggling a list', () => {
 
         it('joins every paragraph above a list into it', () => {
             const editor = editorWith(plugins, [paragraph(text('a')), paragraph(text('b')), bullets('c')]);
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
 
@@ -322,7 +310,7 @@ describe('toggling a list', () => {
         it('joins a styled block above a paragraph into one list', () => {
             const styledBlock = { type: 'textStyle', style: 'heading1', children: [text('Note')] };
             const editor = editorWith([...shipped('text-style'), ...plugins], [styledBlock, paragraph(text('two'))]);
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
 
@@ -335,7 +323,7 @@ describe('toggling a list', () => {
                 [preformattedPlugin, ...plugins],
                 [paragraph(text('a')), codeBlock, paragraph(text('c'))],
             );
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
 
@@ -347,7 +335,7 @@ describe('toggling a list', () => {
                 [...shipped('horizontal-rule'), ...plugins],
                 [bullets('a'), { type: 'divider' }, bullets('b')],
             );
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
 
@@ -359,7 +347,7 @@ describe('toggling a list', () => {
                 [...shipped('horizontal-rule'), ...plugins],
                 [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))],
             );
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
 
@@ -368,7 +356,7 @@ describe('toggling a list', () => {
 
         it('joins two adjacent lists again when toggled back on', () => {
             const editor = editorWith(plugins, [bullets('a'), bullets('b')]);
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
             editor.api.lists.toggle('bulletList');
@@ -378,7 +366,7 @@ describe('toggling a list', () => {
 
         it('is one undo step for two adjacent lists', () => {
             const editor = editorWith([...shipped('history'), ...plugins], [bullets('a'), bullets('b')]);
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
             undo(editor.view.state, editor.view.dispatch);
@@ -412,7 +400,7 @@ describe('toggling a list', () => {
                 [...shipped('horizontal-rule'), ...plugins],
                 [bullets('a', 'b'), { type: 'divider' }],
             );
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
 
@@ -421,7 +409,7 @@ describe('toggling a list', () => {
 
         it('reports one change when it unwraps two adjacent lists', () => {
             const editor = editorWith(plugins, [bullets('a'), bullets('b')]);
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
 
@@ -443,7 +431,7 @@ describe('toggling a list', () => {
 
         it('keeps a backwards selection backwards when it unwraps a list', () => {
             const editor = editorWith(plugins, [bullets('a', 'b')]);
-            selectBackwards(editor, 'a', 'b');
+            editor.selectBackwards('a', 'b');
 
             editor.api.lists.toggle('bulletList');
 
@@ -454,7 +442,7 @@ describe('toggling a list', () => {
 
         it('keeps a backwards selection backwards when a paragraph and a list of another type join', () => {
             const editor = editorWith(plugins, [paragraph(text('a')), numbered(1, 'b')]);
-            selectBackwards(editor, 'a', 'b');
+            editor.selectBackwards('a', 'b');
 
             editor.api.lists.toggle('bulletList');
 
@@ -472,7 +460,7 @@ describe('toggling a list', () => {
 
             const { selection } = editor.view.state;
             expect(selection).toBeInstanceOf(NodeSelection);
-            expect((selection as NodeSelection).node.type.name).toBe('tag');
+            expect(selection).toMatchObject({ node: { type: { name: 'tag' } } });
         });
 
         it('keeps a selected inline element selected when its list is unwrapped', () => {
@@ -484,7 +472,7 @@ describe('toggling a list', () => {
 
             const { selection } = editor.view.state;
             expect(selection).toBeInstanceOf(NodeSelection);
-            expect((selection as NodeSelection).node.type.name).toBe('tag');
+            expect(selection).toMatchObject({ node: { type: { name: 'tag' } } });
         });
 
         it('keeps a selected paragraph selected when it is wrapped', () => {
@@ -496,7 +484,7 @@ describe('toggling a list', () => {
             const { selection } = editor.view.state;
             expect(editor.stored()).toEqual([bullets('a')]);
             expect(selection).toBeInstanceOf(NodeSelection);
-            expect((selection as NodeSelection).node.type.name).toBe('paragraph');
+            expect(selection).toMatchObject({ node: { type: { name: 'paragraph' } } });
         });
 
         it('lifts only the item of a selected paragraph from its list', () => {
@@ -541,7 +529,7 @@ describe('toggling a list', () => {
 
         it('is one undo step', () => {
             const editor = editorWith([...shipped('history'), ...plugins], [paragraph(text('before')), bullets('one')]);
-            selectAll(editor);
+            editor.selectAll();
 
             editor.api.lists.toggle('bulletList');
             undo(editor.view.state, editor.view.dispatch);
