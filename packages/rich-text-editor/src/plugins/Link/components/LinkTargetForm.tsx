@@ -113,8 +113,8 @@ export const LinkTargetForm = (props: LinkTargetFormProps): ReactNode => {
     const ownUrlFieldRef = useRef<HTMLInputElement>(null);
 
     // Selected text is already there to keep, so the address is what is left to type.
-    let textFieldRef = ownTextFieldRef;
-    let urlFieldRef = initialFocusRef;
+    let textFieldRef: { current: HTMLInputElement | null } = ownTextFieldRef;
+    let urlFieldRef: { current: HTMLInputElement | null } = initialFocusRef;
 
     if (startsOnText) {
         textFieldRef = initialFocusRef;
