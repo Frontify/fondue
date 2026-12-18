@@ -161,6 +161,32 @@ test('disabled resize handle does not change the height', async ({ mount, page }
     expect(endBox?.height ?? 0).toBe(startHeight);
 });
 
+test('resize stops when the textarea becomes disabled mid-drag', async ({ mount, page }) => {
+    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} resizable />);
+    const textarea = wrapper.getByTestId(TEXTAREA_TEST_ID).locator('textarea');
+    const handle = wrapper.getByTestId(`${TEXTAREA_TEST_ID}-resize-handle`);
+
+    const handleBox = await handle.boundingBox();
+    if (!handleBox) {
+        throw new Error('resize handle not found');
+    }
+    const handleX = handleBox.x + handleBox.width / 2;
+    const handleY = handleBox.y + handleBox.height / 2;
+
+    await page.mouse.move(handleX, handleY);
+    await page.mouse.down();
+    await page.mouse.move(handleX, handleY + 20, { steps: 5 });
+
+    await wrapper.update(<Textarea data-test-id={TEXTAREA_TEST_ID} resizable disabled />);
+    const disabledHeight = (await textarea.boundingBox())?.height ?? 0;
+
+    await page.mouse.move(handleX, handleY + 60, { steps: 5 });
+    await page.mouse.up();
+
+    const endHeight = (await textarea.boundingBox())?.height ?? 0;
+    expect(endHeight).toBe(disabledHeight);
+});
+
 test('disabled resize handle ignores pointer events', async ({ mount }) => {
     const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} resizable disabled />);
 
