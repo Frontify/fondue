@@ -65,6 +65,18 @@ test('should handle disabled state', async ({ mount }) => {
     await expect(component).toHaveAttribute('data-disabled', 'true');
 });
 
+test('disabled color resolves instead of inheriting', async ({ mount }) => {
+    const wrapper = await mount(
+        <div style={{ color: 'rgb(255, 0, 0)' }}>
+            <Tag disabled data-test-id="tag-root">
+                {TAG_TEXT}
+            </Tag>
+        </div>,
+    );
+
+    await expect(wrapper.getByTestId('tag-root')).not.toHaveCSS('color', 'rgb(255, 0, 0)');
+});
+
 test('should render icon with text', async ({ mount }) => {
     const wrapper = await mount(
         <Tag data-test-id="tag-root">

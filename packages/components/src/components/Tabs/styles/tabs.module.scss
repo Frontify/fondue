@@ -70,9 +70,7 @@ $radius-without-border: calc(var(--border-radius-medium) - var(--border-width-de
 
         .activeIndicator {
             position: absolute;
-            height: 3px;
-            border-start-start-radius: var(--border-radius-x-large);
-            border-start-end-radius: var(--border-radius-x-large);
+            height: 2px;
             background-color: var(--color-primary-default);
             bottom: 0;
             inset-inline-start: 0;
@@ -116,10 +114,6 @@ $radius-without-border: calc(var(--border-radius-medium) - var(--border-width-de
             padding: 0 sizeToken.get(3);
         }
 
-        .triggerList[data-size='large'] {
-            height: sizeToken.get(12);
-        }
-
         .trigger {
             color: var(--color-primary-default);
             font-size: var(--typography-font-size-small);
@@ -140,7 +134,7 @@ $radius-without-border: calc(var(--border-radius-medium) - var(--border-width-de
 
             &:hover,
             &:focus {
-                color: var(--button-text-color-hover);
+                color: var(--color-container-secondary-on-secondary-container);
                 background-color: var(--color-container-secondary-hover);
                 border-radius: var(--border-radius-medium);
             }
@@ -172,25 +166,25 @@ $radius-without-border: calc(var(--border-radius-medium) - var(--border-width-de
 
     &[data-tabs-content-padding='tight'] {
         .content {
-            padding-block-start: sizeToken.get(2);
+            padding: sizeToken.get(2);
         }
     }
 
     &[data-tabs-content-padding='compact'] {
         .content {
-            padding-block-start: sizeToken.get(3);
+            padding: sizeToken.get(3);
         }
     }
 
     &[data-tabs-content-padding='comfortable'] {
         .content {
-            padding-block-start: sizeToken.get(4);
+            padding: sizeToken.get(4);
         }
     }
 
     &[data-tabs-content-padding='spacious'] {
         .content {
-            padding-block-start: sizeToken.get(6);
+            padding: sizeToken.get(6);
         }
     }
 }

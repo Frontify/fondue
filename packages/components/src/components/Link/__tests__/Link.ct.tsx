@@ -23,7 +23,7 @@ test('defaults to medium weight and an always underline', async ({ mount }) => {
 test('standalone link underlines on hover only', async ({ mount }) => {
     const wrapper = await mount(
         <RouterProvider navigate={sinon.stub()} useHref={sinon.stub()}>
-            <Link href="/foo" variant="standalone" data-test-id="link-root">
+            <Link href="/foo" underline="hover" data-test-id="link-root">
                 Test Link
             </Link>
         </RouterProvider>,
@@ -31,6 +31,20 @@ test('standalone link underlines on hover only', async ({ mount }) => {
 
     await expect(wrapper.getByTestId('link-root')).toHaveClass(/underline-hover/);
     await expect(wrapper.getByTestId('link-root')).toHaveCSS('text-decoration-line', 'none');
+});
+
+test('disabled on-container color resolves instead of inheriting', async ({ mount }) => {
+    const wrapper = await mount(
+        <RouterProvider navigate={sinon.stub()} useHref={sinon.stub()}>
+            <div style={{ color: 'rgb(255, 0, 0)' }}>
+                <Link href="/foo" onContainer="disabled" data-test-id="link-root">
+                    Test Link
+                </Link>
+            </div>
+        </RouterProvider>,
+    );
+
+    await expect(wrapper.getByTestId('link-root')).not.toHaveCSS('color', 'rgb(255, 0, 0)');
 });
 
 test('renders link with correct text', async ({ mount }) => {

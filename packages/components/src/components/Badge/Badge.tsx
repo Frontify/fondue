@@ -138,15 +138,13 @@ export const Badge = ({
 
 Badge.displayName = 'Badge';
 
-const BadgeContent = ({
-    children,
-    disabled = false,
-    status,
-}: {
+type BadgeContentProps = {
     children: ReactNode;
     disabled?: boolean;
     status?: BadgeStatusProps['status'];
-}) => (
+};
+
+const BadgeContent = ({ children, disabled = false, status }: BadgeContentProps) => (
     <>
         {status && <BadgeStatus disabled={disabled} status={status} />}
         {children}

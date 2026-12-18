@@ -153,9 +153,12 @@
     width: 100%;
     padding: var(--accordion-vertical-padding) var(--accordion-horizontal-padding);
 
-    &[data-state='open'],
     &:not([data-disabled]):hover {
-        color: var(--color-primary-default);
+        color: var(--color-secondary-hover);
+    }
+
+    &[data-state='open'] {
+        color: var(--color-secondary-active);
     }
 
     &[data-state='open'] {
@@ -167,7 +170,7 @@
     & .accordionCaret {
         grid-area: caret;
         grid-row: 1;
-        min-width: 1rem;
+        min-width: 0.75rem;
     }
 
     & .accordionTriggerContent {

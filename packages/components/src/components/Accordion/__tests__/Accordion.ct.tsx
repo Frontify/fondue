@@ -24,6 +24,21 @@ test.describe('Accordion Component', () => {
         await expect(component.locator(ACCORDION_ITEM_TRIGGER_ID)).toHaveCSS('color', 'rgb(191, 191, 184)');
     });
 
+    test('caret icon is 12px', async ({ mount }) => {
+        const component = await mount(
+            <Accordion.Root>
+                <Accordion.Item value="1">
+                    <Accordion.Header>Section</Accordion.Header>
+                    <Accordion.Content>Body</Accordion.Content>
+                </Accordion.Item>
+            </Accordion.Root>,
+        );
+        const caret = component.locator(ACCORDION_ITEM_TRIGGER_ID).locator('svg');
+
+        await expect(caret).toHaveCSS('width', '12px');
+        await expect(caret).toHaveCSS('height', '12px');
+    });
+
     test('should render 3 items', async ({ mount }) => {
         const component = await mount(
             <Accordion.Root>

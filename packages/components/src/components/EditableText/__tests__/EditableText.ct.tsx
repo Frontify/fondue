@@ -14,6 +14,12 @@ test('should render without error', async ({ mount }) => {
     await expect(component).toContainText(EDITABLE_TEXT_TEXT);
 });
 
+test('field is 36px tall including its border', async ({ mount }) => {
+    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+
+    await expect(component.getByTestId(EDITABLE_TEXT_TEST_ID)).toHaveCSS('height', '36px');
+});
+
 test('should render with custom data-test-id', async ({ mount }) => {
     const customTestId = 'custom-editable';
     const component = await mount(<EditableText data-test-id={customTestId}>{EDITABLE_TEXT_TEXT}</EditableText>);

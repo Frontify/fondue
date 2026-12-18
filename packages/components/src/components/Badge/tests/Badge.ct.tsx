@@ -34,6 +34,12 @@ test('disabled status keeps its status and marks the dot disabled', async ({ mou
     await expect(status).toHaveAttribute('data-status', 'positive');
 });
 
+test('uses a 12px font size', async ({ mount }) => {
+    const wrapper = await mount(<Badge data-test-id="badge-root">{BADGE_TEXT}</Badge>);
+
+    await expect(wrapper.getByTestId('badge-root')).toHaveCSS('font-size', '12px');
+});
+
 test('should render status indicator when provided', async ({ mount }) => {
     const wrapper = await mount(
         <Badge data-test-id="badge-root" status="positive">

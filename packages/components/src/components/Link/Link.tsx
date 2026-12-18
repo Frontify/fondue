@@ -14,15 +14,6 @@ type LinkColor = 'primary' | 'secondary' | 'error' | 'success' | 'warning' | 'hi
 type LinkOnContainerColor = 'secondary' | 'disabled' | 'error' | 'success' | 'warning' | 'highlight';
 type LinkWrap = 'wrap' | 'nowrap';
 type LinkUnderline = 'auto' | 'always' | 'hover' | 'none';
-type LinkVariant = 'inline' | 'standalone';
-
-const underlineForVariant = (variant: LinkVariant): LinkUnderline => {
-    if (variant === 'standalone') {
-        return 'hover';
-    }
-
-    return 'always';
-};
 
 export type LinkProps = CommonGlobalProps & {
     children?: ReactNode;
@@ -47,12 +38,6 @@ export type LinkProps = CommonGlobalProps & {
      */
     weight?: LinkWeight;
     /**
-     * Inline stays underlined. Standalone underlines on hover.
-     *
-     * @default 'inline'
-     */
-    variant?: LinkVariant;
-    /**
      * Color of the text
      *
      * @default 'primary'
@@ -74,7 +59,9 @@ export type LinkProps = CommonGlobalProps & {
      */
     wrap?: LinkWrap;
     /**
-     * Underline behavior of the link. When omitted, an inline link stays underlined and a standalone link underlines on hover.
+     * Underline behavior of the link. Use 'hover' for a standalone link.
+     *
+     * @default 'always'
      */
     underline?: LinkUnderline;
     /**
@@ -122,10 +109,9 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
             children,
             size = 'medium',
             weight = 'medium',
-            variant = 'inline',
             truncate = false,
             wrap = 'nowrap',
-            underline,
+            underline = 'always',
             color = 'primary',
             href,
             onContainer,
@@ -169,7 +155,6 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
         const computedColor = disabled
             ? styles.disabled
             : styles[onContainer ? `color-on-container-${onContainer}` : `color-${color}`];
-        const resolvedUnderline = underline ?? underlineForVariant(variant);
 
         return (
             <a
@@ -179,7 +164,7 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
                     styles[`size-${size}`],
                     styles[`weight-${weight}`],
                     styles[`wrap-${wrap}`],
-                    styles[`underline-${resolvedUnderline}`],
+                    styles[`underline-${underline}`],
                     truncate && styles.truncate,
                     computedColor,
                     className,

@@ -12,7 +12,7 @@ const meta: Meta<typeof Divider> = {
     args: {
         color: 'default',
         variant: 'solid',
-        padding: 'small',
+        padding: 'medium',
         direction: 'horizontal',
     },
     parameters: {

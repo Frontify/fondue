@@ -415,6 +415,42 @@ test('large pills are 32px inside a 48px row', async ({ mount }) => {
     await expect(wrapper.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toHaveCSS('height', '32px');
 });
 
+test('pill trigger text color on hover', async ({ mount }) => {
+    const wrapper = await mount(
+        <Tabs.Root variant="pill">
+            <Tabs.Tab value="first">
+                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
+                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
+            </Tabs.Tab>
+            <Tabs.Tab value="second">
+                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
+                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
+            </Tabs.Tab>
+        </Tabs.Root>,
+    );
+    const inactiveTrigger = wrapper.getByTestId(SECOND_TAB_TRIGGER_TEST_ID);
+
+    await inactiveTrigger.hover();
+
+    await expect(inactiveTrigger).toHaveCSS('color', 'rgb(17, 17, 16)');
+});
+
+test('active indicator is 2px tall and square', async ({ mount }) => {
+    const wrapper = await mount(
+        <Tabs.Root>
+            <Tabs.Tab value="first">
+                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
+                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
+            </Tabs.Tab>
+        </Tabs.Root>,
+    );
+    const indicator = wrapper.getByTestId(ACTIVE_TAB_INDICATOR_TEST_ID);
+
+    await expect(indicator).toHaveCSS('height', '2px');
+    await expect(indicator).toHaveCSS('border-top-left-radius', '0px');
+    await expect(indicator).toHaveCSS('border-top-right-radius', '0px');
+});
+
 test('should render no padding', async ({ mount, page }) => {
     await mount(
         <Tabs.Root padding="none">
@@ -437,10 +473,7 @@ test('should render tight padding', async ({ mount, page }) => {
         </Tabs.Root>,
     );
 
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-top', '8px');
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-right', '0px');
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-bottom', '0px');
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-left', '0px');
+    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding', '8px');
 });
 
 test('should render compact padding', async ({ mount, page }) => {
@@ -452,10 +485,7 @@ test('should render compact padding', async ({ mount, page }) => {
             </Tabs.Tab>
         </Tabs.Root>,
     );
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-top', '12px');
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-right', '0px');
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-bottom', '0px');
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-left', '0px');
+    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding', '12px');
 });
 
 test('should render comfortable padding', async ({ mount, page }) => {
@@ -467,10 +497,7 @@ test('should render comfortable padding', async ({ mount, page }) => {
             </Tabs.Tab>
         </Tabs.Root>,
     );
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-top', '16px');
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-right', '0px');
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-bottom', '0px');
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-left', '0px');
+    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding', '16px');
 });
 
 test('should render spacious padding', async ({ mount, page }) => {
@@ -482,10 +509,7 @@ test('should render spacious padding', async ({ mount, page }) => {
             </Tabs.Tab>
         </Tabs.Root>,
     );
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-top', '24px');
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-right', '0px');
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-bottom', '0px');
-    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding-left', '0px');
+    await expect(page.getByTestId(FIRST_TAB_CONTENT_TEST_ID)).toHaveCSS('padding', '24px');
 });
 
 test.describe('small viewports', () => {
