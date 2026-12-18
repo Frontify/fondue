@@ -2,7 +2,13 @@
 
 import { IconCross } from '@frontify/fondue-icons';
 import * as RadixPopover from '@radix-ui/react-popover';
-import { forwardRef, type CSSProperties, type ForwardedRef, type ReactNode } from 'react';
+import {
+    forwardRef,
+    type CSSProperties,
+    type ForwardedRef,
+    type KeyboardEvent as ReactKeyboardEvent,
+    type ReactNode,
+} from 'react';
 
 import { type CommonAriaProps } from '#/helpers/aria';
 import { useTranslation } from '#/hooks/useTranslation';
@@ -152,6 +158,54 @@ const VIEWPORT_COLLISION_PADDING_MAP: Record<FlyoutViewportCollisionPadding, num
     spacious: 24,
 };
 
+const isTabbable = (element: Element): element is HTMLElement =>
+    element instanceof HTMLElement &&
+    element.tabIndex >= 0 &&
+    !element.hasAttribute('disabled') &&
+    !element.hidden &&
+    !element.matches('input[type="hidden"]') &&
+    (element.checkVisibility?.({ checkVisibilityCSS: true }) ?? true);
+
+// Radix only wraps Shift+Tab when focus is on the first tabbable element. A roving-focus group (segmented control,
+// radio list) makes its container the first tabbable while one of its items holds focus, so the browser would move
+// focus out of the flyout instead. Wrap to the last control here when nothing tabbable precedes the focused element.
+const wrapShiftTabToLastControl = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (
+        event.defaultPrevented ||
+        event.key !== 'Tab' ||
+        !event.shiftKey ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+    ) {
+        return;
+    }
+
+    const content = event.currentTarget;
+    const focused = document.activeElement;
+    // Events from portals nested in the flyout (e.g. a select menu) bubble here, but focus is outside the content.
+    if (!focused || focused === content || !content.contains(focused)) {
+        return;
+    }
+
+    const tabbables = [...content.querySelectorAll('*')].filter(isTabbable);
+    const hasTabbableBefore = tabbables.some(
+        (element) =>
+            element !== focused &&
+            !element.contains(focused) &&
+            element.compareDocumentPosition(focused) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    if (hasTabbableBefore) {
+        return;
+    }
+
+    event.preventDefault();
+    const last = tabbables[tabbables.length - 1];
+    if (last && last !== focused && !last.contains(focused)) {
+        last.focus();
+    }
+};
+
 export const FlyoutContent = (
     {
         align = 'start',
@@ -209,6 +263,7 @@ export const FlyoutContent = (
                     data-shadow={shadow}
                     data-test-id={dataTestId}
                     onFocus={addShowFocusRing}
+                    onKeyDown={wrapShiftTabToLastControl}
                     {...props}
                 >
                     {children}

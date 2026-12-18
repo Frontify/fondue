@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a group mention",
+"stored": [{"type": "p", "align": "left", "children": [{"text": "Ping ", "textStyle": "p"}, {"id": "group-1", "type": "mention", "value": "Design Team", "category": "group", "children": [{"text": ""}]}, {"text": "", "textStyle": "p"}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": []}

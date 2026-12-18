@@ -1,0 +1,5 @@
+{"rule": "read-list-empty", "description": "keep an active column break on an empty ul past the last column on its empty paragraph",
+"legacy": [{"type": "ul", "breakAfterColumn": "active", "children": []}],
+"document": [{"type": "paragraph", "breakAfterColumn": "active", "children": []}],
+"outcome": "normalized", "diagnostics": [{"code": "list-empty", "path": [0]}],
+"written": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": ""}]}]}

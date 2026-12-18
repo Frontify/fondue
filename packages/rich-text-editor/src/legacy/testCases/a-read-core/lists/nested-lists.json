@@ -1,0 +1,4 @@
+{"rule": "read-list-item-content", "description": "convert a list item paragraph and the nested list after it and write them back unchanged",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}, {"type": "ol", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}, {"type": "numberedList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}]}]}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}, {"type": "ol", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}]}]}]}

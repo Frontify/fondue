@@ -1,6 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { PARAGRAPH, type ParseRule, type RteInlineNode, type RteInputRule } from '#/core';
+import { type MarkdownBlockForm, PARAGRAPH, type ParseRule, type RteInlineNode, type RteInputRule } from '#/core';
+import { type PlainStringKey } from '#/locales/types';
 
 import styles from '../textStyle.module.scss';
 
@@ -13,19 +14,19 @@ import styles from '../textStyle.module.scss';
  * (`label`); order here is dropdown order. Must name every `TextStyleName`.
  */
 const PRESETS = [
-    { name: 'heading1', label: 'Heading 1', tag: 'h1', className: styles.heading1 },
-    { name: 'heading2', label: 'Heading 2', tag: 'h2', className: styles.heading2 },
-    { name: 'heading3', label: 'Heading 3', tag: 'h3', className: styles.heading3 },
-    { name: 'heading4', label: 'Heading 4', tag: 'h4', className: styles.heading4 },
-    { name: 'custom1', label: 'Custom 1', tag: 'p', className: styles.custom1 },
-    { name: 'custom2', label: 'Custom 2', tag: 'p', className: styles.custom2 },
-    { name: 'custom3', label: 'Custom 3', tag: 'p', className: styles.custom3 },
-    { name: 'imageTitle', label: 'Image title', tag: 'p', className: styles.imageTitle },
-    { name: 'imageCaption', label: 'Image caption', tag: 'p', className: styles.imageCaption },
+    { name: 'heading1', label: 'RichTextEditor_heading1', tag: 'h1', className: styles.heading1 },
+    { name: 'heading2', label: 'RichTextEditor_heading2', tag: 'h2', className: styles.heading2 },
+    { name: 'heading3', label: 'RichTextEditor_heading3', tag: 'h3', className: styles.heading3 },
+    { name: 'heading4', label: 'RichTextEditor_heading4', tag: 'h4', className: styles.heading4 },
+    { name: 'custom1', label: 'RichTextEditor_custom1', tag: 'p', className: styles.custom1 },
+    { name: 'custom2', label: 'RichTextEditor_custom2', tag: 'p', className: styles.custom2 },
+    { name: 'custom3', label: 'RichTextEditor_custom3', tag: 'p', className: styles.custom3 },
+    { name: 'imageTitle', label: 'RichTextEditor_imageTitle', tag: 'p', className: styles.imageTitle },
+    { name: 'imageCaption', label: 'RichTextEditor_imageCaption', tag: 'p', className: styles.imageCaption },
 ] as const satisfies readonly Preset[];
 
 /** The value of a text block's `style` attribute. */
-type TextStyleName =
+export type TextStyleName =
     | 'heading1'
     | 'heading2'
     | 'heading3'
@@ -38,7 +39,7 @@ type TextStyleName =
 
 type Preset = {
     name: TextStyleName;
-    label: string;
+    label: PlainStringKey;
     tag: 'h1' | 'h2' | 'h3' | 'h4' | 'p';
     className: string | undefined;
 };
@@ -65,25 +66,66 @@ export const FIRST_PRESET: TextStyleName = PRESETS[0].name;
 
 export const findPreset = (name: string): Preset | undefined => PRESETS.find((preset) => preset.name === name);
 
-export const labelOf = (option: TextStyleOption): string => findPreset(option)?.label ?? 'Paragraph';
+export const labelOf = (option: TextStyleOption): PlainStringKey =>
+    findPreset(option)?.label ?? 'RichTextEditor_paragraph';
 
 /** The presets an editor was configured with, in the order they were given. */
 export const presetsFor = (options: readonly TextStyleOption[]): Preset[] =>
     options.map(findPreset).filter((preset) => preset !== undefined);
 
-/** The `#` prefix each heading tag answers to; the presets rendering as `p` have none. */
-const MARKDOWN_PREFIX: Partial<Record<Preset['tag'], string>> = {
-    h1: '# ',
-    h2: '## ',
-    h3: '### ',
-    h4: '#### ',
+/** The heading level each heading tag stands for; the presets rendering as `p` have none. */
+export const HEADING_LEVEL: Partial<Record<Preset['tag'], number>> = {
+    h1: 1,
+    h2: 2,
+    h3: 3,
+    h4: 4,
+};
+
+/** The `#` prefix a heading preset answers to (`## ` for level 2), or `undefined` for a preset that is not a heading. */
+const markdownPrefixOf = ({ tag }: Preset): string | undefined => {
+    const level = HEADING_LEVEL[tag];
+    if (level === undefined) {
+        return undefined;
+    }
+    return `${'#'.repeat(level)} `;
 };
 
 /** The markdown shortcut for a preset that has one (`## ` for a level-2 heading), so it follows the configured presets. */
-export const markdownRuleFor = ({ name, tag }: Preset): RteInputRule[] => {
-    const match = MARKDOWN_PREFIX[tag];
-    return match === undefined ? [] : [{ kind: 'block', match, block: 'textStyle', attributes: { style: name } }];
+export const markdownRuleFor = (preset: Preset): RteInputRule[] => {
+    const match = markdownPrefixOf(preset);
+    if (match === undefined) {
+        return [];
+    }
+
+    return [{ kind: 'block', match, block: 'textStyle', attributes: { style: preset.name } }];
 };
+
+/** How Markdown headings map to the offered presets: by tag on read, by the `#` prefix on write. */
+export const markdownFormFor = (offered: readonly Preset[]): MarkdownBlockForm<{ style: string }> => ({
+    read: [
+        {
+            token: 'heading_open',
+            value: ({ tag }) => {
+                const heading = offered.find((preset) => preset.tag === tag && markdownPrefixOf(preset) !== undefined);
+                if (heading === undefined) {
+                    return null;
+                }
+                return { style: heading.name };
+            },
+        },
+    ],
+    write: ({ style }) => {
+        const preset = findPreset(style);
+        if (preset === undefined) {
+            return null;
+        }
+        const first = markdownPrefixOf(preset);
+        if (first === undefined) {
+            return null;
+        }
+        return { first, rest: null };
+    },
+});
 
 /** How pasted HTML maps to a preset: headings by bare tag, paragraph presets by their `data-text-style` attribute. */
 export const parseRuleFor = ({ name, tag }: Preset): ParseRule<{ style: string }> => ({

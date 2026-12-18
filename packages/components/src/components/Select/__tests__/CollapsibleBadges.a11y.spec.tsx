@@ -57,9 +57,7 @@ describe('CollapsibleBadges - Accessibility', () => {
         it('each badge has aria-label matching the display value', () => {
             render(<CollapsibleBadges items={items} onDismiss={vi.fn()} />);
 
-            const badges = screen
-                .getAllByTestId('badge')
-                .filter((el) => el.getAttribute('data-dismissable') === 'true');
+            const badges = screen.getAllByTestId('badge').filter((el) => el.dataset.dismissable === 'true');
 
             expect(badges[0]).toHaveAttribute('aria-label', 'Alpha');
             expect(badges[1]).toHaveAttribute('aria-label', 'Beta');
@@ -80,9 +78,7 @@ describe('CollapsibleBadges - Accessibility', () => {
             // In JSDOM, container has 0 width so overflow badge appears for >1 item
             render(<CollapsibleBadges items={items} onDismiss={vi.fn()} />);
 
-            const overflowBadges = screen
-                .getAllByTestId('badge')
-                .filter((el) => el.getAttribute('data-dismissable') === 'false');
+            const overflowBadges = screen.getAllByTestId('badge').filter((el) => el.dataset.dismissable === 'false');
 
             if (overflowBadges.length > 0) {
                 expect(overflowBadges[0]).toHaveAttribute('aria-hidden', 'true');

@@ -8,15 +8,17 @@
 // to fail. Everything is closed here, three levels deep into nested lists.
 // Exported from the root: `RteBlock`, `RteDocument`, `RteDocumentWith`; the rest is
 // private machinery. This file may import `plugins/` (as `index.ts` does);
-// `editor/` and the renderer never see it. `__tests__/typeDerivation.spec.ts` asserts it.
+// `editor/` and the renderer never see it. `__tests__/architecture/typeDerivation.spec.ts` asserts it.
 
 import { type ParagraphBlock, type RteBlockNode, type RteDocumentOf, type RteInlineNode } from './core';
 import { type AlignAttribute } from './plugins/Align';
 import { type BoldMark } from './plugins/Bold';
 import { type CheckItemBlock, type CheckListBlock } from './plugins/CheckList';
 import { type CodeMark } from './plugins/Code';
+import { type CodeBlockBlock } from './plugins/CodeBlock';
 import { type ColumnBreakBlock } from './plugins/ColumnBreak';
 import { type FontColorMark } from './plugins/FontColor';
+import { type HorizontalRuleBlock } from './plugins/HorizontalRule';
 import { type ItalicMark } from './plugins/Italic';
 import { type LinkMark } from './plugins/Link';
 import { type BulletListBlock, type ListItemBlock, type NumberedListBlock } from './plugins/List';
@@ -26,6 +28,7 @@ import { type BreakInline } from './plugins/SoftBreak';
 import { type StrikethroughMark } from './plugins/Strikethrough';
 import { type SubscriptMark } from './plugins/Subscript';
 import { type SuperscriptMark } from './plugins/Superscript';
+import { type TableBlock, type TableCellBlock, type TableHeaderBlock, type TableRowBlock } from './plugins/Table';
 import { type TextStyleBlock } from './plugins/TextStyle';
 import { type UnderlineMark } from './plugins/Underline';
 
@@ -79,6 +82,16 @@ interface OfficialNumberedList<TExtraInline extends RteInlineNode> extends Numbe
 interface OfficialCheckList<TExtraInline extends RteInlineNode> extends CheckListBlock<
     OfficialCheckItem<TExtraInline>
 > {}
+interface OfficialTableCell<TExtraInline extends RteInlineNode> extends TableCellBlock<
+    OfficialItemContent<TExtraInline>
+> {}
+interface OfficialTableHeader<TExtraInline extends RteInlineNode> extends TableHeaderBlock<
+    OfficialItemContent<TExtraInline>
+> {}
+interface OfficialTableRow<TExtraInline extends RteInlineNode> extends TableRowBlock<
+    OfficialTableCell<TExtraInline> | OfficialTableHeader<TExtraInline>
+> {}
+interface OfficialTable<TExtraInline extends RteInlineNode> extends TableBlock<OfficialTableRow<TExtraInline>> {}
 /* eslint-enable typescript/no-empty-object-type */
 
 type OfficialItemContent<TExtraInline extends RteInlineNode> =
@@ -99,8 +112,11 @@ type OfficialList<TExtraInline extends RteInlineNode> =
  */
 export type RteBlock<TExtraInline extends RteInlineNode = never> =
     | WithOfficialChildren<ParagraphBlock | QuoteBlock | TextStyleBlock, TExtraInline>
+    | CodeBlockBlock
     | ColumnBreakBlock
-    | OfficialList<TExtraInline>;
+    | HorizontalRuleBlock
+    | OfficialList<TExtraInline>
+    | OfficialTable<TExtraInline>;
 
 /**
  * A document of official blocks — what `RichTextEditor` reads and emits, and

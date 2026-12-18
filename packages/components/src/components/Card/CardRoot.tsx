@@ -1,6 +1,5 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { IconCheckMark } from '@frontify/fondue-icons';
 import {
     Children,
     type ForwardedRef,
@@ -15,13 +14,15 @@ import {
 } from 'react';
 
 import { type CommonGlobalProps } from '#/helpers/aria';
-import { useTranslation } from '#/hooks/useTranslation';
 
 import { useFondueRouter } from '../RouterProvider/RouterProvider';
 
 import { ForwardedRefCardAction } from './CardAction';
+import { CardCheckbox } from './CardCheckbox';
 import { CardContext } from './CardContext';
 import styles from './styles/card.module.scss';
+
+export type CardActionsVisibility = 'always' | 'hover';
 
 type CardRootBaseProps = CommonGlobalProps & {
     'data-test-id'?: string;
@@ -31,6 +32,22 @@ type CardRootBaseProps = CommonGlobalProps & {
      * styles on descendants). Merged after the internal styles.
      */
     className?: string;
+    /**
+     * When the `Card.Action` children are shown. `hover` hides them, without
+     * keeping their space, until the card is hovered, has keyboard focus or has
+     * an open menu, so the title can use the full width. On devices without
+     * hover the actions stay visible.
+     *
+     * @default 'always'
+     */
+    actionsVisibility?: CardActionsVisibility;
+    /**
+     * Shows the whole card as a drop target, for example while assets are dragged over a folder. The card
+     * takes the secondary container color, and the banner drops its background so its icon stands out.
+     *
+     * @default false
+     */
+    dropTarget?: boolean;
     /**
      * Called when the pointer enters the card.
      */
@@ -78,6 +95,19 @@ type CardRootInteractiveProps = {
      * Useful for analytics/tracking. Call `event.preventDefault()` to cancel navigation.
      */
     onNavigate?: MouseEventHandler<HTMLAnchorElement>;
+    /**
+     * Tab index of the card's overlay link or button, e.g. `-1` to take the card out of the tab order
+     * when a parent widget, such as a grid, moves focus between cards itself.
+     *
+     * @default 0
+     */
+    tabIndex?: number;
+    /**
+     * Tab index of the card's selection checkbox. Only used when `onSelect` is provided.
+     *
+     * @default 0
+     */
+    checkboxTabIndex?: number;
 };
 
 export type CardRootProps = CardRootBaseProps &
@@ -97,6 +127,7 @@ export type CardRootProps = CardRootBaseProps &
         | (CardRootInteractiveProps & {
               onSelect?: never;
               selected?: never;
+              checkboxTabIndex?: never;
           })
         | {
               href?: never;
@@ -107,6 +138,8 @@ export type CardRootProps = CardRootBaseProps &
               rel?: never;
               'aria-label'?: never;
               'aria-describedby'?: never;
+              tabIndex?: never;
+              checkboxTabIndex?: never;
           }
     );
 
@@ -116,6 +149,8 @@ export const CardRoot = (
         'aria-label': ariaLabel,
         'aria-describedby': ariaDescribedby,
         className = '',
+        actionsVisibility = 'always',
+        dropTarget = false,
         lang,
         selected = false,
         href,
@@ -123,23 +158,29 @@ export const CardRoot = (
         rel,
         onNavigate,
         onSelect,
+        tabIndex = 0,
+        checkboxTabIndex,
         onMouseEnter,
         onMouseLeave,
         children,
     }: CardRootProps,
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
-    const { t } = useTranslation();
     const { navigate, useHref: resolveHref } = useFondueRouter();
     const resolvedHref = href ? resolveHref(href) : '';
 
     const isSelectable = !!onSelect;
     const isClickable = !!href;
-    const showCheckbox = !!(href && onSelect);
     const generatedTitleId = useId();
     const titleId = `${generatedTitleId}-title`;
     const bannerDescriptionId = `${generatedTitleId}-banner-description`;
     const [hasBannerDescription, setHasBannerDescription] = useState(false);
+    const [hasBanner, setHasBanner] = useState(false);
+
+    const registerBanner = useCallback(() => {
+        setHasBanner(true);
+        return () => setHasBanner(false);
+    }, []);
 
     const registerBannerDescription = useCallback(() => {
         setHasBannerDescription(true);
@@ -176,9 +217,13 @@ export const CardRoot = (
     const describedby =
         [ariaDescribedby, hasBannerDescription ? bannerDescriptionId : undefined].filter(Boolean).join(' ') ||
         undefined;
+    const selection = useMemo(
+        () => (href && onSelect ? { selected, onSelect, tabIndex: checkboxTabIndex } : undefined),
+        [href, selected, onSelect, checkboxTabIndex],
+    );
     const contextValue = useMemo(
-        () => ({ titleId, bannerDescriptionId, hasOverlay, registerBannerDescription }),
-        [titleId, bannerDescriptionId, hasOverlay, registerBannerDescription],
+        () => ({ titleId, bannerDescriptionId, hasOverlay, selection, registerBanner, registerBannerDescription }),
+        [titleId, bannerDescriptionId, hasOverlay, selection, registerBanner, registerBannerDescription],
     );
 
     const { actions, otherChildren } = useMemo(() => {
@@ -205,6 +250,8 @@ export const CardRoot = (
             data-interactive={isClickable}
             data-selectable={isSelectable}
             data-selected={isSelectable && selected}
+            data-actions-visibility={actionsVisibility}
+            data-drop-target={dropTarget}
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
         >
@@ -215,6 +262,7 @@ export const CardRoot = (
                         href={resolvedHref}
                         target={target}
                         rel={rel}
+                        tabIndex={tabIndex}
                         onClick={handleLinkClick}
                         aria-label={ariaLabel}
                         aria-labelledby={labelledby}
@@ -226,7 +274,7 @@ export const CardRoot = (
                     <button
                         className={styles.overlay}
                         type="button"
-                        tabIndex={0}
+                        tabIndex={tabIndex}
                         aria-label={ariaLabel}
                         aria-labelledby={labelledby}
                         aria-describedby={describedby}
@@ -234,17 +282,7 @@ export const CardRoot = (
                         onClick={onSelect}
                     />
                 )}
-                {showCheckbox && (
-                    <button
-                        className={styles.checkbox}
-                        type="button"
-                        aria-label={selected ? t('Card_deselect') : t('Card_select')}
-                        aria-pressed={selected}
-                        onClick={onSelect}
-                    >
-                        <IconCheckMark size={16} />
-                    </button>
-                )}
+                {hasBanner ? null : <CardCheckbox />}
                 {otherChildren}
                 {actions.length > 0 && (
                     <div className={styles.actions} data-test-id="fondue-card-actions">

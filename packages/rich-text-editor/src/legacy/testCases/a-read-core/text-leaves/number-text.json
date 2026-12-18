@@ -1,0 +1,4 @@
+{"rule": "read-text-leaves-normalised", "description": "read a number text as its digits, keep the marks of the leaf, and report each coerced leaf",
+"legacy": [{"type": "p", "children": [{"text": 2024, "bold": true}, {"text": " and "}, {"text": 1.5}]}],
+"document": [{"type": "paragraph", "children": [{"text": "2024", "bold": true}, {"text": " and 1.5"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "text-coerced", "path": [0, 0]}, {"code": "text-coerced", "path": [0, 2]}]}

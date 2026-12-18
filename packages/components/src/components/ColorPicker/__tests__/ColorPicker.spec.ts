@@ -15,11 +15,11 @@ import {
 describe('colorToCss', () => {
     it('should css color string from color with alpha channel', () => {
         const color = colorToCss({ red: 255, green: 100, blue: 0, alpha: 1 });
-        expect(color).toEqual('rgba(255, 100, 0, 1)');
+        expect(color).toBe('rgba(255, 100, 0, 1)');
     });
     it('should css color string from color without alpha channel', () => {
         const color = colorToCss({ red: 255, green: 100, blue: 0 });
-        expect(color).toEqual('rgba(255, 100, 0, 1)');
+        expect(color).toBe('rgba(255, 100, 0, 1)');
     });
 });
 
@@ -39,7 +39,7 @@ describe('isValidHexColor', () => {
     it('should return false for invalid length hex color', () => {
         expect(isValidHexColor('ff00')).toBe(false);
     });
-    it('should return false for invalid length hex color', () => {
+    it('should return false for hex color with invalid characters', () => {
         expect(isValidHexColor('HA056A')).toBe(false);
     });
 });
@@ -70,38 +70,38 @@ describe('hexColorToRgba', () => {
 describe('rgbColorToHex', () => {
     it('should return hex for valid rgb color', () => {
         const color = rgbColorToHex({ red: 255, green: 170, blue: 0 });
-        expect(color).toEqual('ffaa00');
+        expect(color).toBe('ffaa00');
     });
     it('should return hex for valid rgba color with all 0', () => {
         const color = rgbColorToHex({ red: 0, green: 0, blue: 0 });
-        expect(color).toEqual('000000');
+        expect(color).toBe('000000');
     });
 });
 
 describe('getHexDisplayName', () => {
     it('should return hex without alpha for full opacity', () => {
         const name = getHexDisplayName({ red: 255, green: 255, blue: 255, alpha: 1 });
-        expect(name).toEqual('#ffffff');
+        expect(name).toBe('#ffffff');
     });
     it('should return hex without alpha when alpha is undefined', () => {
         const name = getHexDisplayName({ red: 255, green: 87, blue: 51 });
-        expect(name).toEqual('#ff5733');
+        expect(name).toBe('#ff5733');
     });
     it('should return hex with percentage for alpha < 1', () => {
         const name = getHexDisplayName({ red: 255, green: 255, blue: 255, alpha: 0.9 });
-        expect(name).toEqual('#ffffff 90%');
+        expect(name).toBe('#ffffff 90%');
     });
     it('should return hex with percentage for low alpha', () => {
         const name = getHexDisplayName({ red: 255, green: 87, blue: 51, alpha: 0.84 });
-        expect(name).toEqual('#ff5733 84%');
+        expect(name).toBe('#ff5733 84%');
     });
     it('should return hex with 0% for zero alpha', () => {
         const name = getHexDisplayName({ red: 0, green: 0, blue: 0, alpha: 0 });
-        expect(name).toEqual('#000000 0%');
+        expect(name).toBe('#000000 0%');
     });
     it('should handle rounding for alpha values', () => {
         const name = getHexDisplayName({ red: 255, green: 255, blue: 255, alpha: 0.846 });
-        expect(name).toEqual('#ffffff 85%');
+        expect(name).toBe('#ffffff 85%');
     });
 });
 
@@ -123,34 +123,34 @@ describe('getColorWithName', () => {
 describe('getLimitedColorChannelValue', () => {
     it('should return limited value for valid value', () => {
         const value = getLimitedColorChannelValue('100');
-        expect(value).toEqual(100);
+        expect(value).toBe(100);
     });
     it('should return limited value for valid same as upper limit', () => {
         const value = getLimitedColorChannelValue('255');
-        expect(value).toEqual(255);
+        expect(value).toBe(255);
     });
     it('should return limited value for valid same as lower limit', () => {
         const value = getLimitedColorChannelValue('0');
-        expect(value).toEqual(0);
+        expect(value).toBe(0);
     });
     it('should return limited value for too low value', () => {
         const value = getLimitedColorChannelValue('-1');
-        expect(value).toEqual(0);
+        expect(value).toBe(0);
     });
     it('should return limited value for too high value', () => {
         const value = getLimitedColorChannelValue('256');
-        expect(value).toEqual(255);
+        expect(value).toBe(255);
     });
-    it('should return limited value for valid value', () => {
+    it('should return limited value for valid value with custom limits', () => {
         const value = getLimitedColorChannelValue('60', 50, 200);
-        expect(value).toEqual(60);
+        expect(value).toBe(60);
     });
-    it('should return limited value for too low value', () => {
+    it('should return limited value for too low value with custom limits', () => {
         const value = getLimitedColorChannelValue('49', 50, 200);
-        expect(value).toEqual(50);
+        expect(value).toBe(50);
     });
-    it('should return limited value for too high value', () => {
+    it('should return limited value for too high value with custom limits', () => {
         const value = getLimitedColorChannelValue('201', 50, 200);
-        expect(value).toEqual(200);
+        expect(value).toBe(200);
     });
 });

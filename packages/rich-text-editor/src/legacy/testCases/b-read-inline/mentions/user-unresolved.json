@@ -1,0 +1,5 @@
+{"rule": "code-mention-unresolved", "description": "keep a mention the resolver cannot find with its value as the name and report it",
+"legacy": [{"type": "p", "children": [{"type": "mention", "value": "Ada Lovelace", "category": "user", "id": "user-1", "children": [{"text": ""}]}]}],
+"mentions": {},
+"document": [{"type": "paragraph", "children": [{"type": "mention", "id": "user-1", "username": "", "name": "Ada Lovelace"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "mention-unresolved", "path": [0, 0]}]}

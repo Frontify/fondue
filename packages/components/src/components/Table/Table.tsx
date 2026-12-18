@@ -23,6 +23,7 @@ import { type CommonAriaAttrs } from '#/utilities/types';
 import { Box } from '../Box/Box';
 import { LoadingCircle } from '../LoadingCircle/LoadingCircle';
 
+import { useStickyColumnOffsets } from './hooks/useStickyColumns';
 import styles from './styles/table.module.scss';
 import { handleKeyDown, shouldIgnoreRowClick, shouldIgnoreRowKeyDown } from './utils';
 
@@ -57,11 +58,6 @@ type TableRootProps = {
      */
     stickyBackgroundColor?: CSSProperties['backgroundColor'];
     /**
-     * Whether header should stick to the top when scrolling
-     * @deprecated Use `Table.Header sticky` prop instead. For sticky columns, use `Table.Body firstColumnSticky` or `lastColumnSticky` props
-     */
-    sticky?: 'head' | 'col' | 'both';
-    /**
      * Whether to remove the top and bottom borders from the table
      * @default false
      */
@@ -77,7 +73,6 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(
             fontSize = 'medium',
             gutter = '0px',
             stickyBackgroundColor,
-            sticky,
             noBorder = false,
             children,
             ...props
@@ -88,10 +83,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(
         const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
 
         useSyncRefs<HTMLTableElement>(tableRef, ref);
-
-        // Handle deprecated `sticky` prop for backward compatibility
-        const legacyStickyHeader = sticky === 'head' || sticky === 'both';
-        const legacyStickyLeftColumn = sticky === 'col' || sticky === 'both';
+        useStickyColumnOffsets(tableRef);
 
         useEffect(() => {
             const table = tableRef.current;
@@ -136,8 +128,6 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(
                 }
                 data-layout={layout}
                 data-font-size={fontSize}
-                data-sticky-header={legacyStickyHeader}
-                data-sticky-left-column={legacyStickyLeftColumn}
                 data-no-border={noBorder}
                 data-has-horizontal-overflow={hasHorizontalOverflow}
                 onKeyDown={handleKeyDown}
@@ -199,6 +189,15 @@ TableHeader.displayName = 'Table.Header';
 type SortDirection = 'ascending' | 'descending' | undefined;
 type HorizontalAlignment = 'left' | 'center' | 'right';
 
+type StickyCellProps = {
+    /**
+     * Pins the cell to the start or end edge when the table scrolls horizontally.
+     * Set the same value on the header cell and the body cells of a column.
+     * The table measures the pinned cells between each cell and its edge.
+     */
+    sticky?: 'start' | 'end';
+};
+
 type TableHeaderCellProps = {
     /**
      * Scope of the column
@@ -255,7 +254,7 @@ type TableHeaderCellProps = {
      */
     onSortChange?: (direction: SortDirection) => void;
     children: ReactNode;
-};
+} & StickyCellProps;
 
 export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellProps>(
     (
@@ -271,6 +270,7 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
             state = 'idle',
             loadingStateAriaLabel,
             onSortChange,
+            sticky,
             children,
         },
         ref,
@@ -310,13 +310,14 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
                 ref={cellRef}
                 style={{ width }}
                 className={styles.headerCell}
+                data-sticky={sticky}
                 scope={scope}
                 colSpan={colSpan}
                 data-align={align}
                 data-truncate={truncate}
                 data-no-shrink={noShrink}
                 data-sortable={!!onSortChange}
-                aria-sort={onSortChange ? sortDirection || 'none' : undefined}
+                aria-sort={onSortChange ? (sortDirection ?? 'none') : undefined}
             >
                 {state === 'loading' ? (
                     <div className={styles.cellContent} aria-live="polite" aria-label={loadingStateAriaLabel}>
@@ -364,30 +365,14 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
 TableHeaderCell.displayName = 'Table.HeaderCell';
 
 type TableBodyProps = {
-    /**
-     * Whether the first column should stick to the left when scrolling horizontally
-     * @default false
-     */
-    firstColumnSticky?: boolean;
-    /**
-     * Whether the last column should stick to the right when scrolling horizontally
-     * @default false
-     */
-    lastColumnSticky?: boolean;
     children: ReactNode;
     'aria-busy'?: boolean;
 };
 
 export const TableBody = forwardRef<HTMLTableSectionElement, TableBodyProps>(
-    ({ firstColumnSticky = false, lastColumnSticky = false, children, 'aria-busy': ariaBusy }, ref) => {
+    ({ children, 'aria-busy': ariaBusy }, ref) => {
         return (
-            <tbody
-                ref={ref}
-                className={styles.body}
-                data-first-column-sticky={firstColumnSticky}
-                data-last-column-sticky={lastColumnSticky}
-                aria-busy={ariaBusy}
-            >
+            <tbody ref={ref} className={styles.body} aria-busy={ariaBusy}>
                 {children}
             </tbody>
         );
@@ -419,12 +404,27 @@ type TableRowProps = {
      * Accessible label for the row
      */
     'aria-label'?: string;
+    /**
+     * Whether the row is a Tab stop that arrow keys move between.
+     * Set to `false` when the row already holds its own focusable control, such as a selection checkbox,
+     * so keyboard users don't get two Tab stops per row.
+     * @default true
+     */
+    focusable?: boolean;
     'data-test-id'?: string;
 };
 
 export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
     (
-        { disabled = false, selected = false, onClick, children, 'aria-label': ariaLabel, 'data-test-id': dataTestId },
+        {
+            disabled = false,
+            selected = false,
+            focusable = true,
+            onClick,
+            children,
+            'aria-label': ariaLabel,
+            'data-test-id': dataTestId,
+        },
         ref,
     ) => {
         const isInteractive = onClick !== undefined && !disabled;
@@ -458,7 +458,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
             <tr
                 ref={ref}
                 className={styles.row}
-                tabIndex={0}
+                tabIndex={focusable ? 0 : undefined}
                 role={isInteractive ? 'button' : 'row'}
                 data-disabled={disabled}
                 data-interactive={isInteractive}
@@ -494,10 +494,10 @@ type TableRowCellProps = {
     align?: HorizontalAlignment;
     children: ReactNode;
     'aria-label'?: string;
-};
+} & StickyCellProps;
 
 export const TableRowCell = forwardRef<HTMLTableCellElement, TableRowCellProps>(
-    ({ colSpan, truncate, align = 'left', children, 'aria-label': ariaLabel }, ref): ReactElement => {
+    ({ colSpan, truncate, align = 'left', sticky, children, 'aria-label': ariaLabel }, ref): ReactElement => {
         const cellRef = useRef<HTMLTableCellElement>(null);
         useSyncRefs<HTMLTableCellElement>(cellRef, ref);
 
@@ -507,6 +507,7 @@ export const TableRowCell = forwardRef<HTMLTableCellElement, TableRowCellProps>(
             <td
                 ref={cellRef}
                 className={styles.rowCell}
+                data-sticky={sticky}
                 colSpan={colSpan}
                 data-align={align}
                 data-truncate={truncate}

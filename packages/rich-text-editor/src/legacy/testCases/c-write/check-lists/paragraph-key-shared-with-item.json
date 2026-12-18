@@ -1,0 +1,4 @@
+{"rule": "write-check-paragraph-key", "description": "drop an undeclared key of the paragraph of a check item and keep the keys of the item",
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "note": "y", "checked": true, "children": [{"type": "paragraph", "note": "x", "children": []}]}]}],
+"written": [{"type": "checkbox-item", "checked": true, "note": "y", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0, 0, 0]}]}

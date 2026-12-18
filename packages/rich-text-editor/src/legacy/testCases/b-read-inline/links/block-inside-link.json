@@ -1,0 +1,4 @@
+{"rule": "read-link-child-element", "description": "replace a block inside a link by its text on a line of its own, which keeps the link on the text, and report it",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "children": [{"text": "Lorem"}, {"type": "p", "children": [{"text": "ipsum"}]}, {"text": "dolor"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page"}}, {"type": "break"}, {"text": "ipsum", "link": {"href": "/page"}}, {"type": "break"}, {"text": "dolor", "link": {"href": "/page"}}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0, 0, 1]}]}

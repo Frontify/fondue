@@ -1,0 +1,4 @@
+{"rule": "code-lost-mark", "description": "drop a font colour without a colour",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "fontColor": {}}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]}],
+"writeDiagnostics": [{"code": "lost-mark", "path": [0, 0]}]}

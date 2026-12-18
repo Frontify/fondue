@@ -65,6 +65,29 @@ test('render the error status ', async ({ mount }) => {
     await expect(component.getByTestId(TEXT_INPUT_ERROR_ICON_TEST_ID)).toBeVisible();
 });
 
+for (const [status, iconTestId] of [
+    ['success', TEXT_INPUT_SUCCESS_ICON_TEST_ID],
+    ['error', TEXT_INPUT_ERROR_ICON_TEST_ID],
+] as const) {
+    test(`keep the ${status} icon at full size in a narrow input with slots`, async ({ mount }) => {
+        const wrapper = await mount(
+            <div style={{ width: 170 }}>
+                <TextInput status={status} value={TEXT_INPUT_TEXT} data-test-id={TEXT_INPUT_TEST_ID}>
+                    <TextInput.Slot name="left">
+                        <span style={{ width: 16 }} />
+                    </TextInput.Slot>
+                    <TextInput.Slot name="right">
+                        <span style={{ width: 24 }} />
+                    </TextInput.Slot>
+                </TextInput>
+            </div>,
+        );
+        const iconBox = await wrapper.getByTestId(iconTestId).boundingBox();
+
+        expect(iconBox?.width).toBe(16);
+    });
+}
+
 test('emits on change event', async ({ mount }) => {
     const onChange = sinon.spy();
     const wrapper = await mount(<TextInput onChange={onChange} data-test-id={TEXT_INPUT_TEST_ID} />);

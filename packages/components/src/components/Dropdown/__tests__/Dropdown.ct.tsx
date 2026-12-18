@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/experimental-ct-react';
 import * as sinon from 'sinon';
 
 import { Button } from '#/components/Button/Button';
+import { resolveToken } from '#/testutils/resolveToken';
 import { MAX_HEIGHT_MARGIN } from '#/utilities/domUtilities';
 
 import { Dropdown } from '../Dropdown';
@@ -301,11 +302,20 @@ test('should open submenu by mouse', async ({ mount, page, browserName }) => {
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).click();
     await expect(page.getByTestId(DROPDOWN_CONTENT_TEST_ID)).toBeVisible();
     await page.getByTestId(DROPDOWN_SUB_TRIGGER_TEST_ID).hover();
-    await expect(page.getByTestId(DROPDOWN_SUB_TRIGGER_TEST_ID)).toHaveCSS('background-color', 'rgb(240, 240, 235)');
+    await expect(page.getByTestId(DROPDOWN_SUB_TRIGGER_TEST_ID)).toHaveCSS(
+        'background-color',
+        await resolveToken(page, '--color-surface-hover'),
+    );
     await expect(page.getByTestId(DROPDOWN_SUB_CONTENT_TEST_ID)).toBeVisible();
     await page.getByTestId(DROPDOWN_ITEM_TEST_ID).hover();
-    await expect(page.getByTestId(DROPDOWN_SUB_TRIGGER_TEST_ID)).toHaveCSS('background-color', 'rgb(225, 225, 219)');
-    await expect(page.getByTestId(DROPDOWN_ITEM_TEST_ID)).toHaveCSS('background-color', 'rgb(240, 240, 235)');
+    await expect(page.getByTestId(DROPDOWN_SUB_TRIGGER_TEST_ID)).toHaveCSS(
+        'background-color',
+        await resolveToken(page, '--color-container-secondary-default'),
+    );
+    await expect(page.getByTestId(DROPDOWN_ITEM_TEST_ID)).toHaveCSS(
+        'background-color',
+        await resolveToken(page, '--color-surface-hover'),
+    );
     await page.getByTestId(DROPDOWN_ITEM_TEST_ID).click();
     expect(onSelect.calledOnce).toBe(true);
 });
@@ -329,7 +339,7 @@ test('should have max height equal to available space', async ({ mount, page }) 
         </Dropdown.Root>,
     );
     await page.setViewportSize({ width: 800, height: 300 });
-    const windowHeight = page.viewportSize()?.height || 0;
+    const windowHeight = page.viewportSize()?.height ?? 0;
 
     await expect(component).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_TRIGGER_TEST_ID)).toBeVisible();
@@ -339,8 +349,8 @@ test('should have max height equal to available space', async ({ mount, page }) 
     await expect(dialog).toBeVisible();
 
     const boundingBox = await dialog.boundingBox();
-    const expectedMaxHeight = windowHeight - (boundingBox?.y || 0) - MAX_HEIGHT_MARGIN;
-    const actualMaxHeight = await dialog.evaluate((node) => parseFloat(window.getComputedStyle(node).maxHeight));
+    const expectedMaxHeight = windowHeight - (boundingBox?.y ?? 0) - MAX_HEIGHT_MARGIN;
+    const actualMaxHeight = await dialog.evaluate((node) => Number.parseFloat(window.getComputedStyle(node).maxHeight));
     expect(actualMaxHeight).toBe(expectedMaxHeight);
 });
 
@@ -361,8 +371,8 @@ test('should render the dropdown content to the right side of the trigger', asyn
     const triggerElement = page.getByTestId(DROPDOWN_TRIGGER_TEST_ID);
     const triggerBoundingBox = await triggerElement.boundingBox();
 
-    expect(boundingBox?.x).toBeGreaterThan(triggerBoundingBox?.x || -1);
-    expect(boundingBox?.y).toBe(triggerBoundingBox?.y || -1);
+    expect(boundingBox?.x).toBeGreaterThan(triggerBoundingBox?.x ?? -1);
+    expect(boundingBox?.y).toBe(triggerBoundingBox?.y ?? -1);
 });
 
 test('should render <a> as the dropdown item', async ({ mount, page }) => {
@@ -446,7 +456,7 @@ test('should render group with heading', async ({ mount, page }) => {
     await expect(page.getByTestId(DROPDOWN_CONTENT_TEST_ID)).toBeVisible();
     const groupHeading = page.getByTestId(DROPDOWN_GROUP_TEST_ID).getByText('hello world');
     await expect(groupHeading).toBeVisible();
-    await expect(groupHeading).toHaveAttribute('aria-label', 'hello world');
+    await expect(page.getByRole('group', { name: 'hello world' })).toBeVisible();
 });
 
 test('should not render group if it has no children', async ({ mount, page }) => {

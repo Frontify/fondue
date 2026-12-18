@@ -105,7 +105,7 @@ describe('useFondueTheme', () => {
 
             expect(typeof dirValue).toBe('string');
             expect(dirValue).not.toBeNull();
-            expect(dirValue).not.toBeUndefined();
+            expect(dirValue).toBeDefined();
             expect(['ltr', 'rtl']).toContain(dirValue);
         });
     });

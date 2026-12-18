@@ -1,0 +1,3 @@
+{"rule": "read-button-defaults", "description": "default a button to the primary appearance in a new tab",
+"legacy": [{"type": "p", "children": [{"type": "button", "url": "https://example.com/go", "children": [{"text": "Lorem"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "https://example.com/go", "appearance": "primary", "openInNewTab": true}}]}]}

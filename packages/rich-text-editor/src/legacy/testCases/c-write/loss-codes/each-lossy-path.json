@@ -1,0 +1,6 @@
+{"rule": "write-outcome", "description": "write a tree for a document even when part of it is lost, with the lossy path",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "children": [{"text": "ipsum", "bold": false}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}],
+"writeDiagnostics": [{"code": "lost-mark", "path": [1, 0]}]}

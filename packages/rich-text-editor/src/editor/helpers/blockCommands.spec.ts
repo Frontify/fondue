@@ -1,10 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { type RteBlockCommand, type RteSelectionSnapshot } from '#/core';
+import { type EditorControlApi, type RteBlockCommand, type RteSelectionSnapshot } from '#/core';
 
-import { activeCommand, matchCommands, TEXT_COMMAND } from './blockCommands';
+import { activeCommand, availableCommands, matchCommands, TEXT_COMMAND } from './blockCommands';
 
 const command = (label: string, keywords: string[] = [], group: RteBlockCommand['group'] = 'turnInto') => ({
     id: label,
@@ -15,7 +15,7 @@ const command = (label: string, keywords: string[] = [], group: RteBlockCommand[
 });
 
 const commands = [
-    TEXT_COMMAND,
+    { ...TEXT_COMMAND, label: 'Text' },
     command('Heading 1', ['h1', 'title']),
     command('Heading 2', ['h2']),
     command('Bulleted list', ['ul']),
@@ -52,6 +52,8 @@ describe('the active command', () => {
 
         expect(
             activeCommand([TEXT_COMMAND, heading], {
+                kind: 'text' as const,
+                grid: null,
                 isCollapsed: true,
                 text: '',
                 block: { type: 'x' },
@@ -72,6 +74,8 @@ describe('the active command', () => {
         const blocks = ['paragraph', 'listItem', 'numberedList', 'listItem', 'bulletList'].map((type) => ({ type }));
 
         const selection = {
+            kind: 'text' as const,
+            grid: null,
             isCollapsed: true,
             text: '',
             block: blocks[0] ?? null,
@@ -85,6 +89,8 @@ describe('the active command', () => {
 
     it('is the built-in Text only on a paragraph that is not in a list', () => {
         const selection = (types: string[]) => ({
+            kind: 'text' as const,
+            grid: null,
             isCollapsed: true,
             text: '',
             block: { type: types[0] ?? '' },
@@ -96,5 +102,44 @@ describe('the active command', () => {
         expect(TEXT_COMMAND.isActive?.(selection(['paragraph']))).toBe(true);
         expect(TEXT_COMMAND.isActive?.(selection(['paragraph', 'listItem', 'bulletList']))).toBe(false);
         expect(TEXT_COMMAND.isActive?.(selection(['textStyle']))).toBe(false);
+    });
+});
+
+describe('whether a command can run', () => {
+    // Only handed through to the command, never called, so an empty api is enough.
+    const api = {} as unknown as EditorControlApi;
+    const selection: RteSelectionSnapshot = {
+        kind: 'text',
+        grid: null,
+        isCollapsed: true,
+        text: '',
+        block: { type: 'paragraph' },
+        blocks: [{ type: 'paragraph' }],
+        marks: {},
+        history: { canUndo: false, canRedo: false },
+    };
+
+    it('keeps a command that says nothing', () => {
+        const always = command('Heading 1');
+
+        expect(availableCommands([always], selection, api)).toEqual([always]);
+    });
+
+    it('drops a command that says it cannot run on the selection', () => {
+        const limited: RteBlockCommand = {
+            ...command('Add section'),
+            isAvailable: (current) => current.block?.type !== 'paragraph',
+        };
+
+        expect(availableCommands([limited], selection, api)).toEqual([]);
+        expect(availableCommands([limited], { ...selection, block: { type: 'heading' } }, api)).toEqual([limited]);
+    });
+
+    it('hands the api to the command', () => {
+        const isAvailable = vi.fn(() => true);
+
+        availableCommands([{ ...command('Heading 1'), isAvailable }], selection, api);
+
+        expect(isAvailable).toHaveBeenCalledWith(selection, api);
     });
 });

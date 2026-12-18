@@ -1,0 +1,7 @@
+{"rule": "read-align-passthrough", "description": "keep the alignments start and end unchanged and write them back unchanged",
+"legacy": [{"type": "p", "align": "start", "children": [{"text": "Lorem"}]},
+    {"type": "p", "align": "end", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "align": "start", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "align": "end", "children": [{"text": "ipsum"}]}],
+"written": [{"type": "p", "align": "start", "children": [{"text": "Lorem"}]},
+    {"type": "p", "align": "end", "children": [{"text": "ipsum"}]}]}

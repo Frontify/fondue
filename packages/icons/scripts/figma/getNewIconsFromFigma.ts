@@ -55,7 +55,7 @@ export const getNewIconsFromFigma = async ({
 
     const frame = nodes[FIGMA_ICON_FRAME_ID]?.document;
 
-    if (!frame || frame.type !== 'FRAME') {
+    if (frame?.type !== 'FRAME') {
         throw new Error('The frame was not found in the Figma file or the node type is not a frame.');
     }
 

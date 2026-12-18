@@ -1,0 +1,3 @@
+{"rule": "proof-deterministic", "description": "convert a paragraph with a mark, a link and a colour",
+"legacy": [{"type": "p", "children": [{"text": "Lorem ", "bold": true}, {"type": "a", "url": "/page", "children": [{"text": "ipsum"}]}, {"text": " dolor", "color": "#336699"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem ", "bold": true}, {"text": "ipsum", "link": {"href": "/page"}}, {"text": " dolor", "fontColor": {"color": "#336699"}}]}]}

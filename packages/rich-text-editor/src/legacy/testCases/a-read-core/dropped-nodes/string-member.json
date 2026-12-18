@@ -1,0 +1,4 @@
+{"rule": "code-invalid-node", "description": "drop a string in an element's children, and report it",
+"legacy": [{"type": "p", "children": [{"text": "x"}, "stray"]}],
+"document": [{"type": "paragraph", "children": [{"text": "x"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "node-dropped", "path": [0, 1]}]}

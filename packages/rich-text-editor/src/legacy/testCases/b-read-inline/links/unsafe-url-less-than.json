@@ -1,0 +1,4 @@
+{"rule": "code-link-unsafe", "description": "drop a link address with a less-than sign and report it",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/path<script>alert(1)", "children": [{"text": "Lorem"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "link-unsafe", "path": [0, 0]}]}

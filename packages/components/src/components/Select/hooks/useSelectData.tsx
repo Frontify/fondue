@@ -53,6 +53,7 @@ const useAsyncItems = (filterText: string, getAsyncItems?: AsyncItemsFetcher) =>
                     setAsyncResult({
                         menuComponents: items.map((item) => (
                             <ForwardedRefSelectItem key={item.value} label={item.label} value={item.value}>
+                                {/* oxlint-disable-next-line typescript/prefer-nullish-coalescing -- empty content falls back to the label */}
                                 {item.content ? item.content : item.label}
                             </ForwardedRefSelectItem>
                         )),

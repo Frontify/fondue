@@ -1,0 +1,4 @@
+{"rule": "code-unknown-element", "description": "lift an unknown block with marked text into a paragraph and report it",
+"legacy": [{"type": "callout", "children": [{"text": "Lorem ", "bold": true}, {"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem ", "bold": true}, {"text": "ipsum"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0]}]}

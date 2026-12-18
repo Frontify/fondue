@@ -1,0 +1,4 @@
+{"rule": "read-leaf-text-style", "description": "keep a leaf text style equal to its paragraph's, so the key is not lost when the value is written back",
+"legacy": [{"type": "p", "children": [{"text": "Lorem", "textStyle": "p"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "textStyle": "p"}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem", "textStyle": "p"}]}]}

@@ -6,7 +6,7 @@ import { TreeLoading } from './TreeLoading';
 
 describe('TreeLoading', () => {
     it('renders null', () => {
-        expect(TreeLoading()).toBe(null);
+        expect(TreeLoading()).toBeNull();
     });
 
     it('declares displayName="Tree.Loading"', () => {

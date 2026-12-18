@@ -1,0 +1,6 @@
+{"rule": "write-column-break", "description": "write a column break for columns 2 as an active break on the block before it",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"columns": 2, "written": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}]}

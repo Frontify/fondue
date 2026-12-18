@@ -1,0 +1,4 @@
+{"rule": "write-list-closest", "description": "write an empty bullet list with one empty item",
+"document": [{"type": "bulletList", "children": []}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": ""}]}]}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}
