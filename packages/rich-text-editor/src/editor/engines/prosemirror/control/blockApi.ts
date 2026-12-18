@@ -23,6 +23,7 @@ import { type Dispatch } from './dispatch';
 import { liftOutOfLists } from './lists';
 
 const NOT_A_BLOCK_REASON = 'is not a block type';
+const NOT_AT_TOP_LEVEL_REASON = 'cannot stand at the top level';
 const NOT_CREATABLE_EMPTY_REASON = 'cannot be created empty';
 
 /** Every text block the selection touches, with the given attributes applied. */
@@ -286,8 +287,14 @@ export const createBlockApi = (
                 return;
             }
             const view = getView();
-            const transaction = view.state.tr;
+            const { doc } = view.state;
             const position = endOfTopLevelBlock(view.state);
+            const index = doc.resolve(position).index();
+            // Without this check the insert goes through the engine's fitter, which wraps or drops the block.
+            if (!doc.canReplaceWith(index, index, nodeType)) {
+                warnBlockNotInserted(type, NOT_AT_TOP_LEVEL_REASON);
+                return;
+            }
             const node = nodeType.createAndFill();
             if (!node) {
                 warnBlockNotInserted(type, NOT_CREATABLE_EMPTY_REASON);
@@ -295,6 +302,7 @@ export const createBlockApi = (
             }
 
             // The insert lies after the selection, so the selection needs no mapping.
+            const transaction = view.state.tr;
             transaction.insert(position, node);
             dispatch(transaction.scrollIntoView());
             view.focus();

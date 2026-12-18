@@ -1002,6 +1002,19 @@ describe('blocks.insertAfter', () => {
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('blocks.insertAfter("break")'));
         warn.mockRestore();
     });
+
+    it('warns and changes nothing for a block that cannot stand at the top level', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const editor = editorWith(fixtures, [paragraph(text('a'))]);
+        editor.caretAfter('a');
+        const { doc } = editor.view.state;
+
+        editor.api.blocks.insertAfter('listItem');
+
+        expect(editor.view.state.doc.eq(doc)).toBe(true);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('blocks.insertAfter("listItem")'));
+        warn.mockRestore();
+    });
 });
 
 describe('blocks.neighbors', () => {
