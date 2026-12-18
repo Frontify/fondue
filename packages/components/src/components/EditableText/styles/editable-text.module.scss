@@ -13,7 +13,8 @@
     max-width: 100%;
     border-radius: var(--border-radius-medium);
     border: var(--border-width-default) solid transparent;
-    padding-block: sizeToken.get(1.25);
+    padding-block: sizeToken.get(2);
+    line-height: var(--typography-line-height-medium);
 
     &[data-hug-width='true'] {
         width: fit-content;

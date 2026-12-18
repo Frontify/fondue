@@ -2,6 +2,8 @@
 
 import { expect, test } from '@playwright/experimental-ct-react';
 
+import { resolveToken } from '#/testutils/resolveToken';
+
 import { Tabs } from '../Tabs';
 
 import { ControlledTabs } from './ControlledTabs';
@@ -415,6 +417,29 @@ test('large pills are 32px inside a 48px row', async ({ mount }) => {
     await expect(wrapper.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toHaveCSS('height', '32px');
 });
 
+for (const size of ['default', 'large'] as const) {
+    test(`${size} pill trigger is vertically centred in its row`, async ({ mount }) => {
+        const wrapper = await mount(
+            <Tabs.Root variant="pill" size={size}>
+                <Tabs.Tab value="first">
+                    <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
+                    <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
+                </Tabs.Tab>
+            </Tabs.Root>,
+        );
+        const triggerBox = await wrapper.getByTestId(FIRST_TAB_TRIGGER_TEST_ID).boundingBox();
+        const rowBox = await wrapper.locator(`[data-size="${size}"]`).boundingBox();
+
+        if (!triggerBox || !rowBox) {
+            throw new Error('Bounding boxes are undefined');
+        }
+
+        const triggerCenter = triggerBox.y + triggerBox.height / 2;
+        const rowCenter = rowBox.y + rowBox.height / 2;
+        expect(Math.abs(triggerCenter - rowCenter)).toBeLessThanOrEqual(1);
+    });
+}
+
 test('pill trigger text color on hover', async ({ mount }) => {
     const wrapper = await mount(
         <Tabs.Root variant="pill">
@@ -432,7 +457,14 @@ test('pill trigger text color on hover', async ({ mount }) => {
 
     await inactiveTrigger.hover();
 
-    await expect(inactiveTrigger).toHaveCSS('color', 'rgb(17, 17, 16)');
+    await expect(inactiveTrigger).toHaveCSS(
+        'color',
+        await resolveToken(inactiveTrigger, '--color-container-secondary-on-secondary-container'),
+    );
+    await expect(inactiveTrigger).toHaveCSS(
+        'background-color',
+        await resolveToken(inactiveTrigger, '--color-container-secondary-hover'),
+    );
 });
 
 test('active indicator is 2px tall and square', async ({ mount }) => {

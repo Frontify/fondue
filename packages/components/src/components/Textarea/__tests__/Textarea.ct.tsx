@@ -3,6 +3,8 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import sinon from 'sinon';
 
+import { resolveToken } from '#/testutils/resolveToken';
+
 import { Textarea } from '../Textarea';
 
 const TEXTAREA_TEXT = 'sample text';
@@ -49,6 +51,15 @@ test('render error status', async ({ mount }) => {
     const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} status="error" />);
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component).toHaveAttribute('data-status', 'error');
+});
+
+test('error status shows the strong border on hover', async ({ mount }) => {
+    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} status="error" />);
+    const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
+
+    await component.hover();
+
+    await expect(component).toHaveCSS('border-top-color', await resolveToken(component, '--color-line-strong'));
 });
 
 test('render clear button when clearable', async ({ mount }) => {

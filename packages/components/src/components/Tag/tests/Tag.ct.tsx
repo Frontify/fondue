@@ -3,6 +3,8 @@
 import { IconIcon } from '@frontify/fondue-icons';
 import { expect, test } from '@playwright/experimental-ct-react';
 
+import { resolveToken } from '#/testutils/resolveToken';
+
 import { Tag } from '../Tag';
 
 const TAG_TEXT = 'Frontify';
@@ -73,8 +75,10 @@ test('disabled color resolves instead of inheriting', async ({ mount }) => {
             </Tag>
         </div>,
     );
+    const tag = wrapper.getByTestId('tag-root');
 
-    await expect(wrapper.getByTestId('tag-root')).not.toHaveCSS('color', 'rgb(255, 0, 0)');
+
+    await expect(tag).toHaveCSS('color', await resolveToken(tag, '--color-container-disabled-on-disabled-container'));
 });
 
 test('should render icon with text', async ({ mount }) => {

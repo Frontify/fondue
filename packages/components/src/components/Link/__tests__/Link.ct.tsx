@@ -3,6 +3,8 @@
 import { test, expect } from '@playwright/experimental-ct-react';
 import sinon from 'sinon';
 
+import { resolveToken } from '#/testutils/resolveToken';
+
 import { RouterProvider } from '../../RouterProvider/RouterProvider';
 import { Link } from '../Link';
 
@@ -17,6 +19,7 @@ test('defaults to medium weight and an always underline', async ({ mount }) => {
     const link = wrapper.getByTestId('link-root');
 
     await expect(link).toHaveClass(/weight-medium/);
+    await expect(link).toHaveCSS('font-weight', '500');
     await expect(link).toHaveCSS('text-decoration-line', 'underline');
 });
 
@@ -29,8 +32,50 @@ test('standalone link underlines on hover only', async ({ mount }) => {
         </RouterProvider>,
     );
 
-    await expect(wrapper.getByTestId('link-root')).toHaveClass(/underline-hover/);
-    await expect(wrapper.getByTestId('link-root')).toHaveCSS('text-decoration-line', 'none');
+    const link = wrapper.getByTestId('link-root');
+
+    await expect(link).toHaveClass(/underline-hover/);
+    await expect(link).toHaveCSS('text-decoration-line', 'none');
+
+    await link.hover();
+
+    await expect(link).toHaveCSS('text-decoration-line', 'underline');
+});
+
+test('primary link changes color on hover and press', async ({ mount, page }) => {
+    const wrapper = await mount(
+        <RouterProvider navigate={sinon.stub()} useHref={sinon.stub()}>
+            <Link href="/foo" data-test-id="link-root">
+                Test Link
+            </Link>
+        </RouterProvider>,
+    );
+    const link = wrapper.getByTestId('link-root');
+
+    await link.hover();
+
+    await expect(link).toHaveCSS('color', await resolveToken(link, '--color-primary-hover'));
+
+    await page.mouse.down();
+
+    await expect(link).toHaveCSS('color', await resolveToken(link, '--color-primary-active'));
+
+    await page.mouse.up();
+});
+
+test('highlight link changes color on hover', async ({ mount }) => {
+    const wrapper = await mount(
+        <RouterProvider navigate={sinon.stub()} useHref={sinon.stub()}>
+            <Link href="/foo" color="highlight" data-test-id="link-root">
+                Test Link
+            </Link>
+        </RouterProvider>,
+    );
+    const link = wrapper.getByTestId('link-root');
+
+    await link.hover();
+
+    await expect(link).toHaveCSS('color', await resolveToken(link, '--color-highlight-hover'));
 });
 
 test('disabled on-container color resolves instead of inheriting', async ({ mount }) => {
@@ -44,7 +89,9 @@ test('disabled on-container color resolves instead of inheriting', async ({ moun
         </RouterProvider>,
     );
 
-    await expect(wrapper.getByTestId('link-root')).not.toHaveCSS('color', 'rgb(255, 0, 0)');
+    const link = wrapper.getByTestId('link-root');
+
+    await expect(link).toHaveCSS('color', await resolveToken(link, '--color-container-disabled-on-disabled-container'));
 });
 
 test('renders link with correct text', async ({ mount }) => {

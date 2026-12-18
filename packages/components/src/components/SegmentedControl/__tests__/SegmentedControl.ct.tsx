@@ -3,6 +3,8 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import sinon from 'sinon';
 
+import { resolveToken } from '#/testutils/resolveToken';
+
 import { SegmentedControl } from '../SegmentedControl';
 
 const SEGMENTED_CONTROL_TEST_ID = 'test-segmented-controls';
@@ -304,7 +306,7 @@ test('inactive item uses the secondary color', async ({ mount }) => {
             <SegmentedControl.Item value="second">Second</SegmentedControl.Item>
         </SegmentedControl.Root>,
     );
-    const label = component.getByRole('radio', { name: 'Second' }).locator('span').nth(1);
+    const label = component.getByRole('radio', { name: 'Second' }).locator('span[aria-hidden="true"]');
 
-    await expect(label).toHaveCSS('color', 'rgb(103, 103, 99)');
+    await expect(label).toHaveCSS('color', await resolveToken(label, '--color-secondary-default'));
 });

@@ -56,6 +56,10 @@ test('disabled status keeps its status and marks the dot disabled', async ({ mou
 
     await expect(status).toHaveAttribute('data-disabled', 'true');
     await expect(status).toHaveAttribute('data-status', 'positive');
+    await expect(status).toHaveCSS(
+        'background-color',
+        await resolveToken(status, '--color-container-disabled-on-disabled-container'),
+    );
 });
 
 test('uses a 12px font size', async ({ mount }) => {

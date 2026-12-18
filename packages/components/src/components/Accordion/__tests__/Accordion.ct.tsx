@@ -41,6 +41,39 @@ test.describe('Accordion Component', () => {
         await expect(trigger).toHaveCSS('color', await resolveToken(trigger, '--color-secondary-active'));
     });
 
+    test('closed item uses the hover color while hovered', async ({ mount }) => {
+        const component = await mount(
+            <Accordion.Root>
+                <Accordion.Item value="1">
+                    <Accordion.Header>Section</Accordion.Header>
+                    <Accordion.Content>Body</Accordion.Content>
+                </Accordion.Item>
+            </Accordion.Root>,
+        );
+        const trigger = component.locator(ACCORDION_ITEM_TRIGGER_ID);
+
+        await trigger.hover();
+
+        await expect(trigger).toHaveCSS('color', await resolveToken(trigger, '--color-secondary-hover'));
+    });
+
+    test('disabled item action slot uses the disabled color', async ({ mount }) => {
+        const component = await mount(
+            <Accordion.Root>
+                <Accordion.Item value="1" disabled>
+                    <Accordion.Header>
+                        Section
+                        <Accordion.Slot name="action">Action</Accordion.Slot>
+                    </Accordion.Header>
+                    <Accordion.Content>Body</Accordion.Content>
+                </Accordion.Item>
+            </Accordion.Root>,
+        );
+        const slot = component.locator('[data-name="action"]');
+
+        await expect(slot).toHaveCSS('color', await resolveToken(slot, '--color-disabled-default'));
+    });
+
     test('caret icon is 12px', async ({ mount }) => {
         const component = await mount(
             <Accordion.Root>

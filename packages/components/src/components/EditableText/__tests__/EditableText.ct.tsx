@@ -3,6 +3,8 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import sinon from 'sinon';
 
+import { resolveToken } from '#/testutils/resolveToken';
+
 import { EditableText } from '../EditableText';
 
 const EDITABLE_TEXT_TEST_ID = 'fondue-editable-text';
@@ -18,6 +20,21 @@ test('field is 36px tall including its border', async ({ mount }) => {
     const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
 
     await expect(component.getByTestId(EDITABLE_TEXT_TEST_ID)).toHaveCSS('height', '36px');
+});
+
+test('text has an 18px line height', async ({ mount }) => {
+    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+
+    await expect(component.getByTestId(EDITABLE_TEXT_TEST_ID)).toHaveCSS('line-height', '18px');
+});
+
+test('field gets the surface background on hover', async ({ mount }) => {
+    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const field = component.getByTestId(EDITABLE_TEXT_TEST_ID);
+
+    await field.hover();
+
+    await expect(field).toHaveCSS('background-color', await resolveToken(field, '--color-surface-default'));
 });
 
 test('should render with custom data-test-id', async ({ mount }) => {
