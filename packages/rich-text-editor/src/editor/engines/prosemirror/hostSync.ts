@@ -41,7 +41,7 @@ const forgetHistory = (view: EditorView, transaction: Transaction): void => {
     // prosemirror-history does not export its plugin key or its empty state, so both are read from a fresh plugin.
     const { key, state } = history().spec;
     if (key === undefined || state === undefined) {
-        throw new Error('The editor has no history plugin to clear.');
+        throw new Error('prosemirror-history no longer exposes its plugin key and initial state.');
     }
 
     const historyState: unknown = state.init({}, view.state);

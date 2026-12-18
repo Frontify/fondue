@@ -64,9 +64,11 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      */
     id?: string;
     /**
-     * The document to show. One handed back from `onChange` changes nothing;
-     * any other replaces only what changed, so a caret outside the change stays
-     * put, and clears the undo history. Never mutate a document once passed.
+     * The document to show. One handed back from `onChange` is an echo and changes nothing,
+     * unless the host handed over a document of its own since then.
+     * Any other document replaces only what differs, so a caret outside the change stays put,
+     * and clears the undo history. While text is being composed, it waits until the composition ends.
+     * Never mutate a document once passed.
      */
     value?: RteDocumentOf<TBlock>;
     onChange?: (value: RteDocumentOf<TBlock>) => void;
