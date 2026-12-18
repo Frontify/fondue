@@ -9,13 +9,15 @@ import {
 } from '#/core';
 import { translatedLabel } from '#/ui/translation';
 
+type TextCommandOptions = Pick<PluginRegistry, 'itemTypeByList'>;
+
 /**
  * The paragraph is the editor's own block rather than a plugin's, so its
  * command is built in. Always first: it is what every other block turns back
  * into. Text is current on a paragraph outside every list, since inside one the
  * paragraph is the list item's (whatever plugin's list it is).
  */
-const textCommandOf = ({ itemTypeByList }: Pick<PluginRegistry, 'itemTypeByList'>): RteBlockCommand => ({
+const textCommandOf = ({ itemTypeByList }: TextCommandOptions): RteBlockCommand => ({
     id: 'paragraph',
     label: translatedLabel('RichTextEditor_text'),
     keywords: ['paragraph', 'plain'],

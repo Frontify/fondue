@@ -39,10 +39,12 @@ const builtInText = (): RteBlockCommand => {
     if (first === undefined) {
         throw new Error('The built-in Text command is missing.');
     }
+
     return first;
 };
 
-const textCommand = builtInText();
+// The menus hand over label-resolved copies of Text.
+const text = { ...builtInText(), label: 'Text' };
 
 const command = (label: string, keywords: string[] = [], group: RteBlockCommand['group'] = 'turnInto') => ({
     id: label,
@@ -53,7 +55,7 @@ const command = (label: string, keywords: string[] = [], group: RteBlockCommand[
 });
 
 const commands = [
-    { ...textCommand, label: 'Text' },
+    text,
     command('Heading 1', ['h1', 'title']),
     command('Heading 2', ['h2']),
     command('Bulleted list', ['ul']),
@@ -89,7 +91,7 @@ describe('the active command', () => {
         const heading = { ...command('Heading 1'), isActive: () => true };
 
         expect(
-            activeCommand([textCommand, heading], {
+            activeCommand([text, heading], {
                 kind: 'text' as const,
                 grid: null,
                 isCollapsed: true,
@@ -106,9 +108,6 @@ describe('the active command', () => {
         ...command(type),
         isActive: (selection: RteSelectionSnapshot) => selection.blocks.some((block) => block.type === type),
     });
-
-    // The menus hand over label-resolved copies of Text.
-    const text = { ...textCommand, label: 'Text' };
 
     // Innermost block first, as the editor reports them.
     const selectionIn = (types: [string, ...string[]]): RteSelectionSnapshot => ({
@@ -127,7 +126,7 @@ describe('the active command', () => {
         const numbered = listCommand('numberedList');
         const selection = selectionIn(['paragraph', 'listItem', 'numberedList', 'listItem', 'bulletList']);
 
-        expect(activeCommand([textCommand, bullet, numbered], selection)).toBe(numbered);
+        expect(activeCommand([text, bullet, numbered], selection)).toBe(numbered);
     });
 
     it('is the built-in Text on a paragraph alone', () => {
@@ -146,6 +145,13 @@ describe('the active command', () => {
     it('is the list rather than Text on a paragraph inside a list item', () => {
         const bullet = listCommand('bulletList');
         const selection = selectionIn(['paragraph', 'listItem', 'bulletList']);
+
+        expect(activeCommand([text, bullet], selection)).toBe(bullet);
+    });
+
+    it('is the list on a paragraph in a list inside a table cell', () => {
+        const bullet = listCommand('bulletList');
+        const selection = selectionIn(['paragraph', 'listItem', 'bulletList', 'tableCell', 'tableRow', 'table']);
 
         expect(activeCommand([text, bullet], selection)).toBe(bullet);
     });
