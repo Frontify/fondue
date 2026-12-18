@@ -69,6 +69,9 @@ describe('the active command', () => {
         isActive: (selection: RteSelectionSnapshot) => selection.blocks.some((block) => block.type === type),
     });
 
+    // The menus hand over label-resolved copies, never TEXT_COMMAND itself.
+    const text = { ...TEXT_COMMAND, label: 'Text' };
+
     // Innermost block first, as the editor reports them.
     const selectionIn = (types: [string, ...string[]]): RteSelectionSnapshot => ({
         kind: 'text',
@@ -92,27 +95,27 @@ describe('the active command', () => {
     it('is the built-in Text on a paragraph alone', () => {
         const bullet = listCommand('bulletList');
 
-        expect(activeCommand([TEXT_COMMAND, bullet], selectionIn(['paragraph']))).toBe(TEXT_COMMAND);
+        expect(activeCommand([text, bullet], selectionIn(['paragraph']))).toBe(text);
     });
 
     it('is the built-in Text on a paragraph inside a table cell', () => {
         const bullet = listCommand('bulletList');
         const selection = selectionIn(['paragraph', 'tableCell', 'tableRow', 'table']);
 
-        expect(activeCommand([TEXT_COMMAND, bullet], selection)).toBe(TEXT_COMMAND);
+        expect(activeCommand([text, bullet], selection)).toBe(text);
     });
 
     it('is the list rather than Text on a paragraph inside a list item', () => {
         const bullet = listCommand('bulletList');
         const selection = selectionIn(['paragraph', 'listItem', 'bulletList']);
 
-        expect(activeCommand([TEXT_COMMAND, bullet], selection)).toBe(bullet);
+        expect(activeCommand([text, bullet], selection)).toBe(bullet);
     });
 
     it('is nothing on a block no command claims', () => {
         const bullet = listCommand('bulletList');
 
-        expect(activeCommand([TEXT_COMMAND, bullet], selectionIn(['textStyle']))).toBeUndefined();
+        expect(activeCommand([text, bullet], selectionIn(['textStyle']))).toBeUndefined();
     });
 });
 
