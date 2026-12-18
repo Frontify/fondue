@@ -91,6 +91,16 @@ describe('dropLevelFeature', () => {
         expect(received.clientX).toBe(100);
     });
 
+    it('clamps a cursor over the leading space to the row inline start in RTL', () => {
+        const { props, onDragOver } = getWrappedProps('rtl', rtlChevron);
+        props.onDragOver(makeEvent(490));
+        const received = onDragOver.mock.lastCall?.[0];
+        if (!received) {
+            throw new Error('onDragOver was not called');
+        }
+        expect(received.clientX).toBe(500);
+    });
+
     it('measures from the inline start and subtracts the leading space in RTL on dragover', () => {
         const { props, onDragOver } = getWrappedProps('rtl', rtlChevron);
         const event = makeEvent(440);
@@ -99,7 +109,7 @@ describe('dropLevelFeature', () => {
         if (!received) {
             throw new Error('onDragOver was not called');
         }
-        expect(received.clientX).toBe(132);
+        expect(received.clientX).toBe(468);
         expect(received.clientY).toBe(event.clientY);
         expect(received.dataTransfer).toBe(event.dataTransfer);
     });
@@ -107,7 +117,7 @@ describe('dropLevelFeature', () => {
     it('measures from the inline start and subtracts the leading space in RTL on drop', () => {
         const { props, onDrop } = getWrappedProps('rtl', rtlChevron);
         props.onDrop(makeEvent(440));
-        expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ clientX: 132 }));
+        expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ clientX: 468 }));
     });
 
     it('forwards stopPropagation and preventDefault to the original event', () => {

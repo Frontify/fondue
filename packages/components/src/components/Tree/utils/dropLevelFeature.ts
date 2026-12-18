@@ -53,6 +53,17 @@ const inlineStartOffset = (box: Span, row: Span, direction: InlineDirection): nu
     }
 };
 
+const clientXFromInlineStart = (offset: number, row: Span, direction: InlineDirection): number => {
+    switch (direction) {
+        case 'ltr': {
+            return row.left + offset;
+        }
+        case 'rtl': {
+            return row.right - offset;
+        }
+    }
+};
+
 const getLeadingSpace = ({ chevron, row, direction, level }: MeasuredGeometry): number => {
     if (!chevron) {
         return 0;
@@ -85,7 +96,11 @@ const toIndentClientX = (event: DragEvent<HTMLElement>, geometry: RowGeometry): 
             const { row, direction } = geometry;
             const distance = inlineStartOffset({ left: event.clientX, right: event.clientX }, row, direction);
             // Below zero, headless-tree would outdent a top-level row and refuse drops into a last top-level folder
-            const indentClientX = row.left + Math.max(0, distance - getLeadingSpace(geometry));
+            const indentClientX = clientXFromInlineStart(
+                Math.max(0, distance - getLeadingSpace(geometry)),
+                row,
+                direction,
+            );
             if (indentClientX === event.clientX) {
                 return event;
             }
@@ -95,7 +110,7 @@ const toIndentClientX = (event: DragEvent<HTMLElement>, geometry: RowGeometry): 
     }
 };
 
-/** Measures the drop level from the row's indent columns. headless-tree measures from the row's left edge, but the indentation starts after the leading columns and runs from the right in RTL. */
+/** Measures the drop level from the row's indent columns. headless-tree measures from the row's inline start edge, but the indentation starts after the leading columns. */
 export const dropLevelFeature: FeatureImplementation = {
     key: 'drop-level',
     deps: ['drag-and-drop'],

@@ -1946,15 +1946,48 @@ test.describe('TreeRoot drop level by text direction', () => {
     }
 });
 
+const deepDropTree: TreeChangeState = [
+    { id: 'x', name: 'X', isFolder: false },
+    {
+        id: 'grand',
+        name: 'Grand',
+        isFolder: true,
+        isExpanded: true,
+        children: [
+            {
+                id: 'parent',
+                name: 'Parent',
+                isFolder: true,
+                isExpanded: true,
+                children: [
+                    { id: 'c1', name: 'c1', isFolder: false },
+                    { id: 'c2', name: 'c2', isFolder: false },
+                ],
+            },
+        ],
+    },
+];
+
+type ChevronDropCase = {
+    tree: TreeChangeState;
+    target: string;
+    over: string;
+    expected: string[];
+};
+
+const chevronDropCases: ChevronDropCase[] = [
+    { tree: dropTree, target: 'a2', over: 'A', expected: ['a[a1,a2]', 'x'] },
+    { tree: dropTree, target: 'a2', over: 'a2', expected: ['a[a1,a2,x]'] },
+    // Two levels deep, the leading columns shift the raw cursor, so only the corrected measure reaches Grand's level.
+    { tree: deepDropTree, target: 'c2', over: 'Grand', expected: ['grand[parent]', 'x'] },
+    { tree: deepDropTree, target: 'c2', over: 'Parent', expected: ['grand[parent,x]'] },
+];
+
 test.describe('TreeRoot drop level follows the indent columns', () => {
     // The cursor sits over a chevron centre: A's chevron is the outdent target, a2's own keeps the child level.
     for (const dir of ['ltr', 'rtl'] as const) {
         for (const multiSelect of [false, true]) {
-            for (const over of ['A', 'a2'] as const) {
-                let expected = ['a[a1,a2,x]'];
-                if (over === 'A') {
-                    expected = ['a[a1,a2]', 'x'];
-                }
+            for (const { tree, target: targetName, over, expected } of chevronDropCases) {
                 let mode = 'single-select';
                 if (multiSelect) {
                     mode = 'multi-select';
@@ -1968,13 +2001,13 @@ test.describe('TreeRoot drop level follows the indent columns', () => {
                             <TestHarness
                                 reorderable
                                 multiSelect={multiSelect}
-                                initial={dropTree}
+                                initial={tree}
                                 onChange={(state) => states.push(dropTopology(state))}
                             />
                         </div>,
                     );
                     const source = component.getByRole('treeitem', { name: 'X' });
-                    const target = component.getByRole('treeitem', { name: 'a2', exact: true });
+                    const target = component.getByRole('treeitem', { name: targetName, exact: true });
                     const chevron = component
                         .getByRole('treeitem', { name: over, exact: true })
                         .locator(CHEVRON_SELECTOR)
