@@ -1935,11 +1935,13 @@ test.describe('TreeRoot drop level by text direction', () => {
                 if (!box) {
                     throw new Error('a2 row has no box');
                 }
+
                 const atPhysicalLeft = (dir === 'ltr') === (edge === 'start');
                 let x = box.width - EDGE_INSET_PX;
                 if (atPhysicalLeft) {
                     x = EDGE_INSET_PX;
                 }
+
                 await source.dragTo(target, { targetPosition: { x, y: box.height * LOWER_HALF_Y_RATIO } });
                 await expect.poll(() => states[states.length - 1]).toEqual(expected);
             });
@@ -2018,7 +2020,9 @@ test.describe('TreeRoot drop level follows the indent columns', () => {
                     if (!targetBox || !chevronBox) {
                         throw new Error('missing row or chevron box');
                     }
+
                     const x = chevronBox.x + chevronBox.width / 2 - targetBox.x;
+
                     await source.dragTo(target, { targetPosition: { x, y: targetBox.height * LOWER_HALF_Y_RATIO } });
                     await expect.poll(() => states[states.length - 1]).toEqual(expected);
                 });
@@ -2062,10 +2066,12 @@ test.describe('TreeRoot drop level clamp', () => {
             if (!box) {
                 throw new Error('F row has no box');
             }
+
             let x = LEADING_SPACE_CURSOR_INSET_PX;
             if (dir === 'rtl') {
                 x = box.width - LEADING_SPACE_CURSOR_INSET_PX;
             }
+
             await source.dragTo(target, { targetPosition: { x, y: box.height * INSIDE_DROP_Y_RATIO } });
             await expect.poll(() => states[states.length - 1]).toEqual(['f[f1,x]']);
         });
@@ -2093,6 +2099,7 @@ const dragOverA2AtChevronOfA = async ({ component, page }: DragOverA2AtChevronOf
     if (!source || !target || !chevronA || !chevronA2) {
         throw new Error('missing row or chevron box');
     }
+
     const y = target.y + target.height * LOWER_HALF_Y_RATIO;
 
     await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
