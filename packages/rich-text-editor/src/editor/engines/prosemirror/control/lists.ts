@@ -295,18 +295,27 @@ const liftWithin = ({ view, itemType }: ToggleListParams, selection: Selection):
 };
 
 /**
- * Maps the selection through the change, so its kind and direction stay. A selected node the change removed (the list
- * itself) spans the range's ends instead. `moved` holds the steps that move text; replacing a whole list keeps every
- * position, so it is left out.
+ * Maps the selection through the change, so its kind and direction stay. A selected list, which the toggle reshapes,
+ * and any selected node the change removed span the range's ends instead. `moved` holds the steps that move text;
+ * replacing a whole list keeps every position, so it is left out.
  */
-const keepSelection = (transaction: Transaction, original: Selection, range: TextRange, moved: Mapping): void => {
+const keepSelection = (
+    transaction: Transaction,
+    original: Selection,
+    range: TextRange,
+    moved: Mapping,
+    itemTypeByList: Map<string, string>,
+): void => {
     const { doc } = transaction;
     const mapped = original.map(doc, moved);
-    if (original instanceof NodeSelection && !(mapped instanceof NodeSelection)) {
-        transaction.setSelection(
-            TextSelection.between(doc.resolve(moved.map(range.$from.pos)), doc.resolve(moved.map(range.$to.pos))),
-        );
-        return;
+    if (original instanceof NodeSelection) {
+        const removed = !(mapped instanceof NodeSelection);
+        if (removed || itemTypeByList.has(original.node.type.name)) {
+            transaction.setSelection(
+                TextSelection.between(doc.resolve(moved.map(range.$from.pos)), doc.resolve(moved.map(range.$to.pos))),
+            );
+            return;
+        }
     }
 
     transaction.setSelection(mapped);
@@ -338,7 +347,7 @@ const liftFromLists = (params: ToggleListParams, range: TextRange): void => {
         return;
     }
 
-    keepSelection(transaction, state.selection, range, moved);
+    keepSelection(transaction, state.selection, range, moved, registry.itemTypeByList);
     dispatch(transaction.scrollIntoView());
 };
 
@@ -375,7 +384,7 @@ const gatherInList = (params: ToggleListParams, blocks: NodeAt[], range: TextRan
             return false;
         }
 
-        keepSelection(transaction, state.selection, range, moved);
+        keepSelection(transaction, state.selection, range, moved, registry.itemTypeByList);
         dispatchTransaction?.(transaction.scrollIntoView());
         return true;
     };
@@ -400,6 +409,10 @@ const toggleList = (params: ToggleListParams): void => {
     const current = sitsInList(blocks, itemTypeByList) ? findList(range.$from, itemTypeByList) : null;
     if (current === null) {
         const textBlocks = blocksOf(blocks).filter(({ node }) => holdsTextblock(node));
+        if (textBlocks.length === 0) {
+            return;
+        }
+
         if (textBlocks.every(({ node }) => node.type === listType)) {
             liftFromLists(params, range);
         } else {
@@ -417,7 +430,7 @@ const toggleList = (params: ToggleListParams): void => {
 
         const lift = liftWithin(params, lifting);
         if (lift) {
-            keepSelection(lift, view.state.selection, range, lift.mapping);
+            keepSelection(lift, view.state.selection, range, lift.mapping, itemTypeByList);
             dispatch(lift);
         }
         return;

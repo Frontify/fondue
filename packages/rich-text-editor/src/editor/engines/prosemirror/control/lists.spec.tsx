@@ -508,6 +508,37 @@ describe('toggling a list', () => {
             expect(editor.stored()).toEqual([bullets('a'), paragraph(text('b'))]);
         });
 
+        it('changes nothing when only a divider is selected', () => {
+            const editor = editorWith([...shipped('horizontal-rule'), ...plugins], [bullets('a'), { type: 'divider' }]);
+            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 7)));
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.onDocChange).not.toHaveBeenCalled();
+        });
+
+        it('keeps the text of a selected list selected when it converts and joins the list before it', () => {
+            const editor = editorWith(plugins, [bullets('a'), numbered(1, 'b')]);
+            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 7)));
+
+            editor.api.lists.toggle('bulletList');
+
+            const { doc, selection } = editor.view.state;
+            expect(editor.stored()).toEqual([bullets('a', 'b')]);
+            expect(doc.textBetween(selection.from, selection.to, ' ')).toBe('b');
+        });
+
+        it('keeps the text of a selected list selected when it converts and joins the list after it', () => {
+            const editor = editorWith(plugins, [numbered(1, 'a'), bullets('b')]);
+            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 0)));
+
+            editor.api.lists.toggle('bulletList');
+
+            const { doc, selection } = editor.view.state;
+            expect(editor.stored()).toEqual([bullets('a', 'b')]);
+            expect(doc.textBetween(selection.from, selection.to, ' ')).toBe('a');
+        });
+
         it('is one undo step', () => {
             const editor = editorWith([...shipped('history'), ...plugins], [paragraph(text('before')), bullets('one')]);
             selectAll(editor);
