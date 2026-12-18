@@ -1,5 +1,21 @@
 # @frontify/fondue-rich-text-editor
 
+## 0.1.0-rc.8
+
+### Minor Changes
+
+- [#3218](https://github.com/Frontify/fondue/pull/3218) [`d21c8dd`](https://github.com/Frontify/fondue/commit/d21c8ddfb93e492edcb80feb640a0b346efef56b) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat: make the package compatible with React 19, `@frontify/fondue` itself still requires React 18
+
+- [#3195](https://github.com/Frontify/fondue/pull/3195) [`722f8e0`](https://github.com/Frontify/fondue/commit/722f8e09510bf122e6a9c9d2b53a8f14fae9d6a5) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): add opt-in `withLegacyRichTextLimits(plugins)` for hosts saving to the legacy rich text format. It limits nested lists to bullet/number lists within regular items and checklists within check items, and keeps `[~] ` as text instead of starting an in-progress item. Imported in-progress checks become unchecked with a visible `[~] ` prefix. Native editor defaults and shipped plugin APIs stay unchanged.
+
+### Patch Changes
+
+- [#3227](https://github.com/Frontify/fondue/pull/3227) [`8aa4727`](https://github.com/Frontify/fondue/commit/8aa4727e3b29ca101269ccb8c93f7f709aa89a4f) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): prevent horizontal scrolling in link search results
+
+- [#3229](https://github.com/Frontify/fondue/pull/3229) [`861f95a`](https://github.com/Frontify/fondue/commit/861f95a69cef9810e8f3a614bc6ad6ead8a3ffe4) Thanks [@jcosta33](https://github.com/jcosta33)! - Italic, bold `**`, strikethrough `~~`, and inline-code backticks use the same word-boundary rule as bold `__`. This keeps expression-like input and delimiters before an existing word or full stop literal. Delimiters immediately after punctuation such as `:` or `-` also stay literal, and a word typed after the closing delimiter cannot prevent formatting that has already fired.
+
+- [#3225](https://github.com/Frontify/fondue/pull/3225) [`e691adf`](https://github.com/Frontify/fondue/commit/e691adf07c88213fa0cc7834cc043c305032d0bf) Thanks [@noahwaldner](https://github.com/noahwaldner)! - refactor(RichTextEditor): follow the new lint rules, with no change in behaviour
+
 ## 0.1.0-rc.7
 
 ### Minor Changes

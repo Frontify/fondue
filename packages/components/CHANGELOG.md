@@ -1,5 +1,23 @@
 # @frontify/fondue-components
 
+## 37.0.0-rc.9
+
+### Major Changes
+
+- [#3156](https://github.com/Frontify/fondue/pull/3156) [`34a9059`](https://github.com/Frontify/fondue/commit/34a9059c5613b17aed10beb5cd81d4b2238a7034) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Table)!: add `sticky` to `Table.HeaderCell` and `Table.RowCell` so several columns can be pinned to the start or end edge; the table measures the offsets
+
+  `firstColumnSticky` and `lastColumnSticky` have been removed from `Table.Body`. Set `sticky="start"` or `sticky="end"` on the header cell and the body cells of that column instead.
+
+### Minor Changes
+
+- [#3215](https://github.com/Frontify/fondue/pull/3215) [`75ff68c`](https://github.com/Frontify/fondue/commit/75ff68c6c35c7a2f7edab74381d3ba301121d4e8) Thanks [@joseazevedo88](https://github.com/joseazevedo88)! - feat(DatePicker): add a `placeholder` prop to `DatePicker.Input`, shown when no date is selected. It defaults to "Select Date", so existing inputs don't change.
+
+- [#3218](https://github.com/Frontify/fondue/pull/3218) [`d21c8dd`](https://github.com/Frontify/fondue/commit/d21c8ddfb93e492edcb80feb640a0b346efef56b) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat: make the package compatible with React 19, `@frontify/fondue` itself still requires React 18
+
+### Patch Changes
+
+- [#3224](https://github.com/Frontify/fondue/pull/3224) [`a9d45c6`](https://github.com/Frontify/fondue/commit/a9d45c6018ca8a10b4dabccf6dda91053a6f53da) Thanks [@noahwaldner](https://github.com/noahwaldner)! - refactor: address the new oxlint warnings in the components package
+
 ## 37.0.0-rc.8
 
 ### Minor Changes
