@@ -462,6 +462,28 @@ describe('pressing Enter after a web address', () => {
     });
 });
 
+describe('pressing Enter after a token a rule declares', () => {
+    it('is marked by Enter, which then splits the block', () => {
+        const editor = editorWith([...shipped('paragraph'), tokenPlugin()], [paragraph(text('see tok:news'))]);
+        editor.caretAfter('tok:news');
+
+        press(editor.view, 'Enter');
+
+        expect(editor.stored()).toEqual([paragraph(text('see '), token('tok:news')), paragraph()]);
+    });
+
+    it('is taken back by Backspace right after, keeping the new line', () => {
+        const editor = editorWith([...shipped('paragraph'), tokenPlugin()], [paragraph(text('tok:news'))]);
+        editor.caretAfter('tok:news');
+        press(editor.view, 'Enter');
+
+        const handled = press(editor.view, 'Backspace');
+
+        expect(handled).toBe(true);
+        expect(editor.stored()).toEqual([paragraph(text('tok:news')), paragraph()]);
+    });
+});
+
 const lineBreak = { type: 'break' };
 
 // A line break or other inline element ends an address as whitespace does.
@@ -510,27 +532,5 @@ describe('a web address next to a line break', () => {
         press(editor.view, 'Enter', { shiftKey: true });
 
         expect(editor.stored()).toEqual([paragraph(link('https://example.com'), lineBreak)]);
-    });
-});
-
-describe('a token of another markPattern rule', () => {
-    it('is marked by Enter, which then splits the block', () => {
-        const editor = editorWith([...shipped('paragraph'), tokenPlugin()], [paragraph(text('see tok:news'))]);
-        editor.caretAfter('tok:news');
-
-        press(editor.view, 'Enter');
-
-        expect(editor.stored()).toEqual([paragraph(text('see '), token('tok:news')), paragraph()]);
-    });
-
-    it('is taken back by Backspace right after, keeping the new line', () => {
-        const editor = editorWith([...shipped('paragraph'), tokenPlugin()], [paragraph(text('tok:news'))]);
-        editor.caretAfter('tok:news');
-        press(editor.view, 'Enter');
-
-        const handled = press(editor.view, 'Backspace');
-
-        expect(handled).toBe(true);
-        expect(editor.stored()).toEqual([paragraph(text('tok:news')), paragraph()]);
     });
 });
