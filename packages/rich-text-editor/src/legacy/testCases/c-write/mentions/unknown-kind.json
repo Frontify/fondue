@@ -1,0 +1,4 @@
+{"rule": "write-mention-closest", "description": "write a mention with an unknown kind as the text of its name",
+"document": [{"type": "paragraph", "children": [{"type": "mention", "id": "user-1", "username": "", "name": "One", "kind": "team"}]}],
+"written": [{"type": "p", "children": [{"text": "One"}]}],
+"writeDiagnostics": [{"code": "lost-inline", "path": [0, 0]}]}

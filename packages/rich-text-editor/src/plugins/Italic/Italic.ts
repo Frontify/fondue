@@ -3,9 +3,9 @@
 import { IconTextFormatItalic } from '@frontify/fondue-icons';
 
 import { defineContent, defineMark, definePlugin } from '#/core';
+import { translatedLabel } from '#/ui/translation';
 
 import { isItalicStyle, isNormalStyle, markWhen } from '../shared/helpers/declaredStyle';
-import * as TOOLBAR_GROUPS from '../shared/toolbarGroups';
 
 /**
  * The flag this plugin sets on text nodes
@@ -31,6 +31,7 @@ export const italicContent = defineContent({
                 { style: 'font-style', value: markWhen(isItalicStyle) },
                 { style: 'font-style', clears: isNormalStyle },
             ],
+            markdown: { read: [{ token: 'em_open' }], write: () => ({ open: '*', close: '*' }) },
         }),
     },
 });
@@ -38,10 +39,11 @@ export const italicContent = defineContent({
 /**
  * Italic text with the `Mod-i` shortcut, and `*text*` or `_text_` while typing
  */
-export const italicPlugin = /* @__PURE__ */ definePlugin({
-    content: italicContent,
-    toolbarGroup: TOOLBAR_GROUPS.marks,
-    toolbar: [{ label: 'Italic', icon: IconTextFormatItalic, shortcut: 'Mod-i' }],
-    // `_text_` is emphasis in markdown, as `*text*` is.
-    inputRules: [{ delimiter: '*' }, { delimiter: '_' }],
-});
+export const italicPlugin = () =>
+    definePlugin({
+        content: italicContent,
+        toolbarGroup: 'marks',
+        toolbar: [{ label: translatedLabel('RichTextEditor_italic'), icon: IconTextFormatItalic, shortcut: 'Mod-i' }],
+        // `_text_` is emphasis in markdown, as `*text*` is.
+        inputRules: [{ delimiter: '*', wordBounded: true }, { delimiter: '_', wordBounded: true }],
+    });

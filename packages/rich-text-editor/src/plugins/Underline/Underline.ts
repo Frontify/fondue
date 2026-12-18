@@ -3,9 +3,9 @@
 import { IconTextFormatUnderline } from '@frontify/fondue-icons';
 
 import { defineContent, defineMark, definePlugin } from '#/core';
+import { translatedLabel } from '#/ui/translation';
 
 import { decorationLineRules } from '../shared/helpers/declaredStyle';
-import * as TOOLBAR_GROUPS from '../shared/toolbarGroups';
 
 /**
  * The flag this plugin sets on text nodes
@@ -33,8 +33,11 @@ export const underlineContent = defineContent({
 /**
  * Underlined text with the `Mod-u` shortcut
  */
-export const underlinePlugin = /* @__PURE__ */ definePlugin({
-    content: underlineContent,
-    toolbarGroup: TOOLBAR_GROUPS.marks,
-    toolbar: [{ label: 'Underline', icon: IconTextFormatUnderline, shortcut: 'Mod-u' }],
-});
+export const underlinePlugin = () =>
+    definePlugin({
+        content: underlineContent,
+        toolbarGroup: 'marks',
+        toolbar: [
+            { label: translatedLabel('RichTextEditor_underline'), icon: IconTextFormatUnderline, shortcut: 'Mod-u' },
+        ],
+    });

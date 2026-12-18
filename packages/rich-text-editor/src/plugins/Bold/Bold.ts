@@ -3,9 +3,9 @@
 import { IconTextFormatBold } from '@frontify/fondue-icons';
 
 import { defineContent, defineMark, definePlugin } from '#/core';
+import { translatedLabel } from '#/ui/translation';
 
 import { declaresNormalWeight, isBoldWeight, isNormalWeight, markWhen } from '../shared/helpers/declaredStyle';
-import * as TOOLBAR_GROUPS from '../shared/toolbarGroups';
 
 /**
  * The flag this plugin sets on text nodes
@@ -33,6 +33,7 @@ export const boldContent = defineContent({
                 { style: 'font-weight', value: markWhen(isBoldWeight) },
                 { style: 'font-weight', clears: isNormalWeight },
             ],
+            markdown: { read: [{ token: 'strong_open' }], write: () => ({ open: '**', close: '**' }) },
         }),
     },
 });
@@ -40,10 +41,11 @@ export const boldContent = defineContent({
 /**
  * Bold text with the `Mod-b` shortcut, and `**text**` or `__text__` while typing
  */
-export const boldPlugin = /* @__PURE__ */ definePlugin({
-    content: boldContent,
-    toolbarGroup: TOOLBAR_GROUPS.marks,
-    toolbar: [{ label: 'Bold', icon: IconTextFormatBold, shortcut: 'Mod-b' }],
-    // Bounded by words, so `foo__bar__` and `self.__dict__` stay as typed.
-    inputRules: [{ delimiter: '**' }, { delimiter: '__', wordBounded: true }],
-});
+export const boldPlugin = () =>
+    definePlugin({
+        content: boldContent,
+        toolbarGroup: 'marks',
+        toolbar: [{ label: translatedLabel('RichTextEditor_bold'), icon: IconTextFormatBold, shortcut: 'Mod-b' }],
+        // Bounded by words, so `foo__bar__` and `self.__dict__` stay as typed.
+        inputRules: [{ delimiter: '**', wordBounded: true }, { delimiter: '__', wordBounded: true }],
+    });

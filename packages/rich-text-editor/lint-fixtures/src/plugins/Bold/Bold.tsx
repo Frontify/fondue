@@ -1,5 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { i8 } from '@floating-ui/react-dom'; // banned
+
 import { i1 } from '#/core';
 import { i6 } from '#/plugins'; // banned
 import { i7 } from '#/renderer'; // banned
@@ -11,4 +13,4 @@ import { i3 } from '../Italic'; // banned
 
 import { i0 } from './index';
 
-export const all = [i0, i1, i2, i3, i4, i5, i6, i7];
+export const all = [i0, i1, i2, i3, i4, i5, i6, i7, i8];

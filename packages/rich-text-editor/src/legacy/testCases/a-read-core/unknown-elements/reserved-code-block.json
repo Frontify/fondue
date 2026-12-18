@@ -1,0 +1,4 @@
+{"rule": "read-reserved-code-block", "description": "lift a legacy code block into a paragraph instead of refusing its type",
+"legacy": [{"type": "codeBlock", "children": [{"text": "Lorem"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0]}]}

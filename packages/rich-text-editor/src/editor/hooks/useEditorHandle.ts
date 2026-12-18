@@ -3,8 +3,8 @@
 /**
  * Owns the live editor: mounts it once per plugin set, carries later prop
  * changes into it, and notifies subscribers whenever the editor state moves.
- * The only file outside `engines/prosemirror/` that imports that adapter (a
- * second engine is a new folder plus changing that import).
+ * With `editor/parseHtml.ts`, the only file outside `engines/prosemirror/` that
+ * imports that adapter (a second engine is a new folder plus changing those imports).
  *
  * The editor state is NOT React state: every transaction goes to the
  * subscribers of `editorState` and only they re-render (the toolbar reads the
@@ -27,7 +27,7 @@ import {
 
 import { type PluginRegistry, type RteDocumentOf } from '#/core';
 import { mountDocument } from '#/editor/engines/prosemirror';
-import { type EditorHandle, type MountedDocument, type ViewPortals } from '#/editor/port';
+import { type EditorHandle, type ElementAttributes, type MountedDocument, type ViewPortals } from '#/editor/port';
 
 /**
  * The editor state as an external store, in the shape `useSyncExternalStore`
@@ -135,12 +135,11 @@ type UseEditorHandleOptions = {
     document: RteDocumentOf;
     placeholder: string;
     /** Further attributes for the editable element. Memoize them: a new object is applied to the editor. */
-    attributes: Readonly<Record<string, string>>;
+    attributes: ElementAttributes;
     placeholderClassName: string;
     onDocChange: (doc: RteDocumentOf) => void;
     /** The editor took on a document from the host: at mount, or through a new `document`. */
     onDocApplied: (doc: RteDocumentOf) => void;
-    announce: (message: string) => void;
     /** When false, nothing is mounted — the shell is showing the renderer. */
     enabled: boolean;
 };
@@ -153,7 +152,6 @@ export const useEditorHandle = ({
     placeholderClassName,
     onDocChange,
     onDocApplied,
-    announce,
     enabled,
 }: UseEditorHandleOptions): {
     containerRef: MutableRefObject<HTMLDivElement | null>;
@@ -178,8 +176,8 @@ export const useEditorHandle = ({
     const [viewPortals] = useState(() => createElement(ViewPortalHost, { store: portals }));
     // The latest props, read by the mount (which runs only when the plugins
     // change or editing is turned on) and by the callbacks it hands the editor.
-    const latestRef = useRef({ document, placeholder, registry, attributes, onDocChange, onDocApplied, announce });
-    latestRef.current = { document, placeholder, registry, attributes, onDocChange, onDocApplied, announce };
+    const latestRef = useRef({ document, placeholder, registry, attributes, onDocChange, onDocApplied });
+    latestRef.current = { document, placeholder, registry, attributes, onDocChange, onDocApplied };
 
     const pluginsKey = registry.ids.join('|');
 
@@ -210,7 +208,6 @@ export const useEditorHandle = ({
             onDocApplied: (doc) => latestRef.current.onDocApplied(doc),
             onStateChange: store.notify,
             viewPortals: portals,
-            announce: (message) => latestRef.current.announce(message),
         });
         mountedRef.current = mounted;
         setHandle(mounted.handle);
@@ -232,6 +229,10 @@ export const useEditorHandle = ({
     useEffect(() => {
         mountedRef.current?.setPlaceholder(placeholder);
     }, [placeholder]);
+
+    useEffect(() => {
+        mountedRef.current?.setEditViews(registry);
+    }, [registry]);
 
     useEffect(() => {
         mountedRef.current?.setAttributes(attributes);

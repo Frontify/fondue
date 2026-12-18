@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a struck through run",
+"stored": [{"type": "p", "align": "left", "children": [{"text": "Struck", "textStyle": "p", "strikethrough": true}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": []}

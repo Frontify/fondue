@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { type EditorControlApi } from '#/core';
+import { ENGLISH_CONTENT_TRANSLATE } from '#/ui/contentTranslation';
 
 import { mentionDisplay } from '../helpers/display';
 import { mentionContent } from '../Mention';
@@ -45,7 +46,11 @@ const mount = (node: ReactNode): HTMLElement => {
 describe('a mention with nowhere to link to', () => {
     it('is text with its name isolated, and no tab stop', () => {
         const container = mount(
-            <MentionLink value={JANE} display={mentionDisplay(JANE, { trigger: '@' })} placesCaret={false} />,
+            <MentionLink
+                value={JANE}
+                display={mentionDisplay(JANE, { trigger: '@', translate: ENGLISH_CONTENT_TRANSLATE })}
+                placesCaret={false}
+            />,
         );
         const mention = container.querySelector('span[data-mention-id]');
 
@@ -76,7 +81,7 @@ describe('a click on a linked mention', () => {
         return event;
     };
 
-    const mountEditor = (editing: boolean): HTMLElement =>
+    const mountEditor = (): HTMLElement =>
         mount(
             <MentionEditor
                 value={JANE}
@@ -84,9 +89,9 @@ describe('a click on a linked mention', () => {
                 isFocused={false}
                 isSelected={false}
                 isOpen={false}
-                editing={editing}
                 setOpen={() => {}}
                 remove={() => {}}
+                // The click never reaches the editor's commands.
                 api={{} as EditorControlApi}
                 items={() => []}
                 trigger="@"
@@ -94,12 +99,8 @@ describe('a click on a linked mention', () => {
             />,
         );
 
-    it('places the caret, leaving the link unfollowed, while the editor takes edits', () => {
-        expect(click(mountEditor(true)).defaultPrevented).toBe(true);
-    });
-
-    it('follows the link when the editor is read-only', () => {
-        expect(click(mountEditor(false)).defaultPrevented).toBe(false);
+    it('places the caret in the editor, leaving the link unfollowed', () => {
+        expect(click(mountEditor()).defaultPrevented).toBe(true);
     });
 
     it('follows the link in the reading view', () => {
@@ -117,7 +118,7 @@ describe('a mention stored with a field of the wrong type', () => {
     it('is drawn without throwing, named by its kind and with no kind attribute', () => {
         // Stored documents are not validated, so a field can be missing or the wrong type.
         const wrongType = { id: 'x', username: 7, name: 'X', kind: 7 } as unknown as MentionValue;
-        const display = mentionDisplay(wrongType, { trigger: '@' });
+        const display = mentionDisplay(wrongType, { trigger: '@', translate: ENGLISH_CONTENT_TRANSLATE });
         const container = mount(<MentionLink value={wrongType} display={display} placesCaret={false} />);
 
         expect(container.querySelector('[data-mention-id]')?.textContent).toBe('Unknown person');

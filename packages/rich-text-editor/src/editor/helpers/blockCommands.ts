@@ -1,6 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { activeCommand, PARAGRAPH, type PluginRegistry, type RteBlockCommand, type RteSelectionSnapshot } from '#/core';
+import {
+    type EditorControlApi,
+    PARAGRAPH,
+    type PluginRegistry,
+    type RteBlockCommand,
+    type RteSelectionSnapshot,
+} from '#/core';
+import { translatedLabel } from '#/ui/translation';
 
 /**
  * The paragraph is the editor's own block rather than a plugin's, so its
@@ -9,40 +16,58 @@ import { activeCommand, PARAGRAPH, type PluginRegistry, type RteBlockCommand, ty
  */
 export const TEXT_COMMAND: RteBlockCommand = {
     id: 'paragraph',
-    label: 'Text',
+    label: translatedLabel('RichTextEditor_text'),
     keywords: ['paragraph', 'plain'],
     group: 'turnInto',
-    active: { type: PARAGRAPH },
+    // A paragraph inside a list item is the list's, not plain text.
+    isActive: (selection) => selection.blocks.length === 1 && selection.block?.type === PARAGRAPH,
     run: (api) => api.blocks.setType(PARAGRAPH),
 };
 
-/** Every command the menus offer: the built-in Text (named as the host says), then the plugins' in mount order. */
-export const commandsOf = (registry: PluginRegistry, textLabel = TEXT_COMMAND.label): readonly RteBlockCommand[] => [
-    textLabel === TEXT_COMMAND.label ? TEXT_COMMAND : { ...TEXT_COMMAND, label: textLabel },
+/** A command as the menus show it: its label already resolved for the shown language. */
+export type ShownCommand = RteBlockCommand & { label: string };
+
+/** Every command the menus offer: the built-in Text, then the plugins' in mount order. */
+export const commandsOf = (registry: PluginRegistry): readonly RteBlockCommand[] => [
+    TEXT_COMMAND,
     ...registry.commands,
 ];
 
 /** What the "Turn into" button offers: only blocks something is converted into. */
-export const turnIntoCommands = (commands: readonly RteBlockCommand[]): readonly RteBlockCommand[] =>
-    commands.filter((command) => command.group === 'turnInto');
+export const turnIntoCommands = <TCommand extends RteBlockCommand>(
+    commands: readonly TCommand[],
+): readonly TCommand[] => commands.filter((command) => command.group === 'turnInto');
 
-/** A plugin's command wins: a paragraph in a list item is the list's, not plain text. */
-export const currentCommand = (
-    commands: readonly RteBlockCommand[],
+/**
+ * The command the selection already is, if any. When several say so (a numbered
+ * list inside a bulleted item), the one for the innermost block wins: that is
+ * the block the caret is actually in.
+ */
+export const activeCommand = <TCommand extends RteBlockCommand>(
+    commands: readonly TCommand[],
     selection: RteSelectionSnapshot,
-): RteBlockCommand | undefined => {
-    const fromPlugins = activeCommand(
-        commands.filter((command) => command.id !== TEXT_COMMAND.id),
-        selection,
-    );
-    if (fromPlugins !== undefined) {
-        return fromPlugins;
+): TCommand | undefined => {
+    const active = commands.filter((command) => command.isActive?.(selection) === true);
+    if (active.length <= 1) {
+        return active[0];
     }
-    return activeCommand(
-        commands.filter((command) => command.id === TEXT_COMMAND.id),
-        selection,
-    );
+    // How deep a command's block sits: the first block, innermost first, that
+    // alone makes it active.
+    const depthOf = (command: RteBlockCommand): number => {
+        const depth = selection.blocks.findIndex(
+            (block) => command.isActive?.({ ...selection, block, blocks: [block] }) === true,
+        );
+        return depth === -1 ? Number.POSITIVE_INFINITY : depth;
+    };
+    return active.reduce((best, command) => (depthOf(command) < depthOf(best) ? command : best));
 };
+
+/** The commands that can run on the selection: the menus list only these. */
+export const availableCommands = <TCommand extends RteBlockCommand>(
+    commands: readonly TCommand[],
+    selection: RteSelectionSnapshot,
+    api: EditorControlApi,
+): TCommand[] => commands.filter((command) => command.isAvailable?.(selection, api) ?? true);
 
 const wordsOf = (text: string): string[] => text.toLowerCase().split(/\s+/).filter(Boolean);
 
@@ -51,7 +76,10 @@ const wordsOf = (text: string): string[] => text.toLowerCase().split(/\s+/).filt
  * of the label or the keywords, so `hea` finds every heading and `head 2`
  * finds Heading 2. Case does not matter; no query is every command.
  */
-export const matchCommands = (commands: readonly RteBlockCommand[], query: string): RteBlockCommand[] => {
+export const matchCommands = <TCommand extends ShownCommand>(
+    commands: readonly TCommand[],
+    query: string,
+): TCommand[] => {
     const typed = wordsOf(query);
     return commands.filter((command) => {
         const words = [...wordsOf(command.label), ...(command.keywords ?? []).flatMap(wordsOf)];

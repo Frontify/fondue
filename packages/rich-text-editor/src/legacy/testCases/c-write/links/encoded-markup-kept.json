@@ -1,0 +1,4 @@
+{"rule": "write-link", "description": "write and read back a link whose address holds encoded markup with its bytes unchanged",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "https://example.com/?q=&lt;x&gt;"}}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "https://example.com/?q=&lt;x&gt;", "children": [{"text": "Lorem"}]}, {"text": ""}]}],
+"legacy": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "https://example.com/?q=&lt;x&gt;", "children": [{"text": "Lorem"}]}, {"text": ""}]}]}

@@ -1,0 +1,6 @@
+{"rule": "read-check-run", "description": "put consecutive check items in one check list that the next block ends",
+"legacy": [{"type": "checkbox-item", "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "children": [{"text": "ipsum"}]},
+    {"type": "p", "children": [{"text": "dolor"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}, {"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]},
+    {"type": "paragraph", "children": [{"text": "dolor"}]}]}

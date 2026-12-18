@@ -1,11 +1,21 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { IconCheckMark } from '@frontify/fondue-icons';
-import { type ForwardedRef, type ReactNode, useEffect, useRef } from 'react';
+import {
+    type ForwardedRef,
+    type ReactNode,
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
+import { createPortal } from 'react-dom';
 
-import { useSyncRefs } from '#/hooks/useSyncRefs';
+import { syncRefs } from '#/utilities/domUtilities';
 
-import { useCardContext } from './CardContext';
+import { CardCheckbox } from './CardCheckbox';
+import { CardBannerContext, useCardBannerContext, useCardContext } from './CardContext';
 import styles from './styles/card.module.scss';
 
 export type CardBannerSize = 'small' | 'large';
@@ -15,25 +25,11 @@ export type CardBannerFit = 'cover' | 'contain';
  * inside the banner (e.g. logo or icon libraries).
  *
  * - `none` – no padding (default)
- * - `small` – 12px
+ * - `small` – 16px
  * - `medium` – 24px
  * - `large` – 32px
  */
 export type CardBannerImagePadding = 'none' | 'small' | 'medium' | 'large';
-
-/**
- * Background tone of the banner.
- *
- * - `dim` – pins `surface-dim` (the resting default) and opts out of the
- *   implicit hover/active background shift that otherwise kicks in when a
- *   `Card.BannerIcon` is nested.
- * - `inverted` – near-black background (`primary-default`) with a white icon,
- *   for states like a folder drop target.
- *
- * When omitted, the banner keeps its legacy behavior: `surface-dim` at rest,
- * shifting to hover/active surfaces on interaction when a `Card.BannerIcon` is present.
- */
-export type CardBannerTone = 'dim' | 'inverted';
 
 export type CardBannerProps = {
     'data-test-id'?: string;
@@ -42,28 +38,35 @@ export type CardBannerProps = {
      * @default 'large'
      */
     size?: CardBannerSize;
-    /**
-     * Pins the banner background, overriding the implicit hover/active shift
-     * applied when a `Card.BannerIcon` is nested. Leave unset to keep the
-     * default behavior.
-     */
-    tone?: CardBannerTone;
     children?: ReactNode;
 };
 
 export const CardBanner = (
-    { 'data-test-id': dataTestId = 'fondue-card-banner', size = 'large', tone, children }: CardBannerProps,
+    {
+        'data-test-id': dataTestId = 'fondue-card-banner',
+        size = 'large',
+        children,
+    }: CardBannerProps,
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
+    const registerBanner = useCardContext()?.registerBanner;
+    const [descriptionSlot, setDescriptionSlot] = useState<HTMLDivElement | null>(null);
+    const bannerContextValue = useMemo(() => ({ descriptionSlot }), [descriptionSlot]);
+
+    // Before paint, so the checkbox never shows in the card root for a frame.
+    useLayoutEffect(() => registerBanner?.(), [registerBanner]);
+
     return (
-        <div ref={ref} className={styles.banner} data-test-id={dataTestId} data-size={size} data-tone={tone}>
-            {children}
-            <div
-                className={styles.selectionIndicator}
-                data-test-id="fondue-card-selection-indicator"
-                aria-hidden="true"
-            >
-                <IconCheckMark size={16} />
+        <div
+            ref={ref}
+            className={styles.banner}
+            data-test-id={dataTestId}
+            data-size={size}
+        >
+            <CardBannerContext.Provider value={bannerContextValue}>{children}</CardBannerContext.Provider>
+            <div className={styles.bannerLayer}>
+                <CardCheckbox />
+                <div ref={setDescriptionSlot} className={styles.bannerDescriptionSlot} />
             </div>
         </div>
     );
@@ -93,6 +96,10 @@ export type CardBannerImageProps = {
      * @default 'none'
      */
     padding?: CardBannerImagePadding;
+    /**
+     * A color painted behind the image, for example the preview background color of a logo or icon.
+     */
+    backgroundColor?: string;
 };
 
 export const CardBannerImage = (
@@ -102,6 +109,7 @@ export const CardBannerImage = (
         alt = '',
         fit = 'cover',
         padding = 'none',
+        backgroundColor,
     }: CardBannerImageProps,
     ref: ForwardedRef<HTMLImageElement>,
 ) => {
@@ -114,20 +122,26 @@ export const CardBannerImage = (
             data-padding={padding}
             src={src}
             alt={alt}
+            style={backgroundColor ? { backgroundColor } : undefined}
         />
     );
 };
 CardBannerImage.displayName = 'Card.BannerImage';
 
-export type CardBannerIconVariant = 'default' | 'primary' | 'warning' | 'error' | 'success';
+export type CardBannerIconVariant = 'default' | 'primary' | 'warning' | 'error' | 'success' | 'overlay';
 
 export type CardBannerIconProps = {
     'data-test-id'?: string;
     /**
-     * The color variant of the icon.
+     * The color variant of the icon. `overlay` centers a white icon with a shadow on top of a
+     * `Card.BannerImage`, for example a play icon on a video preview.
      * @default 'default'
      */
     variant?: CardBannerIconVariant;
+    /**
+     * The icon. The card sizes it to 48px, so don't pass `size`. For a user-defined color, such as a folder
+     * color, pass `color` to the icon.
+     */
     children?: ReactNode;
 };
 
@@ -159,12 +173,21 @@ export const CardBannerDescription = (
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
     const context = useCardContext();
-    const containerRef = useRef<HTMLDivElement>(null);
+    const bannerContext = useCardBannerContext();
+    const descriptionSlot = bannerContext?.descriptionSlot;
+    const containerRef = useRef<HTMLDivElement | null>(null);
     const textRef = useRef<HTMLParagraphElement>(null);
     const hasContent = children !== null && children !== undefined && children !== false && children !== '';
     const registerBannerDescription = context?.registerBannerDescription;
 
-    useSyncRefs(containerRef, ref);
+    // A callback ref, because the container mounts one render after the description when it is portaled.
+    const setContainer = useCallback(
+        (node: HTMLDivElement | null) => {
+            containerRef.current = node;
+            syncRefs(containerRef, ref);
+        },
+        [ref],
+    );
 
     useEffect(() => {
         if (!hasContent) {
@@ -198,15 +221,15 @@ export const CardBannerDescription = (
 
         observer.observe(container);
         return () => observer.disconnect();
-    }, [hasContent]);
+    }, [hasContent, descriptionSlot]);
 
     if (!hasContent) {
         return null;
     }
 
-    return (
+    const description = (
         <div
-            ref={containerRef}
+            ref={setContainer}
             className={styles.bannerDescription}
             data-test-id={dataTestId}
             aria-hidden={context?.hasOverlay ? true : undefined}
@@ -216,5 +239,12 @@ export const CardBannerDescription = (
             </p>
         </div>
     );
+
+    if (!bannerContext) {
+        return description;
+    }
+
+    // Rendered in the banner's layer next to the checkbox, so the layout keeps the text below it.
+    return descriptionSlot ? createPortal(description, descriptionSlot) : null;
 };
 CardBannerDescription.displayName = 'Card.BannerDescription';

@@ -7,13 +7,16 @@ import {
     defineBlock,
     defineContent,
     definePlugin,
+    lookProperties,
+    MAX_ORDINAL_DIGITS,
     PARAGRAPH,
     type RteBlockNode,
     type RteContent,
+    type RteLabel,
+    type RtePlugin,
     type StyleMap,
 } from '#/core';
-
-import * as TOOLBAR_GROUPS from '../shared/toolbarGroups';
+import { translatedLabel } from '#/ui/translation';
 
 import styles from './list.module.scss';
 
@@ -47,6 +50,7 @@ const listItem = defineBlock({
     content: { blocks: [PARAGRAPH, ANY_LIST] },
     toHtml: () => ({ tag: 'li', attrs: { class: styles.item }, children: true }),
     parse: [{ tag: 'li' }],
+    markdown: { read: [{ token: 'list_item_open' }], write: () => ({ first: '', rest: '' }) },
 });
 
 /**
@@ -56,6 +60,15 @@ const bulletList = defineBlock({
     content: { items: 'listItem' },
     toHtml: () => ({ tag: 'ul', attrs: { class: styles.bulletList }, children: true }),
     parse: [{ tag: 'ul' }],
+    markdown: {
+        read: [{ token: 'bullet_list_open' }],
+        write: (_value, { alternate }) => {
+            if (alternate) {
+                return { first: '+ ', rest: '  ' };
+            }
+            return { first: '- ', rest: '  ' };
+        },
+    },
 });
 
 /**
@@ -95,6 +108,12 @@ const storedStart = (value: unknown): number | null => {
 };
 
 /**
+ * The numbers Markdown can start an ordered list item with: at most nine digits, never negative
+ */
+const MIN_MARKDOWN_NUMBER = 0;
+const MAX_MARKDOWN_NUMBER = 10 ** MAX_ORDINAL_DIGITS - 1;
+
+/**
  * The numbered list, which stores where its numbering starts only when that is not 1
  */
 const numberedList = defineBlock<NumberedListValue>({
@@ -125,24 +144,162 @@ const numberedList = defineBlock<NumberedListValue>({
             },
         },
     ],
+    markdown: {
+        read: [
+            {
+                token: 'ordered_list_open',
+                value: ({ attrs }) => {
+                    const start = storedStart(Number.parseInt(attrs.start ?? '', 10));
+                    if (start === null) {
+                        return {};
+                    }
+                    return { start };
+                },
+            },
+        ],
+        write: ({ start }, { index, alternate }) => {
+            const number = (storedStart(start) ?? 1) + index;
+            if (number < MIN_MARKDOWN_NUMBER || number > MAX_MARKDOWN_NUMBER) {
+                return null;
+            }
+            let terminator = '.';
+            if (alternate) {
+                terminator = ')';
+            }
+            const marker = `${number}${terminator} `;
+            return { first: marker, rest: ' '.repeat(marker.length) };
+        },
+    },
 });
 
 /**
- * A bulleted list, written as `<ul>`. Shares its item with `numberedListContent`.
+ * How a bulleted list looks at one nesting level. Each value is any CSS value, a guideline variable
+ * (`var(--f-theme-settings-list-bullet1-color)`) included. A field left out keeps Fondue's look.
+ * A look throws if `isAllowedLookValue` rejects a value. Use the check before passing values from external sources.
  */
-export const bulletListContent = defineContent({ blocks: { bulletList, listItem } });
+export type BulletLevelLook = {
+    /**
+     * A `list-style-type`, such as `square`, or a quoted string, such as `'–'`, drawn as written. A string gets no
+     * room of its own, so set `gap` for room before the item text. With `gap` set, leave the trailing space out of the
+     * string: the space adds to the gap.
+     */
+    marker?: string;
+    /**
+     * The marker's colour, which is the item text's colour without one
+     */
+    color?: string;
+    /**
+     * The marker's font size, which scales the bullet
+     */
+    size?: string;
+    /**
+     * The room the marker hangs in, before the item text and its `gap`
+     */
+    indent?: string;
+    /**
+     * Room between the marker and the item text, on top of any the marker draws itself
+     */
+    gap?: string;
+};
 
 /**
- * A numbered list, written as `<ol>`, starting at any number. Shares its item with `bulletListContent`.
+ * How a numbered list looks at one nesting level. A number keeps the size of the item text, which its room is made for.
  */
-export const numberedListContent = defineContent({ blocks: { numberedList, listItem } });
+export type NumberedLevelLook = Omit<BulletLevelLook, 'size'>;
+
+/**
+ * A look for each of the first three nesting levels, outermost first. The three repeat deeper down: the fourth level looks like the first.
+ */
+export type ListLook<TLevel> = readonly [first?: TLevel, second?: TLevel, third?: TLevel];
+
+/**
+ * How a bulleted list looks at each of its first three nesting levels
+ */
+export type BulletListLook = ListLook<BulletLevelLook>;
+
+/**
+ * How a numbered list looks at each of its first three nesting levels
+ */
+export type NumberedListLook = ListLook<NumberedLevelLook>;
+
+/**
+ * The name each field's variable ends in, which the list stylesheets read.
+ */
+const NUMBERED_LOOK_FIELDS = {
+    marker: 'marker',
+    color: 'color',
+    indent: 'indent',
+    gap: 'gap',
+} as const satisfies Record<keyof NumberedLevelLook, string>;
+
+const BULLET_LOOK_FIELDS = {
+    ...NUMBERED_LOOK_FIELDS,
+    size: 'size',
+} as const satisfies Record<keyof BulletLevelLook, string>;
+
+type ListType = 'bulletList' | 'numberedList';
+
+/**
+ * The custom properties of a list's look, `--rte-<list type><level>-<field>`, such as `--rte-bullet-list2-color`
+ */
+const listLookProperties = <TLevel extends Partial<Record<string, string>>>(
+    type: ListType,
+    look: ListLook<TLevel>,
+    fields: Readonly<Record<keyof TLevel & string, string>>,
+): Record<string, string> => {
+    const properties: Record<string, string> = {};
+    for (const [index, level] of look.entries()) {
+        if (level !== undefined) {
+            Object.assign(properties, lookProperties(`${type}${index + 1}`, level, fields));
+        }
+    }
+    return properties;
+};
+
+export type BulletListPluginOptions = {
+    /**
+     * How the list looks at its first three nesting levels, outermost first. A level or a field left out keeps
+     * Fondue's look. A value that `isAllowedLookValue` rejects throws an error naming the level.
+     * @default []
+     */
+    look?: BulletListLook;
+};
+
+export type NumberedListPluginOptions = {
+    /**
+     * How the list looks at its first three nesting levels, outermost first. A level or a field left out keeps
+     * Fondue's look. A value that `isAllowedLookValue` rejects throws an error naming the level.
+     * @default []
+     */
+    look?: NumberedListLook;
+};
+
+/**
+ * A bulleted list, written as `<ul>`, in the host's look. Shares its item with `numberedListContent`. Pass the same
+ * `look` as `bulletListPlugin`, so a renderer given only content draws them.
+ */
+export const bulletListContent = ({ look = [] }: BulletListPluginOptions = {}): RteContent =>
+    defineContent({
+        blocks: { bulletList, listItem },
+        contentProperties: listLookProperties('bulletList', look, BULLET_LOOK_FIELDS),
+    });
+
+/**
+ * A numbered list, written as `<ol>`, starting at any number, in the host's look. Shares its item with
+ * `bulletListContent`. Pass the same `look` as `numberedListPlugin`, so a renderer given only content draws them.
+ */
+export const numberedListContent = ({ look = [] }: NumberedListPluginOptions = {}): RteContent =>
+    defineContent({
+        blocks: { numberedList, listItem },
+        contentProperties: listLookProperties('numberedList', look, NUMBERED_LOOK_FIELDS),
+    });
 
 type ListPluginParams = {
     id: string;
     content: RteContent;
-    type: 'bulletList' | 'numberedList';
+    type: ListType;
     icon: FondueIcon;
-    label: string;
+    label: RteLabel;
     /**
      * Extra words the `/` menu matches this entry by
      */
@@ -166,35 +323,37 @@ const listPlugin = ({ id, content, type, icon, label, keywords, markdown, shortc
         content,
         // Active anywhere inside the list (the caret sits in a paragraph inside an
         // item); toggling wraps or unwraps.
-        toolbarGroup: TOOLBAR_GROUPS.lists,
-        toolbar: [{ toggles: type, label, icon, shortcut, menu: { keywords } }],
+        toolbarGroup: 'lists',
+        toolbar: [{ toggles: type, label, icon, shortcut, menu: { keywords }, floating: 'inline' }],
         inputRules: markdown.map((match) => ({ kind: 'list' as const, match, list: type })),
     });
 
 /**
  * A bulleted list with the `Mod-Shift-8` shortcut, and `- ` or `* ` while typing
  */
-export const bulletListPlugin = /* @__PURE__ */ listPlugin({
-    id: 'bullet-list',
-    content: bulletListContent,
-    type: 'bulletList',
-    icon: IconListBullet,
-    label: 'Bulleted list',
-    keywords: ['ul', 'unordered', 'bullets'],
-    markdown: ['- ', '* '],
-    shortcut: 'Mod-Shift-8',
-});
+export const bulletListPlugin = (options: BulletListPluginOptions = {}): RtePlugin =>
+    listPlugin({
+        id: 'bullet-list',
+        content: bulletListContent(options),
+        type: 'bulletList',
+        icon: IconListBullet,
+        label: translatedLabel('RichTextEditor_bulletedList'),
+        keywords: ['ul', 'unordered', 'bullets'],
+        markdown: ['- ', '* '],
+        shortcut: 'Mod-Shift-8',
+    });
 
 /**
  * A numbered list with the `Mod-Shift-7` shortcut, and `1. ` or `1) ` while typing
  */
-export const numberedListPlugin = /* @__PURE__ */ listPlugin({
-    id: 'numbered-list',
-    content: numberedListContent,
-    type: 'numberedList',
-    icon: IconListNumbers,
-    label: 'Numbered list',
-    keywords: ['ol', 'ordered', 'numbers'],
-    markdown: ['1. ', '1) '],
-    shortcut: 'Mod-Shift-7',
-});
+export const numberedListPlugin = (options: NumberedListPluginOptions = {}): RtePlugin =>
+    listPlugin({
+        id: 'numbered-list',
+        content: numberedListContent(options),
+        type: 'numberedList',
+        icon: IconListNumbers,
+        label: translatedLabel('RichTextEditor_numberedList'),
+        keywords: ['ol', 'ordered', 'numbers'],
+        markdown: ['1. ', '1) '],
+        shortcut: 'Mod-Shift-7',
+    });

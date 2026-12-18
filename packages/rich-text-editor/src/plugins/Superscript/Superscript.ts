@@ -3,9 +3,9 @@
 import { IconSuperscript } from '@frontify/fondue-icons';
 
 import { defineContent, defineMark, definePlugin } from '#/core';
+import { translatedLabel } from '#/ui/translation';
 
 import { isVerticalAlign, markWhen } from '../shared/helpers/declaredStyle';
-import * as TOOLBAR_GROUPS from '../shared/toolbarGroups';
 
 /**
  * The flag this plugin sets on text nodes
@@ -37,8 +37,9 @@ export const superscriptContent = defineContent({
 /**
  * Superscript text with the `Mod-.` shortcut
  */
-export const superscriptPlugin = /* @__PURE__ */ definePlugin({
-    content: superscriptContent,
-    toolbarGroup: TOOLBAR_GROUPS.marks,
-    toolbar: [{ label: 'Superscript', icon: IconSuperscript, shortcut: 'Mod-.' }],
-});
+export const superscriptPlugin = () =>
+    definePlugin({
+        content: superscriptContent,
+        toolbarGroup: 'marks',
+        toolbar: [{ label: translatedLabel('RichTextEditor_superscript'), icon: IconSuperscript, shortcut: 'Mod-.' }],
+    });

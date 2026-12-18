@@ -27,7 +27,7 @@ export const moveItems = (
                 children: [...filtered.slice(0, bounded), ...draggedIds, ...filtered.slice(bounded)],
             };
         }
-        if (item.children && item.children.some((id) => draggedSet.has(id))) {
+        if (item.children?.some((id) => draggedSet.has(id))) {
             return {
                 ...item,
                 children: item.children.filter((id) => !draggedSet.has(id)),

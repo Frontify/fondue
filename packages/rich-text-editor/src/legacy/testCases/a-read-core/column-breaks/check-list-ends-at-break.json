@@ -1,0 +1,5 @@
+{"rule": "read-column-break-check-run", "description": "keep an active column break on a check item as an undeclared key and the check list whole, when the column count leaves no column",
+"legacy": [{"type": "checkbox-item", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "breakAfterColumn": "active", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]},
+    {"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}]}

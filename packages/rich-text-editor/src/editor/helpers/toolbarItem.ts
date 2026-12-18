@@ -5,17 +5,21 @@
 import {
     type EditorControlApi,
     isOwnActive,
+    type OwnType,
     type RteSelectionSnapshot,
-    selectedNodeOf,
+    type SelectedNode,
     toggleOwn,
     type ToolbarEntry,
     type ToolbarItemProps,
 } from '#/core';
 
+/** A toolbar entry as the toolbar draws it: its label already resolved for the shown language. */
+export type ShownToolbarEntry = ToolbarEntry & { label: string };
+
 /**
  * The part of a registry toolbar entry its `render` props come from
  */
-type ToolbarItemSource = Pick<ToolbarEntry, 'own' | 'label' | 'shortcut'>;
+type ToolbarItemSource = Pick<ShownToolbarEntry, 'own' | 'label' | 'shortcut'>;
 
 /**
  * The props a toolbar entry's `render` is handed, for what the entry acts on
@@ -45,4 +49,25 @@ export const toolbarItemProps = (
             }
         },
     };
+};
+
+const attributesOf = (block: Record<string, unknown>): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(block).filter(([name]) => name !== 'type' && name !== 'children'));
+
+const selectedNodeOf = (own: OwnType, api: EditorControlApi, selection: RteSelectionSnapshot): SelectedNode | null => {
+    switch (own.kind) {
+        case 'mark': {
+            const run = api.marks.getRun(own.type);
+            return run === null ? null : { type: own.type, value: run.value, text: run.text };
+        }
+        // The selection sits beside an inline, never in one.
+        case 'inline':
+        case 'none':
+            return null;
+        default: {
+            // Innermost first, so a list nested in a list finds the inner one.
+            const block = selection.blocks.find((candidate) => candidate.type === own.type);
+            return block ? { type: own.type, value: attributesOf(block), text: selection.text } : null;
+        }
+    }
 };

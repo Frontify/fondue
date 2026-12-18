@@ -1,0 +1,7 @@
+{"rule": "read-column-break-active", "description": "move an active column break on a paragraph of a nested list to after the top-level list and report it",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}, {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "breakAfterColumn": "active", "children": [{"text": "ipsum"}]}]}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}, {"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}]}]},
+    {"type": "columnBreak"}],
+"outcome": "normalized", "diagnostics": [{"code": "column-break-moved", "path": [0, 0, 1, 0, 0]}],
+"columns": 2,
+"written": [{"type": "ul", "breakAfterColumn": "active", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}, {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}]}]}]}

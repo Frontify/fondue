@@ -1,0 +1,4 @@
+{"rule": "write-unknown-closest", "description": "write the closest form of an unknown node whose type the reader maps at its place, so it does not read back as another node",
+"document": [{"type": "p", "children": [{"text": "Lorem"}]}, {"type": "paragraph", "children": [{"type": "a", "url": "https://example.com", "children": [{"text": "ipsum"}]}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]}, {"type": "p", "children": [{"text": "ipsum"}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}, {"code": "lost-inline", "path": [1, 0]}]}

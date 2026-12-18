@@ -1,0 +1,4 @@
+{"rule": "code-unknown-element", "description": "replace an unknown inline element in a paragraph by its marked text and report it",
+"legacy": [{"type": "p", "children": [{"text": "Lorem "}, {"type": "span", "children": [{"text": "ipsum", "italic": true}]}, {"text": " dolor"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem "}, {"text": "ipsum", "italic": true}, {"text": " dolor"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0, 1]}]}

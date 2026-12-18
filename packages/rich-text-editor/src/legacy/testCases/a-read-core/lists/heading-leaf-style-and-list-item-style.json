@@ -1,0 +1,7 @@
+{"rule": "read-own-keys-only", "description": "keep the leaf text style of a heading and the paragraph text style of a list item whose leaf has none, and write both back unchanged",
+"legacy": [{"type": "heading2", "children": [{"text": "Title", "textStyle": "heading2"}]},
+    {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "textStyle": "p", "children": [{"text": "Item"}]}]}]}],
+"document": [{"type": "textStyle", "style": "heading2", "children": [{"text": "Title", "textStyle": "heading2"}]},
+    {"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "textStyle": "p", "children": [{"text": "Item"}]}]}]}],
+"written": [{"type": "heading2", "children": [{"text": "Title", "textStyle": "heading2"}]},
+    {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "textStyle": "p", "children": [{"text": "Item"}]}]}]}]}

@@ -14,38 +14,37 @@
         position: sticky,
         z-index: 1,
         background-color: var(--table-sticky-background-color, var(--color-surface-default)),
+        // Sticky cells cover the row background, so they repeat the row's highlight on top of their own.
+        background-image: linear-gradient(var(--table-row-highlight), var(--table-row-highlight)),
     );
 
-    // Sticky columns are controlled by tbody attributes
-    &:has(tbody[data-first-column-sticky='true']) {
-        .headerCell:first-child,
-        .rowCell:first-child {
+    .headerCell,
+    .rowCell {
+        &[data-sticky='start'],
+        &[data-sticky='end'] {
             @each $prop, $value in $sticky-base {
                 #{$prop}: $value;
             }
-            inset-inline-start: 0;
         }
 
-        &[data-has-horizontal-overflow='true'] {
-            .headerCell:first-child,
-            .rowCell:first-child {
-                border-inline-end: 1px solid var(--color-line-subtle);
-            }
+        &[data-sticky='start'] {
+            inset-inline-start: var(--table-cell-sticky-offset, 0px);
+        }
+
+        &[data-sticky='end'] {
+            inset-inline-end: var(--table-cell-sticky-offset, 0px);
         }
     }
 
-    &:has(tbody[data-last-column-sticky='true']) {
-        .headerCell:last-child,
-        .rowCell:last-child {
-            @each $prop, $value in $sticky-base {
-                #{$prop}: $value;
+    // The divider goes on the pinned column closest to the scrolling ones.
+    &[data-has-horizontal-overflow='true'] {
+        .headerCell,
+        .rowCell {
+            &[data-sticky='start']:not(:has(+ [data-sticky='start'])) {
+                border-inline-end: 1px solid var(--color-line-subtle);
             }
-            inset-inline-end: 0;
-        }
 
-        &[data-has-horizontal-overflow='true'] {
-            .headerCell:last-child,
-            .rowCell:last-child {
+            &[data-sticky='end']:not([data-sticky='end'] + *) {
                 border-inline-start: 1px solid var(--color-line-subtle);
             }
         }
@@ -197,6 +196,8 @@
 }
 
 .row {
+    --table-row-highlight: transparent;
+
     position: relative;
     transition: background-color 0.2s ease;
 
@@ -206,7 +207,9 @@
     }
 
     &[data-selected='true'] {
-        background-color: var(--color-container-highlight-default);
+        --table-row-highlight: var(--color-container-highlight-default);
+
+        background-color: var(--table-row-highlight);
     }
 
     &[data-disabled='true'] {
@@ -220,7 +223,9 @@
 
         &:not([data-disabled='true']) {
             &:not([data-selected='true']):hover {
-                background-color: var(--color-surface-dim);
+                --table-row-highlight: var(--color-surface-dim);
+
+                background-color: var(--table-row-highlight);
             }
         }
     }

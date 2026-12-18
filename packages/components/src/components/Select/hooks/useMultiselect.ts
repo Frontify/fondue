@@ -25,7 +25,7 @@ export const useMultiselect = (
         if (index > 0) {
             setSelectedItems([...selectedItemValues.slice(0, index), ...selectedItemValues.slice(index + 1)]);
         } else if (index === 0) {
-            setSelectedItems([...selectedItemValues.slice(1)]);
+            setSelectedItems(selectedItemValues.slice(1));
         } else {
             setSelectedItems([...selectedItemValues, toggledItem]);
         }

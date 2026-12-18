@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { isSafeHref } from '../../shared/helpers/href';
 import { type LinkDestination, type LinkSearch } from '../helpers/destination';
@@ -25,18 +25,25 @@ type Answer =
  */
 export const useDestinationSearch = (search: LinkSearch | undefined, query: string): DestinationSearch => {
     const wanted = query.trim();
+    // A new function applies from the next query, so one built on every render does not search again.
+    const searchRef = useRef(search);
+    useLayoutEffect(() => {
+        searchRef.current = search;
+    });
+    const hasSearch = search !== undefined;
     // Tagged with its query, so an answer is never shown for a query that has since changed.
     const [answer, setAnswer] = useState<Answer | null>(null);
 
     useEffect(() => {
-        if (search === undefined || wanted === '') {
+        const latestSearch = searchRef.current;
+        if (latestSearch === undefined || wanted === '') {
             return;
         }
         const controller = new AbortController();
         const lookUp = async (): Promise<void> => {
             let found: Answer;
             try {
-                found = { query: wanted, status: 'done', results: await search(wanted, controller.signal) };
+                found = { query: wanted, status: 'done', results: await latestSearch(wanted, controller.signal) };
             } catch {
                 found = { query: wanted, status: 'failed' };
             }
@@ -51,9 +58,9 @@ export const useDestinationSearch = (search: LinkSearch | undefined, query: stri
             clearTimeout(timer);
             controller.abort();
         };
-    }, [search, wanted]);
+    }, [hasSearch, wanted]);
 
-    if (search === undefined || wanted === '') {
+    if (!hasSearch || wanted === '') {
         return { status: 'idle' };
     }
     if (answer?.query !== wanted) {

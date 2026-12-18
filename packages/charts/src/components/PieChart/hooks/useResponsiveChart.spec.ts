@@ -39,10 +39,11 @@ describe('useResponsiveChart', () => {
         expect(result.current).toEqual(getExpectedResult('label', SIZE_PROP, LABEL_PADDING));
     });
 
-    it('returns defaults when container is bigger than chart', () => {
+    it('returns defaults when container is exactly as wide as chart and label padding', () => {
         const SIZE_PROP = 200;
-        const CONTAINER_REF = { current: { clientWidth: 500 } } as RefObject<HTMLDivElement>;
         const LABEL_PADDING = { top: 10, right: 15, bottom: 20, left: 25 };
+        const CONTAINER_WIDTH = SIZE_PROP + LABEL_PADDING.left + LABEL_PADDING.right;
+        const CONTAINER_REF = { current: { clientWidth: CONTAINER_WIDTH } } as RefObject<HTMLDivElement>;
         const { result } = renderHook(() => useResponsiveChart(SIZE_PROP, CONTAINER_REF, LABEL_PADDING));
 
         expect(result.current).toEqual(getExpectedResult('label', SIZE_PROP, LABEL_PADDING));

@@ -1,0 +1,3 @@
+{"rule": "code-limit-exceeded", "description": "refuse a property value nested over the depth limit that the bracket count before parsing lets through",
+"legacy": "[{\"type\":\"p\",\"children\":[{\"text\":\"a\",\"x\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}]}]",
+"outcome": "unsupported", "diagnostics": [{"code": "limit-exceeded", "path": []}]}

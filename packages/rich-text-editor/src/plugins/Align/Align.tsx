@@ -1,5 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { useFondueTheme } from '@frontify/fondue-components';
 import {
     type FondueIcon,
     IconTextAlignmentCentre,
@@ -8,20 +9,19 @@ import {
     IconTextAlignmentRight,
 } from '@frontify/fondue-icons';
 
-import {
-    defineContent,
-    definePlugin,
-    type EditorControlApi,
-    type RteSelectionSnapshot,
-    type StyleMap,
-    type ToolbarItemProps,
-} from '#/core';
+import { defineContent, definePlugin, type StyleMap, type ToolbarItemProps } from '#/core';
+import { type PlainStringKey } from '#/locales/types';
 import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
-
-import * as TOOLBAR_GROUPS from '../shared/toolbarGroups';
+import { translatedLabel, useTranslate } from '#/ui/translation';
 
 import styles from './align.module.scss';
+
+type PhysicalAlignment = 'left' | 'center' | 'right' | 'justify';
+
+type Alignment = PhysicalAlignment | 'start' | 'end';
+
+const READ_ALIGNMENTS: readonly Alignment[] = ['left', 'center', 'right', 'justify', 'start', 'end'];
 
 /**
  * Alignment is an attribute on every text block rather than a block type of its
@@ -32,13 +32,29 @@ export type AlignAttribute = {
     /**
      * The text alignment of the block
      */
-    align?: 'left' | 'center' | 'right' | 'justify';
+    align?: Alignment;
 };
 
-const ALIGN_VALUES: readonly NonNullable<AlignAttribute['align']>[] = ['left', 'center', 'right', 'justify'];
+const isAlignment = (value: string): value is Alignment => READ_ALIGNMENTS.some((alignment) => alignment === value);
 
-const isAlignment = (value: unknown): value is NonNullable<AlignAttribute['align']> =>
-    ALIGN_VALUES.some((alignment) => alignment === value);
+// Only the six reach a style: a stored value is not trusted to be one,
+// and anything else could carry more CSS.
+const alignStyle = (value: string): StyleMap | null => {
+    if (!isAlignment(value)) {
+        return null;
+    }
+
+    return { 'text-align': value };
+};
+
+// Values pasted from elsewhere are kept as given, so `start` from a browser copy survives.
+const parseAlignment = (textAlign: string): Alignment | null => {
+    if (!isAlignment(textAlign)) {
+        return null;
+    }
+
+    return textAlign;
+};
 
 /**
  * Text alignment as a block attribute
@@ -46,66 +62,69 @@ const isAlignment = (value: unknown): value is NonNullable<AlignAttribute['align
 export const alignContent = defineContent({
     blockAttributes: {
         align: {
-            // Only the four this plugin offers reach a style: a stored value is
-            // not trusted to be one, and anything else could carry more CSS.
-            style: (value): StyleMap => (isAlignment(value) ? { 'text-align': value } : {}),
-            // Only the four this plugin offers: `start`, `end` or `-webkit-center`
-            // pasted from elsewhere would be values no control can show.
-            parse: (element) => (isAlignment(element.style.textAlign) ? element.style.textAlign : null),
+            style: alignStyle,
+            parse: (element) => parseAlignment(element.style.textAlign),
         },
     },
 });
 
-type AlignValue = NonNullable<AlignAttribute['align']>;
+type ReadingDirection = ReturnType<typeof useFondueTheme>['dir'];
 
-type Alignment = {
-    value: AlignValue;
-    icon: FondueIcon;
-    title: string;
+type DirectionSides = { start: PhysicalAlignment; end: PhysicalAlignment };
+
+const sidesOf = (direction: ReadingDirection): DirectionSides => {
+    switch (direction) {
+        case 'ltr':
+            return { start: 'left', end: 'right' };
+        case 'rtl':
+            return { start: 'right', end: 'left' };
+    }
 };
 
-const ALIGNMENTS: readonly Alignment[] = [
-    { value: 'left', icon: IconTextAlignmentLeft, title: 'Align left' },
-    { value: 'center', icon: IconTextAlignmentCentre, title: 'Align center' },
-    { value: 'right', icon: IconTextAlignmentRight, title: 'Align right' },
-    { value: 'justify', icon: IconTextAlignmentJustify, title: 'Justify' },
+/**
+ * The toolbar choice a block's alignment shows: an unset one, `start` and `end` resolve to a side by `direction`, the block's reading direction.
+ */
+export const checkedAlignmentOf = (align: Alignment | undefined, direction: ReadingDirection): PhysicalAlignment => {
+    switch (align) {
+        case undefined:
+            return sidesOf(direction).start;
+        case 'left':
+        case 'center':
+        case 'right':
+        case 'justify':
+            return align;
+        case 'start':
+            return sidesOf(direction).start;
+        case 'end':
+            return sidesOf(direction).end;
+    }
+};
+
+type AlignmentChoice = { value: PhysicalAlignment; icon: FondueIcon; title: PlainStringKey };
+
+const ALIGNMENTS: readonly AlignmentChoice[] = [
+    { value: 'left', icon: IconTextAlignmentLeft, title: 'RichTextEditor_alignLeft' },
+    { value: 'center', icon: IconTextAlignmentCentre, title: 'RichTextEditor_alignCenter' },
+    { value: 'right', icon: IconTextAlignmentRight, title: 'RichTextEditor_alignRight' },
+    { value: 'justify', icon: IconTextAlignmentJustify, title: 'RichTextEditor_alignJustify' },
 ];
 
-/** What the alignment buttons say to screen readers: the alignment chosen, or that it was removed. */
-const ALIGN_STRINGS = Object.freeze({
-    left: 'Aligned left',
-    center: 'Centered',
-    right: 'Aligned right',
-    justify: 'Justified',
-    cleared: 'Alignment cleared',
-});
-
-const alignOf = ({ block }: RteSelectionSnapshot): AlignAttribute['align'] =>
-    // The block carries the attribute this plugin added, which the structural node type does not know about.
-    (block as AlignAttribute | null)?.align;
-
-type ChooseAlignmentParams = {
-    api: EditorControlApi;
-    value: AlignValue;
-};
-
-const chooseAlignment = ({ api, value }: ChooseAlignmentParams): void => {
-    let next: AlignValue | null = value;
-    let announcement: string = ALIGN_STRINGS[value];
-    // Choosing the alignment already set clears it, so the block inherits the editor's direction again.
-    if (alignOf(api.selection.get()) === value) {
-        next = null;
-        announcement = ALIGN_STRINGS.cleared;
+// Choosing the alignment already set clears it, so the block aligns to its own start again.
+const nextAlignment = (stored: Alignment | undefined, clicked: PhysicalAlignment): PhysicalAlignment | null => {
+    if (stored === clicked) {
+        return null;
     }
-    // Nothing to say when no selected block can be aligned: a screen reader user would hear a change that did not happen.
-    if (api.blocks.updateAttributes({ align: next })) {
-        api.announce(announcement);
-    }
+
+    return clicked;
 };
 
 const AlignToolbar = ({ api, selection, label }: ToolbarItemProps) => {
-    // A block without one reads left to right, so left is what it shows.
-    const current = alignOf(selection) ?? 'left';
+    const translate = useTranslate();
+    const { dir } = useFondueTheme();
+    // The block the selection is in carries the attribute this plugin
+    // added, which the structural node type does not know about.
+    const align = (selection.block as AlignAttribute | null)?.align;
+    const current = checkedAlignmentOf(align, api.selection.blockDirection() ?? dir);
     return (
         // One choice of four, so a radio group: the checked one is the
         // block's alignment.
@@ -115,12 +134,11 @@ const AlignToolbar = ({ api, selection, label }: ToolbarItemProps) => {
                 // oxlint-disable-next-line jsx-a11y/interactive-supports-focus
                 <ToolbarButton
                     key={value}
+                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a toolbar button in a radio group, not a form input
                     role="radio"
                     aria-checked={current === value}
-                    title={title}
-                    onClick={() => {
-                        chooseAlignment({ api, value });
-                    }}
+                    title={translate(title)}
+                    onClick={() => api.blocks.updateAttributes({ align: nextAlignment(align, value) })}
                 >
                     <Icon size={TOOLBAR_ICON_SIZE} />
                 </ToolbarButton>
@@ -132,9 +150,10 @@ const AlignToolbar = ({ api, selection, label }: ToolbarItemProps) => {
 /**
  * Text alignment, with a four-way radio group in the toolbar
  */
-export const alignPlugin = /* @__PURE__ */ definePlugin({
-    id: 'align',
-    content: alignContent,
-    toolbarGroup: TOOLBAR_GROUPS.align,
-    toolbar: [{ label: 'Alignment', render: AlignToolbar, floating: 'inline' }],
-});
+export const alignPlugin = () =>
+    definePlugin({
+        id: 'align',
+        content: alignContent,
+        toolbarGroup: 'align',
+        toolbar: [{ label: translatedLabel('RichTextEditor_alignment'), render: AlignToolbar, floating: 'inline' }],
+    });

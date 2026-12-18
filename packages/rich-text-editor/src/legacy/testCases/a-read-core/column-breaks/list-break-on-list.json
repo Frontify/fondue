@@ -1,0 +1,6 @@
+{"rule": "read-column-break-kept-key", "description": "keep an active column break on a list whose last item ends in a paragraph, so it is written back on the list",
+"legacy": [{"type": "ul", "breakAfterColumn": "active", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}]}]}],
+"document": [{"type": "bulletList", "breakAfterColumn": "active", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]},
+    {"type": "columnBreak"}],
+"columns": 2,
+"written": [{"type": "ul", "breakAfterColumn": "active", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}]}]}]}

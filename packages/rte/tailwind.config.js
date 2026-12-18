@@ -1,11 +1,11 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-// @ts-expect-error Untyped
-import legacyFondueTailwindConfig from '@frontify/fondue-tokens/legacy/tailwind';
 import frontifyTailwindConfig from '@frontify/fondue-tokens/tailwind';
 
+import legacyTailwindPreset from './legacyTailwindPreset';
+
 export default {
-    presets: [frontifyTailwindConfig, legacyFondueTailwindConfig],
+    presets: [frontifyTailwindConfig, legacyTailwindPreset],
     darkMode: '',
     content: [
         './src/**/*.{js,ts,tsx}',

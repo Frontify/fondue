@@ -1,12 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import {
-    IconCaretDown,
-    IconMinus,
-    IconPlus,
-    type FondueIconProps as IconProps,
-    IconSize,
-} from '@frontify/fondue-icons';
+import { IconCaretDown, IconMinus, IconPlus, type FondueIconProps as IconProps } from '@frontify/fondue-icons';
 import { type ReactElement, type ReactNode, cloneElement, isValidElement } from 'react';
 
 import { Switch, type SwitchSize } from '@components/Switch/Switch';
@@ -23,19 +17,19 @@ export enum FieldsetHeaderSize {
     Large = 'Large',
 }
 
-const sizeMap: Record<FieldsetHeaderSize, { icon: IconSize; text: string; switch: SwitchSize }> = {
+const sizeMap: Record<FieldsetHeaderSize, { icon: IconProps['size']; text: string; switch: SwitchSize }> = {
     [FieldsetHeaderSize.Small]: {
-        icon: IconSize.Size12,
+        icon: 12,
         text: 'tw-text-s',
         switch: 'small',
     },
     [FieldsetHeaderSize.Medium]: {
-        icon: IconSize.Size16,
+        icon: 16,
         text: 'tw-text-m',
         switch: 'medium',
     },
     [FieldsetHeaderSize.Large]: {
-        icon: IconSize.Size20,
+        icon: 20,
         text: 'tw-text-l',
         switch: 'medium',
     },

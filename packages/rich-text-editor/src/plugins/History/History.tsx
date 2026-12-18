@@ -5,8 +5,7 @@ import { IconArrowRoundAntiClockwise, IconArrowRoundClockwise } from '@frontify/
 import { definePlugin, REDO_HOTKEY, type ToolbarItemProps, UNDO_HOTKEY } from '#/core';
 import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
-
-import * as TOOLBAR_GROUPS from '../shared/toolbarGroups';
+import { translatedLabel } from '#/ui/translation';
 
 const UndoButton = ({ api, selection, label }: ToolbarItemProps) => (
     <ToolbarButton
@@ -34,11 +33,12 @@ const RedoButton = ({ api, selection, label }: ToolbarItemProps) => (
  * Undo and redo buttons, each off while there is nothing to take back or make
  * again. No hotkeys of its own: the editor binds Mod-z and Mod-Shift-z.
  */
-export const historyPlugin = /* @__PURE__ */ definePlugin({
-    id: 'history',
-    toolbarGroup: TOOLBAR_GROUPS.history,
-    toolbar: [
-        { label: 'Undo', render: UndoButton, floating: 'hidden' },
-        { label: 'Redo', render: RedoButton, floating: 'hidden' },
-    ],
-});
+export const historyPlugin = () =>
+    definePlugin({
+        id: 'history',
+        toolbarGroup: 'history',
+        toolbar: [
+            { label: translatedLabel('RichTextEditor_undo'), render: UndoButton, floating: 'hidden' },
+            { label: translatedLabel('RichTextEditor_redo'), render: RedoButton, floating: 'hidden' },
+        ],
+    });

@@ -1,27 +1,25 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { IconPeople, IconPerson, IconTarget } from '@frontify/fondue-icons';
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
+import { type Translate, useTranslate } from '#/ui/translation';
+
+import { AnchoredPopup } from '../../shared/components/AnchoredPopup';
 import { isCompositionKey } from '../../shared/helpers/keys';
 import { storedKind } from '../helpers/display';
 import { isSafeImageSrc } from '../helpers/image';
-import { MENTION_STRINGS } from '../helpers/strings';
 import { withoutControlCharacters } from '../helpers/text';
 import { type PeopleLookup, type PeopleOutcome, usePeople } from '../hooks/usePeople';
 import styles from '../mention.module.scss';
-import { type MentionItem, type MentionItems } from '../types';
+import { type MentionItem, type MentionSource } from '../types';
 
 /** Keeps a quick answer from flashing the Searching row. */
 const SEARCHING_DELAY_MS = 300;
 
 const AVATAR_ICON_SIZE = 12;
 
-/** The gap between the query and the list under it. */
-const LIST_OFFSET = 4;
-
-const avatarPicture = (person: MentionItem): ReactNode => {
+const avatarPicture = (person: MentionItem): ReactElement => {
     if (isSafeImageSrc(person.image)) {
         return <img src={person.image} alt="" />;
     }
@@ -35,9 +33,6 @@ const avatarPicture = (person: MentionItem): ReactNode => {
             return <IconPeople size={AVATAR_ICON_SIZE} />;
         case 'all':
             return <IconTarget size={AVATAR_ICON_SIZE} />;
-        default:
-            // Adding a kind fails to compile here until it is handled.
-            throw new Error(`Unhandled mention kind: ${JSON.stringify(kind satisfies never)}`);
     }
 };
 
@@ -67,9 +62,6 @@ const peopleOf = (outcome: PeopleOutcome | null): readonly MentionItem[] => {
             return outcome.people;
         case 'failed':
             return [];
-        default:
-            // Adding an outcome fails to compile here until it is handled.
-            throw new Error(`Unhandled people outcome: ${JSON.stringify(outcome satisfies never)}`);
     }
 };
 
@@ -99,13 +91,7 @@ const phaseOf = ({ outcome, lookup, slow }: PhaseOfParams): PeoplePhase => {
                 // Asked for, so it shows at once; cleared, so a second failure is announced again.
                 case 'retrying':
                     return 'searching';
-                default:
-                    // Adding a lookup state fails to compile here until it is handled.
-                    throw new Error(`Unhandled people lookup: ${JSON.stringify(lookup satisfies never)}`);
             }
-        default:
-            // Adding an outcome fails to compile here until it is handled.
-            throw new Error(`Unhandled people outcome: ${JSON.stringify(outcome satisfies never)}`);
     }
 };
 
@@ -119,27 +105,21 @@ const isOpen = (phase: PeoplePhase, query: string): boolean => {
             return true;
         case 'empty':
             return query !== '';
-        default:
-            // Adding a phase fails to compile here until it is handled.
-            throw new Error(`Unhandled people phase: ${JSON.stringify(phase satisfies never)}`);
     }
 };
 
 /** Silent while waiting or searching, so a count or a failure is not interrupted on every key. */
-const statusOf = (phase: PeoplePhase, people: readonly MentionItem[]): string => {
+const statusOf = (phase: PeoplePhase, people: readonly MentionItem[], translate: Translate): string => {
     switch (phase) {
         case 'waiting':
         case 'searching':
             return '';
         case 'failed':
-            return MENTION_STRINGS.failed;
+            return translate('RichTextEditor_mentionFailed');
         case 'empty':
-            return MENTION_STRINGS.noMatches;
+            return translate('RichTextEditor_noResults');
         case 'list':
-            return MENTION_STRINGS.peopleCount(people.length);
-        default:
-            // Adding a phase fails to compile here until it is handled.
-            throw new Error(`Unhandled people phase: ${JSON.stringify(phase satisfies never)}`);
+            return translate('RichTextEditor_results', { count: String(people.length) });
     }
 };
 
@@ -212,17 +192,23 @@ const MentionPopupBody = ({
     onRetry,
     onPick,
     onHighlight,
-}: MentionPopupBodyProps): ReactNode => {
+}: MentionPopupBodyProps): ReactElement | null => {
+    const translate = useTranslate();
     switch (phase) {
         case 'waiting':
             return null;
         case 'searching':
-            return <div className={styles.empty}>{MENTION_STRINGS.searching}</div>;
+            return <div className={styles.empty}>{translate('RichTextEditor_searching')}</div>;
         case 'failed':
             return (
                 <>
-                    <div className={styles.empty}>{MENTION_STRINGS.failed}</div>
-                    <ul id={listId} role="listbox" aria-label={MENTION_STRINGS.list} className={styles.list}>
+                    <div className={styles.empty}>{translate('RichTextEditor_mentionFailed')}</div>
+                    <ul
+                        id={listId}
+                        role="listbox"
+                        aria-label={translate('RichTextEditor_people')}
+                        className={styles.list}
+                    >
                         {/* The keyboard runs it from the input as the active option; the mouse runs it here. */}
                         {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events */}
                         <li
@@ -234,16 +220,16 @@ const MentionPopupBody = ({
                             onClick={onRetry}
                             className={`${styles.option} ${styles.optionActive}`}
                         >
-                            {MENTION_STRINGS.retry}
+                            {translate('RichTextEditor_retry')}
                         </li>
                     </ul>
                 </>
             );
         case 'empty':
-            return <div className={styles.empty}>{MENTION_STRINGS.noMatches}</div>;
+            return <div className={styles.empty}>{translate('RichTextEditor_noResults')}</div>;
         case 'list':
             return (
-                <ul id={listId} role="listbox" aria-label={MENTION_STRINGS.list} className={styles.list}>
+                <ul id={listId} role="listbox" aria-label={translate('RichTextEditor_people')} className={styles.list}>
                     {people.map((person, index) => (
                         // The keyboard drives the list from the input; the mouse picks here.
                         // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
@@ -272,50 +258,12 @@ const MentionPopupBody = ({
                     ))}
                 </ul>
             );
-        default:
-            // Adding a phase fails to compile here until it is handled.
-            throw new Error(`Unhandled people phase: ${JSON.stringify(phase satisfies never)}`);
     }
-};
-
-/** Viewport position under the query, kept in step with scrolling and resizing. */
-const useListPosition = (
-    anchorRef: { current: HTMLElement | null },
-    open: boolean,
-): { left: number; top: number } | null => {
-    const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-        const place = (): void => {
-            const box = anchorRef.current?.getBoundingClientRect();
-            if (box) {
-                setPosition((previous) =>
-                    previous?.left === box.left && previous.top === box.bottom + LIST_OFFSET
-                        ? previous
-                        : { left: box.left, top: box.bottom + LIST_OFFSET },
-                );
-            }
-        };
-        // Next frame: the one the list first appears in.
-        const frame = requestAnimationFrame(place);
-        window.addEventListener('scroll', place, { capture: true, passive: true });
-        window.addEventListener('resize', place, { passive: true });
-        return () => {
-            cancelAnimationFrame(frame);
-            window.removeEventListener('scroll', place, true);
-            window.removeEventListener('resize', place);
-        };
-    }, [anchorRef, open]);
-
-    return open ? position : null;
 };
 
 type MentionDraftProps = {
     trigger: string;
-    items: MentionItems;
+    items: MentionSource;
     /** The editor's selection is on this mention — the input takes the caret. */
     focused: boolean;
     onChoose: (person: MentionItem) => void;
@@ -342,6 +290,7 @@ export const MentionDraft = ({
     onCancel,
     onRemove,
 }: MentionDraftProps): ReactNode => {
+    const translate = useTranslate();
     const listId = useId();
     const draftRef = useRef<HTMLSpanElement | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
@@ -360,8 +309,7 @@ export const MentionDraft = ({
     const people = peopleOf(outcome);
     const phase = phaseOf({ outcome, lookup, slow });
     const open = isOpen(phase, query);
-    const position = useListPosition(draftRef, open);
-    const listboxShown = open && position !== null && (phase === 'list' || phase === 'failed');
+    const listboxShown = open && (phase === 'list' || phase === 'failed');
 
     // Tagged with its query so a new query resets the highlight to the top without an effect.
     const [highlighted, setHighlighted] = useState({ query, index: 0 });
@@ -377,6 +325,14 @@ export const MentionDraft = ({
         }
     }, [focused]);
 
+    /** Moves the highlight by `step`, wrapping around the list. */
+    const move = (step: number): void => {
+        if (people.length === 0) {
+            return;
+        }
+        highlight((activeIndex + step + people.length) % people.length);
+    };
+
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
         // While an input method composes, no key is a command, not even Space or Escape.
         if (isCompositionKey(event)) {
@@ -384,15 +340,10 @@ export const MentionDraft = ({
         }
         switch (event.key) {
             case 'ArrowDown':
+                move(1);
+                break;
             case 'ArrowUp':
-                if (people.length === 0) {
-                    break;
-                }
-                highlight(
-                    event.key === 'ArrowDown'
-                        ? (activeIndex + 1) % people.length
-                        : (activeIndex - 1 + people.length) % people.length,
-                );
+                move(-1);
                 break;
             case 'Enter':
             case 'Tab':
@@ -444,7 +395,7 @@ export const MentionDraft = ({
                 aria-controls={listboxShown ? listId : undefined}
                 aria-autocomplete="list"
                 aria-activedescendant={activeOptionId({ listboxShown, phase, active, activeIndex, retryId, optionId })}
-                aria-label={MENTION_STRINGS.input}
+                aria-label={translate('RichTextEditor_mentionSomeone')}
                 value={query}
                 size={Math.max(query.length, 1)}
                 onChange={(event) => setQuery(event.target.value)}
@@ -453,27 +404,24 @@ export const MentionDraft = ({
                 className={styles.input}
             />
             <span role="status" className={styles.visuallyHidden}>
-                {statusOf(phase, people)}
+                {statusOf(phase, people, translate)}
             </span>
-            {open && position !== null
-                ? createPortal(
-                      <div className={styles.popup} style={{ left: position.left, top: position.top }}>
-                          <MentionPopupBody
-                              phase={phase}
-                              people={people}
-                              trigger={trigger}
-                              listId={listId}
-                              retryId={retryId}
-                              activeIndex={activeIndex}
-                              optionId={optionId}
-                              onRetry={retry}
-                              onPick={(person) => finish(() => onChoose(person))}
-                              onHighlight={highlight}
-                          />
-                      </div>,
-                      draftRef.current?.ownerDocument.body ?? document.body,
-                  )
-                : null}
+            {open ? (
+                <AnchoredPopup anchorRef={draftRef} className={styles.popup}>
+                    <MentionPopupBody
+                        phase={phase}
+                        people={people}
+                        trigger={trigger}
+                        listId={listId}
+                        retryId={retryId}
+                        activeIndex={activeIndex}
+                        optionId={optionId}
+                        onRetry={retry}
+                        onPick={(person) => finish(() => onChoose(person))}
+                        onHighlight={highlight}
+                    />
+                </AnchoredPopup>
+            ) : null}
         </span>
     );
 };

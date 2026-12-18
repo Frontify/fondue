@@ -57,7 +57,7 @@ describe('isElementVisible', () => {
         });
 
         expect(isElementVisible(element)).toBe(true);
-        document.body.removeChild(element);
+        element.remove();
     });
 
     it('should return false for an element with display none', () => {

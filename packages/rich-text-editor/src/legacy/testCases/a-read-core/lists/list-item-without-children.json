@@ -1,0 +1,3 @@
+{"rule": "read-list-item-empty", "description": "map a list item without children to a list item with an empty paragraph",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": []}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": []}]}]}]}

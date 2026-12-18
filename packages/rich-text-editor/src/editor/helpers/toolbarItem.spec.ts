@@ -29,6 +29,8 @@ import { toolbarItemProps } from './toolbarItem';
 type Block = RteSelectionSnapshot['block'] & object;
 
 const snapshot = (overrides: Partial<RteSelectionSnapshot> = {}): RteSelectionSnapshot => ({
+    kind: 'text',
+    grid: null,
     isCollapsed: true,
     text: '',
     block: { type: PARAGRAPH },
@@ -57,7 +59,7 @@ const fakeEditor = (initial: Partial<RteSelectionSnapshot> = {}) => {
     };
 
     const api: EditorControlApi = {
-        selection: { get: () => selection },
+        selection: { get: () => selection, blockDirection: () => null },
         text: { beforeCaret: () => '', afterCaret: () => '', deleteBefore: () => {} },
         marks: {
             toggle: (type, value) => {
@@ -75,9 +77,7 @@ const fakeEditor = (initial: Partial<RteSelectionSnapshot> = {}) => {
                 selection = { ...selection, marks: others };
             },
             removeAll: () => {
-                const removed = Object.keys(selection.marks).length > 0;
                 selection = { ...selection, marks: {} };
-                return removed;
             },
             getRun: (type) => {
                 const mark = selection.marks[type];
@@ -89,7 +89,9 @@ const fakeEditor = (initial: Partial<RteSelectionSnapshot> = {}) => {
         },
         blocks: {
             setType: (type, value) => setBlocks([{ type, ...value }, ...selection.blocks.slice(1)]),
-            updateAttributes: () => false,
+            canSetType: () => true,
+            split: () => false,
+            updateAttributes: () => {},
             resetAttributes: () => {},
         },
         lists: {
@@ -108,14 +110,22 @@ const fakeEditor = (initial: Partial<RteSelectionSnapshot> = {}) => {
             split: () => false,
             unwrapAll: () => false,
         },
+        grid: {
+            shape: () => null,
+            add: () => false,
+            removeSelected: () => false,
+            removeGrid: () => false,
+            toggleHeader: () => false,
+            mergeSlots: () => false,
+            splitSlot: () => false,
+            canMergeSlots: () => false,
+            canSplitSlot: () => false,
+        },
         insert: (type, value) => {
             inserted.push({ type, value });
         },
         insertText: () => {},
         history: { undo: () => {}, redo: () => {} },
-        isEmpty: () => false,
-        group: (run) => run(),
-        announce: () => {},
         focus: () => {},
         blur: () => {},
         editors: {

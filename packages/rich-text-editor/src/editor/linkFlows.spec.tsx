@@ -6,7 +6,8 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { boldPlugin, type LinkPluginOptions, linkPlugin, RichTextEditor, type RteDocument } from '../index';
+import { RichTextEditor, type RteDocument } from '../index';
+import { boldPlugin, type LinkPluginOptions, linkPlugin } from '../plugins';
 
 declare global {
     // eslint-disable-next-line no-var
@@ -51,7 +52,7 @@ const mount = (value: RteDocument, options: LinkPluginOptions = {}, toolbarPlace
         root.render(
             <RichTextEditor
                 value={value}
-                plugins={[boldPlugin, linkPlugin(options)]}
+                plugins={[boldPlugin(), linkPlugin(options)]}
                 toolbarPlacement={toolbarPlacement}
                 onChange={onChange}
             />,
@@ -254,9 +255,6 @@ describe('adding a link', () => {
     });
 });
 
-/** The panel's own status, not the editor's live region, which is always there. */
-const PANEL_STATUS = '[role="dialog"] output';
-
 describe('the panel of a link', () => {
     const linked = (href: string = HREF) => {
         const editor = mount(doc({ text: 'see ' }, { text: 'docs', link: { href } }));
@@ -328,7 +326,7 @@ describe('the destination search of a stored link', () => {
 
         expect(fieldLabelled('Link to').value).toBe(HREF);
         expect(search).not.toHaveBeenCalled();
-        expect(window.document.querySelector(PANEL_STATUS)?.textContent).toBe('');
+        expect(window.document.querySelector('output')?.textContent).toBe('');
     });
 
     it('closes the form on Escape rather than a list', async () => {

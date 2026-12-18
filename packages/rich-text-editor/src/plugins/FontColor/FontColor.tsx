@@ -1,9 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { defineContent, defineMark, definePlugin } from '#/core';
+import { translatedLabel } from '#/ui/translation';
 
 import { declaredStyle } from '../shared/helpers/declaredStyle';
-import * as TOOLBAR_GROUPS from '../shared/toolbarGroups';
 
 import { ColorFlyout } from './components/ColorFlyout';
 import { type FontColorValue, toExportedColor, toStoredColor } from './helpers/colors';
@@ -61,9 +61,10 @@ export const fontColorContent = defineContent({
 /**
  * Text colour, picked from a flyout in the toolbar
  */
-export const fontColorPlugin = /* @__PURE__ */ definePlugin({
-    id: 'font-color',
-    content: fontColorContent,
-    toolbarGroup: TOOLBAR_GROUPS.color,
-    toolbar: [{ label: 'Text colour', render: ColorFlyout }],
-});
+export const fontColorPlugin = () =>
+    definePlugin({
+        id: 'font-color',
+        content: fontColorContent,
+        toolbarGroup: 'color',
+        toolbar: [{ label: translatedLabel('RichTextEditor_textColor'), render: ColorFlyout }],
+    });

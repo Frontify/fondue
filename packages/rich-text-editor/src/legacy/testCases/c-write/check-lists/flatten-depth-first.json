@@ -1,0 +1,5 @@
+{"rule": "write-check-flatten", "description": "flatten a check list depth first into checkbox items",
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}, {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}]}, {"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "dolor"}]}]}]}],
+"written": [{"type": "checkbox-item", "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "indent": 1, "children": [{"text": "ipsum"}]},
+    {"type": "checkbox-item", "children": [{"text": "dolor"}]}]}
