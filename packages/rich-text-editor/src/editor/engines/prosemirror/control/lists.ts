@@ -11,6 +11,7 @@ import {
 } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem as pmSplitListItem, wrapRangeInList } from 'prosemirror-schema-list';
 import {
+    AllSelection,
     type Command,
     EditorState,
     NodeSelection,
@@ -402,7 +403,10 @@ const liftFromTouchedLists =
         return true;
     };
 
-/** Takes the items the range touches out of the one list it sits in. */
+/**
+ * Takes the items the range touches out of the one list it sits in. The lift maps the user's own selection, except
+ * Select All, whose ends sit outside the text the lift works on.
+ */
 const liftFromInnermostList =
     ({ itemType, registry }: ToggleListParams, range: TextRange): Command =>
     (state, dispatch) => {
@@ -412,13 +416,16 @@ const liftFromInnermostList =
             return false;
         }
 
-        keepSelection({
-            transaction: lift,
-            original: state.selection,
-            range,
-            moved: lift.mapping,
-            itemTypeByList: registry.itemTypeByList,
-        });
+        if (state.selection instanceof AllSelection) {
+            keepSelection({
+                transaction: lift,
+                original: state.selection,
+                range,
+                moved: lift.mapping,
+                itemTypeByList: registry.itemTypeByList,
+            });
+        }
+
         dispatch?.(lift);
 
         return true;

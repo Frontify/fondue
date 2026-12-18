@@ -562,6 +562,31 @@ describe('toggling a list', () => {
             expect(editor.stored()).toEqual([bullets('x'), bullets('b')]);
         });
 
+        it('keeps a selected nested list selected when its items are lifted out of the item around it', () => {
+            const editor = editorWith(plugins, [list('bulletList', item(paragraph(text('a')), bullets('a1')))]);
+            editor.selectEnclosing('a1', 'bulletList');
+
+            editor.api.lists.toggle('bulletList');
+
+            const { selection } = editor.view.state;
+            expect(editor.stored()).toEqual([paragraph(text('a')), bullets('a1')]);
+            expect(selection).toBeInstanceOf(NodeSelection);
+            expect(selection).toMatchObject({ node: { type: { name: 'bulletList' } } });
+        });
+
+        it('leaves a caret at the start of a lifted item that was selected as a node', () => {
+            const editor = editorWith(plugins, [bullets('a', 'b')]);
+            editor.selectOutermost('b', 'listItem');
+
+            editor.api.lists.toggle('bulletList');
+
+            const { selection } = editor.view.state;
+            expect(editor.stored()).toEqual([bullets('a'), paragraph(text('b'))]);
+            expect(selection.empty).toBe(true);
+            expect(selection.$from.parent.textContent).toBe('b');
+            expect(selection.$from.parentOffset).toBe(0);
+        });
+
         it('lifts the items of a selected nested list out of the item around it', () => {
             const editor = editorWith(plugins, [list('bulletList', item(paragraph(text('a')), bullets('a1')))]);
             editor.selectEnclosing('a1', 'bulletList');
