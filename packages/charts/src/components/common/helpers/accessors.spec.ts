@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest';
 
 import { BASE_COLORS, HOVER_COLORS } from '@theme/consts';
 
-import { colorAccessorByIndex, colorAccessorByKey, hoverColorAccessorByIndex } from './accessors';
+import {
+    colorAccessorByIndex,
+    colorAccessorByKey,
+    fillColorAccessorByIndex,
+    hoverColorAccessorByIndex,
+} from './accessors';
 
 describe('common accessors', () => {
     describe('colorAccessorByKey', () => {
@@ -20,7 +25,7 @@ describe('common accessors', () => {
         });
 
         it('returns undefined for invalid keys', () => {
-            expect(colorAccessorByKey('invalid key', data)).toBe(undefined);
+            expect(colorAccessorByKey('invalid key', data)).toBeUndefined();
         });
 
         it('handles more than three data sets', () => {
@@ -50,7 +55,7 @@ describe('common accessors', () => {
         });
 
         it('returns undefined for invalid index', () => {
-            expect(colorAccessorByIndex(-1)).toBe(undefined);
+            expect(colorAccessorByIndex(-1)).toBeUndefined();
         });
 
         it('handles more than three data sets', () => {
@@ -70,7 +75,7 @@ describe('common accessors', () => {
         });
 
         it('returns undefined for invalid index', () => {
-            expect(hoverColorAccessorByIndex(-1)).toBe(undefined);
+            expect(hoverColorAccessorByIndex(-1)).toBeUndefined();
         });
 
         it('handles more than three data sets', () => {
@@ -82,23 +87,23 @@ describe('common accessors', () => {
         });
     });
 
-    describe('hoverColorAccessorByIndex', () => {
+    describe('fillColorAccessorByIndex', () => {
         it('handles first three data sets', () => {
-            expect(hoverColorAccessorByIndex(0)).toBe(HOVER_COLORS[0]);
-            expect(hoverColorAccessorByIndex(1)).toBe(HOVER_COLORS[1]);
-            expect(hoverColorAccessorByIndex(2)).toBe(HOVER_COLORS[2]);
+            expect(fillColorAccessorByIndex(0)).toBe(BASE_COLORS[0]);
+            expect(fillColorAccessorByIndex(1)).toBe(BASE_COLORS[1]);
+            expect(fillColorAccessorByIndex(2)).toBe(BASE_COLORS[2]);
         });
 
         it('returns undefined for invalid index', () => {
-            expect(hoverColorAccessorByIndex(-1)).toBe(undefined);
+            expect(fillColorAccessorByIndex(-1)).toBeUndefined();
         });
 
         it('handles more than three data sets', () => {
-            expect(hoverColorAccessorByIndex(3)).toBe(HOVER_COLORS[0]);
-            expect(hoverColorAccessorByIndex(4)).toBe(HOVER_COLORS[1]);
-            expect(hoverColorAccessorByIndex(5)).toBe(HOVER_COLORS[2]);
+            expect(fillColorAccessorByIndex(3)).toBe(BASE_COLORS[0]);
+            expect(fillColorAccessorByIndex(4)).toBe(BASE_COLORS[1]);
+            expect(fillColorAccessorByIndex(5)).toBe(BASE_COLORS[2]);
 
-            expect(hoverColorAccessorByIndex(28)).toBe(HOVER_COLORS[1]);
+            expect(fillColorAccessorByIndex(28)).toBe(BASE_COLORS[1]);
         });
     });
 });

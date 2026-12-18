@@ -1,0 +1,4 @@
+{"rule": "write-list-item-quote-or-style", "description": "write a quote inside a list item as a list item paragraph with its marks",
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "quote", "children": [{"text": "Lorem", "italic": true}]}]}]}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem", "italic": true}]}]}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0, 0, 0]}]}

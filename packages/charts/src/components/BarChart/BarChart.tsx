@@ -18,7 +18,7 @@ import { Axes, Bars } from './components';
 import { type BarChartProps } from './types';
 
 const Y_TICKS_LENGTH = 5;
-const DEFAULT_VALUE_FORMATTER: ValueFormatter = (value) => String(value);
+const DEFAULT_VALUE_FORMATTER: ValueFormatter = String;
 const DEFAULT_LABEL_FORMATTER = (label: string) => label;
 
 export const BarChart = <DataPointDetails extends Record<string, any> | void = void>({
@@ -31,6 +31,8 @@ export const BarChart = <DataPointDetails extends Record<string, any> | void = v
     allowDecimalTickValues = true,
     legendPosition = 'top',
     valueFormatter = DEFAULT_VALUE_FORMATTER,
+    tooltipValueFormatter,
+    'aria-label': ariaLabel,
     labelFormatter = DEFAULT_LABEL_FORMATTER,
     maxLabelLength = DEFAULT_MAX_LABEL_LENGTH,
     onBarClick,
@@ -61,6 +63,7 @@ export const BarChart = <DataPointDetails extends Record<string, any> | void = v
             )}
             <span className={onBarClick ? 'bar-chart-cursor-pointer' : ''}>
                 <XYChart
+                    accessibilityLabel={ariaLabel}
                     theme={theme}
                     width={width}
                     height={height}
@@ -103,7 +106,7 @@ export const BarChart = <DataPointDetails extends Record<string, any> | void = v
                         colorAccessor={(key) => colorAccessorByKey(key, series)}
                         horizontal={horizontal}
                         scalePadding={scalePadding}
-                        valueFormatter={valueFormatter}
+                        valueFormatter={tooltipValueFormatter ?? valueFormatter}
                         labelFormatter={labelFormatter}
                     />
                 </XYChart>

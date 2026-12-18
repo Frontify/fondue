@@ -1,6 +1,16 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+@use 'sass:list';
+@use 'sass:map';
+
+@use '../../styles/look.module.scss';
 @use './underline' as link;
+
+// The width a border draws with when the host gives it a style but no width; with the style `none` it computes to 0.
+$border-width: 1px;
+
+// The host's text link underline, falling back to Fondue's.
+$link-underline: var(--rte-link-text-decoration, underline);
 
 /** A stylesheet rule, not inline, so an explicit font colour (written inline) still wins. */
 .link {
@@ -11,10 +21,17 @@
     &,
     &:link,
     &:visited {
-        color: var(--color-highlight-default);
+        @include look.look(
+            'link',
+            (
+                color: var(--color-highlight-default),
+            ),
+            $except: (text-decoration, margin-top, margin-bottom)
+        );
     }
 
-    @include link.underline;
+    // At the rank of a bare class, so a host's own rule for anchors still outranks it where no look is set.
+    @include link.underline($link-underline);
 
     /**
      * A run that sets its own colour (the font-colour mark) draws the line
@@ -23,7 +40,152 @@
      * which is what makes the underline follow the colour of its own text.
      */
     [style*='color'] {
-        @include link.underline;
+        @include link.underline($link-underline);
+    }
+}
+
+// Fondue's own Button colours for each kind, where the host sets no look.
+$buttons: (
+    buttonPrimary: (
+        kind: 'primary',
+        background: var(--color-primary-default),
+        background-hover: var(--color-primary-hover),
+        color: var(--color-primary-on-primary),
+        color-hover: var(--color-primary-on-primary),
+    ),
+    buttonSecondary: (
+        kind: 'secondary',
+        background: var(--color-container-secondary-default),
+        background-hover: var(--color-container-secondary-hover),
+        color: var(--color-primary-default),
+        color-hover: var(--color-primary-hover),
+    ),
+    buttonTertiary: (
+        kind: 'tertiary',
+        background: transparent,
+        background-hover: var(--color-container-secondary-hover),
+        color: var(--color-primary-default),
+        color-hover: var(--color-primary-hover),
+    ),
+);
+
+// The button classes as selectors, which a text link's box leaves out.
+$button-selectors: ();
+@each $class in map.keys($buttons) {
+    $button-selectors: list.append($button-selectors, '.#{$class}', $separator: comma);
+}
+
+// A text link's box, only where the host's look sets one, so a page's own rule for anchors reaches links until then.
+// Buttons are excluded by class because the editor's anchor carries no `data-appearance`.
+.linkBox .link:not(#{$button-selectors}) {
+    &,
+    &:link,
+    &:visited {
+        padding-top: var(--rte-link-padding-top, 0);
+        padding-bottom: var(--rte-link-padding-bottom, 0);
+        padding-left: var(--rte-link-padding-inline-start, 0);
+        padding-right: var(--rte-link-padding-inline-end, 0);
+        background-color: var(--rte-link-background-color, transparent);
+        border-color: var(--rte-link-border-color, currentcolor);
+        border-width: var(--rte-link-border-width, #{$border-width});
+        border-radius: var(--rte-link-border-radius, 0);
+        border-style: var(--rte-link-border-style, none);
+
+        // A link that wraps draws its box, padding and border on each line.
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+
+        // The start and end fields follow the `dir` attribute, not the CSS `direction` property.
+        &:dir(rtl) {
+            padding-left: var(--rte-link-padding-inline-end, 0);
+            padding-right: var(--rte-link-padding-inline-start, 0);
+        }
+    }
+}
+
+// A button link: the host's `--rte-button-<kind>-<property>`, falling back to Fondue's Button. It is written after
+// `.link` with the same selectors, so where both set a property the button wins.
+@each $class, $button in $buttons {
+    $kind: map.get($button, kind);
+
+    .#{$class} {
+        &,
+        &:link,
+        &:visited {
+            display: inline-block;
+            box-sizing: border-box;
+            max-width: 100%;
+            vertical-align: middle;
+            // Set here so a button keeps its edge, which forced colours draws, whatever the host's border looks like.
+            border-style: solid;
+            cursor: pointer;
+            font-family: var(--rte-button-#{$kind}-font-family, inherit);
+            font-size: var(--rte-button-#{$kind}-font-size, inherit);
+            font-weight: var(--rte-button-#{$kind}-font-weight, var(--typography-font-weight-medium));
+            font-style: var(--rte-button-#{$kind}-font-style, inherit);
+            line-height: var(--rte-button-#{$kind}-line-height, inherit);
+            letter-spacing: var(--rte-button-#{$kind}-letter-spacing, inherit);
+            text-transform: var(--rte-button-#{$kind}-text-transform, inherit);
+            text-decoration: var(--rte-button-#{$kind}-text-decoration, none);
+            color: var(--rte-button-#{$kind}-color, #{map.get($button, color)});
+            padding-top: var(--rte-button-#{$kind}-padding-top, var(--spacing-x-small));
+            padding-bottom: var(--rte-button-#{$kind}-padding-bottom, var(--spacing-x-small));
+            padding-left: var(
+                --rte-button-#{$kind}-padding-inline-start,
+                var(--rte-button-#{$kind}-padding-left, var(--spacing-small))
+            );
+            padding-right: var(
+                --rte-button-#{$kind}-padding-inline-end,
+                var(--rte-button-#{$kind}-padding-right, var(--spacing-small))
+            );
+            background-color: var(--rte-button-#{$kind}-background-color, #{map.get($button, background)});
+            border-color: var(--rte-button-#{$kind}-border-color, transparent);
+            border-width: var(--rte-button-#{$kind}-border-width, #{$border-width});
+            border-radius: var(--rte-button-#{$kind}-border-radius, var(--border-radius-medium));
+
+            // The start and end fields follow the `dir` attribute; the left and right fields stay on their side.
+            &:dir(rtl) {
+                padding-left: var(
+                    --rte-button-#{$kind}-padding-inline-end,
+                    var(--rte-button-#{$kind}-padding-left, var(--spacing-small))
+                );
+                padding-right: var(
+                    --rte-button-#{$kind}-padding-inline-start,
+                    var(--rte-button-#{$kind}-padding-right, var(--spacing-small))
+                );
+            }
+        }
+
+        // Under the pointer a field the host left out keeps what the button has at rest, not Fondue's hover.
+        &:hover {
+            color: var(
+                --rte-button-#{$kind}-hover-color,
+                var(--rte-button-#{$kind}-color, #{map.get($button, color-hover)})
+            );
+            background-color: var(
+                --rte-button-#{$kind}-hover-background-color,
+                var(--rte-button-#{$kind}-background-color, #{map.get($button, background-hover)})
+            );
+            border-color: var(
+                --rte-button-#{$kind}-hover-border-color,
+                var(--rte-button-#{$kind}-border-color, transparent)
+            );
+        }
+
+        // The coloured-run underline of `.link` does not draw on a button.
+        [style*='color'] {
+            text-decoration: none;
+        }
+    }
+
+    // Only where the host's look sets a margin, so a page's own rule for anchors reaches buttons until then.
+    .#{$class}Margins .#{$class} {
+        &,
+        &:link,
+        &:visited {
+            margin-top: var(--rte-button-#{$kind}-margin-top, 0);
+            margin-bottom: var(--rte-button-#{$kind}-margin-bottom, 0);
+        }
     }
 }
 

@@ -40,7 +40,7 @@ describe('computeLoadingInsertions', () => {
             false,
         );
         expect(result.byIndex.size).toBe(0);
-        expect(result.rootLoading).toBe(null);
+        expect(result.rootLoading).toBeNull();
     });
 
     it('inserts after the last descendant of a loading folder', () => {

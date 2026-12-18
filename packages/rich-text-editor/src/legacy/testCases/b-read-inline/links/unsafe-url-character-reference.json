@@ -1,0 +1,4 @@
+{"rule": "code-link-unsafe", "description": "drop an unsafe link address and report it",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "&#106;avascript:alert(1)", "children": [{"text": "Lorem"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "link-unsafe", "path": [0, 0]}]}

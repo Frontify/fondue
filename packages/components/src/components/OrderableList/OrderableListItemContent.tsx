@@ -8,13 +8,12 @@ import { useOrderableItemContext } from './hooks/useOrderedListItemContext';
 import styles from './styles/orderable-list.module.scss';
 
 export const OrderableListItemContent = forwardRef<HTMLDivElement, { children: ReactNode }>(({ children }, ref) => {
-    const { itemId, onSelect, selected, hasHandle } = useOrderableItemContext();
+    const { itemId, onSelect, selected } = useOrderableItemContext();
     const announce = useOrderableListAnnounce();
 
     if (!onSelect) {
         return (
-            // oxlint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex
-            <div className={styles.content} ref={ref} tabIndex={hasHandle ? 0 : undefined}>
+            <div className={styles.content} ref={ref}>
                 {children}
             </div>
         );
@@ -37,6 +36,7 @@ export const OrderableListItemContent = forwardRef<HTMLDivElement, { children: R
         <div
             className={styles.content}
             ref={ref}
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the content can hold block and interactive elements, which a <button> must not contain
             role="button"
             tabIndex={0}
             aria-pressed={Boolean(selected)}

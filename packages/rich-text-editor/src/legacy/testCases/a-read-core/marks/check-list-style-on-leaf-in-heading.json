@@ -1,0 +1,4 @@
+{"rule": "read-leaf-text-style", "description": "keep the check list text style on a leaf in a heading as a mark and read it as exact, and write it back unchanged",
+"legacy": [{"type": "heading1", "children": [{"text": "Lorem", "textStyle": "checkbox-item"}]}],
+"document": [{"type": "textStyle", "style": "heading1", "children": [{"text": "Lorem", "textStyle": "checkbox-item"}]}],
+"written": [{"type": "heading1", "children": [{"text": "Lorem", "textStyle": "checkbox-item"}]}]}

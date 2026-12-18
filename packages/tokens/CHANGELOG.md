@@ -1,5 +1,35 @@
 # @frontify/fondue-tokens
 
+## 6.0.0-rc.2
+
+### Major Changes
+
+- [#3226](https://github.com/Frontify/fondue/pull/3226) [`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat(tokens)!: remove the legacy token exports `@frontify/fondue-tokens/legacy/tokens` and `@frontify/fondue-tokens/legacy/tailwind`, and the same files under `@frontify/fondue/dist/packages/tokens/legacy/`. Replace the legacy CSS variables and Tailwind classes with the token system: `@frontify/fondue/tokens/base` and `@frontify/fondue/tokens/tailwind`.
+
+## 6.0.0-rc.1
+
+### Patch Changes
+
+- [#3049](https://github.com/Frontify/fondue/pull/3049) [`697f5ad`](https://github.com/Frontify/fondue/commit/697f5ad3ed29ebd9e8338039707a4de9888f7ac0) Thanks [@fondue-release-bot](https://github.com/apps/fondue-release-bot)! - Updated Tokens from Figma
+
+## 6.0.0-rc.0
+
+### Patch Changes
+
+- [#3035](https://github.com/Frontify/fondue/pull/3035) [`cf1839b`](https://github.com/Frontify/fondue/commit/cf1839b10095b928008a8a11934056d0cf5b2581) Thanks [@noahwaldner](https://github.com/noahwaldner)! - First release candidate for Fondue v14.
+
+## 6.0.0-beta.1
+
+### Major Changes
+
+- [#3011](https://github.com/Frontify/fondue/pull/3011) [`876e823`](https://github.com/Frontify/fondue/commit/876e8239702086c9acc2139fa7f5037a984de05b) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat!: remove the legacy token codemod. The `@frontify/fondue-tokens/legacy/tools/replaceLegacyTokens` export is gone (it pointed at a file that was never published). Use a version below 6 if you still need to migrate legacy CSS variables or Tailwind classes.
+
+## 6.0.0-beta.0
+
+### Major Changes
+
+- [#2877](https://github.com/Frontify/fondue/pull/2877) [`f59824e`](https://github.com/Frontify/fondue/commit/f59824e0f9b33a4ee6b8f1f290cbfed5b67374c7) Thanks [@fondue-release-bot](https://github.com/apps/fondue-release-bot)! - bump packages for fondue v14
+
 ## 5.2.0
 
 ### Minor Changes

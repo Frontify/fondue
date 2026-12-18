@@ -12,7 +12,7 @@ import { type TreeItemData } from '../types';
 export const isNoopDrop = (tree: TreeInstance<TreeItemData>): boolean => {
     const target = tree.getDragTarget();
     const draggedItems = tree.getState().dnd?.draggedItems;
-    if (!target || !isOrderedDragTarget(target) || !draggedItems || draggedItems.length !== 1) {
+    if (!target || !isOrderedDragTarget(target) || draggedItems?.length !== 1) {
         return false;
     }
     const draggedItem = draggedItems[0];

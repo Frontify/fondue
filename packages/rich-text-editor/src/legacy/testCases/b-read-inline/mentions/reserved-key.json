@@ -1,0 +1,5 @@
+{"rule": "read-mention-extra-key", "description": "drop a mention property named like a key of the new format and report it as dropped",
+"legacy": [{"type": "p", "children": [{"type": "mention", "value": "Ada", "category": "user", "id": "user-1", "username": "@other", "children": [{"text": ""}]}]}],
+"mentions": {"user-1": {"status": "resolved", "username": "@ada", "name": "Ada"}},
+"document": [{"type": "paragraph", "children": [{"type": "mention", "id": "user-1", "username": "@ada", "name": "Ada"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "property-dropped", "path": [0, 0]}]}

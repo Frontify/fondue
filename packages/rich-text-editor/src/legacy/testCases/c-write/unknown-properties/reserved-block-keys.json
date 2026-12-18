@@ -1,0 +1,4 @@
+{"rule": "write-undeclared-keys", "description": "drop a style or start key on a block that does not declare it, which the reader drops",
+"document": [{"type": "paragraph", "style": "x", "children": [{"text": "Lorem"}]}, {"type": "bulletList", "start": 3, "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]}, {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0]}, {"code": "lost-property", "path": [1]}]}

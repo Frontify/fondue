@@ -1,0 +1,4 @@
+{"rule": "code-mention-unresolved", "description": "drop a mention without a value when the host has no mentions and report it",
+"legacy": [{"type": "p", "children": [{"text": "Hello "}, {"type": "mention", "category": "user", "id": "user-1", "children": [{"text": ""}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Hello "}]}],
+"outcome": "normalized", "diagnostics": [{"code": "mention-unresolved", "path": [0, 1]}]}

@@ -3,7 +3,7 @@
         "allowImportingTsExtensions": true,
         "isolatedModules": true,
         "jsx": "react-jsx",
-        "lib": ["ES2021", "DOM", "DOM.Iterable"],
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
         "module": "ESNext",
         "moduleResolution": "Bundler",
         "noEmit": true,
@@ -17,6 +17,6 @@
         "target": "ES2021",
         "useDefineForClassFields": true
     },
-    "include": ["src", "legacyTokens", "tools", "stories", "playwright"],
+    "include": ["src", "stories", "playwright"],
     "references": [{ "path": "./tsconfig.node.json" }]
 }

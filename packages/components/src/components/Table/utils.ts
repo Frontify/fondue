@@ -31,7 +31,7 @@ export function handleKeyDown(event: KeyboardEvent<HTMLTableElement>) {
     }
 }
 
-const INTERACTIVE_ROLES_LIST = ['button', 'link'];
+const INTERACTIVE_ROLES = new Set(['button', 'link']);
 
 export function shouldIgnoreRowClick(event?: MouseEvent): boolean {
     if (!event) {
@@ -54,7 +54,7 @@ export function shouldIgnoreRowClick(event?: MouseEvent): boolean {
         }
 
         const role = element.getAttribute('role');
-        if (role && INTERACTIVE_ROLES_LIST.includes(role)) {
+        if (role && INTERACTIVE_ROLES.has(role)) {
             return true;
         }
 

@@ -1,0 +1,4 @@
+{"rule": "write-lost-block-horizontal-rule", "description": "write a horizontal rule as an empty paragraph",
+"document": [{"type": "horizontalRule"}],
+"written": [{"type": "p", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}

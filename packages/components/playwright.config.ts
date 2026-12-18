@@ -29,7 +29,16 @@ export default defineConfig({
     },
     projects: [
         { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-        { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+        {
+            name: 'firefox',
+            use: {
+                ...devices['Desktop Firefox'],
+                launchOptions: {
+                    // Firefox enables this by default from 159. Remove it once Playwright ships that version.
+                    firefoxUserPrefs: { 'layout.css.scroll-driven-animations.enabled': true },
+                },
+            },
+        },
         { name: 'webkit', use: { ...devices['Desktop Safari'] } },
     ],
 });

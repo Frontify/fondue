@@ -71,22 +71,20 @@ const createProgramForFile = (file: string): ts.Program => {
 };
 
 const getParser = (): FileParser => {
-    if (!_parser) {
-        _parser = withCompilerOptions(getCompilerOptions(), {
-            savePropValueAsString: true,
-            shouldExtractLiteralValuesFromEnum: true,
-            shouldIncludePropTagMap: true,
-            propFilter: (prop) => {
-                if (prop.name === 'className') {
-                    return false;
-                }
-                if (prop.declarations && prop.declarations.length > 0) {
-                    return prop.declarations.some((declaration) => !declaration.fileName.includes('node_modules'));
-                }
-                return true;
-            },
-        });
-    }
+    _parser ??= withCompilerOptions(getCompilerOptions(), {
+        savePropValueAsString: true,
+        shouldExtractLiteralValuesFromEnum: true,
+        shouldIncludePropTagMap: true,
+        propFilter: (prop) => {
+            if (prop.name === 'className') {
+                return false;
+            }
+            if (prop.declarations && prop.declarations.length > 0) {
+                return prop.declarations.some((declaration) => !declaration.fileName.includes('node_modules'));
+            }
+            return true;
+        },
+    });
     return _parser;
 };
 

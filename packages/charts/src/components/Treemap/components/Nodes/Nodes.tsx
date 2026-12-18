@@ -46,7 +46,7 @@ export const Nodes = ({
                             key={`node-${i}`}
                             top={node.y0}
                             left={node.x0}
-                            onPointerEnter={() => setHoveredGroup(node.data.id || '')}
+                            onPointerEnter={() => setHoveredGroup(node.data.id ?? '')}
                             onPointerLeave={() => setHoveredGroup('')}
                         >
                             <rect

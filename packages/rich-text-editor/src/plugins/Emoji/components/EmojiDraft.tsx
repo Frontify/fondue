@@ -10,9 +10,10 @@ import {
     useRef,
     useState,
 } from 'react';
-import { createPortal } from 'react-dom';
 
-import { useAnchoredPosition } from '../../shared/hooks/useAnchoredPosition';
+import { useTranslate } from '#/ui/translation';
+
+import { AnchoredPopup } from '../../shared/components/AnchoredPopup';
 import styles from '../emoji.module.scss';
 import { findByShortcode, searchEmojis, SHORTCODE_CHARACTERS } from '../helpers/search';
 import { type EmojiItem } from '../types';
@@ -28,9 +29,6 @@ const SUGGESTION_LIMIT = 8;
 
 /** Typed characters before the list opens: `:o` is too little to go on, and too often just text. */
 const MIN_QUERY = 2;
-
-/** The gap between the query and the list under it. */
-const LIST_OFFSET = 4;
 
 /**
  * A shortcode being typed, from the `:` until an emoji is chosen.
@@ -59,6 +57,7 @@ export const EmojiDraft = ({
     /** Give up and leave nothing behind, not even the `:`. */
     onRemove: () => void;
 }): ReactNode => {
+    const translate = useTranslate();
     const listId = useId();
     const draftRef = useRef<HTMLSpanElement | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
@@ -75,7 +74,6 @@ export const EmojiDraft = ({
     const open = [...query].length >= MIN_QUERY;
     const matches = useMemo(() => (open ? searchEmojis(emojis, query, SUGGESTION_LIMIT) : []), [emojis, open, query]);
     const noMatches = open && matches.length === 0;
-    const position = useAnchoredPosition(draftRef, open, LIST_OFFSET);
 
     // Tagged with its query so a new query resets the highlight to the top without an effect.
     const [highlighted, setHighlighted] = useState({ query, index: 0 });
@@ -141,7 +139,12 @@ export const EmojiDraft = ({
         event.preventDefault();
     };
 
-    const status = !open ? '' : noMatches ? 'No matches' : `${matches.length} emoji`;
+    let status = '';
+    if (open && noMatches) {
+        status = translate('RichTextEditor_noResults');
+    } else if (open) {
+        status = translate('RichTextEditor_results', { count: String(matches.length) });
+    }
 
     return (
         <span ref={draftRef} className={styles.draft}>
@@ -151,10 +154,10 @@ export const EmojiDraft = ({
                 role="combobox"
                 aria-expanded={open}
                 // Only while the listbox is in the page: an id pointing at nothing is an error.
-                aria-controls={open && position !== null && !noMatches ? listId : undefined}
+                aria-controls={open && !noMatches ? listId : undefined}
                 aria-autocomplete="list"
                 aria-activedescendant={open && active ? optionId(activeIndex) : undefined}
-                aria-label="Emoji shortcode"
+                aria-label={translate('RichTextEditor_emojiShortcode')}
                 value={query}
                 size={Math.max(query.length, 1)}
                 onChange={onChange}
@@ -165,47 +168,49 @@ export const EmojiDraft = ({
             <span role="status" className={styles.visuallyHidden}>
                 {status}
             </span>
-            {open && position !== null
-                ? createPortal(
-                      <div className={styles.popup} style={{ left: position.left, top: position.top }}>
-                          {noMatches ? (
-                              <div className={styles.empty}>No matches</div>
-                          ) : (
-                              <ul id={listId} role="listbox" aria-label="Emoji" className={styles.list}>
-                                  {matches.map((item, index) => (
-                                      // The keyboard drives the list from the input; the mouse picks here.
-                                      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
-                                      <li
-                                          key={optionId(index)}
-                                          id={optionId(index)}
-                                          role="option"
-                                          aria-selected={index === activeIndex}
-                                          // The shortcode too: it is what the option shows, so what a voice user says.
-                                          aria-label={`${item.name} ${shortcodeOf(item)}`}
-                                          // Keep focus in the input: blurring would cancel before the click lands.
-                                          onMouseDown={(event) => event.preventDefault()}
-                                          onClick={() => finish(() => onChoose(item))}
-                                          onMouseEnter={() => highlight(index)}
-                                          className={
-                                              index === activeIndex
-                                                  ? `${styles.option} ${styles.optionActive}`
-                                                  : styles.option
-                                          }
-                                      >
-                                          <span aria-hidden className={styles.glyph}>
-                                              {item.emoji}
-                                          </span>
-                                          <span aria-hidden className={styles.hint}>
-                                              {shortcodeOf(item)}
-                                          </span>
-                                      </li>
-                                  ))}
-                              </ul>
-                          )}
-                      </div>,
-                      draftRef.current?.ownerDocument.body ?? document.body,
-                  )
-                : null}
+            {open ? (
+                <AnchoredPopup anchorRef={draftRef} className={styles.popup}>
+                    {noMatches ? (
+                        <div className={styles.empty}>{translate('RichTextEditor_noResults')}</div>
+                    ) : (
+                        <ul
+                            id={listId}
+                            role="listbox"
+                            aria-label={translate('RichTextEditor_emoji')}
+                            className={styles.list}
+                        >
+                            {matches.map((item, index) => (
+                                // The keyboard drives the list from the input; the mouse picks here.
+                                // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
+                                <li
+                                    key={optionId(index)}
+                                    id={optionId(index)}
+                                    role="option"
+                                    aria-selected={index === activeIndex}
+                                    // The shortcode too: it is what the option shows, so what a voice user says.
+                                    aria-label={`${item.name} ${shortcodeOf(item)}`}
+                                    // Keep focus in the input: blurring would cancel before the click lands.
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onClick={() => finish(() => onChoose(item))}
+                                    onMouseEnter={() => highlight(index)}
+                                    className={
+                                        index === activeIndex
+                                            ? `${styles.option} ${styles.optionActive}`
+                                            : styles.option
+                                    }
+                                >
+                                    <span aria-hidden className={styles.glyph}>
+                                        {item.emoji}
+                                    </span>
+                                    <span aria-hidden className={styles.hint}>
+                                        {shortcodeOf(item)}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </AnchoredPopup>
+            ) : null}
         </span>
     );
 };

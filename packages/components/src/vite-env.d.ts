@@ -5,6 +5,6 @@
 declare module '@frontify/fondue-tokens/styles';
 
 declare module '*.mdx' {
-    let MDXComponent: (props: Record<string, unknown>) => JSX.Element;
+    let MDXComponent: (props: Record<string, unknown>) => React.JSX.Element;
     export default MDXComponent;
 }

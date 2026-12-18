@@ -1,0 +1,4 @@
+{"rule": "code-lost-alignment", "description": "drop an alignment that is not a string on a quote",
+"document": [{"type": "quote", "align": ["left"], "children": []}],
+"written": [{"type": "quote", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-alignment", "path": [0]}]}

@@ -5,52 +5,52 @@ import { IconFaceHappy } from '@frontify/fondue-icons';
 import { type ReactNode, useId, useRef, useState } from 'react';
 
 import { type EditorControlApi } from '#/core';
+import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
+import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
 
-import { useFocusAfterClose } from '../../shared/hooks/useFocusAfterClose';
-import { ToolbarButton } from '../../shared/ToolbarButton/ToolbarButton';
+import { PREVENT_CLOSE_AUTO_FOCUS } from '../../shared/helpers/preventCloseAutoFocus';
 import { type EmojiItem } from '../types';
 
 import { EmojiPicker } from './EmojiPicker';
 
-/** The toolbar entry point: the picker in a flyout, inserting the emoji at the caret as text. */
-export const EmojiToolbarButton = ({
-    api,
-    emojis,
-}: {
+type EmojiToolbarButtonProps = {
     api: EditorControlApi;
     emojis: readonly EmojiItem[];
-}): ReactNode => {
+    label: string;
+};
+
+/** The toolbar entry point: the picker in a flyout, inserting the emoji at the caret as text. */
+export const EmojiToolbarButton = ({ api, emojis, label }: EmojiToolbarButtonProps): ReactNode => {
     const [open, setOpen] = useState(false);
     const titleId = useId();
     const searchRef = useRef<HTMLInputElement>(null);
 
-    const { returnToText, contentProps } = useFocusAfterClose(api);
     const close = (): void => {
-        returnToText();
+        api.focus();
         setOpen(false);
     };
 
     return (
         <Flyout.Root open={open} onOpenChange={setOpen}>
             <Flyout.Trigger>
-                <ToolbarButton title="Emoji">
-                    <IconFaceHappy size={20} />
+                <ToolbarButton title={label}>
+                    <IconFaceHappy size={TOOLBAR_ICON_SIZE} />
                 </ToolbarButton>
             </Flyout.Trigger>
             <Flyout.Content
-                {...contentProps}
+                {...PREVENT_CLOSE_AUTO_FOCUS}
                 side="bottom"
                 align="start"
                 width="336px"
                 aria-labelledby={titleId}
-                onEscapeKeyDown={returnToText}
+                onEscapeKeyDown={() => api.focus()}
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();
                     searchRef.current?.focus();
                 }}
             >
                 <Flyout.Header>
-                    <span id={titleId}>Emoji</span>
+                    <span id={titleId}>{label}</span>
                 </Flyout.Header>
                 <Flyout.Body>
                     <EmojiPicker

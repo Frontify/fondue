@@ -135,7 +135,7 @@ const planetsRadiusData = (() => {
     const formattedData = planets.map((item) => {
         return {
             label: item.name,
-            value: parseFloat(item.radius),
+            value: Number.parseFloat(item.radius),
         };
     });
 
@@ -180,17 +180,17 @@ const browserUsageData = ((): BarChartSeries[] => {
     for (const entry of browserUsage) {
         chromeSeries.dataPoints.push({
             label: entry.date,
-            value: parseFloat(entry['Google Chrome']),
+            value: Number.parseFloat(entry['Google Chrome']),
         });
         firefoxSeries.dataPoints.push({
             label: entry.date,
-            value: parseFloat(entry.Firefox),
-            valueContext: `(% over Safari: ${Math.round(parseFloat(entry.Firefox) - parseFloat(entry.Safari))}%)`,
+            value: Number.parseFloat(entry.Firefox),
+            valueContext: `(% over Safari: ${Math.round(Number.parseFloat(entry.Firefox) - Number.parseFloat(entry.Safari))}%)`,
         });
         safariSeries.dataPoints.push({
             label: entry.date,
-            value: parseFloat(entry.Safari),
-            valueContext: `(% less than Chrome ${Math.round(parseFloat(entry['Google Chrome']) - parseFloat(entry.Safari))}%)`,
+            value: Number.parseFloat(entry.Safari),
+            valueContext: `(% less than Chrome ${Math.round(Number.parseFloat(entry['Google Chrome']) - Number.parseFloat(entry.Safari))}%)`,
         });
     }
 

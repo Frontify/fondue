@@ -51,7 +51,7 @@ export const isValidHexColor = (color: string): boolean => {
  */
 export const hexColorToRgba = (hex: string): RgbaColor => {
     const hexRegex = /^([\dA-Fa-f]{3}){1,2}$/;
-    const matches = hex.match(hexRegex);
+    const matches = hexRegex.exec(hex);
     if (!matches) {
         return {
             red: 0,
@@ -63,16 +63,16 @@ export const hexColorToRgba = (hex: string): RgbaColor => {
     const hexColor = matches[0];
     if (hexColor.length === 3) {
         return {
-            red: parseInt(`${hexColor[0]}${hexColor[0]}`, 16),
-            green: parseInt(`${hexColor[1]}${hexColor[1]}`, 16),
-            blue: parseInt(`${hexColor[2]}${hexColor[2]}`, 16),
+            red: Number.parseInt(`${hexColor[0]}${hexColor[0]}`, 16),
+            green: Number.parseInt(`${hexColor[1]}${hexColor[1]}`, 16),
+            blue: Number.parseInt(`${hexColor[2]}${hexColor[2]}`, 16),
             alpha: 1,
         };
     }
     return {
-        red: parseInt(hexColor.slice(0, 2), 16),
-        green: parseInt(hexColor.slice(2, 4), 16),
-        blue: parseInt(hexColor.slice(4, 6), 16),
+        red: Number.parseInt(hexColor.slice(0, 2), 16),
+        green: Number.parseInt(hexColor.slice(2, 4), 16),
+        blue: Number.parseInt(hexColor.slice(4, 6), 16),
         alpha: 1,
     };
 };
@@ -158,10 +158,10 @@ export const getColorWithName = (color: RgbaColor, currentFormat: ColorFormat) =
  * getLimitedColorChannelValue('500', 0, 100); // 100
  */
 export const getLimitedColorChannelValue = (value: string, min: number = 0, max: number = 255): number => {
-    if (value.length === 0 || parseInt(value) < min) {
+    if (value.length === 0 || Number.parseInt(value) < min) {
         return min;
-    } else if (parseInt(value) > max) {
+    } else if (Number.parseInt(value) > max) {
         return max;
     }
-    return parseInt(value);
+    return Number.parseInt(value);
 };

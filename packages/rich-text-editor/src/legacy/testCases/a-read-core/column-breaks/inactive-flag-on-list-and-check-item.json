@@ -1,0 +1,7 @@
+{"rule": "read-column-break-inactive", "description": "keep an inactive column break on a list and on a checkbox item without a column break, and write them back unchanged",
+"legacy": [{"type": "ul", "breakAfterColumn": "inactive", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}]}]},
+    {"type": "checkbox-item", "breakAfterColumn": "inactive", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "bulletList", "breakAfterColumn": "inactive", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]},
+    {"type": "checkList", "children": [{"type": "checkItem", "breakAfterColumn": "inactive", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}],
+"written": [{"type": "ul", "breakAfterColumn": "inactive", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}]}]},
+    {"type": "checkbox-item", "breakAfterColumn": "inactive", "children": [{"text": "ipsum"}]}]}

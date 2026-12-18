@@ -1,0 +1,4 @@
+{"rule": "read-emoji-text", "description": "decode JSON unicode escapes of an accent and an emoji and write the text back unchanged",
+"legacy": "[{\"type\":\"p\",\"children\":[{\"text\":\"Caf\\u00e9 \\ud83d\\ude00\"}]}]",
+"document": [{"type": "paragraph", "children": [{"text": "Café 😀"}]}],
+"written": [{"type": "p", "children": [{"text": "Café 😀"}]}]}

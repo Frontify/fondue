@@ -1,0 +1,3 @@
+{"rule": "read-list-item-inline-run", "description": "wrap the inline run of a list item in a paragraph",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"text": "Lorem "}, {"text": "ipsum", "bold": true}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem "}, {"text": "ipsum", "bold": true}]}]}]}]}

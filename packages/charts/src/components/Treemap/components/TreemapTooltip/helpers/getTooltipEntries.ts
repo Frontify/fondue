@@ -2,10 +2,10 @@
 
 import { type HierarchyNode } from 'd3-hierarchy';
 
-import { colorAccessor } from '@components/Treemap/helpers/accessors';
-import { type ColorLabelMap, type TreemapDataPoint, type TreemapDataPointGroup } from '@components/Treemap/types';
 import { getDataPointValue } from '@components/common/components/Tooltip/helpers/getDataPointValue';
 import { type ValueFormatter } from '@components/common/types';
+import { colorAccessor } from '@components/Treemap/helpers/accessors';
+import { type ColorLabelMap, type TreemapDataPoint, type TreemapDataPointGroup } from '@components/Treemap/types';
 
 export const getTooltipEntries = (
     activeNode: HierarchyNode<TreemapDataPoint | TreemapDataPointGroup>,
@@ -22,7 +22,7 @@ export const getTooltipEntries = (
     };
     const dataPoints = [topLevelPoint];
     if (activeNode.depth > 1) {
-        const typeLabelsByColor = colorLabelMap?.[activeNode.data.color || ''];
+        const typeLabelsByColor = colorLabelMap?.[activeNode.data.color ?? ''];
         const typeLabelByGrouping =
             activeNode.data.id?.includes('group') && (activeNode.data as TreemapDataPointGroup).groupIds?.length > 1
                 ? typeLabelsByColor?.plural

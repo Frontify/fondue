@@ -12,7 +12,7 @@ import { TreeItem } from './TreeItem';
 
 describe('TreeItem', () => {
     it('renders null', () => {
-        expect(TreeItem({ id: 'x', children: 'X' })).toBe(null);
+        expect(TreeItem({ id: 'x', children: 'X' })).toBeNull();
     });
 
     it('declares displayName="Tree.Item"', () => {

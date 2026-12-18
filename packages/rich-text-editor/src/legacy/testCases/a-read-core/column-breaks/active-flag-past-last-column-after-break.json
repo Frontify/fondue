@@ -1,0 +1,12 @@
+{"rule": "read-column-break-kept-key", "description": "read the first active column breaks as column break blocks and keep a later one as an undeclared key",
+"legacy": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "p", "breakAfterColumn": "active", "children": [{"text": "ipsum"}]},
+    {"type": "p", "children": [{"text": "dolor"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "breakAfterColumn": "active", "children": [{"text": "ipsum"}]},
+    {"type": "paragraph", "children": [{"text": "dolor"}]}],
+"columns": 2,
+"written": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "p", "breakAfterColumn": "active", "children": [{"text": "ipsum"}]},
+    {"type": "p", "children": [{"text": "dolor"}]}]}

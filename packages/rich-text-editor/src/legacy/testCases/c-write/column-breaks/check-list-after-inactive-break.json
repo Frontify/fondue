@@ -1,0 +1,7 @@
+{"rule": "write-column-break-check-list", "description": "report a check list joined to the one before it across a column break past the column count, which stays lossy",
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]},
+    {"type": "columnBreak"},
+    {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}],
+"written": [{"type": "checkbox-item", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "children": [{"text": "ipsum"}]}],
+"writeDiagnostics": [{"code": "inactive-column-break", "path": [1]}, {"code": "lost-block", "path": [2]}]}

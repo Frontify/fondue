@@ -40,7 +40,7 @@ export const ColorGradientInput = (
                     r: currentColor.red,
                     g: currentColor.green,
                     b: currentColor.blue,
-                    a: currentColor.alpha === undefined ? 1 : currentColor.alpha,
+                    a: currentColor.alpha ?? 1,
                 }}
                 onChange={(color) =>
                     onColorChange({

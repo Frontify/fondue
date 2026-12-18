@@ -1,0 +1,4 @@
+{"rule": "write-lost-block-code-block", "description": "write a code block as a paragraph that keeps its text and its line breaks",
+"document": [{"type": "codeBlock", "children": [{"text": "Lorem"}, {"type": "break"}, {"text": "ipsum"}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem\nipsum"}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}

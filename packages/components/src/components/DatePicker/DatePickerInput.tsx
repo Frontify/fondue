@@ -35,6 +35,11 @@ type DatePickerInputProps = {
      */
     onClick?: () => void;
     /**
+     * The text shown when no date is selected
+     * @default "Select Date"
+     */
+    placeholder?: string;
+    /**
      * The test id of the date picker input
      */
     'data-test-id'?: string;
@@ -48,6 +53,7 @@ export const DatePickerInput = (
         disabled = false,
         onClear,
         onClick,
+        placeholder,
         'data-test-id': dataTestId = 'date-picker-input',
         ...props
     }: DatePickerInputProps,
@@ -69,7 +75,7 @@ export const DatePickerInput = (
                 {displayString ? (
                     <span className={styles.dateName}>{displayString}</span>
                 ) : (
-                    <span>{t('DatePicker_selectDate')}</span>
+                    <span>{placeholder ?? t('DatePicker_selectDate')}</span>
                 )}
             </button>
             <div className={styles.actions}>

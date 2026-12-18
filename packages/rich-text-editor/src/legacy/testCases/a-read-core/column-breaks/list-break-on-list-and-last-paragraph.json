@@ -1,0 +1,6 @@
+{"rule": "read-column-break-active", "description": "keep the active break of a list's last item paragraph beside the list's own, so both are written back",
+"legacy": [{"type": "ul", "breakAfterColumn": "active", "children": [{"type": "li", "children": [{"type": "lic", "breakAfterColumn": "active", "children": [{"text": "a"}]}]}]}],
+"document": [{"type": "bulletList", "breakAfterColumn": "active", "children": [{"type": "listItem", "children": [{"type": "paragraph", "breakAfterColumn": "active", "children": [{"text": "a"}]}]}]},
+    {"type": "columnBreak"}],
+"columns": 3,
+"written": [{"type": "ul", "breakAfterColumn": "active", "children": [{"type": "li", "children": [{"type": "lic", "breakAfterColumn": "active", "children": [{"text": "a"}]}]}]}]}

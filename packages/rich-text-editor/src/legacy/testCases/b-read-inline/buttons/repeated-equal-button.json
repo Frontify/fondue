@@ -1,0 +1,4 @@
+{"rule": "read-button-kept-whole", "description": "put a space between a button and the equal button before it so they stay two buttons, and report it",
+"legacy": [{"type": "p", "children": [{"type": "button", "url": "https://example.com", "buttonStyle": "primary", "children": [{"text": "Go"}]}, {"type": "button", "url": "https://example.com", "buttonStyle": "primary", "children": [{"text": "Go"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Go", "link": {"href": "https://example.com", "appearance": "primary", "openInNewTab": true}}, {"text": " "}, {"text": "Go", "link": {"href": "https://example.com", "appearance": "primary", "openInNewTab": true}}]}],
+"outcome": "normalized", "diagnostics": [{"code": "button-repeated", "path": [0, 1]}]}

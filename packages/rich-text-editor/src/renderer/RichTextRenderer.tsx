@@ -2,45 +2,49 @@
 
 import { memo, type ReactNode, useMemo } from 'react';
 
-import {
-    buildPluginRegistry,
-    type PluginRegistry,
-    type RteBlockNode,
-    type RteDocumentOf,
-    type RtePlugin,
-} from '#/core';
+import { blockNode, documentRootSpec, type DocumentRootSpecOptions } from '#/codecs/html/documentTree';
+import { type RteBlockNode, type RteDocumentOf } from '#/core/model';
+import { type RtePlugin } from '#/core/plugin';
+import { buildContentRegistry, type ContentRegistry, type RteContent } from '#/core/schema';
 
-import { blockNode, documentRootSpec } from './documentTree';
 import { specToReact, toReact } from './toReact';
 
-export type RendererProps<TBlock extends RteBlockNode = RteBlockNode> = {
+export type RendererProps<TBlock extends RteBlockNode = RteBlockNode> = DocumentRootSpecOptions & {
     value: RteDocumentOf<TBlock>;
     /**
-     * The plugins whose markup draws the document — the editor's list. A node
+     * The plugins, or only their content, whose markup draws the document. A node
      * shows its `render.component`, else its `toHtml`. A node whose plugin is
      * missing is skipped (a block keeps its content), with a warning in development.
      */
-    plugins?: readonly RtePlugin[];
-    /** A class for the element the document sits in, beside the document's own. */
-    className?: string;
+    plugins: readonly (RtePlugin | RteContent)[];
 };
 
-type RegistryRendererProps = {
+type RegistryRendererProps = DocumentRootSpecOptions & {
     value: RteDocumentOf;
-    registry: PluginRegistry;
-    className?: string;
+    registry: ContentRegistry;
+};
+
+type BlockProps = {
+    block: RteBlockNode;
+    registry: ContentRegistry;
 };
 
 /** One top-level block, memoized on the block itself: the editor keeps the same object for untouched blocks, so an edit redraws only its block. */
-const Block = memo(({ block, registry }: { block: RteBlockNode; registry: PluginRegistry }): ReactNode => {
+const Block = memo(({ block, registry }: BlockProps): ReactNode => {
     const drawn = blockNode(block, registry, { useComponents: true });
     return drawn === null ? null : toReact([drawn]);
 });
 
 /** The renderer for an already built registry, so the editor's readonly view doesn't gather plugins twice. */
-export const RegistryRenderer = ({ value, registry, className }: RegistryRendererProps): ReactNode =>
+export const RegistryRenderer = ({
+    id,
+    value,
+    registry,
+    className,
+    'data-test-id': dataTestId,
+}: RegistryRendererProps): ReactNode =>
     specToReact(
-        documentRootSpec(registry, className),
+        documentRootSpec(registry, { id, className, 'data-test-id': dataTestId }),
         // Blocks carry no id; position is the only key, and the memo skips unchanged ones.
         // eslint-disable-next-line @eslint-react/no-array-index-key
         value.blocks.map((block, index) => <Block key={index} block={block} registry={registry} />),
@@ -48,10 +52,15 @@ export const RegistryRenderer = ({ value, registry, className }: RegistryRendere
 
 /** A stored document as React, with no editing engine: readonly display, client or server. */
 export const RichTextRenderer = <TBlock extends RteBlockNode = RteBlockNode>({
+    id,
     value,
-    plugins = [],
+    plugins,
     className,
+    'data-test-id': dataTestId,
 }: RendererProps<TBlock>): ReactNode => {
-    const registry = useMemo(() => buildPluginRegistry(plugins), [plugins]);
-    return <RegistryRenderer value={value} registry={registry} className={className} />;
+    const registry = useMemo(() => buildContentRegistry(plugins), [plugins]);
+
+    return (
+        <RegistryRenderer id={id} value={value} registry={registry} className={className} data-test-id={dataTestId} />
+    );
 };

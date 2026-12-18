@@ -1,0 +1,4 @@
+{"rule": "proof-census-coverage", "description": "convert an empty comment as the editor stores it and write it back unchanged",
+"legacy": [{"type": "p", "children": [{"text": ""}]}],
+"document": [{"type": "paragraph", "children": []}],
+"written": [{"type": "p", "children": [{"text": ""}]}]}

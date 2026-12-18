@@ -1,0 +1,5 @@
+{"rule": "write-column-break", "description": "write a column break after a list on the last paragraph of its last item",
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}, {"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]},
+    {"type": "columnBreak"}],
+"columns": 2,
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}]}, {"type": "li", "children": [{"type": "lic", "breakAfterColumn": "active", "children": [{"text": "ipsum"}]}]}]}]}
