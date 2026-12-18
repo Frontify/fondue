@@ -27,7 +27,7 @@ import { EXTRA_ATTR } from '../schema/documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from '../schema/grid';
 import { labelledItemList, isCodeType } from '../schema/nodeKinds';
 
-import { autolinkOnEnter, markPatternRule } from './autolink';
+import { markPatternOnEnter, markPatternRule } from './markPatternKeys';
 import {
     isInExcludedMark,
     type RuleContext,
@@ -87,7 +87,7 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
             Backspace: undoInputRule,
         }),
         // 2
-        ...autolinkOnEnter(registry, schema),
+        ...markPatternOnEnter(registry, schema),
         // 3
         // A block of code holds a line break as text, so a feature's Shift-Enter break stays out of it.
         keymap({ [NEW_LINE_IN_CODE_KEY]: newlineInCode }),
