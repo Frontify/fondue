@@ -51,8 +51,8 @@ const NEW_LINE_IN_CODE_KEY = 'Shift-Enter';
  * 0. Every handler below steps aside for keys that enter text rather than
  *    command the editor (an input method's, AltGr combinations).
  * 1. Undo / redo, and Backspace right after a typing rewrite (takes the rewrite back).
- * 2. Enter and Shift-Enter link the address before the caret once the key has acted;
- *    Backspace right after takes the link back.
+ * 2. Enter and Shift-Enter mark the token before the caret once the key has acted;
+ *    Backspace right after takes the mark back.
  * 3. Shift-Enter in a block of code, then feature hotkeys (Mod-b, ...). Before the list keys so a feature can take a
  *    key lists would claim (`blurOnBreak` takes Enter).
  * 4. Grid keys, then list keys; each only when a grid or a list exists. Grid
