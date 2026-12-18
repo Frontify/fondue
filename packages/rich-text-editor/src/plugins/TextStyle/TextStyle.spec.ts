@@ -42,6 +42,15 @@ describe('the text style plugin looks', () => {
         });
     });
 
+    it('sets a custom property for the bar and the space at the start of a quote', () => {
+        const plugin = textStylePlugin({ look: { quote: { borderInlineStartWidth: '0', paddingInlineStart: '0' } } });
+
+        expect(plugin.content?.contentProperties).toEqual({
+            '--rte-quote-border-inline-start-width': '0',
+            '--rte-quote-padding-inline-start': '0',
+        });
+    });
+
     it('carries the body look of a plugin that offers no styles, and adds nothing else', () => {
         const plugin = textStylePlugin({ styles: [], look: { body: { fontSize: '16px' } } });
 
@@ -67,6 +76,14 @@ describe('the text style plugin looks', () => {
     });
 });
 
+describe('the text style hotkeys', () => {
+    it('name each style in English words for the keyboard reference', () => {
+        const labels = Object.values(textStylePlugin().hotkeys ?? {}).map(({ label }) => label);
+
+        expect(labels).toEqual(['Paragraph', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4']);
+    });
+});
+
 describe('the text style content', () => {
     it('hands out one shared content when given no looks', () => {
         expect(textStyleContent()).toBe(textStyleContent({}));
@@ -81,6 +98,12 @@ describe('the text style content', () => {
     it('refuses a value that could break out of its declaration', () => {
         expect(() => textStyleContent({ look: { quote: { color: 'red; display: none' } } })).toThrow(
             /"color".*"quote"/,
+        );
+    });
+
+    it('refuses a bar width that could break out of its declaration', () => {
+        expect(() => textStyleContent({ look: { quote: { borderInlineStartWidth: '1px; display: none' } } })).toThrow(
+            /"borderInlineStartWidth".*"quote"/,
         );
     });
 });

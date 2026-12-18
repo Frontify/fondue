@@ -10,6 +10,13 @@ const SCROLLAREA_CONTENT_TEST_ID = 'fondue-scroll-area-content';
 const SCROLLAREA_SCROLLBAR_VERTICAL_TEST_ID = 'fondue-scroll-area-vertical-scrollbar';
 const SCROLLAREA_SCROLLBAR_HORIZONTAL_TEST_ID = 'fondue-scroll-area-horizontal-scrollbar';
 
+// The top and bottom offsets of the fades, in pixels. A hidden fade sits 32px outside the viewport.
+const readFadeOffsets = (element: HTMLElement) => {
+    const { maskPosition, maskSize } = getComputedStyle(element);
+    const readPixels = (value = '') => Math.abs(Number(/(-?[\d.]+)px\)?$/.exec(value.trim())?.[1] ?? 0));
+    return { top: readPixels(maskPosition.split(',')[1]), bottom: readPixels(maskSize.split(',')[0]) };
+};
+
 test('renders with default props', async ({ mount }) => {
     const wrapper = await mount(
         <ScrollArea data-test-id={SCROLLAREA_ROOT_TEST_ID}>
@@ -170,7 +177,7 @@ test('scrolls content vertically by dragging the scrollbar thumb', async ({ moun
 
     const newFirstParagraphBox = await firstParagraph.boundingBox();
 
-    expect(newFirstParagraphBox?.y).toBeLessThan(initialFirstParagraphBox?.y || 0);
+    expect(newFirstParagraphBox?.y).toBeLessThan(initialFirstParagraphBox?.y ?? 0);
 });
 
 test('scrolls content horizontally by dragging the scrollbar thumb', async ({ mount, page }) => {
@@ -207,7 +214,7 @@ test('scrolls content horizontally by dragging the scrollbar thumb', async ({ mo
     await page.mouse.up();
 
     const newTextBox = await longText.boundingBox();
-    expect(newTextBox?.x).toBeLessThan(initialTextBox?.x || 0);
+    expect(newTextBox?.x).toBeLessThan(initialTextBox?.x ?? 0);
 });
 
 test('renders corner when both scrollbars are visible', async ({ mount }) => {
@@ -307,7 +314,7 @@ test('renders with gutter', async ({ mount }) => {
     const componentElement = await component.boundingBox();
     const contentElement = await component.getByTestId(SCROLLAREA_CONTENT_TEST_ID).boundingBox();
 
-    expect(componentElement?.width).toBe((contentElement?.width || 0) + 10);
+    expect(componentElement?.width).toBe((contentElement?.width ?? 0) + 10);
 });
 
 test('renders with gutter when type is always', async ({ mount }) => {
@@ -324,7 +331,7 @@ test('renders with gutter when type is always', async ({ mount }) => {
     const componentElement = await component.boundingBox();
     const contentElement = await component.getByTestId(SCROLLAREA_CONTENT_TEST_ID).boundingBox();
 
-    expect(componentElement?.width).toBe((contentElement?.width || 0) + 10);
+    expect(componentElement?.width).toBe((contentElement?.width ?? 0) + 10);
 });
 
 test('programmatically scrolls vertically using ref', async ({ mount }) => {
@@ -398,4 +405,74 @@ test('reads scroll position and dimensions via viewport ref', async ({ mount }) 
     expect(scrollInfo.scrollLeft).toBe(50);
     expect(scrollInfo.scrollHeight).toBeGreaterThan(300);
     expect(scrollInfo.scrollWidth).toBeGreaterThan(300);
+});
+
+test('should fade each edge only while there is more content in that direction', async ({ mount }) => {
+    const wrapper = await mount(
+        <ScrollArea maxHeight="300px" showShadow data-test-id={SCROLLAREA_ROOT_TEST_ID}>
+            <div style={{ height: '1000px' }}>Scrollable content</div>
+        </ScrollArea>,
+    );
+    const viewport = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
+
+    for (const { scrollTop, offsets } of [
+        { scrollTop: 0, offsets: { top: 32, bottom: 0 } },
+        { scrollTop: 16, offsets: { top: 16, bottom: 0 } },
+        { scrollTop: 300, offsets: { top: 0, bottom: 0 } },
+        { scrollTop: 700, offsets: { top: 0, bottom: 32 } },
+        { scrollTop: 0, offsets: { top: 32, bottom: 0 } },
+    ]) {
+        await viewport.evaluate((element, top) => {
+            element.scrollTop = top;
+        }, scrollTop);
+        await expect(async () => {
+            expect(await viewport.evaluate(readFadeOffsets)).toEqual(offsets);
+        }).toPass({ timeout: 5000 });
+    }
+});
+
+test('should fade the content only once it overflows', async ({ mount }) => {
+    const wrapper = await mount(
+        <ScrollArea maxHeight="300px" showShadow data-test-id={SCROLLAREA_ROOT_TEST_ID}>
+            <div data-test-id={SCROLLAREA_CONTENT_TEST_ID} style={{ height: '100px' }}>
+                Scrollable content
+            </div>
+        </ScrollArea>,
+    );
+    const viewport = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
+
+    await expect(async () => {
+        expect(await viewport.evaluate(readFadeOffsets)).toEqual({ top: 32, bottom: 32 });
+    }).toPass({ timeout: 5000 });
+
+    await wrapper.getByTestId(SCROLLAREA_CONTENT_TEST_ID).evaluate((element) => {
+        element.style.height = '1000px';
+    });
+    await expect(async () => {
+        expect(await viewport.evaluate(readFadeOffsets)).toEqual({ top: 32, bottom: 0 });
+    }).toPass({ timeout: 5000 });
+});
+
+test('should let scripts read the computed mask', async ({ mount }) => {
+    const wrapper = await mount(
+        <ScrollArea maxHeight="300px" showShadow data-test-id={SCROLLAREA_ROOT_TEST_ID}>
+            <div style={{ height: '1000px' }}>Scrollable content</div>
+        </ScrollArea>,
+    );
+
+    // WebKit crashes here when the mask layers have uneven value lists. Accessibility checkers read this value.
+    const mask = await wrapper
+        .getByTestId(SCROLLAREA_VIEWPORT_TEST_ID)
+        .evaluate((element) => getComputedStyle(element).getPropertyValue('mask'));
+    expect(mask).toContain('linear-gradient');
+});
+
+test('should not mask the content without showShadow', async ({ mount }) => {
+    const wrapper = await mount(
+        <ScrollArea maxHeight="300px" data-test-id={SCROLLAREA_ROOT_TEST_ID}>
+            <div style={{ height: '1000px' }}>Scrollable content</div>
+        </ScrollArea>,
+    );
+
+    await expect(wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID)).toHaveCSS('mask-image', 'none');
 });

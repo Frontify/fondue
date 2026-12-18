@@ -6,15 +6,16 @@ import {
     defineContent,
     defineMark,
     definePlugin,
-    LOOK_PROPERTIES,
     lookProperties,
+    type MarkdownDelimiters,
+    type MarkdownMarkContent,
     type RteContent,
     type RteHotkey,
-    type TextLook,
 } from '#/core';
+import { translatedLabel } from '#/ui/translation';
 
 import { withoutDecorationLine } from '../shared/helpers/declaredStyle';
-import { isLinkablePaste, isSafeHref, LINKABLE_ADDRESS, toHref } from '../shared/helpers/href';
+import { isLinkablePaste, isSafeHref, LINKABLE_ADDRESS, markdownDestination, toHref } from '../shared/helpers/href';
 
 import { LinkEditor } from './components/LinkEditor';
 import { LinkToolbarButton } from './components/LinkToolbarButton';
@@ -25,11 +26,14 @@ import {
     type ButtonLook,
     isLinkAppearance,
     linkClassName,
+    linkLookClassName,
     NO_APPEARANCES,
+    TEXT_LINK_LOOK_FIELDS,
+    type TextLinkLook,
 } from './helpers/appearance';
 import { type LinkSearch } from './helpers/destination';
 import { openNewLinkForm } from './helpers/newLinkForms';
-import { NEW_TAB_REL, NEW_TAB_TARGET } from './helpers/newTab';
+import { NEW_TAB_REL, NEW_TAB_TARGET, opensInNewTab } from './helpers/newTab';
 import {
     ALL_LINK_APPEARANCES,
     type ButtonLink,
@@ -46,11 +50,6 @@ export type LinkMark = {
      */
     link?: LinkValue;
 };
-
-/**
- * How text links look. A link keeps its underline, and vertical margins do nothing on inline text, so neither is a field.
- */
-export type TextLinkLook = Omit<TextLook, 'textDecoration' | 'marginTop' | 'marginBottom'>;
 
 /** How each kind of link looks. */
 export type LinkLook = {
@@ -72,8 +71,8 @@ export type LinkContentOptions = {
     /**
      * How each kind of link looks in the editor, the readonly view and the HTML export. Values are CSS strings, so
      * `var(--f-theme-settings-button-primary-color)` works and wrapper overrides keep working. A kind, button style or
-     * field left out keeps Fondue's look. A value that is empty or can end its CSS declaration early throws an error
-     * that names the field. A look never offers a kind: `look.button` alone only styles buttons already stored.
+     * field left out keeps Fondue's look. A value that `isAllowedLookValue` rejects throws an error that
+     * names the field. A look never offers a kind: `look.button` alone only styles buttons already stored.
      */
     look?: LinkLook;
 };
@@ -99,6 +98,31 @@ type LinkAnchorAttrs = {
     href?: string;
     target?: string;
     rel?: string;
+};
+
+const MAILTO_PREFIX = 'mailto:';
+
+const WEB_AUTOLINK = /^https?:[^\s<>]*$/i;
+
+const EMAIL_LOCAL_PART = String.raw`[a-z0-9.!#$%&'*+/=?^_\`{|}~-]+`;
+
+const DOMAIN_LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+
+/** CommonMark's email autolink: its local part, then dot-joined domain labels of at most 63 characters. */
+const EMAIL_AUTOLINK = new RegExp(String.raw`^mailto:${EMAIL_LOCAL_PART}@${DOMAIN_LABEL}(?:\.${DOMAIN_LABEL})*$`, 'i');
+
+/** The Markdown a link writes: `<address>` when its bare text is the address, `[text](address)` otherwise. */
+const writeLink = (href: string, { text, marked }: MarkdownMarkContent): MarkdownDelimiters => {
+    let shownAddress = href;
+    if (href.startsWith(MAILTO_PREFIX)) {
+        shownAddress = href.slice(MAILTO_PREFIX.length);
+    }
+
+    if (!marked && (WEB_AUTOLINK.test(href) || EMAIL_AUTOLINK.test(href)) && text === shownAddress) {
+        return { open: '<', close: '>', literal: true };
+    }
+
+    return { open: '[', close: `](${markdownDestination(href)})`, linkText: true };
 };
 
 /** A stored document may hold anything here (`{}`, `true`), so its shape is not taken on trust. */
@@ -152,7 +176,7 @@ const linkFromElement = (element: Element, appearances: readonly LinkAppearance[
 
     let textLink: TextLink = { href };
 
-    if (element.getAttribute('target') === NEW_TAB_TARGET) {
+    if (opensInNewTab(element.getAttribute('target'))) {
         textLink = { href, openInNewTab: true };
     }
 
@@ -185,6 +209,26 @@ const linkMarkFor = (appearances: readonly LinkAppearance[]): MarkDefinition =>
         defaultStyles: LINK_DEFAULT_STYLES,
 
         parse: [{ tag: 'a[href]', value: (element) => linkFromElement(element, appearances) }],
+
+        markdown: {
+            read: [
+                {
+                    token: 'link_open',
+                    value: ({ attrs }) => {
+                        if (isSafeHref(attrs.href)) {
+                            return { href: attrs.href };
+                        }
+                        return null;
+                    },
+                },
+            ],
+            write: ({ href }, content) => {
+                if (isSafeHref(href)) {
+                    return writeLink(href, content);
+                }
+                return null;
+            },
+        },
     });
 
 // Shared so every link content with the same offer declares the very same mark, which the registry requires.
@@ -245,8 +289,9 @@ export const linkContent = ({ kinds = DEFAULT_LINK_KINDS, look }: LinkContentOpt
 
     return defineContent({
         marks: { link: mark },
+        contentClassName: linkLookClassName(look?.text ?? {}, look?.button ?? {}),
         contentProperties: {
-            ...lookProperties(LINK_LOOK_NAME, look?.text ?? {}, LOOK_PROPERTIES),
+            ...lookProperties(LINK_LOOK_NAME, look?.text ?? {}, TEXT_LINK_LOOK_FIELDS),
             ...buttonLookProperties(look?.button ?? {}),
         },
     });
@@ -297,7 +342,7 @@ export const linkPlugin = ({ search, kinds = DEFAULT_LINK_KINDS, look }: LinkPlu
         toolbarGroup: 'link',
         toolbar: [
             {
-                label: 'Link',
+                label: translatedLabel('RichTextEditor_link'),
                 shortcut: HOTKEY,
                 render: (props) => <LinkToolbarButton {...props} search={search} appearances={appearances} />,
             },

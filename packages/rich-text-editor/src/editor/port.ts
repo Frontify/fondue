@@ -11,6 +11,8 @@ import { type ReactNode } from 'react';
 
 import { type EditorControlApi, type PluginRegistry, type RteDocumentOf } from '#/core';
 
+export const REQUIRED_LIST_ITEM_LABEL = Symbol('required-list-item-label');
+
 /** What an engine adapter implements: put an editable document in a container. */
 export type MountDocument = (options: MountOptions) => MountedDocument;
 
@@ -25,6 +27,9 @@ export type ParseHtmlDocumentOptions = {
     document: Document;
 };
 
+/** An `undefined` value leaves the attribute unset. */
+export type ElementAttributes = Readonly<Record<string, string | undefined>>;
+
 export type MountOptions = {
     container: HTMLElement;
     initialDoc: RteDocumentOf;
@@ -35,7 +40,7 @@ export type MountOptions = {
     /** Class the placeholder decoration carries. */
     placeholderClassName: string;
     /** Attributes for the editable element: its classes (the editor's own plus the plugins'; the adapter does no styling) and accessible name. Starting value; change it later through `setAttributes`. */
-    attributes: Readonly<Record<string, string>>;
+    attributes: ElementAttributes;
     /** The document changed through editing. */
     onDocChange: (doc: RteDocumentOf) => void;
     /** The editor now shows this document from the host: the initial one, or one `setDoc` took rather than ignored as its own. */
@@ -45,14 +50,19 @@ export type MountOptions = {
     viewPortals: ViewPortals;
 };
 
+/** The plugins' editing views, by node type; what a mounted editor follows without being rebuilt. */
+export type EditViewMaps = Pick<PluginRegistry, 'edits' | 'drafts'>;
+
 export type MountedDocument = {
     handle: EditorHandle;
     /** Replace the content with an externally set document (the controlled `value`). */
     setDoc(doc: RteDocumentOf): void;
     /** Change the text shown while the document is empty. Empty string means none. */
     setPlaceholder(placeholder: string): void;
+    /** Make the plugins' `edit` and `drafts` views follow the latest registry, without rebuilding the editor. */
+    setEditViews(views: EditViewMaps): void;
     /** Replace the further attributes of the editable element. */
-    setAttributes(attributes: Readonly<Record<string, string>>): void;
+    setAttributes(attributes: ElementAttributes): void;
     destroy(): void;
 };
 
@@ -74,8 +84,8 @@ export type EditorHandle = {
     selectionRect(): FloatingRect;
     /** The document as it stands now, as the host would be handed it. */
     document(): RteDocumentOf;
-    /** Focus the text with the caret after its last character, as when the editor comes back after a crash. */
-    focusAtEnd(): void;
+    /** Whether the engine is torn down. A handle can outlive its engine by one render. */
+    isDestroyed(): boolean;
 };
 
 /**

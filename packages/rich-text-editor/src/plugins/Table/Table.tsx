@@ -10,12 +10,14 @@ import {
     definePlugin,
     type EditorControlApi,
     gridSpanOf,
+    type MarkdownLinePrefix,
     PARAGRAPH,
     type RteBlockNode,
     type ToolbarItemProps,
 } from '#/core';
 import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
+import { translatedLabel } from '#/ui/translation';
 
 import { TableMenu } from './components/TableMenu';
 import { isInTable } from './helpers/isInTable';
@@ -61,9 +63,8 @@ export type TableHeaderBlock<TContent extends RteBlockNode = RteBlockNode> = Cel
     scope?: HeaderScope;
 };
 
-/** Until the editor's locale files exist, like every shipped plugin. */
-const TABLE_LABEL = 'Table';
-const INSERT_TABLE_LABEL = 'Insert table';
+/** The readonly view's name. It belongs to the content, whose language the renderer does not know, so it stays English. */
+const TABLE_REGION_LABEL = 'Table';
 
 type SpanValue = { colspan: number; rowspan: number };
 type HeaderValue = SpanValue & { scope: HeaderScope };
@@ -89,6 +90,16 @@ const spansOfElement = (element: HTMLElement): SpanValue => ({
     rowspan: gridSpanOf(element.getAttribute('rowspan')),
 });
 
+const MARKDOWN_PREFIX: MarkdownLinePrefix = { first: '', rest: '' };
+
+const writeMarkdownHeader = (value: HeaderValue): MarkdownLinePrefix | null => {
+    if (value.scope === 'row') {
+        return null;
+    }
+
+    return MARKDOWN_PREFIX;
+};
+
 const scopeOf = (element: HTMLElement): HeaderScope => (element.getAttribute('scope') === 'row' ? 'row' : 'col');
 
 type ReadonlyTableProps = { children?: ReactNode };
@@ -96,7 +107,7 @@ type ReadonlyTableProps = { children?: ReactNode };
 const ReadonlyTable = ({ children }: ReadonlyTableProps): ReactNode => (
     // Keyboard-reachable, or a table wider than the page could not be scrolled without a mouse.
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-    <section tabIndex={0} aria-label={TABLE_LABEL} className={styles.scroll}>
+    <section tabIndex={0} aria-label={TABLE_REGION_LABEL} className={styles.scroll}>
         <table className={styles.table}>
             <tbody>{children}</tbody>
         </table>
@@ -122,12 +133,14 @@ export const tableContent = defineContent({
             }),
             parse: [{ tag: 'table' }],
             render: { component: ReadonlyTable },
+            markdown: { read: [{ token: 'table_open' }], write: () => MARKDOWN_PREFIX },
         }),
         tableRow: defineBlock({
             content: { parts: ['tableCell', 'tableHeader'] },
             gridRole: 'row',
             toHtml: () => ({ tag: 'tr', children: true }),
             parse: [{ tag: 'tr' }],
+            markdown: { read: [{ token: 'tr_open' }], write: () => MARKDOWN_PREFIX },
         }),
         tableCell: defineBlock<SpanValue>({
             content: { blocks: [PARAGRAPH, ANY_LIST] },
@@ -139,6 +152,7 @@ export const tableContent = defineContent({
                 children: true,
             }),
             parse: [{ tag: 'td', value: spansOfElement }],
+            markdown: { read: [{ token: 'td_open' }], write: () => MARKDOWN_PREFIX },
         }),
         tableHeader: defineBlock<HeaderValue>({
             content: { blocks: [PARAGRAPH, ANY_LIST] },
@@ -150,6 +164,7 @@ export const tableContent = defineContent({
                 children: true,
             }),
             parse: [{ tag: 'th', value: (element) => ({ ...spansOfElement(element), scope: scopeOf(element) }) }],
+            markdown: { read: [{ token: 'th_open' }], write: writeMarkdownHeader },
         }),
     },
 });
@@ -192,17 +207,17 @@ export const tablePlugin = () =>
         content: tableContent,
         toolbarGroup: 'insert',
         toolbar: [
-            { label: INSERT_TABLE_LABEL, render: InsertTableButton },
+            { label: translatedLabel('RichTextEditor_tableInsert'), render: InsertTableButton },
             {
-                label: TABLE_LABEL,
+                label: translatedLabel('RichTextEditor_table'),
                 floating: 'inline',
-                render: ({ api, selection }) => <TableMenu api={api} selection={selection} />,
+                render: ({ api, selection, label }) => <TableMenu api={api} selection={selection} label={label} />,
             },
         ],
         commands: [
             {
                 id: 'table',
-                label: TABLE_LABEL,
+                label: translatedLabel('RichTextEditor_table'),
                 icon: IconTable,
                 keywords: ['grid', 'rows', 'columns', 'spreadsheet'],
                 group: 'insert',

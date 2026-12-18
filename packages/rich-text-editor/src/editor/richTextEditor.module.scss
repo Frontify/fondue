@@ -7,8 +7,11 @@
 // editor is its content; a host that wants a field draws the box around it.
 // One exception: the sticky top toolbar paints the surface colour, so text scrolled under it stays hidden.
 
-// 4px shorter than the regular Button, as the design draws it.
-$separator-size: 2rem;
+// 4px shorter than the toolbar's small Button, as the design draws it.
+$separator-size: 1.25rem;
+
+// How far a focus outline inside the content reaches past its element: the table's 2px offset plus its border width.
+$focus-outline-reach: calc(2px + var(--border-width-default));
 
 /**
  * Wraps the toolbar, the content and the floating bar so the editor has one
@@ -26,6 +29,16 @@ $separator-size: 2rem;
  */
 .body {
     isolation: isolate;
+}
+
+/** With `maxRows`, the content scrolls below the toolbar; `lh` here is the document's line height. */
+.body[data-max-rows='true'] .content {
+    // Room for a focus outline at the edge, taken back by the margin.
+    box-sizing: content-box;
+    padding: $focus-outline-reach;
+    margin: calc(-1 * #{$focus-outline-reach});
+    max-block-size: calc(var(--max-rows) * 1lh);
+    overflow-y: auto;
 }
 
 /** Why the content cannot be edited, kept off its first line like the toolbar. */
@@ -59,6 +72,12 @@ $separator-size: 2rem;
         background-color: var(--color-surface-default);
     }
 
+    /** A divider shows only between two sections that draw: one before it and one right after it. */
+    > :is(.group:has(> .slot:not(:empty)), :not(.group, .separator))
+        ~ .separator:is(:has(+ .group > .slot:not(:empty)), :has(+ :not(.group, .separator))) {
+        display: flex;
+    }
+
     @media print {
         display: none;
     }
@@ -71,9 +90,9 @@ $separator-size: 2rem;
     gap: var(--spacing-xx-small);
 }
 
-/** The divider between two groups of the row. */
+/** The divider between two groups of the row; hidden until the toolbar rule shows it. */
 .separator {
-    display: flex;
+    display: none;
     flex: none;
     block-size: $separator-size;
 }
@@ -83,6 +102,12 @@ $separator-size: 2rem;
     display: flex;
     flex: none;
     align-items: center;
+}
+
+/** A control that draws nothing, or a group of only such controls, takes no place. */
+.slot:empty,
+.group:not(:has(> .slot:not(:empty))) {
+    display: none;
 }
 
 /** More, and the zero-size spot below it its controls are parked in; a flyout they open hangs from here. */
@@ -149,6 +174,11 @@ $separator-size: 2rem;
         cursor: text;
     }
 
+    // Host stylesheets such as Tailwind's preflight set `:-moz-focusring`, which beats the class alone.
+    &:focus-visible {
+        outline: none;
+    }
+
     /** Forced colours flatten a host's border change on focus; a transparent outline turns visible there. */
     @media (forced-colors: active) {
         &:focus {
@@ -156,9 +186,10 @@ $separator-size: 2rem;
         }
     }
 
-    /** The float and zero height keep it out of the caret's way; the engine sets the text. */
+    /** Full width so the text follows the block's alignment and direction; zero height keeps the caret on the block's first line. */
     .placeholder::before {
         float: left;
+        width: 100%;
         height: 0;
         color: var(--color-secondary-default);
         pointer-events: none;

@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { IconQuestionMarkCircle, type FondueIconProps as IconProps, IconSize } from '@frontify/fondue-icons';
+import { IconQuestionMarkCircle, type FondueIconProps as IconProps } from '@frontify/fondue-icons';
 import { type ReactElement, cloneElement } from 'react';
 
 import { LegacyTooltip, type LegacyTooltipProps } from '@components/LegacyTooltip/LegacyTooltip';
@@ -43,7 +43,7 @@ const tooltipHoverClasses = {
  */
 export const TooltipIcon = ({
     tooltip,
-    iconSize = IconSize.Size16,
+    iconSize = 16,
     triggerIcon = <IconQuestionMarkCircle />,
     triggerStyle = TooltipIconTriggerStyle.Primary,
     'data-test-id': dataTestId = 'tooltip-icon',

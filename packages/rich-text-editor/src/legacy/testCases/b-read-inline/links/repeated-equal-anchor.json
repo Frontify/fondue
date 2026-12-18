@@ -1,0 +1,4 @@
+{"rule": "read-link-anchor", "description": "read an anchor and the equal anchor before it as one link and report it",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "children": [{"text": "Go"}]}, {"type": "a", "url": "/page", "children": [{"text": "Go"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "GoGo", "link": {"href": "/page"}}]}],
+"outcome": "normalized", "diagnostics": [{"code": "link-merged", "path": [0, 1]}]}

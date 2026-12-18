@@ -3,6 +3,7 @@
 import { forwardRef, type ForwardedRef } from 'react';
 
 import { ComboboxBase, type ComboboxSharedProps } from './components/ComboboxBase';
+import { type SelectSize } from './components/SelectBase';
 import { useSingleSelect } from './hooks/useSingleSelect';
 
 export type ComboboxSingleProps = ComboboxSharedProps & {
@@ -19,10 +20,15 @@ export type ComboboxSingleProps = ComboboxSharedProps & {
      * The default value of the combobox component. Used for uncontrolled usages
      */
     defaultValue?: string;
+    /**
+     * Height and spacing of the trigger. Use small next to small buttons, for example in toolbars.
+     * @default 'medium'
+     */
+    size?: SelectSize;
 };
 
 const ComboboxSingleInput = (
-    { value, onSelect, defaultValue, ...rest }: ComboboxSingleProps,
+    { value, onSelect, defaultValue, size = 'medium', ...rest }: ComboboxSingleProps,
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
     const { selectedItemValues, selectItem, clear } = useSingleSelect(onSelect, value, defaultValue);
@@ -34,6 +40,7 @@ const ComboboxSingleInput = (
             selectedItemValues={selectedItemValues}
             onItemSelect={selectItem}
             onClear={clear}
+            size={size}
             {...rest}
         />
     );

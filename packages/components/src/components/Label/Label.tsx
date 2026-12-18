@@ -42,12 +42,14 @@ export const LabelComponent = (
 
     useLayoutEffect(() => {
         // prevent duplicated interactive elements within the hidden element
-        const interactiveElements = hiddenTextRef.current?.querySelectorAll('button,input,a,[tabindex]');
+        const interactiveElements = hiddenTextRef.current?.querySelectorAll<HTMLElement | SVGElement>(
+            'button,input,a,[tabindex]',
+        );
         if (interactiveElements) {
             for (const element of interactiveElements) {
                 element.setAttribute('tabindex', '-1');
                 element.setAttribute('id', '');
-                element.setAttribute('data-test-id', '');
+                element.dataset.testId = '';
             }
         }
     }, []);
@@ -80,7 +82,15 @@ export const LabelComponent = (
                 // Browsers only apply `for` to labelable elements, a contenteditable textbox is not one
                 if (isEditableTextbox(target)) {
                     target.focus();
+                    return;
                 }
+
+                // Same for a slider: `htmlFor` points at the Slider root, focus its first thumb
+                const sliderThumb =
+                    target.getAttribute('role') === 'slider'
+                        ? target
+                        : target.querySelector<HTMLElement>('[role="slider"]:not([aria-disabled="true"])');
+                sliderThumb?.focus();
             }}
             {...props}
         >

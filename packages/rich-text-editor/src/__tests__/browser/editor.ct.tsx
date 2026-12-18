@@ -1,12 +1,14 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/experimental-ct-react';
-import { type Page } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
 
-import { RichTextEditor, RichTextRenderer, type RteDocument } from '../../index';
+import { RichTextEditor, type RteDocument } from '../../index';
 
+import { scan } from './axeScan';
 import { EditorWithMentions, RendererWithMentions } from './editorWithMentions';
+
+import type AxeBuilder from '@axe-core/playwright';
 
 // Driven through the package's public API in a real browser: keys go in as
 // the browser sends them, so what the engine does with them is what a user gets.
@@ -153,18 +155,6 @@ const everyPluginDocument: RteDocument = {
     ],
 };
 
-// Page-level rules about the bare test page (no main landmark, no h1), not about the component.
-const PAGE_LEVEL_RULES = ['landmark-one-main', 'page-has-heading-one', 'region'];
-
-// WCAG 2.2 AA, the editor's bar: axe's defaults leave out its rules, `target-size` among them.
-const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-
-// Fondue's text field draws its placeholder under a transparent input, which axe cannot see through (5.7:1, measured by hand).
-const FIELD_PLACEHOLDER = '[data-test-id="fondue-text-input"] div[aria-hidden="true"]';
-
-const scan = (page: Page): AxeBuilder =>
-    new AxeBuilder({ page }).withTags(WCAG_22_AA).disableRules(PAGE_LEVEL_RULES).exclude(FIELD_PLACEHOLDER);
-
 const COLOR_CONTRAST = 'color-contrast';
 
 type AxeNode = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][number]['nodes'][number];
@@ -197,6 +187,16 @@ const violationsOf = async (page: Page): Promise<Violation[]> => {
     return found;
 };
 
+const TALL_DOCUMENT_PARAGRAPHS = 100;
+
+const tallDocument: RteDocument = {
+    version: 1,
+    blocks: Array.from({ length: TALL_DOCUMENT_PARAGRAPHS }, (_, index) => ({
+        type: 'paragraph' as const,
+        children: [{ text: `Paragraph ${index + 1}` }],
+    })),
+};
+
 test.describe('editor', () => {
     test('mounts editable', async ({ mount }) => {
         const component = await mount(<RichTextEditor />);
@@ -227,6 +227,55 @@ test.describe('editor', () => {
         await expect(editable.locator('strong')).toHaveText('strong');
     });
 
+    test('keeps delimiters inside words literal and formats standalone marks', async ({ mount, page }) => {
+        const component = await mount(<RichTextEditor />);
+        const editable = component.getByRole('textbox');
+
+        await editable.click();
+        await page.keyboard.type('logo_final_v2 3*5=5*3 *aside* _another_ **bold** __strong__');
+
+        await expect(editable).toHaveText('logo_final_v2 3*5=5*3 aside another bold strong');
+        await expect(editable.locator('em').allTextContents()).resolves.toEqual(['aside', 'another']);
+        await expect(editable.locator('strong').allTextContents()).resolves.toEqual(['bold', 'strong']);
+    });
+
+    test('keeps expanded delimiters inside words and formats them after inline code', async ({ mount, page }) => {
+        const component = await mount(<RichTextEditor />);
+        const editable = component.getByRole('textbox');
+
+        await editable.click();
+        await page.keyboard.type(
+            '2**3**2 2+~~x+~~y prefix`date`suffix foo**bar** *aside* _another_ **bold** __strong__ ~~strike~~ `run`**after**',
+        );
+
+        await expect(editable).toHaveText(
+            '2**3**2 2+~~x+~~y prefix`date`suffix foo**bar** aside another bold strong strike runafter',
+        );
+        await expect(editable.locator('code').allTextContents()).resolves.toEqual(['run']);
+        await expect(editable.locator('em').allTextContents()).resolves.toEqual(['aside', 'another']);
+        await expect(editable.locator('strong').allTextContents()).resolves.toEqual(['bold', 'strong', 'after']);
+        await expect(editable.locator('s').allTextContents()).resolves.toEqual(['strike']);
+    });
+
+    test('keeps the text typed after italic when one input closes a mark shortcut', async ({ mount, page }) => {
+        const errors: Error[] = [];
+        page.on('pageerror', (error) => errors.push(error));
+        const component = await mount(<RichTextEditor />);
+        const editable = component.getByRole('textbox');
+
+        await editable.click();
+        await page.keyboard.press('ControlOrMeta+i');
+        await page.keyboard.type('ital');
+        await page.keyboard.press('ControlOrMeta+i');
+        // One input with several characters, as a browser reports batched typing, dictation or autocorrect.
+        await page.keyboard.insertText(' * and *');
+
+        await expect(editable).toHaveText('ital  and ');
+        expect(await editable.textContent()).toBe('ital  and ');
+        expect(await editable.locator('em').allTextContents()).toEqual(['ital', ' and ']);
+        expect(errors).toEqual([]);
+    });
+
     test('links an address when a typed space replaces a selection', async ({ mount, page }) => {
         const component = await mount(<RichTextEditor />);
         const editable = component.getByRole('textbox');
@@ -249,6 +298,34 @@ test.describe('editor', () => {
         await page.keyboard.type('- item');
 
         await expect(editable.locator('ul > li')).toHaveText('item');
+    });
+
+    test('types after the last text when autoFocus is "end"', async ({ mount, page }) => {
+        const component = await mount(<RichTextEditor value={document} autoFocus="end" />);
+        const editable = component.getByRole('textbox');
+
+        await expect(editable).toBeFocused();
+        await page.keyboard.type(' more');
+
+        await expect(editable.locator('li').last()).toHaveText('Second more');
+    });
+
+    test('scrolls the caret into view when autoFocus is "end"', async ({ mount }) => {
+        const component = await mount(<RichTextEditor value={tallDocument} autoFocus="end" />);
+        const editable = component.getByRole('textbox');
+
+        await expect(editable).toBeFocused();
+        await expect(editable.locator('p').last()).toBeInViewport();
+    });
+
+    test('types before the first text when autoFocus is "start"', async ({ mount, page }) => {
+        const component = await mount(<RichTextEditor value={document} autoFocus="start" />);
+        const editable = component.getByRole('textbox');
+
+        await expect(editable).toBeFocused();
+        await page.keyboard.type('More ');
+
+        await expect(editable.locator('p').first()).toHaveText('More Hello bold and a link');
     });
 });
 
@@ -351,7 +428,7 @@ test.describe('accessibility', () => {
     for (const view of ['renderer', 'editor'] as const) {
         test(`inline code in muted text in the ${view} has no axe violations`, async ({ mount, page }) => {
             if (view === 'renderer') {
-                await mount(<RichTextRenderer value={mutedCode} />);
+                await mount(<RendererWithMentions value={mutedCode} />);
                 await expect(page.getByText('imageCaption code')).toBeVisible();
             } else {
                 await mount(<RichTextEditor value={mutedCode} />);
@@ -369,6 +446,31 @@ test.describe('accessibility', () => {
         await expect(page.getByRole('textbox')).toHaveAttribute('aria-placeholder', 'Write something');
         await expect(page.getByRole('toolbar')).toBeVisible();
 
+        expect(await violationsOf(page)).toEqual([]);
+    });
+
+    test('a labelled, required, invalid editor has no axe violations', async ({ mount, page }) => {
+        await mount(
+            <div>
+                <label id="summary-label" htmlFor="summary">
+                    Summary
+                </label>
+                <RichTextEditor
+                    id="summary"
+                    aria-labelledby="summary-label"
+                    aria-describedby="summary-error"
+                    aria-errormessage="summary-error"
+                    required
+                    status="error"
+                />
+                <p id="summary-error">Summary is required.</p>
+            </div>,
+        );
+        const editable = page.getByRole('textbox', { name: 'Summary' });
+
+        await expect(editable).toHaveAttribute('aria-required', 'true');
+        await expect(editable).toHaveAttribute('aria-invalid', 'true');
+        await expect(editable).toHaveAccessibleDescription('Summary is required.');
         expect(await violationsOf(page)).toEqual([]);
     });
 
@@ -401,21 +503,20 @@ test.describe('accessibility', () => {
         expect(await violationsOf(page)).toEqual(symbolicHeadings);
     });
 
-    test("the text style menu has only Fondue Select's known axe violation", async ({ mount, page }) => {
+    test('the text style menu has no axe violations', async ({ mount, page }) => {
         await mount(<RichTextEditor />);
         await page.getByRole('textbox').click();
         await page.getByRole('combobox', { name: 'Text style' }).click();
         await expect(page.getByRole('option', { name: 'Heading 1' })).toBeVisible();
 
-        // Known (FP-792): Fondue's Select opens its list in a dialog without a name; its target is a generated id.
-        expect(await violationsOf(page)).toEqual([{ rule: 'aria-dialog-name', target: expect.any(String) }]);
+        expect(await violationsOf(page)).toEqual([]);
     });
 
     test('the text colour flyout has no axe violations', async ({ mount, page }) => {
         await mount(<RichTextEditor />);
         await typeAndSelect(page, 'Hello');
-        await page.getByRole('button', { name: 'Text colour' }).click();
-        await expect(page.getByRole('group', { name: 'Suggested colours' }).getByRole('button').first()).toBeVisible();
+        await page.getByRole('button', { name: 'Text color' }).click();
+        await expect(page.getByRole('group', { name: 'Suggested colors' }).getByRole('button').first()).toBeVisible();
 
         expect(await violationsOf(page)).toEqual([]);
     });
@@ -475,5 +576,142 @@ test.describe('accessibility', () => {
         await expect(page.getByRole('dialog', { name: 'Emoji' })).toBeVisible();
 
         expect(await violationsOf(page)).toEqual([]);
+    });
+
+    test('the emoji flyout announces how many emoji match the search', async ({ mount, page }) => {
+        await mount(<RichTextEditor />);
+        await page.getByRole('textbox').click();
+        await page.getByRole('button', { name: 'Emoji' }).click();
+        const flyout = page.getByRole('dialog', { name: 'Emoji' });
+        const search = flyout.getByRole('searchbox', { name: 'Search emoji' });
+        const status = flyout.getByRole('status');
+
+        await search.fill('cat');
+        await expect(status).toHaveText('Results: 2');
+
+        await search.fill('zzzzqx');
+        await expect(status).toHaveText('No results');
+
+        await search.fill('');
+        await expect(status).toHaveText('');
+    });
+
+    test('the emoji flyout has no axe violations while searching', async ({ mount, page }) => {
+        test.slow();
+        await mount(<RichTextEditor />);
+        await page.getByRole('textbox').click();
+        await page.getByRole('button', { name: 'Emoji' }).click();
+        const flyout = page.getByRole('dialog', { name: 'Emoji' });
+        await flyout.getByRole('searchbox', { name: 'Search emoji' }).fill('cat');
+        await expect(flyout.getByRole('status')).toHaveText('Results: 2');
+
+        expect(await violationsOf(page)).toEqual([]);
+    });
+});
+
+const headingThreeDocument: RteDocument = {
+    version: 1,
+    blocks: [
+        { type: 'textStyle', style: 'heading3', children: [{ text: 'A heading' }] },
+        { type: 'paragraph', children: [{ text: 'A paragraph' }] },
+    ],
+};
+
+const openTextStyleList = async (page: Page): Promise<Locator> => {
+    await page.getByRole('textbox').locator('h3').click();
+    const combobox = page.getByRole('combobox', { name: 'Text style' });
+    await combobox.focus();
+    await page.keyboard.press('Enter');
+    await expect(combobox).toHaveAttribute('aria-expanded', 'true');
+    return combobox;
+};
+
+test.describe('text style list', () => {
+    test('keeps the list open and the style unchanged on ArrowRight and ArrowLeft', async ({ mount, page }) => {
+        await mount(<RichTextEditor value={headingThreeDocument} />);
+        const combobox = await openTextStyleList(page);
+        await page.keyboard.press('ArrowDown');
+
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowLeft');
+
+        await expect(combobox).toBeFocused();
+        await expect(combobox).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.getByRole('listbox')).toBeVisible();
+        await expect(page.getByRole('textbox').locator('h3')).toHaveText('A heading');
+    });
+
+    test('highlights the selected option when the list opens', async ({ mount, page }) => {
+        await mount(<RichTextEditor value={headingThreeDocument} />);
+        const combobox = await openTextStyleList(page);
+
+        const selected = page.getByRole('option', { name: 'Heading 3' });
+        const selectedId = await selected.getAttribute('id');
+        expect(selectedId).toBeTruthy();
+        await expect(combobox).toHaveAttribute('aria-activedescendant', selectedId ?? '');
+    });
+
+    test('moves to the option after the selected one on the first ArrowDown', async ({ mount, page }) => {
+        await mount(<RichTextEditor value={headingThreeDocument} />);
+        const combobox = await openTextStyleList(page);
+
+        await page.keyboard.press('ArrowDown');
+
+        const next = page.getByRole('option', { name: 'Heading 4' });
+        const nextId = await next.getAttribute('id');
+        expect(nextId).toBeTruthy();
+        await expect(combobox).toHaveAttribute('aria-activedescendant', nextId ?? '');
+    });
+
+    test('applies the shown style to every block the selection spans', async ({ mount, page }) => {
+        await mount(<RichTextEditor value={headingThreeDocument} />);
+        await page.getByRole('textbox').locator('h3').click();
+        await page.keyboard.press('Home');
+        await page.keyboard.press('Shift+ArrowDown');
+        await page.keyboard.press('Shift+End');
+        const combobox = page.getByRole('combobox', { name: 'Text style' });
+        await expect(combobox).toContainText('Heading 3');
+
+        await combobox.focus();
+        await page.keyboard.press('Enter');
+        await expect(combobox).toHaveAttribute('aria-expanded', 'true');
+        await page.keyboard.press('Enter');
+
+        await expect(page.getByRole('textbox').locator('h3')).toHaveCount(2);
+    });
+
+    test('has no dialog around the list', async ({ mount, page }) => {
+        await mount(<RichTextEditor value={headingThreeDocument} />);
+        await openTextStyleList(page);
+
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+    });
+
+    test('names the list "Text style"', async ({ mount, page }) => {
+        await mount(<RichTextEditor value={headingThreeDocument} />);
+        await openTextStyleList(page);
+
+        await expect(page.getByRole('listbox', { name: 'Text style' })).toBeVisible();
+    });
+
+    test('applies the highlighted option on Enter', async ({ mount, page }) => {
+        await mount(<RichTextEditor value={headingThreeDocument} />);
+        await openTextStyleList(page);
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Enter');
+
+        await expect(page.getByRole('textbox').locator('h4')).toHaveText('A heading');
+    });
+
+    test('closes on Escape, keeps focus on the combobox and leaves the style unchanged', async ({ mount, page }) => {
+        await mount(<RichTextEditor value={headingThreeDocument} />);
+        const combobox = await openTextStyleList(page);
+        await page.keyboard.press('ArrowDown');
+
+        await page.keyboard.press('Escape');
+
+        await expect(combobox).toHaveAttribute('aria-expanded', 'false');
+        await expect(combobox).toBeFocused();
+        await expect(page.getByRole('textbox').locator('h3')).toHaveText('A heading');
     });
 });

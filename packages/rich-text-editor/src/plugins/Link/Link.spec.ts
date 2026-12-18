@@ -15,6 +15,7 @@ import {
 import { APPEARANCES } from './helpers/appearance';
 import { ALL_LINK_APPEARANCES, type LinkKind } from './helpers/value';
 import { type LinkContentOptions, linkContent, linkPlugin, type LinkPluginOptions } from './Link';
+import styles from './link.module.scss';
 
 const BUTTON_KINDS: readonly LinkKind[] = ['text', 'button'];
 
@@ -122,7 +123,7 @@ const parseAnchor = (attributes: Record<string, string>, options?: LinkPluginOpt
 
     const rule = linkPlugin(options).content?.marks?.link?.parse[0];
 
-    if (rule === undefined || rule.tag === undefined || rule.value === undefined) {
+    if (rule?.tag === undefined || rule.value === undefined) {
         throw new Error('the link mark declares no rule that reads an anchor');
     }
 
@@ -172,6 +173,39 @@ describe('reading a pasted link', () => {
         expect(parseAnchor({ href: 'https://example.com', target: '_blank' })).toEqual({
             href: 'https://example.com',
             openInNewTab: true,
+        });
+    });
+
+    it('reads a new tab target in any letter case', () => {
+        for (const target of ['_BLANK', '_Blank']) {
+            expect(parseAnchor({ href: 'https://example.com', target })).toEqual({
+                href: 'https://example.com',
+                openInNewTab: true,
+            });
+        }
+    });
+
+    it('reads a _new target in any letter case as a new tab', () => {
+        for (const target of ['_new', '_NEW', '_New']) {
+            expect(parseAnchor({ href: 'https://example.com', target })).toEqual({
+                href: 'https://example.com',
+                openInNewTab: true,
+            });
+        }
+    });
+
+    it('reads any other target as the same tab', () => {
+        for (const target of ['_self', '_top', 'new', 'blank', 'some-window']) {
+            expect(parseAnchor({ href: 'https://example.com', target })).toEqual({
+                href: 'https://example.com',
+            });
+        }
+    });
+
+    it('reads a target that lowercases to _blank only outside ASCII as the same tab', () => {
+        // U+212A is the Kelvin sign, which Unicode lowercasing turns into k.
+        expect(parseAnchor({ href: 'https://example.com', target: '_blan\u212A' })).toEqual({
+            href: 'https://example.com',
         });
     });
 });
@@ -270,6 +304,27 @@ describe('the link content', () => {
         };
 
         expect(linkContent(options)).toEqual(linkPlugin(options).content);
+    });
+});
+
+describe('the link content class', () => {
+    const contentClassOf = (look: LinkPluginOptions['look']): string | undefined =>
+        linkPlugin({ look }).content?.contentClassName;
+
+    it('is not set when the look has no box or margin field', () => {
+        expect(contentClassOf({ text: { color: 'red' } })).toBeUndefined();
+    });
+
+    it('turns on the text link box for a padding field', () => {
+        expect(contentClassOf({ text: { paddingTop: '2px' } })).toBe(styles.linkBox);
+    });
+
+    it('turns on the text link box for a border style alone', () => {
+        expect(contentClassOf({ text: { borderStyle: 'solid' } })).toBe(styles.linkBox);
+    });
+
+    it('turns on the margins of the button whose look sets one', () => {
+        expect(contentClassOf({ button: { primary: { marginTop: '10px' } } })).toBe(styles.buttonPrimaryMargins);
     });
 });
 

@@ -1,0 +1,5 @@
+{"rule": "plain-text-skip-non-nodes", "description": "skip values that are neither a text nor an element",
+"legacy": [null,
+    {"type": "p", "children": [{"text": "Lorem"}, true]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "node-dropped", "path": [0]}, {"code": "node-dropped", "path": [1, 1]}], "plainText": {"status": "text", "text": "Lorem"}}

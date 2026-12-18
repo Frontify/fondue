@@ -126,10 +126,10 @@ test('should handle header with loading state', async ({ mount }) => {
     await expect(component.locator('th').getByTestId('fondue-loading-circle')).toBeVisible();
 });
 
-test('should handle sticky first column', async ({ mount }) => {
+test('should set aria-busy on the body', async ({ mount }) => {
     const wrapper = await mount(
         <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Body firstColumnSticky aria-busy>
+            <Table.Body aria-busy>
                 <Table.Row>
                     <Table.RowCell>Test</Table.RowCell>
                 </Table.Row>
@@ -138,71 +138,7 @@ test('should handle sticky first column', async ({ mount }) => {
     );
     const component = wrapper.getByTestId('table-root');
 
-    await expect(component.locator('tbody')).toHaveAttribute('data-first-column-sticky', 'true');
     await expect(component.locator('tbody')).toHaveAttribute('aria-busy', 'true');
-});
-
-test('should handle sticky first column and head', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Header sticky>
-                <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-            <Table.Body firstColumnSticky>
-                <Table.Row>
-                    <Table.RowCell>Test</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
-    const component = wrapper.getByTestId('table-root');
-
-    await expect(component.locator('thead')).toHaveAttribute('data-sticky', 'true');
-    await expect(component.locator('tbody')).toHaveAttribute('data-first-column-sticky', 'true');
-});
-
-test('should handle sticky right column', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Body lastColumnSticky>
-                <Table.Row>
-                    <Table.RowCell>Test 1</Table.RowCell>
-                    <Table.RowCell>Test 2</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
-    const component = wrapper.getByTestId('table-root');
-
-    await expect(component.locator('tbody')).toHaveAttribute('data-last-column-sticky', 'true');
-});
-
-test('should handle all sticky combinations', async ({ mount }) => {
-    const wrapper = await mount(
-        <Table.Root aria-label="Table" data-test-id="table-root">
-            <Table.Header sticky>
-                <Table.Row>
-                    <Table.HeaderCell>Name</Table.HeaderCell>
-                    <Table.HeaderCell>Value</Table.HeaderCell>
-                    <Table.HeaderCell>Actions</Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-            <Table.Body firstColumnSticky lastColumnSticky>
-                <Table.Row>
-                    <Table.RowCell>Test 1</Table.RowCell>
-                    <Table.RowCell>Test 2</Table.RowCell>
-                    <Table.RowCell>Test 3</Table.RowCell>
-                </Table.Row>
-            </Table.Body>
-        </Table.Root>,
-    );
-    const component = wrapper.getByTestId('table-root');
-
-    await expect(component.locator('thead')).toHaveAttribute('data-sticky', 'true');
-    await expect(component.locator('tbody')).toHaveAttribute('data-first-column-sticky', 'true');
-    await expect(component.locator('tbody')).toHaveAttribute('data-last-column-sticky', 'true');
 });
 
 test('should handle all HeaderCell configurations', async ({ mount }) => {
@@ -421,6 +357,42 @@ test('should handle keyboard navigation', async ({ mount, page }) => {
     await expect(component.getByTestId('action-btn-3')).toBeFocused();
 });
 
+test('should skip rows that are not focusable when tabbing', async ({ mount, page }) => {
+    const wrapper = await mount(
+        <Table.Root aria-label="Selectable rows">
+            <Table.Header>
+                <Table.Row>
+                    <Table.HeaderCell>Select</Table.HeaderCell>
+                    <Table.HeaderCell>Name</Table.HeaderCell>
+                </Table.Row>
+            </Table.Header>
+            <Table.Body>
+                <Table.Row focusable={false} data-test-id="row-1">
+                    <Table.RowCell>
+                        <input type="checkbox" aria-label="Select Test 1" data-test-id="checkbox-1" />
+                    </Table.RowCell>
+                    <Table.RowCell>Test 1</Table.RowCell>
+                </Table.Row>
+                <Table.Row focusable={false} data-test-id="row-2">
+                    <Table.RowCell>
+                        <input type="checkbox" aria-label="Select Test 2" data-test-id="checkbox-2" />
+                    </Table.RowCell>
+                    <Table.RowCell>Test 2</Table.RowCell>
+                </Table.Row>
+            </Table.Body>
+        </Table.Root>,
+    );
+
+    await expect(wrapper.getByTestId('row-1')).not.toHaveAttribute('tabindex');
+
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(wrapper.getByTestId('checkbox-1')).toBeFocused();
+
+    await page.keyboard.press('Tab');
+    await expect(wrapper.getByTestId('checkbox-2')).toBeFocused();
+});
+
 test('should set title when content is truncated', async ({ mount }) => {
     const wrapper = await mount(
         <div style={{ width: '200px' }}>
@@ -535,4 +507,128 @@ test('should not set data-has-horizontal-overflow when content does not overflow
     const component = wrapper.getByTestId('table-root');
 
     await expect(component).toHaveAttribute('data-has-horizontal-overflow', 'false');
+});
+
+test('should repeat the selected row highlight on sticky cells', async ({ mount }) => {
+    const wrapper = await mount(
+        <Table.Root aria-label="Test Table" data-test-id="table-root">
+            <Table.Body>
+                <Table.Row selected>
+                    <Table.RowCell sticky="start">Selected first</Table.RowCell>
+                    <Table.RowCell>Selected middle</Table.RowCell>
+                    <Table.RowCell sticky="end">Selected last</Table.RowCell>
+                </Table.Row>
+                <Table.Row>
+                    <Table.RowCell sticky="start">Idle first</Table.RowCell>
+                    <Table.RowCell>Idle middle</Table.RowCell>
+                    <Table.RowCell sticky="end">Idle last</Table.RowCell>
+                </Table.Row>
+            </Table.Body>
+        </Table.Root>,
+    );
+    const rows = wrapper.getByTestId('table-root').locator('tbody tr');
+    const highlight = /245, 204, 255/;
+
+    await expect(rows.nth(0).locator('td').first()).toHaveCSS('background-image', highlight);
+    await expect(rows.nth(0).locator('td').last()).toHaveCSS('background-image', highlight);
+    await expect(rows.nth(1).locator('td').first()).not.toHaveCSS('background-image', highlight);
+});
+
+test('should repeat the hover highlight of an interactive row on sticky cells', async ({ mount }) => {
+    const wrapper = await mount(
+        <Table.Root aria-label="Test Table" data-test-id="table-root">
+            <Table.Body>
+                <Table.Row onClick={() => {}}>
+                    <Table.RowCell sticky="start">First</Table.RowCell>
+                    <Table.RowCell>Second</Table.RowCell>
+                </Table.Row>
+            </Table.Body>
+        </Table.Root>,
+    );
+    const row = wrapper.getByTestId('table-root').locator('tbody tr');
+    const dim = /248, 248, 245/;
+
+    await expect(row.locator('td').first()).not.toHaveCSS('background-image', dim);
+    await row.locator('td').last().hover();
+    await expect(row.locator('td').first()).toHaveCSS('background-image', dim);
+});
+
+const renderPinnedColumnsTable = (selectWidth = '80px') => (
+    <div style={{ width: '400px', overflow: 'auto' }} data-test-id="scroller">
+        <Table.Root aria-label="Assets" layout="fixed" data-test-id="table-root">
+            <Table.Header>
+                <Table.Row>
+                    <Table.HeaderCell width={selectWidth} sticky="start">
+                        Select
+                    </Table.HeaderCell>
+                    <Table.HeaderCell width="160px" sticky="start">
+                        Name
+                    </Table.HeaderCell>
+                    <Table.HeaderCell width="160px">Type</Table.HeaderCell>
+                    <Table.HeaderCell width="160px">Size</Table.HeaderCell>
+                    <Table.HeaderCell width="160px">Owner</Table.HeaderCell>
+                    <Table.HeaderCell width="160px">Created</Table.HeaderCell>
+                    <Table.HeaderCell width="80px" sticky="end">
+                        Actions
+                    </Table.HeaderCell>
+                </Table.Row>
+            </Table.Header>
+            <Table.Body>
+                <Table.Row>
+                    <Table.RowCell sticky="start">☐</Table.RowCell>
+                    <Table.RowCell sticky="start">Logo</Table.RowCell>
+                    <Table.RowCell>Image</Table.RowCell>
+                    <Table.RowCell>2 MB</Table.RowCell>
+                    <Table.RowCell>Ada</Table.RowCell>
+                    <Table.RowCell>Today</Table.RowCell>
+                    <Table.RowCell sticky="end">⋯</Table.RowCell>
+                </Table.Row>
+            </Table.Body>
+        </Table.Root>
+    </div>
+);
+
+test('should keep several pinned columns in place when scrolling horizontally', async ({ mount }) => {
+    const wrapper = await mount(renderPinnedColumnsTable());
+    const scroller = wrapper.getByTestId('scroller');
+    const cells = wrapper.getByTestId('table-root').locator('tbody td');
+    const scrollerBox = await scroller.boundingBox();
+
+    await scroller.evaluate((element) => element.scrollTo({ left: 300 }));
+
+    const selectBox = await cells.nth(0).boundingBox();
+    const nameBox = await cells.nth(1).boundingBox();
+    const actionsBox = await cells.nth(6).boundingBox();
+
+    expect(selectBox?.x).toBeCloseTo(scrollerBox?.x ?? 0, 0);
+    expect(nameBox?.x).toBeCloseTo((scrollerBox?.x ?? 0) + 80, 0);
+    expect((actionsBox?.x ?? 0) + (actionsBox?.width ?? 0)).toBeLessThanOrEqual(
+        (scrollerBox?.x ?? 0) + (scrollerBox?.width ?? 0),
+    );
+    await expect(cells.nth(2)).toHaveCSS('position', 'static');
+});
+
+test('should move the next pinned column when a pinned column changes width', async ({ mount }) => {
+    const wrapper = await mount(renderPinnedColumnsTable());
+    const scroller = wrapper.getByTestId('scroller');
+    const cells = wrapper.getByTestId('table-root').locator('tbody td');
+    const scrollerBox = await scroller.boundingBox();
+
+    await wrapper.update(renderPinnedColumnsTable('120px'));
+    await scroller.evaluate((element) => element.scrollTo({ left: 300 }));
+
+    await expect(cells.nth(1)).toHaveCSS('inset-inline-start', '120px');
+    const nameBox = await cells.nth(1).boundingBox();
+
+    expect(nameBox?.x).toBeCloseTo((scrollerBox?.x ?? 0) + 120, 0);
+});
+
+test('should draw the divider only next to the scrolling columns', async ({ mount }) => {
+    const wrapper = await mount(renderPinnedColumnsTable());
+    const cells = wrapper.getByTestId('table-root').locator('tbody td');
+
+    await expect(wrapper.getByTestId('table-root')).toHaveAttribute('data-has-horizontal-overflow', 'true');
+    await expect(cells.nth(0)).toHaveCSS('border-inline-end-width', '0px');
+    await expect(cells.nth(1)).toHaveCSS('border-inline-end-width', '1px');
+    await expect(cells.nth(6)).toHaveCSS('border-inline-start-width', '1px');
 });

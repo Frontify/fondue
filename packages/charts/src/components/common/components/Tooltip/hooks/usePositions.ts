@@ -4,8 +4,8 @@ import { DataContext, TooltipContext, type TooltipContextType } from '@visx/xych
 import { useCallback, useContext } from 'react';
 
 import { type BarChartDataPoint } from '@components/BarChart';
-import { type LineChartDataPoint } from '@components/LineChart';
 import { getScaleBandwidth } from '@components/common/helpers/getScaleBandwith';
+import { type LineChartDataPoint } from '@components/LineChart';
 
 import { isValidNumber } from '../../../../../utils/isValidNumber';
 import { xAccessor } from '../../../../LineChart/helpers';
@@ -43,7 +43,7 @@ export const usePositions = (hideGlyphs: boolean, horizontal: boolean, stackingG
         );
         const keyIndex = datumArray.findIndex((value) => value.key === key);
 
-        const left = (xScale && Number(xScale(xAccessor(datum) || 0)) + xScaleBandwidth / 2) ?? 0;
+        const left = (xScale && Number(xScale(xAccessor(datum) ?? 0)) + xScaleBandwidth / 2) ?? 0;
         let top = 0;
         for (let i = 0; i <= keyIndex; i++) {
             top += datumArray[i]?.datum.value ?? 0;

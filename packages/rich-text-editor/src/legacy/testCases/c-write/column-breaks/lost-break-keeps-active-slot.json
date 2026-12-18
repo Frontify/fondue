@@ -1,0 +1,10 @@
+{"rule": "write-column-break", "description": "give back the active break a block kept whole did not read, so the next break is written active",
+"document": [{"type": "callout", "children": [{"text": "Lorem"}]},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "children": [{"text": "dolor"}]}],
+"columns": 2, "written": [{"type": "callout", "children": [{"text": "Lorem"}], "breakAfterColumn": "active"},
+    {"type": "p", "breakAfterColumn": "active", "children": [{"text": "ipsum"}]},
+    {"type": "p", "children": [{"text": "dolor"}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [1]}]}

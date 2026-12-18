@@ -1,0 +1,6 @@
+{
+    "rule": "proof-census-coverage",
+    "description": "cover the census null: read the stored text null as an empty document",
+    "legacy": "null",
+    "document": []
+}

@@ -1,0 +1,10 @@
+{"rule": "read-leaf-text-style", "description": "keep any leaf text style in a paragraph, a heading and a quote as a mark and read it as exact, because legacy draws a leaf text style only in list and check items",
+"legacy": [{"type": "p", "children": [{"text": "Lorem", "bold": true, "textStyle": "heading1"}, {"text": " ipsum"}]},
+    {"type": "heading2", "children": [{"text": "dolor", "textStyle": "custom1"}]},
+    {"type": "quote", "children": [{"text": "sit", "textStyle": "heading3"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "bold": true, "textStyle": "heading1"}, {"text": " ipsum"}]},
+    {"type": "textStyle", "style": "heading2", "children": [{"text": "dolor", "textStyle": "custom1"}]},
+    {"type": "quote", "children": [{"text": "sit", "textStyle": "heading3"}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem", "bold": true, "textStyle": "heading1"}, {"text": " ipsum"}]},
+    {"type": "heading2", "children": [{"text": "dolor", "textStyle": "custom1"}]},
+    {"type": "quote", "children": [{"text": "sit", "textStyle": "heading3"}]}]}

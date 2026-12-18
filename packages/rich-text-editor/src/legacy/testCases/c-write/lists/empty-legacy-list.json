@@ -1,0 +1,4 @@
+{"rule": "write-unknown-closest", "description": "write an empty legacy list type as the closest paragraph",
+"document": [{"type": "ul", "children": []}],
+"written": [{"type": "p", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}

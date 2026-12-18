@@ -273,8 +273,8 @@ export const DialogContent = (
         const dialogHeader = contentRef.current?.querySelector('[data-dialog-layout-component="header"]');
 
         const firstFocusable =
-            dialogBody?.querySelector(focusableSelector) ||
-            dialogFooter?.querySelector(focusableSelector) ||
+            dialogBody?.querySelector(focusableSelector) ??
+            dialogFooter?.querySelector(focusableSelector) ??
             dialogHeader?.querySelector(focusableSelector);
 
         if (firstFocusable instanceof HTMLElement) {
@@ -428,7 +428,7 @@ export const DialogTitle = ({ children, asChild, screenReaderOnly = false }: Dia
                           ...children,
                           props: {
                               ...children.props,
-                              className: `${children.props.className || ''} ${styles.screenReaderOnly}`.trim(),
+                              className: `${children.props.className ?? ''} ${styles.screenReaderOnly}`.trim(),
                           },
                       }
                     : children}
@@ -458,7 +458,7 @@ export const DialogDescription = ({ children, asChild, screenReaderOnly = false 
                           ...children,
                           props: {
                               ...children.props,
-                              className: `${children.props.className || ''} ${styles.screenReaderOnly}`.trim(),
+                              className: `${children.props.className ?? ''} ${styles.screenReaderOnly}`.trim(),
                           },
                       }
                     : children}

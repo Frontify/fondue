@@ -1,0 +1,4 @@
+{"rule": "write-leaves-normalised", "description": "join equal adjacent leaves and drop an empty leaf with its undeclared key",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}, {"text": " ipsum"}, {"text": "", "note": "dolor"}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem ipsum"}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0, 2]}]}

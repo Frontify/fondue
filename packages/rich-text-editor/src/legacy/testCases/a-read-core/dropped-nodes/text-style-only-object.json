@@ -1,0 +1,4 @@
+{"rule": "code-invalid-node", "description": "drop an object with no type, text or children, and report it",
+"legacy": [{"textStyle": "heading1"}, {"type": "p", "children": [{"text": "x"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "x"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "node-dropped", "path": [0]}]}

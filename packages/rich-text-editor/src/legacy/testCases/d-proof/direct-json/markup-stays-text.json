@@ -1,0 +1,4 @@
+{"rule": "proof-direct-json-mapping", "description": "keep HTML and Markdown markup in a leaf as plain text both ways",
+"legacy": [{"type": "p", "children": [{"text": "<b>Lorem</b> **ipsum**"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "<b>Lorem</b> **ipsum**"}]}],
+"written": [{"type": "p", "children": [{"text": "<b>Lorem</b> **ipsum**"}]}]}

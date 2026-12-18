@@ -1,0 +1,4 @@
+{"rule": "write-link", "description": "write a same-tab anchor without a target and a new-tab anchor with _blank, as the legacy editor stores them",
+"legacy": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "children": [{"text": "Lorem"}]}, {"text": " "}, {"type": "a", "url": "/go", "target": "_blank", "children": [{"text": "ipsum"}]}, {"text": ""}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page"}}, {"text": " "}, {"text": "ipsum", "link": {"href": "/go", "openInNewTab": true}}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "children": [{"text": "Lorem"}]}, {"text": " "}, {"type": "a", "url": "/go", "target": "_blank", "children": [{"text": "ipsum"}]}, {"text": ""}]}]}

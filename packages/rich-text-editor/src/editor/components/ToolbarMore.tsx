@@ -16,6 +16,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
+
 import { MORE_ATTRIBUTE } from '../helpers/toolbarMarkers';
 import { useToolbarRoving } from '../hooks/useToolbarRoving';
 import styles from '../richTextEditor.module.scss';
@@ -204,8 +206,17 @@ const MoreButton = forwardRef<HTMLButtonElement, MoreButtonProps>(function MoreB
     // Fondue's Button spreads undeclared props onto the <button>, so the marker still reaches the DOM.
     const marker = { [MORE_ATTRIBUTE]: '' } as ComponentProps<typeof Button>;
     return (
-        <Button {...marker} {...rest} ref={ref} type="button" aspect="square" emphasis="weak" aria-label={label}>
-            <IconDotsHorizontal size={20} />
+        <Button
+            {...marker}
+            {...rest}
+            ref={ref}
+            type="button"
+            size="small"
+            aspect="square"
+            emphasis="weak"
+            aria-label={label}
+        >
+            <IconDotsHorizontal size={TOOLBAR_ICON_SIZE} />
         </Button>
     );
 });

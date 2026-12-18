@@ -37,6 +37,7 @@ export const Crosshair = ({ horizontal, style, scalePadding, tooltipPosition }: 
                     x2={tooltipLeft}
                     // *3 to account for the shift in the tooltip component, +1 to account for stroke width
                     y1={GLYPH_RADIUS * 3 + 1}
+                    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- a range that starts at 0 falls back to the inner height
                     y2={Number(yScale?.range()[0] || innerHeight)}
                     strokeWidth={lineStyle.strokeWidth}
                     stroke={lineStyle.stroke}
@@ -45,6 +46,7 @@ export const Crosshair = ({ horizontal, style, scalePadding, tooltipPosition }: 
             {horizontal && (
                 <line
                     x1={0}
+                    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- a range that ends at 0 falls back to the inner width
                     x2={Number(xScale?.range()[1] || innerWidth)}
                     y1={tooltipTop}
                     y2={tooltipTop}

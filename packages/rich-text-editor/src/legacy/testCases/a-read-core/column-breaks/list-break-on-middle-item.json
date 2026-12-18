@@ -1,0 +1,7 @@
+{"rule": "read-column-break-active", "description": "move an active column break on a list item paragraph that is not the last to after the list and report it",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]}]}, {"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}, {"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]},
+    {"type": "columnBreak"}],
+"outcome": "normalized", "diagnostics": [{"code": "column-break-moved", "path": [0, 0, 0]}],
+"columns": 2,
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}]}, {"type": "li", "children": [{"type": "lic", "breakAfterColumn": "active", "children": [{"text": "ipsum"}]}]}]}]}

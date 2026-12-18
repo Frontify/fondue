@@ -38,14 +38,14 @@ export const getSelectOptionValue = ({
 } => {
     if (children && typeof children === 'string') {
         return {
-            value: value !== undefined ? value : children,
-            label: label !== undefined ? label : children,
+            value: value ?? children,
+            label: label ?? children,
         };
     }
 
     return {
         value: value ?? '',
-        label: label !== undefined ? label : (value ?? ''),
+        label: label ?? value ?? '',
         ...(children ? { children } : null),
     };
 };
@@ -102,7 +102,7 @@ export const recursiveMap = (
             if (
                 getSelectOptionValue(child.props)
                     .label.toLowerCase()
-                    .includes(filterText?.toLowerCase() || '')
+                    .includes(filterText?.toLowerCase() ?? '')
             ) {
                 resultingChildren.push(callback(child, nextIndex + itemCounter));
                 itemCounter++;

@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a paragraph with a soft break",
+"stored": [{"type": "p", "align": "left", "children": [{"text": "First line\nSecond line", "textStyle": "p"}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": []}

@@ -100,8 +100,10 @@ describe('the Table command', () => {
 
     it('is left out inside a table, where it cannot go in a cell', () => {
         const command = tablePlugin().commands?.find(({ id }) => id === 'table');
+        // The command reads the selection only, so an empty api is enough.
+        const api = {} as unknown as EditorControlApi;
 
-        expect(command?.isAvailable?.(snapshotIn(['paragraph', 'tableCell', 'tableRow', 'table']))).toBe(false);
-        expect(command?.isAvailable?.(snapshotIn(['paragraph']))).toBe(true);
+        expect(command?.isAvailable?.(snapshotIn(['paragraph', 'tableCell', 'tableRow', 'table']), api)).toBe(false);
+        expect(command?.isAvailable?.(snapshotIn(['paragraph']), api)).toBe(true);
     });
 });

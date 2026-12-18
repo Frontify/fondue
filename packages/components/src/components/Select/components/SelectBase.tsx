@@ -19,6 +19,8 @@ import { CollapsibleBadges } from './CollapsibleBadges';
 import { SelectMenu, type SelectMenuViewportCollisionPadding } from './SelectMenu';
 import { StatusIcons } from './StatusIcons';
 
+export type SelectSize = 'small' | 'medium';
+
 export type SelectSharedProps = {
     /**
      * Children of the Select component. This can contain the `Select.Slot` components for the label, decorators, clear action and menu
@@ -99,6 +101,10 @@ type SelectBaseProps = SelectSharedProps & {
      * Whether the select allows multiple selections
      */
     multiple: boolean;
+    /**
+     * Height and spacing of the trigger.
+     */
+    size: SelectSize;
 };
 
 const SelectBaseInput = (
@@ -120,6 +126,7 @@ const SelectBaseInput = (
         onEscapeKeyDown,
         onOpenChange,
         multiple,
+        size,
         ...props
     }: SelectBaseProps,
     forwardedRef: ForwardedRef<HTMLDivElement>,
@@ -161,6 +168,12 @@ const SelectBaseInput = (
         [getItemByValue, showStringValue],
     );
 
+    let defaultHighlightedIndex: number | undefined;
+    const selectedIndex = items.findIndex((item) => item.value === selectedItemValues[0]);
+    if (!multiple && selectedIndex !== -1) {
+        defaultHighlightedIndex = selectedIndex;
+    }
+
     const { getToggleButtonProps, getMenuProps, getItemProps, reset, isOpen, highlightedIndex } = useSelect<{
         value: string;
         label: string;
@@ -168,6 +181,7 @@ const SelectBaseInput = (
     }>({
         items,
         selectedItem: null,
+        defaultHighlightedIndex,
         toggleButtonId: id,
         labelId: 'aria-labelledby' in props ? props['aria-labelledby'] : undefined,
         onIsOpenChange: ({ isOpen }) => {
@@ -177,33 +191,45 @@ const SelectBaseInput = (
         onHighlightedIndexChange: () => {
             setHasInteractedSinceOpening(true);
         },
-        onSelectedItemChange: ({ selectedItem }) => {
+        onSelectedItemChange: ({ selectedItem, type }) => {
+            // A blur on the option already chosen is no pick
+            if (type === useSelect.stateChangeTypes.ToggleButtonBlur && selectedItem?.value === selectedItemValues[0]) {
+                return;
+            }
+
             onItemSelect(selectedItem?.value);
         },
         itemToString: (item) => (item ? item.label : ''),
-        ...(multiple
-            ? {
-                  stateReducer: (state, actionAndChanges) => {
-                      const { changes, type } = actionAndChanges;
-                      switch (type) {
-                          case useSelect.stateChangeTypes.ToggleButtonKeyDownEnter:
-                          case useSelect.stateChangeTypes.ToggleButtonKeyDownSpaceButton:
-                          case useSelect.stateChangeTypes.ItemClick:
-                              return {
-                                  ...changes,
-                                  isOpen: true,
-                                  highlightedIndex: state.highlightedIndex,
-                              };
-                          case useSelect.stateChangeTypes.ToggleButtonBlur:
-                              return {
-                                  ...changes,
-                                  selectedItem: state.selectedItem,
-                              };
-                      }
-                      return changes;
-                  },
-              }
-            : {}),
+        stateReducer: (state, actionAndChanges) => {
+            const { changes, type } = actionAndChanges;
+
+            if (!multiple) {
+                // A closed list highlights nothing, so a later blur cannot commit a stale option
+                if (changes.isOpen) {
+                    return changes;
+                }
+
+                return { ...changes, highlightedIndex: -1 };
+            }
+
+            switch (type) {
+                case useSelect.stateChangeTypes.ToggleButtonKeyDownEnter:
+                case useSelect.stateChangeTypes.ToggleButtonKeyDownSpaceButton:
+                case useSelect.stateChangeTypes.ItemClick:
+                    return {
+                        ...changes,
+                        isOpen: true,
+                        highlightedIndex: state.highlightedIndex,
+                    };
+                case useSelect.stateChangeTypes.ToggleButtonBlur:
+                    return {
+                        ...changes,
+                        selectedItem: state.selectedItem,
+                    };
+            }
+
+            return changes;
+        },
     });
 
     const hasError = status === 'error';
@@ -214,6 +240,7 @@ const SelectBaseInput = (
     };
 
     const singleSelectValue = useMemo(
+        // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty label shows the placeholder
         (): ReactNode => getDisplayedValue(selectedItemValues[0]) || placeholder,
         [getDisplayedValue, selectedItemValues, placeholder],
     );
@@ -225,6 +252,7 @@ const SelectBaseInput = (
                     ref={triggerRef}
                     className={styles.root}
                     data-status={hasError ? 'error' : status}
+                    data-size={size}
                     data-disabled={disabled}
                     data-empty={selectedItemValues.length === 0 && !hasIndeterminateValues}
                     data-test-id={dataTestId}
@@ -289,6 +317,7 @@ const SelectBaseInput = (
                 hasInteractedSinceOpening={hasInteractedSinceOpening}
                 viewportCollisionPadding={viewportCollisionPadding}
                 onEscapeKeyDown={onEscapeKeyDown}
+                aria-label={props['aria-label']}
             >
                 {menuSlots}
             </SelectMenu>

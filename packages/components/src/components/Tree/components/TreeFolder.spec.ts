@@ -6,7 +6,7 @@ import { TreeFolder } from './TreeFolder';
 
 describe('TreeFolder', () => {
     it('renders null', () => {
-        expect(TreeFolder({ id: 'f', children: null })).toBe(null);
+        expect(TreeFolder({ id: 'f', children: null })).toBeNull();
     });
 
     it('declares displayName="Tree.Folder"', () => {

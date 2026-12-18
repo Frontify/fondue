@@ -36,6 +36,7 @@ export const OrderableListItemContent = forwardRef<HTMLDivElement, { children: R
         <div
             className={styles.content}
             ref={ref}
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the content can hold block and interactive elements, which a <button> must not contain
             role="button"
             tabIndex={0}
             aria-pressed={Boolean(selected)}

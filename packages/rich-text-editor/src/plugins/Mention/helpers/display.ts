@@ -1,22 +1,26 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { type ContentStringKey } from '#/locales/types';
+import { type ContentTranslate } from '#/ui/contentTranslation';
+
 import { MENTION_KINDS, type MentionHref, type MentionKind, type MentionValue } from '../types';
 
 import { safeMentionHref } from './mention';
-import { MENTION_STRINGS } from './strings';
 import { withoutControlCharacters } from './text';
 
 /**
  * What a mention shows. Every view draws this and nothing else, so they cannot
  * disagree. `label` is the trigger and the username, or a name for the kind when
- * there is no username; `title` is shown on hover. `href` is set only when the
- * app gives a safe target.
+ * there is no username, in the language of `translate`; `title` is shown on hover.
+ * `href` is set only when the app gives a safe target. The views pass the editor's
+ * translator; the exports pass the English one, because they know no language.
  */
 export type MentionDisplay = { label: string; title: string; href?: string };
 
 type MentionDisplayOptions = {
     href?: MentionHref;
     trigger: string;
+    translate: ContentTranslate;
 };
 
 /**
@@ -41,30 +45,40 @@ export const mentionAttributes = (mention: MentionValue) => ({
 
 const storedText = (field: unknown): string => withoutControlCharacters(storedString(field));
 
-/** Shown in place of a stored username that is empty or not text. */
-const unknownLabel = (kind: MentionKind | undefined): string => {
+/** The string that names a mention stored without a username, for each kind. */
+const unknownLabelKey = (kind: MentionKind | undefined): ContentStringKey => {
     switch (kind) {
+        // A stored mention without a kind names a person.
         case undefined:
         case 'user':
-            return MENTION_STRINGS.unknownPerson;
+            return 'RichTextEditor_mentionUnknownPerson';
         case 'group':
-            return MENTION_STRINGS.unknownGroup;
+            return 'RichTextEditor_mentionUnknownGroup';
         case 'all':
-            return MENTION_STRINGS.unknownMention;
+            return 'RichTextEditor_mentionUnknownMention';
     }
 };
 
-const labelOf = (username: string, trigger: string, kind: MentionKind | undefined): string => {
+/** Shown in place of a stored username that is empty or not text. */
+const labelOf = (
+    username: string,
+    trigger: string,
+    kind: MentionKind | undefined,
+    translate: ContentTranslate,
+): string => {
     if (username === '') {
-        return unknownLabel(kind);
+        return translate(unknownLabelKey(kind));
     }
     return `${trigger}${username}`;
 };
 
 /** What a mention shows from its stored value. A throw from `href` is not caught. */
-export const mentionDisplay = (mention: MentionValue, { href, trigger }: MentionDisplayOptions): MentionDisplay => {
+export const mentionDisplay = (
+    mention: MentionValue,
+    { href, trigger, translate }: MentionDisplayOptions,
+): MentionDisplay => {
     const kind = storedKind(mention.kind);
-    const label = labelOf(storedText(mention.username), trigger, kind);
+    const label = labelOf(storedText(mention.username), trigger, kind, translate);
     const title = storedText(mention.name);
     return { label, title, href: safeMentionHref(href, mention) };
 };

@@ -35,7 +35,7 @@ export const ChildNodes = ({ childNodes, setTooltipState }: ChildNodesProps) => 
                 return (
                     <Group
                         key={`child-node-${child.data.id}-${child.x0}-${child.y0}`}
-                        onPointerEnter={() => setHoveredGroup(child.data.id || '')}
+                        onPointerEnter={() => setHoveredGroup(child.data.id ?? '')}
                         onPointerMove={(event) => handlePointerMove(event, child.data, setTooltipState)}
                         onPointerDown={(event) => handlePointerMove(event, child.data, setTooltipState)}
                         onPointerLeave={() => {

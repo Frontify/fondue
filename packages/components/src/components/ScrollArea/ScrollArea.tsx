@@ -37,7 +37,8 @@ export type ScrollAreaProps = {
      */
     padding?: 'none' | 'tight' | 'compact' | 'comfortable' | 'spacious';
     /**
-     * Determines if a inset shadow should be shown the edge of the component
+     * Determines if the content should fade out at the top and bottom edges while there is more content in that direction
+     * @default false
      */
     showShadow?: boolean;
     'data-test-id'?: string;
@@ -67,7 +68,6 @@ const ScrollAreaComponent = (
             style={{ maxWidth }}
             data-component="scroll-area"
             data-test-id={dataTestId}
-            data-reproduction-identifier="patched"
         >
             <RadixScrollArea.Viewport
                 ref={ref}

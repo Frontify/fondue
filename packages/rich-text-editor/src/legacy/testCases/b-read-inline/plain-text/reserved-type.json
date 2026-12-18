@@ -1,0 +1,6 @@
+{"rule": "plain-text-no-limits", "description": "read the text of a value with a reserved new-format element type",
+"legacy": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "bulletList", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "paragraph-type", "path": [0]}, {"code": "unknown-element", "path": [1]}], "plainText": {"status": "text", "text": "Lorem\nipsum"}}

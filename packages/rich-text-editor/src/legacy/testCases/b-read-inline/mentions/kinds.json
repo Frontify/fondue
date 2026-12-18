@@ -1,0 +1,4 @@
+{"rule": "read-mention-kind", "description": "give a user mention no kind and a group and an all mention their own kind",
+"legacy": [{"type": "p", "children": [{"type": "mention", "category": "user", "id": "user-1", "children": [{"text": ""}]}, {"type": "mention", "category": "group", "id": "group-1", "children": [{"text": ""}]}, {"type": "mention", "category": "all", "id": "all", "children": [{"text": ""}]}]}],
+"mentions": {"user-1": {"status": "resolved", "username": "@lorem", "name": "Lorem"}, "group-1": {"status": "resolved", "username": "@ipsum", "name": "Ipsum"}, "all": {"status": "resolved", "username": "@all", "name": "All"}},
+"document": [{"type": "paragraph", "children": [{"type": "mention", "id": "user-1", "username": "@lorem", "name": "Lorem"}, {"type": "mention", "id": "group-1", "username": "@ipsum", "name": "Ipsum", "kind": "group"}, {"type": "mention", "id": "all", "username": "@all", "name": "All", "kind": "all"}]}]}

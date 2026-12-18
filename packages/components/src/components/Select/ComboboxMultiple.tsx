@@ -42,6 +42,7 @@ const ComboboxMultipleInput = (
             selectedItemValues={selectedItemValues}
             onItemSelect={toggleSelectedItem}
             onClear={clear}
+            size="medium"
             {...rest}
         />
     );
