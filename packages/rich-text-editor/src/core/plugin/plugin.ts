@@ -369,10 +369,10 @@ export type RteInputRule =
     | { kind: 'list'; match: string; list: string; itemAttributes?: Record<string, unknown> }
     /**
      * A token ended by a space, Enter or Shift-Enter (or punctuation then one
-     * of them) becomes text carrying the mark, as a web address becomes a link.
-     * Backspace right after takes the mark back. `pattern` matches the token
-     * only; the engine anchors it to the end of the text before the terminator.
-     * A `value` that returns null leaves the token as typed.
+     * of them) becomes text carrying the mark. Backspace right after takes the
+     * mark back. `pattern` matches the token only; the engine anchors it to the
+     * end of the text before the terminator. A `value` that returns null leaves
+     * the token as typed.
      */
     | {
           kind: 'markPattern';
