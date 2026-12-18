@@ -19,8 +19,7 @@ export const TEXT_COMMAND: RteBlockCommand = {
     label: translatedLabel('RichTextEditor_text'),
     keywords: ['paragraph', 'plain'],
     group: 'turnInto',
-    // A paragraph inside a list item is the list's, not plain text.
-    isActive: (selection) => selection.blocks.length === 1 && selection.block?.type === PARAGRAPH,
+    isActive: (selection) => selection.block?.type === PARAGRAPH,
     run: (api) => api.blocks.setType(PARAGRAPH),
 };
 
@@ -39,18 +38,27 @@ export const turnIntoCommands = <TCommand extends RteBlockCommand>(
 ): readonly TCommand[] => commands.filter((command) => command.group === 'turnInto');
 
 /**
- * The command the selection already is, if any. When several say so (a numbered
- * list inside a bulleted item), the one for the innermost block wins: that is
- * the block the caret is actually in.
+ * The command the selection already is, if any. A plugin's command that says so
+ * wins over the built-in Text, which is the fallback (a paragraph in a list item
+ * belongs to the list). When several plugin commands say so (a numbered list
+ * inside a bulleted item), the one for the innermost block wins: that is the
+ * block the caret is actually in.
  */
 export const activeCommand = <TCommand extends RteBlockCommand>(
     commands: readonly TCommand[],
     selection: RteSelectionSnapshot,
 ): TCommand | undefined => {
     const active = commands.filter((command) => command.isActive?.(selection) === true);
-    if (active.length <= 1) {
+    // Commands are label-resolved copies by now, so the built-in one is found by id.
+    const pluginActive = active.filter((command) => command.id !== TEXT_COMMAND.id);
+    if (pluginActive.length === 0) {
         return active[0];
     }
+
+    if (pluginActive.length === 1) {
+        return pluginActive[0];
+    }
+
     // How deep a command's block sits: the first block, innermost first, that
     // alone makes it active.
     const depthOf = (command: RteBlockCommand): number => {
@@ -59,7 +67,7 @@ export const activeCommand = <TCommand extends RteBlockCommand>(
         );
         return depth === -1 ? Number.POSITIVE_INFINITY : depth;
     };
-    return active.reduce((best, command) => (depthOf(command) < depthOf(best) ? command : best));
+    return pluginActive.reduce((best, command) => (depthOf(command) < depthOf(best) ? command : best));
 };
 
 /** The commands that can run on the selection: the menus list only these. */

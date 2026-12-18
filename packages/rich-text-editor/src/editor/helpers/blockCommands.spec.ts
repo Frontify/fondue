@@ -64,44 +64,55 @@ describe('the active command', () => {
         ).toBe(heading);
     });
 
+    const listCommand = (type: string) => ({
+        ...command(type),
+        isActive: (selection: RteSelectionSnapshot) => selection.blocks.some((block) => block.type === type),
+    });
+
+    // Innermost block first, as the editor reports them.
+    const selectionIn = (types: string[]): RteSelectionSnapshot => ({
+        kind: 'text',
+        grid: null,
+        isCollapsed: true,
+        text: '',
+        block: types[0] === undefined ? null : { type: types[0] },
+        blocks: types.map((type) => ({ type })),
+        marks: {},
+        history: { canUndo: false, canRedo: false },
+    });
+
     it('is the innermost list when lists nest', () => {
-        const listCommand = (type: string) => ({
-            ...command(type),
-            isActive: (selection: RteSelectionSnapshot) => selection.blocks.some((block) => block.type === type),
-        });
         const bullet = listCommand('bulletList');
         const numbered = listCommand('numberedList');
-        const blocks = ['paragraph', 'listItem', 'numberedList', 'listItem', 'bulletList'].map((type) => ({ type }));
-
-        const selection = {
-            kind: 'text' as const,
-            grid: null,
-            isCollapsed: true,
-            text: '',
-            block: blocks[0] ?? null,
-            blocks,
-            marks: {},
-            history: { canUndo: false, canRedo: false },
-        };
+        const selection = selectionIn(['paragraph', 'listItem', 'numberedList', 'listItem', 'bulletList']);
 
         expect(activeCommand([TEXT_COMMAND, bullet, numbered], selection)).toBe(numbered);
     });
 
-    it('is the built-in Text only on a paragraph that is not in a list', () => {
-        const selection = (types: string[]) => ({
-            kind: 'text' as const,
-            grid: null,
-            isCollapsed: true,
-            text: '',
-            block: { type: types[0] ?? '' },
-            blocks: types.map((type) => ({ type })),
-            marks: {},
-            history: { canUndo: false, canRedo: false },
-        });
+    it('is the built-in Text on a paragraph alone', () => {
+        const bullet = listCommand('bulletList');
 
-        expect(TEXT_COMMAND.isActive?.(selection(['paragraph']))).toBe(true);
-        expect(TEXT_COMMAND.isActive?.(selection(['paragraph', 'listItem', 'bulletList']))).toBe(false);
-        expect(TEXT_COMMAND.isActive?.(selection(['textStyle']))).toBe(false);
+        expect(activeCommand([TEXT_COMMAND, bullet], selectionIn(['paragraph']))).toBe(TEXT_COMMAND);
+    });
+
+    it('is the built-in Text on a paragraph inside a table cell', () => {
+        const bullet = listCommand('bulletList');
+        const selection = selectionIn(['paragraph', 'tableCell', 'tableRow', 'table']);
+
+        expect(activeCommand([TEXT_COMMAND, bullet], selection)).toBe(TEXT_COMMAND);
+    });
+
+    it('is the list rather than Text on a paragraph inside a list item', () => {
+        const bullet = listCommand('bulletList');
+        const selection = selectionIn(['paragraph', 'listItem', 'bulletList']);
+
+        expect(activeCommand([TEXT_COMMAND, bullet], selection)).toBe(bullet);
+    });
+
+    it('is nothing on a block no command claims', () => {
+        const bullet = listCommand('bulletList');
+
+        expect(activeCommand([TEXT_COMMAND, bullet], selectionIn(['textStyle']))).toBeUndefined();
     });
 });
 
