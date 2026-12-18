@@ -8,7 +8,14 @@ import { type EditorView } from 'prosemirror-view';
 import { type RteDocumentOf } from '#/core';
 import { type MountOptions } from '#/editor/port';
 
-import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOver, recordReport } from './hostRecord';
+import {
+    createHostRecord,
+    type HostDocArrival,
+    hostDocAction,
+    recordAgreed,
+    recordForAction,
+    recordReport,
+} from './hostRecord';
 import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
 import { HOST_DOC } from './schema/transactionMeta';
 
@@ -40,6 +47,7 @@ type HostSync = {
 const forgetHistory = (view: EditorView, transaction: Transaction): void => {
     // prosemirror-history does not export its plugin key or its empty state, so both are read from a fresh plugin.
     const { key, state } = history().spec;
+
     if (key === undefined || state === undefined) {
         throw new Error('prosemirror-history no longer exposes its plugin key and initial state.');
     }
@@ -53,6 +61,7 @@ const replaceChangedRange = (view: EditorView, next: PmNode): void => {
     const current = view.state.doc;
     const start = current.content.findDiffStart(next.content);
     const ends = current.content.findDiffEnd(next.content);
+
     if (start === null || ends === null) {
         throw new Error("A host document that differs from the editor's must have a changed range.");
     }
@@ -89,7 +98,6 @@ export const createHostSync = ({
     let heldDocFrame: number | null = null;
 
     const applyDoc = (doc: RteDocumentOf): void => {
-        record = recordHandOver(record);
         rootExtras = rootExtrasOf(doc);
 
         const view = getView();
@@ -111,7 +119,7 @@ export const createHostSync = ({
         }
     };
 
-    const decideDoc = (doc: RteDocumentOf, retry: boolean): void => {
+    const decideDoc = (doc: RteDocumentOf, arrival: HostDocArrival): void => {
         // The newest document the host hands over wins, so one still held is dropped whatever this one is.
         dropHeldDoc();
 
@@ -120,23 +128,18 @@ export const createHostSync = ({
             doc,
             reportOrder: reportOrders.get(doc),
             composing: getView().composing,
-            retry,
+            arrival,
         });
+        record = recordForAction(record, action);
 
         switch (action.kind) {
             case 'unchanged':
-                return;
             case 'echo':
-                record = recordEcho(record, action.order);
-                return;
+                break;
             case 'wait':
-                // Held or not, the host now holds a document of its own, so any document reported so far that it hands back is a reset.
-                record = recordHandOver(record);
-                holdDoc(doc);
-                return;
             case 'keepWaiting':
                 holdDoc(doc);
-                return;
+                break;
             case 'apply':
                 applyDoc(doc);
                 break;
@@ -146,12 +149,12 @@ export const createHostSync = ({
     const holdDoc = (doc: RteDocumentOf): void => {
         heldDocFrame = frames.request(() => {
             heldDocFrame = null;
-            decideDoc(doc, true);
+            decideDoc(doc, 'retried');
         });
     };
 
     const setDoc = (doc: RteDocumentOf): void => {
-        decideDoc(doc, false);
+        decideDoc(doc, 'handedOver');
     };
 
     const report = (): void => {
