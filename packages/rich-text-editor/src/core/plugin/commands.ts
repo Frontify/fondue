@@ -145,7 +145,7 @@ export type EditorControlApi = {
         /** How many top-level blocks of this type the document holds. */
         count(type: string): number;
         /** Insert a block after the top-level block that holds the selection's end. The selection stays where it was. */
-        insertAfter(type: string, value?: Record<string, unknown>): void;
+        insertAfter(type: string): void;
         /** The types of the top-level blocks right before and after the place `insertAfter` puts a block; null at the document's edge. */
         neighbors(): BlockNeighbors;
         /** Set attributes on every block the selection touches — how alignment is applied. */

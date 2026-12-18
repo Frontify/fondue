@@ -275,7 +275,7 @@ export const createBlockApi = (
 
             return count;
         },
-        insertAfter(type, value) {
+        insertAfter(type) {
             const nodeType = schema.nodes[type];
             if (!nodeType) {
                 warnUnknownType('blocks.insertAfter', type);
@@ -288,7 +288,7 @@ export const createBlockApi = (
             const view = getView();
             const transaction = view.state.tr;
             const position = endOfTopLevelBlock(view.state);
-            const node = nodeType.createAndFill(value);
+            const node = nodeType.createAndFill();
             if (!node) {
                 warnBlockNotInserted('blocks.insertAfter', type, NOT_CREATABLE_EMPTY_REASON);
                 return;

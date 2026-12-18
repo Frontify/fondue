@@ -6,4 +6,4 @@
  * @param columnBreakCount - How many column breaks the document holds
  */
 export const canInsertColumnBreak = (columns: number, columnBreakCount: number): boolean =>
-    columnBreakCount < Math.max(columns - 1, 0);
+    columnBreakCount < columns - 1;
