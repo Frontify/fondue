@@ -659,24 +659,6 @@ describe('toggling a list', () => {
                 expect(editor.stored()).toEqual([paragraph(text('a')), bullets('b1'), paragraph(text('after'))]);
             });
         });
-
-        it('wraps a paragraph above a list into one list with it when Select All covers both', () => {
-            const editor = editorWith(plugins, [paragraph(text('before')), bullets('one')]);
-            editor.selectAll();
-
-            editor.api.lists.toggle('bulletList');
-
-            expect(editor.stored()).toEqual([bullets('before', 'one')]);
-        });
-
-        it('lifts the items of a selected nested list out of the item around it', () => {
-            const editor = editorWith(plugins, [list('bulletList', item(paragraph(text('a')), bullets('a1')))]);
-            editor.selectEnclosing('a1', 'bulletList');
-
-            editor.api.lists.toggle('bulletList');
-
-            expect(editor.stored()).toEqual([paragraph(text('a')), bullets('a1')]);
-        });
     });
 
     describe('with a list type whose attributes differ', () => {

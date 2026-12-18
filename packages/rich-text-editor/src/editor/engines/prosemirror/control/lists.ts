@@ -55,6 +55,21 @@ const findList = ($from: ResolvedPos, itemTypeByList: Map<string, string>, fromD
     return null;
 };
 
+/** The nearest list of `listType` among the ancestors of `$from`, with where and how deep it sits. */
+const findListOfType = (
+    $from: ResolvedPos,
+    itemTypeByList: Map<string, string>,
+    listType: PmNodeType,
+): ListAt | null => {
+    let list = findList($from, itemTypeByList, $from.depth);
+
+    while (list && list.node.type !== listType) {
+        list = findList($from, itemTypeByList, list.depth - 1);
+    }
+
+    return list;
+};
+
 /** The item type of the innermost list the selection sits in — what the list commands need. */
 const findItemType = (state: EditorState, itemTypeByList: Map<string, string>, schema: Schema): PmNodeType | null => {
     const { $from } = state.selection;
@@ -205,8 +220,6 @@ type ConvertListParams = { transaction: Transaction; list: NodeAt; listType: PmN
  * or the list's parent cannot take the result.
  */
 const convertList = ({ transaction, list, listType, itemType }: ConvertListParams): boolean => {
-    // One step: a check list holding bullet items (or the reverse)
-    // is invalid content, so converting in two steps would throw.
     const items: PmNode[] = [];
 
     for (let index = 0; index < list.node.childCount; index++) {
@@ -231,6 +244,8 @@ const convertList = ({ transaction, list, listType, itemType }: ConvertListParam
         return false;
     }
 
+    // One step: a check list holding bullet items (or the reverse)
+    // is invalid content, so converting in two steps would throw.
     transaction.replaceWith(list.pos, list.pos + list.node.nodeSize, converted);
 
     return true;
@@ -536,11 +551,7 @@ const toggleList =
             }
 
             // The pressed button shows any list around the start, not only the innermost, so its item is what lifts.
-            let startList = findList(range.$from, itemTypeByList, range.$from.depth);
-
-            while (startList && startList.node.type !== listType) {
-                startList = findList(range.$from, itemTypeByList, startList.depth - 1);
-            }
+            const startList = findListOfType(range.$from, itemTypeByList, listType);
 
             if (startList) {
                 const $startItem = state.doc.resolve(range.$from.before(startList.depth + 1));
