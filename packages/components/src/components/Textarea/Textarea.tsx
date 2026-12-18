@@ -18,7 +18,7 @@ import {
 } from 'react';
 
 import { type CommonGlobalProps } from '#/helpers/aria';
-import { isImeKey } from '#/helpers/imeKey';
+import { isCompositionKey } from '#/helpers/keys';
 import { useSyncRefs } from '#/hooks/useSyncRefs';
 
 import styles from './styles/textarea.module.scss';
@@ -195,7 +195,7 @@ export const TextareaRoot = (
 
     const handleKeyDown: KeyboardEventHandler<HTMLTextAreaElement> = (event) => {
         if (event.key === 'Enter') {
-            if (!isImeKey(event)) {
+            if (!isCompositionKey(event)) {
                 onEnterPressed?.(event);
             }
         }
