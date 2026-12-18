@@ -19,6 +19,7 @@ export const Section = ({ index, percentage, isActive, isRoundedAtEnd, ...props 
     return (
         <div
             {...props}
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a colored bar segment has no image source for an <img>
             role="img"
             // Focusable only so keyboard users can open the section's tooltip, which is otherwise shown on hover.
             // An empty section has nothing to point at, so it stays out of the tab order.

@@ -19,7 +19,7 @@ const CONTENT_TRANSLATION_CODE = /^src\/(ui\/contentTranslation\.ts$|locales\/co
 // The renderer's wrapper that gives the content the strings of the ThemeProvider's language, with the check of that language
 const TRANSLATED_RENDERER_CODE = /^src\/editor\/(TranslatedRenderer\.tsx$|hooks\/useContentStrings\.ts$|warnings\.ts$)/;
 // The strings and translator of the editor, which the renderer must not ship
-const EDITOR_TRANSLATION_FILES = ['src/locales/de-DE.ts', 'src/ui/translation.ts'];
+const EDITOR_TRANSLATION_FILES = new Set(['src/locales/de-DE.ts', 'src/ui/translation.ts']);
 // The packages pulled by `useFondueTheme`, which reads the language from the ThemeProvider
 const THEME_PACKAGES = ['@radix-ui/react-compose-refs', '@radix-ui/react-slot', 'date-fns'];
 // The workspace components package, pulled by `useFondueTheme`
@@ -27,7 +27,7 @@ const COMPONENTS_PACKAGE_DIST = '../components/dist/';
 const RENDERER_ENTRY = `export { RichTextRenderer, serializeToHtml, toPlainText } from './src/index.ts';
 export { columnBreakContent } from './src/plugins/index.ts';`;
 const DEFAULT_CONTENT_FILE = 'src/plugins/defaultContent.ts';
-const CORE_EDITING_LAYER = /^src\/core\/plugin\//;
+const CORE_EDITING_LAYER = 'src/core/plugin/';
 const GERMAN_CONTENT_STRINGS_FILE = 'src/locales/content/de-DE.ts';
 
 const isThemePackageCode = (path: string): boolean =>
@@ -84,7 +84,7 @@ it(
     async () => {
         const inputs = await bundleInputs(RENDERER_ENTRY);
 
-        expect(inputs.filter((path) => CORE_EDITING_LAYER.test(path))).toEqual([]);
+        expect(inputs.filter((path) => path.startsWith(CORE_EDITING_LAYER))).toEqual([]);
     },
 );
 
@@ -126,7 +126,7 @@ it(
         const inputs = await bundleInputs(`export { RichTextRenderer } from './src/index.ts';`);
 
         expect(inputs).toContain(GERMAN_CONTENT_STRINGS_FILE);
-        expect(inputs.filter((path) => EDITOR_TRANSLATION_FILES.includes(path))).toEqual([]);
+        expect(inputs.filter((path) => EDITOR_TRANSLATION_FILES.has(path))).toEqual([]);
     },
 );
 
@@ -141,5 +141,5 @@ it('ships code outside content code when the editor is bundled', { timeout: 30_0
 it('ships the core editing layer when the editor is bundled', { timeout: 30_000 }, async () => {
     const inputs = await bundleInputs(`export { RichTextEditor } from './src/index.ts';`);
 
-    expect(inputs.filter((path) => CORE_EDITING_LAYER.test(path)).length).toBeGreaterThan(0);
+    expect(inputs.filter((path) => path.startsWith(CORE_EDITING_LAYER)).length).toBeGreaterThan(0);
 });

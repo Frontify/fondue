@@ -1,5 +1,11 @@
 # @frontify/fondue-tokens
 
+## 6.0.0-rc.2
+
+### Major Changes
+
+- [#3226](https://github.com/Frontify/fondue/pull/3226) [`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat(tokens)!: remove the legacy token exports `@frontify/fondue-tokens/legacy/tokens` and `@frontify/fondue-tokens/legacy/tailwind`, and the same files under `@frontify/fondue/dist/packages/tokens/legacy/`. Replace the legacy CSS variables and Tailwind classes with the token system: `@frontify/fondue/tokens/base` and `@frontify/fondue/tokens/tailwind`.
+
 ## 6.0.0-rc.1
 
 ### Patch Changes

@@ -1,24 +1,18 @@
 # The workspace develops against React 18. This workflow re-installs with React 19
-# (runtime + types) forced via pnpm overrides and re-runs the typecheck for the
-# packages being prepared for React 19 support, so the preparation work cannot
-# silently regress before the actual peer-range bump.
+# (runtime + types) forced via pnpm overrides and re-runs the typecheck for every
+# package except the legacy editor (packages/rte), which only supports React 18, so
+# the packages stay compatible while @frontify/fondue itself still requires React 18.
 #
 # Story files are excluded for components (see packages/components/tsconfig.react19.json):
 # they reference raw render components for react-docgen and only typecheck against
-# @types/react@18. Packages still limited to React 18 (rte, fondue, charts) are not
-# exercised here.
+# @types/react@18.
 name: React 19 Compatibility
 
 on:
   pull_request:
-    paths:
-      - packages/**
-      - '!packages/rich-text-editor/**'
-      - .npmrc
-      - .nvmrc
-      - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
+    paths-ignore:
+      - .changeset/**
+      - packages/rte/**
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -40,6 +34,17 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
+      # The legacy editor only builds against React 18, but the fondue package and
+      # the editor's rollback proof import its types, so it is built before the override.
+      - name: Build Fondue Icons & Components against React 18
+        uses: ./.github/actions/build-packages
+        with:
+          icons: "true"
+          components: "true"
+
+      - name: Build legacy Fondue RTE against React 18
+        run: pnpm build:rte
+
       - name: Override React to v19
         run: |
           cat >> pnpm-workspace.yaml <<'EOF'
@@ -50,20 +55,41 @@ jobs:
               "@types/react": ^19.0.0
               "@types/react-dom": ^19.0.0
           EOF
-          pnpm install --no-frozen-lockfile
+          # Without this flag pnpm does not notice the new overrides: it reports
+          # "Already up to date" and leaves React 18 installed.
+          pnpm install --no-frozen-lockfile --config.optimistic-repeat-install=false
 
-      # The dist types of icons and components are consumed by the other
-      # packages' typechecks (components imports fondue-icons, the tokens
-      # Storybook stories import fondue-components).
+      - name: Check that React 19 is installed
+        run: |
+          for dependency in react @types/react; do
+            version=$(node -p "require('./packages/components/node_modules/$dependency/package.json').version")
+            echo "$dependency $version"
+            [[ "$version" == 19.* ]]
+          done
+
+      # The packages' typechecks read each other's dist types, so everything they
+      # import is rebuilt against React 19.
       - name: Build Fondue Icons
         run: pnpm build:icons
 
       - name: Build Fondue Components
         run: pnpm build:components
 
-      - name: Typecheck
+      - name: Build Fondue Charts
+        run: pnpm build:charts
+
+      - name: Build Fondue Rich Text Editor
+        run: pnpm build:rich-text-editor
+
+      - name: Build Fondue SDK
+        run: pnpm build:sdk
+
+      - name: Typecheck components without stories
+        run: pnpm --fail-if-no-match --filter {packages/components} exec tsgo -p tsconfig.react19.json --noEmit
+
+      - name: Typecheck all other packages
         run: |
-          pnpm --stream --filter {packages/icons} --filter {packages/tokens} typecheck
-          echo "packages/components typecheck (tsconfig.react19.json, stories excluded)"
-          pnpm --fail-if-no-match --filter {packages/components} exec tsgo -p tsconfig.react19.json --noEmit
-          echo "packages/components typecheck: Done"
+          pnpm --stream --no-bail \
+            --filter '{packages/*}' --filter '{fondue}' --filter '{storybook-docs}' \
+            --filter '!{packages/components}' --filter '!{packages/rte}' \
+            typecheck

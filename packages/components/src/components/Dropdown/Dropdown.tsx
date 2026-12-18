@@ -149,7 +149,7 @@ export const DropdownContent = (
 ) => {
     const localRef = useRef<HTMLDivElement>(null);
     const { dir } = useFondueTheme();
-    const actualRef = ref || localRef;
+    const actualRef = ref ?? localRef;
     return (
         <RadixDropdown.Portal forceMount={forceMount || undefined}>
             <ThemeProvider>
@@ -217,10 +217,7 @@ export const DropdownGroup = (
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
     const headingId = useId();
-    const hasChildren = useMemo(
-        () => Children.toArray(children).filter((child) => child !== null).length > 0,
-        [children],
-    );
+    const hasChildren = useMemo(() => Children.toArray(children).some((child) => child !== null), [children]);
 
     if (!hasChildren) {
         return null;

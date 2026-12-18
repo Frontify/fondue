@@ -9,7 +9,7 @@ import { type LegacyRichTextTree, type ResolveMention } from './types';
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 const MAX_DOCUMENT_MEBIBYTES = 5;
 const UNKNOWN_INLINE_COUNT = 20_000;
-const SCANNED_STRING_KEYS = ['text', 'url', 'id', 'link'];
+const SCANNED_STRING_KEYS = new Set(['text', 'url', 'id', 'link']);
 const MIN_SCANNED_LENGTH = 4;
 
 const convertTree = (tree: LegacyRichTextTree) => {
@@ -27,7 +27,7 @@ const collectSourceStrings = (value: unknown): string[] => {
         }
 
         for (const [key, child] of Object.entries(current)) {
-            if (typeof child === 'string' && SCANNED_STRING_KEYS.includes(key) && child.length >= MIN_SCANNED_LENGTH) {
+            if (typeof child === 'string' && SCANNED_STRING_KEYS.has(key) && child.length >= MIN_SCANNED_LENGTH) {
                 strings.push(child);
             } else {
                 pending.push(child);
@@ -40,7 +40,7 @@ const collectSourceStrings = (value: unknown): string[] => {
 
 const readTextLeafMarks = (block: unknown, key: string): unknown[] => {
     const marks: unknown[] = [];
-    const children: unknown = Reflect.get(Object(block), 'children');
+    const children: unknown = Reflect.get(new Object(block), 'children');
     if (!Array.isArray(children)) {
         return marks;
     }
@@ -54,7 +54,7 @@ const readTextLeafMarks = (block: unknown, key: string): unknown[] => {
     return marks;
 };
 
-const readNested = (mark: unknown): unknown => Reflect.get(Object(mark), 'nested');
+const readNested = (mark: unknown): unknown => Reflect.get(new Object(mark), 'nested');
 
 const MENTION_ID = 'user-1';
 const MENTION_NAME = 'Ada Lovelace';
@@ -161,7 +161,7 @@ describe('convertLegacyRichText mention lookup', () => {
         const result = convertMention(throwingLookup);
         const [paragraph] = result.document?.blocks ?? [];
 
-        expect(Reflect.get(Object(paragraph), 'children')).toEqual([
+        expect(Reflect.get(new Object(paragraph), 'children')).toEqual([
             { type: 'mention', id: MENTION_ID, username: '', name: MENTION_ID },
         ]);
     });
@@ -191,9 +191,9 @@ describe('convertLegacyRichText prototype keys', () => {
         const value =
             '[{"type":"p","children":[{"type":"a","url":"/page","__proto__":{"polluted":true},"children":[{"text":"Lorem"}]}]}]';
         const paragraph = convertLegacyRichText(value).document?.blocks[0];
-        const children: unknown = Reflect.get(Object(paragraph), 'children');
-        const first: unknown = Reflect.get(Object(children), 0);
-        const link: unknown = Reflect.get(Object(first), 'link');
+        const children: unknown = Reflect.get(new Object(paragraph), 'children');
+        const first: unknown = Reflect.get(new Object(children), 0);
+        const link: unknown = Reflect.get(new Object(first), 'link');
 
         expect(Object.getPrototypeOf(link)).toBe(Object.prototype);
         expect(JSON.stringify(link)).toBe('{"href":"/page","__proto__":{"polluted":true}}');

@@ -6,7 +6,7 @@ import { TreeAction } from './TreeAction';
 
 describe('TreeAction', () => {
     it('renders null', () => {
-        expect(TreeAction({ children: null })).toBe(null);
+        expect(TreeAction({ children: null })).toBeNull();
     });
 
     it('declares displayName="Tree.Action"', () => {

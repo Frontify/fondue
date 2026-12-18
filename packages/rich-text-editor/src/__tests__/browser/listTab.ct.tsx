@@ -230,3 +230,106 @@ for (const build of BUILDS) {
         ]);
     });
 }
+
+const IMPORTED_LIST_HTML = '<ul data-check-list><li data-checked="true"><p><strong>done</strong></p></li><li data-checked="inProgress"><p>started</p></li></ul>';
+const IMPORT_METHODS = ['paste', 'drop'] as const;
+
+for (const method of IMPORT_METHODS) {
+    test(`keeps external checklist meaning on ${method} with legacy limits`, async ({ mount, page }) => {
+        const component = await mount(<ListTabFrame mode="legacy" />);
+        const editable = component.locator(EDITABLE);
+        await editable.click();
+        await page.keyboard.type('- target');
+        const target = editable.getByText('target', { exact: true });
+        const caret = await target.evaluate(async (node) => {
+            const text = node.firstChild;
+            const selection = window.getSelection();
+            if (text?.nodeType !== Node.TEXT_NODE || selection === null) {
+                throw new Error('The target must have selectable label text');
+            }
+
+            const range = document.createRange();
+            range.setStart(text, 0);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            await new Promise<void>((resolve) => {
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            });
+
+            return { offset: selection.anchorOffset, text: selection.anchorNode?.textContent };
+        });
+        expect(caret).toEqual({ offset: 0, text: 'target' });
+
+        await target.evaluate((node, payload) => {
+            const transfer = new DataTransfer();
+            transfer.setData('text/html', payload.html);
+            let event: Event;
+            if (payload.method === 'paste') {
+                event = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: transfer });
+            } else {
+                const rect = node.getBoundingClientRect();
+                event = new DragEvent('drop', {
+                    bubbles: true,
+                    cancelable: true,
+                    dataTransfer: transfer,
+                    clientX: rect.left + 1,
+                    clientY: rect.top + rect.height / 2,
+                });
+            }
+
+            node.dispatchEvent(event);
+        }, { html: IMPORTED_LIST_HTML, method });
+
+        await expect(page.getByTestId(DOCUMENT_TEST_ID)).toContainText('[~] started');
+        const { blocks } = await readDocument(page);
+        expect(blocks).toEqual([
+            { type: 'checkList', children: [
+                { type: 'checkItem', checked: true, children: [
+                    { type: 'paragraph', children: [{ text: 'done', bold: true }] },
+                ] },
+                { type: 'checkItem', checked: false, children: [
+                    { type: 'paragraph', children: [{ text: '[~] started' }] },
+                ] },
+            ] },
+            { type: 'bulletList', children: [
+                { type: 'listItem', children: [{ type: 'paragraph', children: [{ text: 'target' }] }] },
+            ] },
+        ]);
+        await readExactLegacy(page);
+    });
+}
+
+test('focuses a blurred editor after a checklist drop places sibling items', async ({ mount, page }) => {
+    const component = await mount(<ListTabFrame mode="legacy" />);
+    const editable = component.locator(EDITABLE);
+    await buildList(page, editable, CHECK_LIST, 'one toggle for all lines');
+    await placeCaretIn(page, editable, 'three');
+    await page.keyboard.press('Tab');
+    await editable.evaluate((node) => node.blur());
+    expect(await hasFocus(editable)).toBe(false);
+
+    await editable.getByText('two', { exact: true }).evaluate((node, html) => {
+        const transfer = new DataTransfer();
+        transfer.setData('text/html', html);
+        const rect = node.getBoundingClientRect();
+        node.dispatchEvent(new DragEvent('drop', {
+            bubbles: true,
+            cancelable: true,
+            dataTransfer: transfer,
+            clientX: rect.right - 1,
+            clientY: rect.top + rect.height / 2,
+        }));
+    }, IMPORTED_LIST_HTML);
+
+    await expect.poll(() => hasFocus(editable)).toBe(true);
+    const { blocks } = await readDocument(page);
+    expect(outlineOf(blocks[0])).toEqual([
+        { text: 'one', depth: 0 },
+        { text: 'two', depth: 0 },
+        { text: 'three', depth: 1 },
+        { text: 'done', depth: 0 },
+        { text: '[~] started', depth: 0 },
+    ]);
+    await readExactLegacy(page);
+});

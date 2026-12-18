@@ -3,6 +3,8 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { type Locator, type Page } from '@playwright/test';
 
+import { type RteDocument } from '../../../index';
+
 import { LinkInDialogFrame } from './LinkInDialogFrame';
 import { LINK_HREF } from './linkInDialogValues';
 
@@ -28,6 +30,25 @@ const HREF_ATTRIBUTE = 'href';
 const ONE_CLICK = '1';
 const EDGE_INSET = 5;
 const HALF = 2;
+
+const ADD_LINK_LABEL = 'Add link';
+const TEXT_LABEL = 'Text';
+const DIALOG_NAME = 'Link in a dialog';
+const OPEN_KEYS = ['Enter', 'Space'];
+const INSERTED_TEXT = 'new link';
+const TYPED_TEXT = '!';
+const TEXT_BEFORE_CARET = 'Before ';
+const TEXT_AFTER_CARET = ' after';
+const INTERIOR_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [{ type: 'paragraph', children: [{ text: `${TEXT_BEFORE_CARET}${TEXT_AFTER_CARET}` }] }],
+};
+const SELECTED_TEXT = 'plain text';
+const PLAIN_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [{ type: 'paragraph', children: [{ text: SELECTED_TEXT }] }],
+};
+const LINK_SHORTCUT = 'ControlOrMeta+k';
 
 type Box = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 
@@ -57,6 +78,16 @@ const clickMiddle = async (page: Page, locator: Locator): Promise<void> => {
     await page.mouse.click(box.x + box.width / HALF, box.y + box.height / HALF);
 };
 
+const placeInteriorCaret = async (editor: Locator): Promise<void> => {
+    await editor.focus();
+    await editor.press('ControlOrMeta+a');
+    await editor.press('ArrowLeft');
+
+    for (const _character of TEXT_BEFORE_CARET) {
+        await editor.press('ArrowRight');
+    }
+};
+
 const openPreview = async (page: Page): Promise<Locator> => {
     await clickMiddle(page, page.locator(EDITABLE).locator(LINK_SELECTOR));
     const preview = page.getByRole('dialog', {
@@ -74,6 +105,7 @@ const saveLinkEdit = async (page: Page, preview: Locator, href: string = NEW_URL
         name: EDIT_FLYOUT_NAME,
         exact: true,
     });
+    await expect(editFlyout.getByRole('textbox', { name: URL_LABEL, exact: true })).toBeFocused();
     await editFlyout.getByLabel(URL_LABEL).fill(href);
     await editFlyout.getByRole('button', { name: SAVE_LABEL, exact: true }).click();
     await expect(page.locator(EDITABLE).locator(LINK_SELECTOR)).toHaveAttribute(HREF_ATTRIBUTE, href);
@@ -153,4 +185,118 @@ test('a click on the link shows its preview again after an edit', async ({ mount
     await clickMiddle(page, page.locator(EDITABLE).locator(LINK_SELECTOR));
 
     await expect(page.getByRole('dialog', { name: PREVIEW_NAME, exact: true })).toBeVisible();
+});
+
+for (const key of OPEN_KEYS) {
+    test(`${key} opens the modal link form with keyboard focus and preserves the caret on cancellation`, async ({
+        mount,
+        page,
+    }) => {
+        await mount(<LinkInDialogFrame value={INTERIOR_DOCUMENT} />);
+        const editor = page.locator(EDITABLE);
+        await placeInteriorCaret(editor);
+        const addLink = page.getByRole('button', { name: ADD_LINK_LABEL, exact: true });
+        await addLink.focus();
+        await addLink.press(key);
+        const form = page.getByRole('dialog', { name: ADD_LINK_LABEL, exact: true });
+        const text = form.getByRole('textbox', { name: TEXT_LABEL, exact: true });
+        const url = form.getByRole('textbox', { name: URL_LABEL, exact: true });
+
+        await expect(text).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(url).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(text).toBeFocused();
+        await page.keyboard.press('Escape');
+
+        await expect(form).toBeHidden();
+        await expect(page.getByText(DIALOG_NAME, { exact: true })).toBeVisible();
+        await expect(editor).toBeFocused();
+        await expect(editor).toHaveText(`${TEXT_BEFORE_CARET}${TEXT_AFTER_CARET}`);
+        await editor.press(TYPED_TEXT);
+        await expect(editor).toHaveText(`${TEXT_BEFORE_CARET}${TYPED_TEXT}${TEXT_AFTER_CARET}`);
+    });
+}
+
+test('the modal link shortcut focuses the destination and saves the selected text', async ({ mount, page }) => {
+    await mount(<LinkInDialogFrame value={PLAIN_DOCUMENT} />);
+    const editor = page.locator(EDITABLE);
+    await editor.focus();
+    await editor.press('ControlOrMeta+a');
+    await editor.press('ArrowRight');
+
+    for (const _character of SELECTED_TEXT) {
+        await editor.press('Shift+ArrowLeft');
+    }
+
+    await expect(editor).toBeFocused();
+    await expect.poll(() => editor.evaluate(() => window.getSelection()?.toString())).toBe(SELECTED_TEXT);
+    await editor.press(LINK_SHORTCUT);
+    const form = page.getByRole('dialog', { name: ADD_LINK_LABEL, exact: true });
+    const url = form.getByRole('textbox', { name: URL_LABEL, exact: true });
+
+    await expect(url).toBeFocused();
+    await expect(form.getByRole('textbox', { name: TEXT_LABEL, exact: true })).toHaveValue(SELECTED_TEXT);
+    await url.fill(NEW_URL);
+    await url.press('Enter');
+
+    await expect(form).toBeHidden();
+    await expect(editor).toBeFocused();
+    await expect(editor.locator(LINK_SELECTOR).last()).toHaveText(SELECTED_TEXT);
+    await expect(editor.locator(LINK_SELECTOR).last()).toHaveAttribute(HREF_ATTRIBUTE, NEW_URL);
+});
+
+test('the modal link form inserts the typed link at the saved interior caret', async ({ mount, page }) => {
+    await mount(<LinkInDialogFrame value={INTERIOR_DOCUMENT} />);
+    const editor = page.locator(EDITABLE);
+    await placeInteriorCaret(editor);
+    const addLink = page.getByRole('button', { name: ADD_LINK_LABEL, exact: true });
+    await addLink.focus();
+    await addLink.press('Enter');
+    const form = page.getByRole('dialog', { name: ADD_LINK_LABEL, exact: true });
+    const text = form.getByRole('textbox', { name: TEXT_LABEL, exact: true });
+
+    await expect(text).toBeFocused();
+    await text.fill(INSERTED_TEXT);
+    await page.keyboard.press('Tab');
+    await page.keyboard.type(NEW_URL);
+    await page.keyboard.press('Enter');
+
+    await expect(form).toBeHidden();
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveText(`${TEXT_BEFORE_CARET}${INSERTED_TEXT}${TEXT_AFTER_CARET}`);
+    await expect(editor.locator(LINK_SELECTOR).last()).toHaveText(INSERTED_TEXT);
+    await expect(editor.locator(LINK_SELECTOR).last()).toHaveAttribute(HREF_ATTRIBUTE, NEW_URL);
+});
+
+test('the modal link shortcut focuses a closed existing link editor', async ({ mount, page }) => {
+    await mount(<LinkInDialogFrame />);
+    const preview = await openPreview(page);
+    await page.keyboard.press('Escape');
+    await expect(preview).toBeHidden();
+    await page.locator(EDITABLE).press(LINK_SHORTCUT);
+    const form = page.getByRole('dialog', { name: EDIT_FLYOUT_NAME, exact: true });
+
+    await expect(form.getByRole('textbox', { name: URL_LABEL, exact: true })).toBeFocused();
+});
+
+test('the non-modal link form keeps its initial focus and keyboard traversal', async ({ mount, page }) => {
+    await mount(<LinkInDialogFrame value={PLAIN_DOCUMENT} modal={false} />);
+    const editor = page.locator(EDITABLE);
+    await editor.focus();
+    await editor.press('ControlOrMeta+a');
+    await editor.press('ArrowRight');
+    const addLink = page.getByRole('button', { name: ADD_LINK_LABEL, exact: true });
+    await addLink.focus();
+    await addLink.press('Enter');
+    const form = page.getByRole('dialog', { name: ADD_LINK_LABEL, exact: true });
+    const text = form.getByRole('textbox', { name: TEXT_LABEL, exact: true });
+
+    await expect(text).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(form.getByRole('textbox', { name: URL_LABEL, exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+
+    await expect(form).toBeHidden();
+    await expect(editor).toBeFocused();
 });

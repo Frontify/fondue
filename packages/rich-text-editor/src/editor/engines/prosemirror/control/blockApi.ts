@@ -48,7 +48,7 @@ type TextReplacement = { from: number; to: number; text: string };
 
 /** Whether the engine's set-type turns this block into `nodeType`; a block it leaves alone keeps its inline elements. */
 const turnsInto = (block: PmNode, parent: PmNode | null, index: number, nodeType: PmNodeType): boolean =>
-    block.type !== nodeType && parent !== null && parent.canReplaceWith(index, index + 1, nodeType);
+    block.type !== nodeType && parent?.canReplaceWith(index, index + 1, nodeType) === true;
 
 /**
  * The plain text an inline element at `from` stands for, or null for what the engine converts itself:

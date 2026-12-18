@@ -90,7 +90,7 @@ export const Treemap = ({
                             childSumLabel={childSumLabel}
                             missingValueLabel={missingValueLabel}
                             valueFormatter={valueFormatter}
-                            groupformatter={colorLabelMap?.[tooltipState.activeNode.parent?.data.color || '']?.group}
+                            groupformatter={colorLabelMap?.[tooltipState.activeNode.parent?.data.color ?? '']?.group}
                             colorLabelMap={colorLabelMap}
                             {...tooltipState}
                         />

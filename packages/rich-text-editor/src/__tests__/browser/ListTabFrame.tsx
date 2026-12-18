@@ -4,7 +4,7 @@
 
 import { useState } from 'react';
 
-import { RichTextEditor, type RteDocument, toLegacyRichText } from '../../index';
+import { RichTextEditor, type RteDocument, toLegacyRichText, withLegacyRichTextLimits } from '../../index';
 import {
     alignPlugin,
     boldPlugin,
@@ -40,13 +40,28 @@ const PLUGINS = [
     typographyPlugin(),
 ];
 
+const LIMITED_PLUGINS = withLegacyRichTextLimits(PLUGINS);
+
+type ListTabFrameProps = {
+    /**
+     * Which list editing rules the fixture uses.
+     * @default 'native'
+     */
+    mode?: 'native' | 'legacy';
+};
+
 /** The editor, with the document it last reported and its legacy form printed beside it as JSON. */
-export const ListTabFrame = () => {
+export const ListTabFrame = ({ mode = 'native' }: ListTabFrameProps) => {
     const [document, setDocument] = useState<RteDocument>({ version: 1, blocks: [] });
+
+    let plugins = PLUGINS;
+    if (mode === 'legacy') {
+        plugins = LIMITED_PLUGINS;
+    }
 
     return (
         <div>
-            <RichTextEditor plugins={PLUGINS} onChange={setDocument} />
+            <RichTextEditor plugins={plugins} onChange={setDocument} />
             <output data-test-id="list-tab-document">{JSON.stringify(document)}</output>
             <output data-test-id="list-tab-legacy">{JSON.stringify(toLegacyRichText(document))}</output>
         </div>

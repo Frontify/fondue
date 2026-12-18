@@ -111,7 +111,9 @@ export const SegmentedControlItem = (
         <span className={styles.separator} />
         <span className={styles.itemLabel}>
             <span className={styles.itemLabelActive}>{children}</span>
-            <span className={styles.itemLabelInactive}>{children}</span>
+            <span className={styles.itemLabelInactive} aria-hidden="true">
+                {children}
+            </span>
         </span>
     </ToggleGroupPrimitive.Item>
 );

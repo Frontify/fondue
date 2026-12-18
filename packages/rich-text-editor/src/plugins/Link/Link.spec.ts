@@ -123,7 +123,7 @@ const parseAnchor = (attributes: Record<string, string>, options?: LinkPluginOpt
 
     const rule = linkPlugin(options).content?.marks?.link?.parse[0];
 
-    if (rule === undefined || rule.tag === undefined || rule.value === undefined) {
+    if (rule?.tag === undefined || rule.value === undefined) {
         throw new Error('the link mark declares no rule that reads an anchor');
     }
 

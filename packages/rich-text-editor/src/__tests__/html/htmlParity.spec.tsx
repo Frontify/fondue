@@ -160,7 +160,7 @@ describe('a style value that could break out of its declaration', () => {
         'url(https://example.com/track.png)',
         'URL(x)',
         'expression(alert(1))',
-        'red\\3b',
+        String.raw`red\3b`,
         '</style><script>',
     ])('is dropped from the style, keeping the rest: %s', (color) => {
         const exported = serializeToHtml(tinted(color), { plugins: [tintPlugin], wrap: false });

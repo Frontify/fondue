@@ -450,7 +450,7 @@ test('should have max height equal to available space', async ({ mount, page }) 
     );
     const component = wrapper.getByTestId(SELECT_TEST_ID);
     await page.setViewportSize({ width: 800, height: 300 });
-    const windowHeight = page.viewportSize()?.height || 0;
+    const windowHeight = page.viewportSize()?.height ?? 0;
 
     await expect(component).toBeVisible();
     await component.click();
@@ -459,8 +459,8 @@ test('should have max height equal to available space', async ({ mount, page }) 
     await expect(dialog).toBeVisible();
 
     const boundingBox = await dialog.boundingBox();
-    const expectedMaxHeight = windowHeight - (boundingBox?.y || 0) - MAX_HEIGHT_MARGIN;
-    const actualMaxHeight = await dialog.evaluate((node) => parseFloat(window.getComputedStyle(node).maxHeight));
+    const expectedMaxHeight = windowHeight - (boundingBox?.y ?? 0) - MAX_HEIGHT_MARGIN;
+    const actualMaxHeight = await dialog.evaluate((node) => Number.parseFloat(window.getComputedStyle(node).maxHeight));
     expect(actualMaxHeight).toBe(expectedMaxHeight);
 });
 

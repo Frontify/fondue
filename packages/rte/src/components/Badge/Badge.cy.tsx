@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { IconDocumentText, IconSize } from '@frontify/fondue-icons';
+import { IconDocumentText } from '@frontify/fondue-icons';
 
 import { Badge } from './Badge';
 import { BadgeEmphasis, BadgeStatus, BadgeStyle } from './types';
@@ -47,7 +47,7 @@ describe('Badge component', () => {
     });
 
     it('should render badge with icon with specific size', () => {
-        cy.mount(<Badge icon={<IconDocumentText size={IconSize.Size16} />}>{BADGE_TEXT}</Badge>);
+        cy.mount(<Badge icon={<IconDocumentText size={16} />}>{BADGE_TEXT}</Badge>);
 
         cy.get(BADGE_ICON_ID).should('exist').and('have.css', 'width', '16px');
     });

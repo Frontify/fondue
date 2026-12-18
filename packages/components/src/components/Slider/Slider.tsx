@@ -69,7 +69,7 @@ const SliderComponent = (
 ) => {
     const { t } = useTranslation();
     const sliderThumbRef = useRef<HTMLSpanElement | null>(null);
-    const thumbValues = value || defaultValue;
+    const thumbValues = value ?? defaultValue;
     // Only the thumbs have role="slider", so the name belongs there.
     // A range takes the shared name as a group, and each thumb gets its own name.
     // The description goes on every thumb, so it is read when a thumb gets focus.

@@ -36,6 +36,7 @@ type FormattedText = Omit<RteText, 'text'>;
 const SEED_COUNT = 300;
 // At least this many of the generated inputs must be exact, so the properties hold over more than a few of them.
 const MIN_EXACT_COUNT = 60;
+const MIN_DIAGNOSED_COUNT = 60;
 const UINT32_RANGE = 4_294_967_296;
 const MULBERRY_INCREMENT = 0x6d_2b_79_f5;
 const DOCUMENT_SEED_OFFSET = 10_000;
@@ -612,12 +613,13 @@ const read = (value: string) =>
 
 const write = (document: OpenRichTextDocument) => toLegacyRichText(document, { columns: COLUMNS_FOR_EVERY_BREAK });
 
+// In one column every column break is inactive, so each one gives a diagnostic.
+const writeToOneColumn = (document: OpenRichTextDocument) => toLegacyRichText(document, { columns: 1 });
+
 const expectNumericPaths = (diagnostics: LegacyRichTextDiagnostic<string>[]): void => {
-    for (const diagnostic of diagnostics) {
-        for (const element of diagnostic.path) {
-            expect(typeof element).toBe('number');
-        }
-    }
+    const elements: unknown[] = diagnostics.flatMap(({ path }) => path);
+
+    expect(elements.filter((element) => typeof element !== 'number')).toEqual([]);
 };
 
 const SEEDS = Array.from({ length: SEED_COUNT }, (_, index) => index + 1);
@@ -625,6 +627,7 @@ const LEGACY_VALUES = SEEDS.map((seed) => JSON.stringify(createLegacyTree(create
 const DOCUMENTS = SEEDS.map((seed) => createDocument(createRandom(seed + DOCUMENT_SEED_OFFSET)));
 const EXACT_READ_SEEDS = SEEDS.filter((seed) => read(LEGACY_VALUES[seed - 1]!).outcome === 'exact');
 const EXACT_WRITE_SEEDS = SEEDS.filter((seed) => write(DOCUMENTS[seed - 1]!).outcome === 'exact');
+const DIAGNOSED_WRITE_SEEDS = SEEDS.filter((seed) => writeToOneColumn(DOCUMENTS[seed - 1]!).diagnostics.length > 0);
 const EXACT_ROW_DOCUMENTS = readRows()
     .filter((row) => 'legacy' in row && row.legacy !== undefined && row.outcome === undefined)
     .map((row) => ({ id: row.id, document: { version: 1, blocks: row.document } }));
@@ -718,12 +721,16 @@ describe('legacy rich text properties over generated documents', () => {
     it.each(SEEDS)(
         'should give only numbers in the diagnostic paths of the write of the document of seed %i',
         (seed) => {
-            expectNumericPaths(write(DOCUMENTS[seed - 1]!).diagnostics);
+            expectNumericPaths(writeToOneColumn(DOCUMENTS[seed - 1]!).diagnostics);
         },
     );
 
     it('should write enough generated documents exactly for the properties to hold over many of them', () => {
         expect(EXACT_WRITE_SEEDS.length).toBeGreaterThanOrEqual(MIN_EXACT_COUNT);
+    });
+
+    it('should give diagnostics for enough generated documents for the path property to hold over many of them', () => {
+        expect(DIAGNOSED_WRITE_SEEDS.length).toBeGreaterThanOrEqual(MIN_DIAGNOSED_COUNT);
     });
 });
 

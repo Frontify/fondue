@@ -105,6 +105,9 @@ const TagRoot = forwardRef<HTMLButtonElement | HTMLDivElement, TagProps>(
             return child;
         });
 
+        // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty aria-label falls back to the title
+        const accessibleName = ariaLabel || title;
+
         const commonProps = {
             'data-addable': !!onAddClick,
             'data-component': 'tag',
@@ -120,7 +123,7 @@ const TagRoot = forwardRef<HTMLButtonElement | HTMLDivElement, TagProps>(
             <div {...commonProps}>
                 <TagMainContent
                     ref={ref}
-                    aria-label={ariaLabel || title}
+                    aria-label={accessibleName}
                     disabled={disabled}
                     hoverContent={extractedHoverContent}
                     isHover={isHover}
@@ -134,7 +137,7 @@ const TagRoot = forwardRef<HTMLButtonElement | HTMLDivElement, TagProps>(
                     {processedChildren}
                 </TagMainContent>
                 <TagActionButtons
-                    aria-label={ariaLabel || title}
+                    aria-label={accessibleName}
                     addLabel={addLabel}
                     dismissLabel={dismissLabel}
                     disabled={disabled}
@@ -263,13 +266,14 @@ const TagActionButtons = ({
     onDismiss,
 }: TagActionButtonsProps) => {
     const { t } = useTranslation();
-    const label = ariaLabel || '';
+    const label = ariaLabel ?? '';
 
     return (
         <>
             {onAddClick && (
                 <button
                     type="button"
+                    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty label falls back to the translated label
                     aria-label={addLabel || t('Tag_add', { label }).trim()}
                     className={styles.actionButton}
                     disabled={disabled}
@@ -281,6 +285,7 @@ const TagActionButtons = ({
             {onDismiss && (
                 <button
                     type="button"
+                    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty label falls back to the translated label
                     aria-label={dismissLabel || t('Tag_dismiss', { label }).trim()}
                     className={styles.actionButton}
                     disabled={disabled}

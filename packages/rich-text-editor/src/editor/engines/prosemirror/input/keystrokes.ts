@@ -25,7 +25,7 @@ import { deleteEmptyBlockBesideList, listKeys, rangeForList } from '../control/l
 import { undoStep } from '../control/undoTurn';
 import { EXTRA_ATTR } from '../schema/documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from '../schema/grid';
-import { isCodeType } from '../schema/nodeKinds';
+import { labelledItemList, isCodeType } from '../schema/nodeKinds';
 
 import { autolinkOnEnter, markPatternRule } from './autolink';
 import {
@@ -122,6 +122,7 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
 const isTextEntryKey = (event: KeyboardEvent): boolean =>
     // `keyCode` 229 marks the input method's keydowns that `isComposing` misses, just before and after a composition.
     event.isComposing ||
+    // oxlint-disable-next-line typescript/no-deprecated -- only `keyCode` reports those keydowns
     event.keyCode === 229 ||
     (!isApplePlatform() && (event.getModifierState?.('AltGraph') ?? false)); // NOSONAR
 
@@ -303,7 +304,9 @@ const isGluedAfter = (state: EditorState, pos: number): boolean => {
     return GLUING_CHARACTER.test(next);
 };
 
-const escapeForRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeForRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+
+const WORD_START_CONTEXT_CHARACTER = new RegExp(`^[${WORD_START_CONTEXT}]$`);
 
 /** `**bold**` -> a bold mark over `bold`. The engine ships block and text rules but no mark rule. */
 const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | null => {
@@ -316,18 +319,12 @@ const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | n
     const firstChar = escapeForRegExp(delimiter.charAt(0));
     // The character before the opening delimiter must not be the delimiter
     // itself, or typing `**bold**` fires the italic rule on `**bold*` first.
-    let before = `[^${firstChar}]`;
-    if (rule.wordBounded === true) {
-        before = `[${WORD_START_CONTEXT}]`;
-    }
+    const before = `[^${firstChar}]`;
     const pattern = new RegExp(`(?:^|${before})${escaped}([^${firstChar}]+)${escaped}$`);
 
     const handler: RuleHandler = (state, match, start, end, text) => {
         const content = match[1];
         if (!content) {
-            return null;
-        }
-        if (rule.wordBounded === true && isGluedAfter(state, end)) {
             return null;
         }
         // The typed text, one character or several at once, is not in the document yet;
@@ -336,6 +333,20 @@ const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | n
         const matchEnd = start + match[0].length;
         // The match may include the character before the opening delimiter.
         const leading = match[0].length - (delimiter.length * 2 + content.length);
+        if (rule.wordBounded === true) {
+            if (isGluedAfter(state, end)) {
+                return null;
+            }
+
+            const prefix = match[0].slice(0, leading);
+            const prefixIsWordStart = leading === 0 || WORD_START_CONTEXT_CHARACTER.test(prefix);
+            const documentPrefixLength = match[0].length - text.length;
+            const prefixIsExcluded = leading > 0 && leading <= documentPrefixLength &&
+                touchesExcludedMark(state.doc, context.excludedMarks, start, start + leading);
+            if (!prefixIsWordStart && !prefixIsExcluded) {
+                return null;
+            }
+        }
         const from = start + leading;
         const contentFrom = from + delimiter.length;
         const contentTo = contentFrom + content.length;
@@ -395,6 +406,15 @@ const listRule = (rule: RuleOfKind<'list'>, { schema, registry }: RuleContext): 
     const { itemAttributes } = rule;
     // The engine's `wrappingInputRule` cannot set attributes on the item, so it is repeated here with them.
     return new InputRule(pattern, (state, _match, start, end) => {
+        const $start = state.doc.resolve(start);
+        if (
+            $start.depth > 1 &&
+            $start.index(-1) === 0 &&
+            labelledItemList($start.node(-1).type.name, registry) === rule.list
+        ) {
+            return null;
+        }
+
         const transaction = state.tr.delete(start, end);
         const range = transaction.doc.resolve(start).blockRange();
         if (!range) {

@@ -3,7 +3,7 @@
 // Mounted by linkInDialog.ct.tsx.
 
 import { Dialog } from '@frontify/fondue-components';
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 
 import { RichTextEditor, type RteDocument } from '../../../index';
 import { linkPlugin } from '../../../plugins';
@@ -26,15 +26,18 @@ const DOCUMENT: RteDocument = {
     ],
 };
 
-export const LinkInDialogFrame = () => {
+type LinkInDialogFrameProps = Pick<ComponentProps<typeof RichTextEditor>, 'value'> &
+    Pick<ComponentProps<typeof Dialog.Root>, 'modal'>;
+
+export const LinkInDialogFrame = ({ value = DOCUMENT, modal = true }: LinkInDialogFrameProps) => {
     const [count, setCount] = useState(0);
 
     return (
-        <Dialog.Root open modal>
+        <Dialog.Root open modal={modal}>
             <Dialog.Content>
                 <Dialog.Header>{DIALOG_TITLE}</Dialog.Header>
                 <Dialog.Body>
-                    <RichTextEditor value={DOCUMENT} plugins={PLUGINS} />
+                    <RichTextEditor value={value} plugins={PLUGINS} />
                     <button
                         type="button"
                         onClick={() => setCount(count + 1)}

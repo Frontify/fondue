@@ -1,7 +1,7 @@
 {
     "name": "@frontify/fondue",
     "type": "module",
-    "version": "14.0.0-rc.8",
+    "version": "14.0.0-rc.9",
     "description": "Design system of Frontify",
     "author": "Frontify Developers <developers@frontify.com>",
     "homepage": "https://github.com/Frontify/fondue",
@@ -139,7 +139,7 @@
     "devDependencies": {
         "@frontify/fondue-icons": "workspace:*",
         "@frontify/oxfmt-config": "^0.0.2",
-        "@frontify/oxlint-config-react": "^0.0.2",
+        "@frontify/oxlint-config-react": "^0.1.0",
         "@tony.ganchev/eslint-plugin-header": "^3.4.4",
         "@types/node": "^24.19.2",
         "@types/react": "^18.3.31",
