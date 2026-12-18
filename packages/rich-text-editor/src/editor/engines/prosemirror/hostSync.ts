@@ -130,7 +130,7 @@ export const createHostSync = ({
                 record = recordEcho(record, action.order);
                 return;
             case 'wait':
-                // Held or not, the host now holds a document of its own, so what it hands back after this is a reset.
+                // Held or not, the host now holds a document of its own, so any document reported so far that it hands back is a reset.
                 record = recordHandOver(record);
                 holdDoc(doc);
                 return;
