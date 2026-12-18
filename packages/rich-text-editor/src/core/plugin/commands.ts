@@ -144,7 +144,7 @@ export type EditorControlApi = {
         split(): boolean;
         /** How many top-level blocks of this type the document holds. */
         count(type: string): number;
-        /** Insert a block after the top-level block that holds the selection's end. The selection stays where it was. */
+        /** Insert a block after the top-level block that holds the selection's end. The selection stays where it was. Does nothing, with a warning in development, for a type that is unknown, not a block, not allowed at the top level, or cannot be created empty. */
         insertAfter(type: string): void;
         /** The types of the top-level blocks right before and after the place `insertAfter` puts a block; null at the document's edge. */
         neighbors(): BlockNeighbors;

@@ -9,7 +9,7 @@ import { columnBreakPlugin, type ColumnBreakPluginOptions } from '../../../plugi
 import { type ColumnBreakBlock } from '../../../plugins/ColumnBreak';
 
 /** The blocks the editor holds, column breaks included. */
-export type ColumnBreakMaximumBlock = RteBlock | ColumnBreakBlock;
+type ColumnBreakMaximumBlock = RteBlock | ColumnBreakBlock;
 
 export type ColumnBreakMaximumDocument = NonNullable<RichTextEditorProps<ColumnBreakMaximumBlock>['value']>;
 
@@ -21,7 +21,7 @@ const EMPTY_DOCUMENT: ColumnBreakMaximumDocument = {
 type ColumnBreakMaximumFrameProps = Required<Pick<ColumnBreakPluginOptions, 'columns'>> &
     Pick<RichTextEditorProps<ColumnBreakMaximumBlock>, 'toolbarPlacement' | 'value'>;
 
-/** An editor taking column breaks up to the columns, empty unless given a value, with its document as JSON. */
+/** An editor taking up to `columns - 1` column breaks, empty unless given a value, with its document as JSON. */
 export const ColumnBreakMaximumFrame = ({
     columns,
     toolbarPlacement,
