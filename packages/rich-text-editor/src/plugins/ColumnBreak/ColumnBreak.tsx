@@ -5,7 +5,7 @@ import { IconTextColumnBreak } from '@frontify/fondue-icons';
 import { defineBlock, defineContent, definePlugin, type EditorControlApi, type ToolbarItemProps } from '#/core';
 import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
-import { translatedLabel } from '#/ui/translation';
+import { translatedLabel, useTranslate } from '#/ui/translation';
 
 import styles from './columnBreak.module.scss';
 import { canInsertColumnBreak } from './helpers/activeColumnBreaks';
@@ -35,11 +35,6 @@ export type ColumnBreakPluginOptions = {
      * @default false
      */
     collapse?: boolean;
-    /**
-     * What the toolbar button's accessible description says while it is disabled because the document already holds `columns - 1` column breaks
-     * @default 'Already at the maximum number of columns'
-     */
-    maximumReachedDescription?: string;
 };
 
 const DEFAULT_COLUMNS = 2;
@@ -123,7 +118,6 @@ export const columnBreakContent = ({
 
 const COLUMN_BREAK = 'columnBreak';
 const COLUMN_BREAK_HOTKEY = 'Ctrl-Shift-Enter';
-const DEFAULT_MAXIMUM_REACHED_DESCRIPTION = 'Already at the maximum number of columns';
 
 /** Whether a column break can go in now, or why not: the document holds as many as start a column, or one sits right next to the insert place. */
 type ColumnBreakInsertion = 'allowed' | 'maximumReached' | 'nextToBreak';
@@ -144,14 +138,14 @@ const insertionOf = (columns: number, api: EditorControlApi): ColumnBreakInserti
 
 type ColumnBreakButtonProps = Pick<ToolbarItemProps, 'api' | 'label'> & {
     columns: number;
-    description: string;
 };
 
-const ColumnBreakButton = ({ api, label, columns, description }: ColumnBreakButtonProps) => {
+const ColumnBreakButton = ({ api, label, columns }: ColumnBreakButtonProps) => {
+    const translate = useTranslate();
     const insertion = insertionOf(columns, api);
     let reason: string | undefined;
     if (insertion === 'maximumReached') {
-        reason = description;
+        reason = translate('RichTextEditor_columnBreakMaximumReached');
     }
 
     return (
@@ -173,7 +167,7 @@ const ColumnBreakButton = ({ api, label, columns, description }: ColumnBreakButt
  * The button is disabled, and says why only for the maximum.
  */
 export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) => {
-    const { columns = DEFAULT_COLUMNS, maximumReachedDescription = DEFAULT_MAXIMUM_REACHED_DESCRIPTION } = options;
+    const { columns = DEFAULT_COLUMNS } = options;
 
     return definePlugin({
         id: 'column-break',
@@ -183,14 +177,7 @@ export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) => {
             {
                 label: translatedLabel('RichTextEditor_columnBreak'),
                 floating: 'inline',
-                render: ({ api, label }) => (
-                    <ColumnBreakButton
-                        api={api}
-                        label={label}
-                        columns={columns}
-                        description={maximumReachedDescription}
-                    />
-                ),
+                render: ({ api, label }) => <ColumnBreakButton api={api} label={label} columns={columns} />,
             },
         ],
         commands: [

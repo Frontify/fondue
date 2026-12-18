@@ -22,6 +22,7 @@ export const ptPT: RichTextStrings = {
     RichTextEditor_colorPurple: 'Roxo',
     RichTextEditor_colorRed: 'Vermelho',
     RichTextEditor_columnBreak: 'Quebra de coluna',
+    RichTextEditor_columnBreakMaximumReached: 'Já foi atingido o número máximo de colunas',
     RichTextEditor_commandCount: 'Comandos: ${count}',
     RichTextEditor_commands: 'Comandos',
     RichTextEditor_controlValue: '${label}: ${value}',
