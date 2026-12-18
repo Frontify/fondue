@@ -363,11 +363,11 @@ export const ToolbarPlacement: Story = {
 /**
  * The floating bar, Notion-style. Select text and it appears over it: a "Turn
  * into" menu naming the block (text, headings, lists, quote), the inline marks
- * (bold, italic, link, colour…), alignment, subscript, superscript and reset
- * formatting, all in the bar itself.
+ * (bold, italic, link, colour…), alignment, subscript, superscript, reset
+ * formatting and a column break, all in the bar itself.
  *
  * Type `/` on an empty line for the command menu: the same block types, plus
- * what can only be inserted (a column break). Keep typing to filter, ↑/↓ to
+ * a column break. Keep typing to filter, ↑/↓ to
  * move, Enter or Tab to run, Escape to close. With text selected, Alt+F10 moves focus to the bar.
  */
 export const FloatingToolbar: Story = {

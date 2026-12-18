@@ -8,6 +8,14 @@ export const warnUnknownType = (command: string, type: string): void => {
     console.warn(`[RichTextEditor] ${command}("${type}") does nothing: no mounted plugin provides "${type}".`);
 };
 
+/** Dev-only warning for `blocks.insertAfter` naming a known type it cannot insert, with the reason as a phrase that follows the type; the command itself does nothing. */
+export const warnBlockNotInserted = (type: string, reason: string): void => {
+    if (process.env.NODE_ENV === 'production') {
+        return;
+    }
+    console.warn(`[RichTextEditor] blocks.insertAfter("${type}") does nothing: "${type}" ${reason}.`);
+};
+
 const warnedUnknown = new Set<string>();
 
 /** Dev-only warning, once per type, for content in a document that no mounted plugin provides; it is kept as it is. */

@@ -22,6 +22,7 @@ export const frCH: RichTextStrings = {
     RichTextEditor_colorPurple: 'Violet',
     RichTextEditor_colorRed: 'Rouge',
     RichTextEditor_columnBreak: 'Saut de colonne',
+    RichTextEditor_columnBreakMaximumReached: 'Nombre maximal de colonnes déjà atteint',
     RichTextEditor_commandCount: 'Commandes\u00A0: ${count}',
     RichTextEditor_commands: 'Commandes',
     RichTextEditor_controlValue: '${label}\u00A0: ${value}',

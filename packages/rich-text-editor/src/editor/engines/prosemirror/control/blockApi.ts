@@ -16,11 +16,15 @@ import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/co
 
 import { inlineFromEngine } from '../schema/documentConversion';
 import { isCodeType } from '../schema/nodeKinds';
-import { warnUnknownType } from '../schema/warnings';
+import { warnBlockNotInserted, warnUnknownType } from '../schema/warnings';
 
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
 import { liftOutOfLists } from './lists';
+
+const NOT_A_BLOCK_REASON = 'is not a block type';
+const NOT_AT_TOP_LEVEL_REASON = 'cannot stand at the top level';
+const NOT_CREATABLE_EMPTY_REASON = 'cannot be created empty';
 
 /** Every text block the selection touches, with the given attributes applied. */
 const applyToTextBlocks = (view: EditorView, dispatch: Dispatch, attributes: Record<string, unknown>): void => {
@@ -202,6 +206,16 @@ export const splitKeepingCarriedAttrs =
         return chainCommands(createParagraphNear, liftEmptyBlock, split)(state, dispatch);
     };
 
+/** The position after the top-level block that holds the selection's end, or the selection's end itself when it sits between top-level blocks (depth 0). */
+const endOfTopLevelBlock = ({ selection }: EditorState): number => {
+    const { $to } = selection;
+    if ($to.depth === 0) {
+        return $to.pos;
+    }
+
+    return $to.after(1);
+};
+
 /**
  * Block types and the attributes on them. Which block the selection is in is
  * not here: features read that off the selection snapshot.
@@ -250,6 +264,54 @@ export const createBlockApi = (
             }
 
             return split;
+        },
+        count(type) {
+            const { doc } = getView().state;
+            let count = 0;
+            for (let index = 0; index < doc.childCount; index++) {
+                if (doc.child(index).type.name === type) {
+                    count++;
+                }
+            }
+
+            return count;
+        },
+        insertAfter(type) {
+            const nodeType = schema.nodes[type];
+            if (!nodeType) {
+                warnUnknownType('blocks.insertAfter', type);
+                return;
+            }
+            if (!nodeType.isBlock) {
+                warnBlockNotInserted(type, NOT_A_BLOCK_REASON);
+                return;
+            }
+            const view = getView();
+            const { doc } = view.state;
+            const position = endOfTopLevelBlock(view.state);
+            const index = doc.resolve(position).index();
+            // Without this check the insert goes through the engine's fitter, which wraps or drops the block.
+            if (!doc.canReplaceWith(index, index, nodeType)) {
+                warnBlockNotInserted(type, NOT_AT_TOP_LEVEL_REASON);
+                return;
+            }
+            const node = nodeType.createAndFill();
+            if (!node) {
+                warnBlockNotInserted(type, NOT_CREATABLE_EMPTY_REASON);
+                return;
+            }
+
+            // The insert lies after the selection, so the selection needs no mapping.
+            const transaction = view.state.tr;
+            transaction.insert(position, node);
+            dispatch(transaction.scrollIntoView());
+            view.focus();
+        },
+        neighbors() {
+            const { state } = getView();
+            const $position = state.doc.resolve(endOfTopLevelBlock(state));
+
+            return { before: $position.nodeBefore?.type.name ?? null, after: $position.nodeAfter?.type.name ?? null };
         },
         updateAttributes(attributes) {
             applyToTextBlocks(getView(), dispatch, attributes);
