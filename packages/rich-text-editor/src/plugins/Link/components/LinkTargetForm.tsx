@@ -58,10 +58,6 @@ type FormMode = {
     onSave: (value: LinkValue, text: string) => void;
 };
 
-type InputRef = {
-    current: HTMLInputElement | null;
-};
-
 const resolveMode = (props: LinkTargetFormProps): FormMode => {
     switch (props.kind) {
         case 'create':
@@ -117,8 +113,8 @@ export const LinkTargetForm = (props: LinkTargetFormProps): ReactNode => {
     const ownUrlFieldRef = useRef<HTMLInputElement>(null);
 
     // Selected text is already there to keep, so the address is what is left to type.
-    let textFieldRef: InputRef = ownTextFieldRef;
-    let urlFieldRef: InputRef = initialFocusRef;
+    let textFieldRef: { current: HTMLInputElement | null } = ownTextFieldRef;
+    let urlFieldRef: { current: HTMLInputElement | null } = initialFocusRef;
 
     if (startsOnText) {
         textFieldRef = initialFocusRef;
