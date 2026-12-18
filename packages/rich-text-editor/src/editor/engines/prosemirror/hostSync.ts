@@ -70,6 +70,7 @@ const replaceChangedRange = (view: EditorView, next: PmNode): void => {
 
     // Neighbouring repeats can make the end fall before the start; ProseMirror's own diff moves both ends the same way.
     const overlap = start - Math.min(endA, endB);
+
     if (overlap > 0) {
         endA += overlap;
         endB += overlap;
