@@ -282,7 +282,7 @@ export const createBlockApi = (
                 return;
             }
             if (!nodeType.isBlock) {
-                warnBlockNotInserted('blocks.insertAfter', type, NOT_A_BLOCK_REASON);
+                warnBlockNotInserted(type, NOT_A_BLOCK_REASON);
                 return;
             }
             const view = getView();
@@ -290,7 +290,7 @@ export const createBlockApi = (
             const position = endOfTopLevelBlock(view.state);
             const node = nodeType.createAndFill();
             if (!node) {
-                warnBlockNotInserted('blocks.insertAfter', type, NOT_CREATABLE_EMPTY_REASON);
+                warnBlockNotInserted(type, NOT_CREATABLE_EMPTY_REASON);
                 return;
             }
 
