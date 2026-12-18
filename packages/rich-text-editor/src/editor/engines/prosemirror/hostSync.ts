@@ -19,17 +19,10 @@ import {
 import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
 import { HOST_DOC } from './schema/transactionMeta';
 
-/** Schedules the next try of a host document held while text is composed. */
-export type FrameScheduler = {
-    request: (callback: () => void) => number;
-    cancel: (frame: number) => void;
-};
-
 type HostSyncOptions = {
     getView: () => EditorView;
     schema: Schema;
     initialDoc: RteDocumentOf;
-    frames: FrameScheduler;
     onDocChange: MountOptions['onDocChange'];
     onDocApplied: MountOptions['onDocApplied'];
 };
@@ -87,7 +80,6 @@ export const createHostSync = ({
     getView,
     schema,
     initialDoc,
-    frames,
     onDocChange,
     onDocApplied,
 }: HostSyncOptions): HostSync => {
@@ -115,7 +107,7 @@ export const createHostSync = ({
 
     const dropHeldDoc = (): void => {
         if (heldDocFrame !== null) {
-            frames.cancel(heldDocFrame);
+            cancelAnimationFrame(heldDocFrame);
             heldDocFrame = null;
         }
     };
@@ -148,7 +140,7 @@ export const createHostSync = ({
     };
 
     const holdDoc = (doc: RteDocumentOf): void => {
-        heldDocFrame = frames.request(() => {
+        heldDocFrame = requestAnimationFrame(() => {
             heldDocFrame = null;
             decideDoc(doc, 'retried');
         });

@@ -5,7 +5,7 @@
 import { redo, undo, undoDepth } from 'prosemirror-history';
 import { TextSelection } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     ANY_LIST,
@@ -23,7 +23,6 @@ import {
 import { type MountOptions } from '#/editor/port';
 
 import { mountEditorForTests } from './editing';
-import { type FrameScheduler } from './hostSync';
 import { toEngineDocument } from './schema/documentConversion';
 import { destroyEditors, editorWith } from './testing/testEditor';
 
@@ -152,29 +151,26 @@ const paragraph = (text: string): RteDocumentOf => ({
 
 const mounted: { destroy(): void }[] = [];
 
-type MountTestOptions = Partial<Pick<MountOptions, 'placeholder' | 'attributes'>> & { frames?: FrameScheduler };
+type MountTestOptions = Partial<Pick<MountOptions, 'placeholder' | 'attributes'>>;
 
-const mount = (initialDoc: RteDocumentOf, { placeholder = '', attributes = {}, frames }: MountTestOptions = {}) => {
+const mount = (initialDoc: RteDocumentOf, { placeholder = '', attributes = {} }: MountTestOptions = {}) => {
     const container = window.document.createElement('div');
     window.document.body.append(container);
     const onDocChange = vi.fn<(doc: RteDocumentOf) => void>();
     const onDocApplied = vi.fn<(doc: RteDocumentOf) => void>();
 
-    const { mounted: live, view } = mountEditorForTests(
-        {
-            container,
-            initialDoc,
-            registry: buildPluginRegistry(plugins),
-            placeholder,
-            attributes,
-            placeholderClassName: 'placeholder',
-            onDocChange,
-            onDocApplied,
-            onStateChange: () => {},
-            viewPortals: { set: () => {}, delete: () => {} },
-        },
-        frames,
-    );
+    const { mounted: live, view } = mountEditorForTests({
+        container,
+        initialDoc,
+        registry: buildPluginRegistry(plugins),
+        placeholder,
+        attributes,
+        placeholderClassName: 'placeholder',
+        onDocChange,
+        onDocApplied,
+        onStateChange: () => {},
+        viewPortals: { set: () => {}, delete: () => {} },
+    });
     mounted.push(live);
     const handle = { ...live.handle, setDoc: live.setDoc };
 
@@ -465,52 +461,34 @@ describe('a document set by the host while text is being composed', () => {
 
         view.dom.dispatchEvent(new CompositionEvent(phase, { bubbles: true }));
     };
-    const manualFrames = () => {
-        const callbacks = new Map<number, () => void>();
-        let last = 0;
-        const scheduler: FrameScheduler = {
-            request: (callback) => {
-                last += 1;
-                callbacks.set(last, callback);
+    const FRAME_TIMERS = ['requestAnimationFrame', 'cancelAnimationFrame'] as const;
 
-                return last;
-            },
-            cancel: (frame) => {
-                callbacks.delete(frame);
-            },
-        };
-        const runFrame = (): void => {
-            const due = [...callbacks.values()];
-            callbacks.clear();
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: [...FRAME_TIMERS] });
+    });
 
-            for (const callback of due) {
-                callback();
-            }
-        };
-
-        return { scheduler, runFrame, pending: () => callbacks.size };
-    };
+    afterEach(() => {
+        vi.useRealTimers();
+    });
 
     it('waits for the composition to end, then applies the latest one', () => {
-        const frames = manualFrames();
-        const { handle, view } = mount(paragraph('typing'), { frames: frames.scheduler });
+        const { handle, view } = mount(paragraph('typing'));
         composing(view, true);
 
         handle.setDoc(paragraph('first'));
         handle.setDoc(paragraph('latest'));
-        frames.runFrame();
+        vi.advanceTimersToNextFrame();
 
         expect(view.state.doc.textContent).toBe('typing');
 
         composing(view, false);
-        frames.runFrame();
+        vi.advanceTimersToNextFrame();
 
         expect(view.state.doc.textContent).toBe('latest');
     });
 
     it('drops a waiting one when the host hands back what the editor reported', () => {
-        const frames = manualFrames();
-        const { handle, view, stored } = mount(paragraph('typing'), { frames: frames.scheduler });
+        const { handle, view, stored } = mount(paragraph('typing'));
         handle.api.insertText('!');
         const reported = stored();
         composing(view, true);
@@ -518,14 +496,13 @@ describe('a document set by the host while text is being composed', () => {
         handle.setDoc(paragraph('reset'));
         handle.setDoc(reported);
         composing(view, false);
-        frames.runFrame();
+        vi.advanceTimersToNextFrame();
 
         expect(view.state.doc.textContent).toBe('!typing');
     });
 
     it('applies a reported document the host restores after one it handed over mid-composition', () => {
-        const frames = manualFrames();
-        const { handle, view, stored } = mount(paragraph('typing'), { frames: frames.scheduler });
+        const { handle, view, stored } = mount(paragraph('typing'));
         handle.api.insertText('a');
         const restored = stored();
         composing(view, true);
@@ -534,40 +511,54 @@ describe('a document set by the host while text is being composed', () => {
         handle.setDoc(paragraph('reset'));
         handle.setDoc(restored);
         composing(view, false);
-        frames.runFrame();
+        vi.advanceTimersToNextFrame();
 
         expect(view.state.doc.textContent).toBe('atyping');
     });
 
     it('treats what the editor reports while one waits as an echo when the host hands it back', () => {
-        const frames = manualFrames();
-        const { handle, view, stored, onDocApplied } = mount(paragraph('typing'), { frames: frames.scheduler });
+        const { handle, view, stored, onDocApplied } = mount(paragraph('typing'));
         onDocApplied.mockClear();
         composing(view, true);
 
         handle.setDoc(paragraph('reset'));
         handle.api.insertText('!');
         const reported = stored();
-        frames.runFrame();
+        vi.advanceTimersToNextFrame();
         handle.setDoc(reported);
         composing(view, false);
-        frames.runFrame();
+        vi.advanceTimersToNextFrame();
 
-        expect(frames.pending()).toBe(0);
+        expect(vi.getTimerCount()).toBe(0);
         expect(onDocApplied).not.toHaveBeenCalled();
         expect(view.state.doc.textContent).toBe('!typing');
     });
 
+    it('applies the held value over a word composed while it waited', () => {
+        const { handle, view } = mount(paragraph('typing'));
+        composing(view, true);
+
+        handle.setDoc(paragraph('held'));
+        handle.api.insertText(' composed');
+        composing(view, false);
+        vi.advanceTimersToNextFrame();
+
+        const { from, to } = view.state.selection;
+
+        expect(view.state.doc.textContent).toBe('held');
+        expect(from).toBe(to);
+        expect(from).toBeLessThanOrEqual(view.state.doc.content.size);
+    });
+
     it('drops a waiting one once the editor is destroyed', () => {
-        const frames = manualFrames();
-        const { handle, view, live } = mount(paragraph('typing'), { frames: frames.scheduler });
+        const { handle, view, live } = mount(paragraph('typing'));
         composing(view, true);
         handle.setDoc(paragraph('late'));
-        expect(frames.pending()).toBe(1);
+        expect(vi.getTimerCount()).toBe(1);
 
         live.destroy();
 
-        expect(frames.pending()).toBe(0);
+        expect(vi.getTimerCount()).toBe(0);
     });
 });
 

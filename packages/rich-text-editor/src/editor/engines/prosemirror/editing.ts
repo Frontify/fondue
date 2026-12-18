@@ -15,7 +15,7 @@ import {
     pastedWithoutExtras,
 } from './clipboard/clipboard';
 import { createControlApi } from './control/controlApi';
-import { createHostSync, type FrameScheduler } from './hostSync';
+import { createHostSync } from './hostSync';
 import { keystrokePipeline } from './input/keystrokes';
 import { soleBlockPlugin } from './input/soleBlock';
 import { toEngineDocument } from './schema/documentConversion';
@@ -31,29 +31,20 @@ import { createSelectionRectReader } from './views/selectionRect';
 import { textDirectionPlugin } from './views/textDirection';
 import './engine.scss';
 
-const browserFrames: FrameScheduler = {
-    request: (callback) => requestAnimationFrame(callback),
-    cancel: (frame) => {
-        cancelAnimationFrame(frame);
-    },
-};
-
 /**
  * The live editor: `mountDocument` assembles everything in this folder over
  * one ProseMirror view. Readonly display does not come through here; that is
  * `RichTextRenderer`.
  */
-export const mountDocument: MountDocument = (options) => mount(options, browserFrames).mounted;
+export const mountDocument: MountDocument = (options) => mount(options).mounted;
 
 /**
  * Test-only: `mountDocument`'s editor plus its view, so specs can place the
  * selection and type the way the engine's input handling does. The view never
  * leaves this folder otherwise.
  */
-export const mountEditorForTests = (
-    options: MountOptions,
-    frames: FrameScheduler = browserFrames,
-): { mounted: MountedDocument; view: EditorView } => mount(options, frames);
+export const mountEditorForTests = (options: MountOptions): { mounted: MountedDocument; view: EditorView } =>
+    mount(options);
 
 /**
  * Set on the editable element, so engine.scss can scope the engine's own
@@ -80,21 +71,18 @@ const editableAttributes = (attributes: ElementAttributes): Record<string, strin
  * So: live views and open-editor state, then api (view behind a getter), then
  * the view, then the handle the host talks to.
  */
-const mount = (
-    {
-        container,
-        registry,
-        initialDoc,
-        placeholder,
-        attributes,
-        placeholderClassName,
-        onDocChange,
-        onDocApplied,
-        onStateChange,
-        viewPortals,
-    }: MountOptions,
-    frames: FrameScheduler,
-): { mounted: MountedDocument; view: EditorView } => {
+const mount = ({
+    container,
+    registry,
+    initialDoc,
+    placeholder,
+    attributes,
+    placeholderClassName,
+    onDocChange,
+    onDocApplied,
+    onStateChange,
+    viewPortals,
+}: MountOptions): { mounted: MountedDocument; view: EditorView } => {
     const schema = buildSchema(registry);
     let currentPlaceholder = placeholder;
 
@@ -127,7 +115,6 @@ const mount = (
         getView,
         schema,
         initialDoc,
-        frames,
         onDocChange,
         onDocApplied,
     });
