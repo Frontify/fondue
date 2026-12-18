@@ -9,11 +9,13 @@ import styles from './styles/card.module.scss';
 
 export const CardCheckbox = () => {
     const { t } = useTranslation();
-    const selection = useCardContext()?.selection;
+    const context = useCardContext();
 
-    if (!selection) {
+    if (!context?.selection) {
         return null;
     }
+
+    const { selection, hasOverlay, titleId } = context;
 
     return (
         <button
@@ -21,6 +23,7 @@ export const CardCheckbox = () => {
             type="button"
             tabIndex={selection.tabIndex}
             aria-label={selection.selected ? t('Card_deselect') : t('Card_select')}
+            aria-describedby={hasOverlay ? undefined : titleId}
             aria-pressed={selection.selected}
             onClick={selection.onSelect}
         >
