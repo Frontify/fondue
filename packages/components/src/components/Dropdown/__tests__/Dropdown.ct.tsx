@@ -764,3 +764,79 @@ test('should keep the shortcut adjacent to a right slot', async ({ mount, page }
     await expect(page.getByTestId('dropdown-right-slot')).toBeVisible();
     await expect(page.getByTestId(DROPDOWN_SHORTCUT_TEST_ID)).toHaveCSS('margin-inline-start', '0px');
 });
+
+test('should colour the shortcut of a hovered item as primary', async ({ mount, page }) => {
+    await mount(
+        <Dropdown.Root>
+            <Dropdown.Trigger>
+                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
+            </Dropdown.Trigger>
+            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
+                <Dropdown.Item data-test-id={DROPDOWN_ITEM_TEST_ID} onSelect={() => {}}>
+                    Edit
+                    <Dropdown.Shortcut data-test-id={DROPDOWN_SHORTCUT_TEST_ID}>K + E</Dropdown.Shortcut>
+                </Dropdown.Item>
+            </Dropdown.Content>
+        </Dropdown.Root>,
+    );
+    await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).click();
+    await expect(page.getByTestId(DROPDOWN_CONTENT_TEST_ID)).toBeVisible();
+
+    await page.getByTestId(DROPDOWN_ITEM_TEST_ID).hover();
+
+    await expect(page.getByTestId(DROPDOWN_SHORTCUT_TEST_ID)).toHaveCSS(
+        'color',
+        await resolveToken(page, '--color-primary-default'),
+    );
+});
+
+test('should colour the shortcut of a danger item as error at rest and on-primary when hovered', async ({
+    mount,
+    page,
+}) => {
+    await mount(
+        <Dropdown.Root>
+            <Dropdown.Trigger>
+                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
+            </Dropdown.Trigger>
+            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
+                <Dropdown.Item data-test-id={DROPDOWN_ITEM_TEST_ID} emphasis="danger" onSelect={() => {}}>
+                    Delete
+                    <Dropdown.Shortcut data-test-id={DROPDOWN_SHORTCUT_TEST_ID}>K + D</Dropdown.Shortcut>
+                </Dropdown.Item>
+            </Dropdown.Content>
+        </Dropdown.Root>,
+    );
+    await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).click();
+    await expect(page.getByTestId(DROPDOWN_CONTENT_TEST_ID)).toBeVisible();
+    const shortcut = page.getByTestId(DROPDOWN_SHORTCUT_TEST_ID);
+
+    await expect(shortcut).toHaveCSS('color', await resolveToken(page, '--color-error-default'));
+
+    await page.getByTestId(DROPDOWN_ITEM_TEST_ID).hover();
+
+    await expect(shortcut).toHaveCSS('color', await resolveToken(page, '--color-primary-on-primary'));
+});
+
+test('should colour the shortcut of a disabled item as disabled', async ({ mount, page }) => {
+    await mount(
+        <Dropdown.Root>
+            <Dropdown.Trigger>
+                <Button data-test-id={DROPDOWN_TRIGGER_TEST_ID}>Trigger</Button>
+            </Dropdown.Trigger>
+            <Dropdown.Content data-test-id={DROPDOWN_CONTENT_TEST_ID}>
+                <Dropdown.Item disabled onSelect={() => {}}>
+                    Edit
+                    <Dropdown.Shortcut data-test-id={DROPDOWN_SHORTCUT_TEST_ID}>K + E</Dropdown.Shortcut>
+                </Dropdown.Item>
+            </Dropdown.Content>
+        </Dropdown.Root>,
+    );
+    await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).click();
+    await expect(page.getByTestId(DROPDOWN_CONTENT_TEST_ID)).toBeVisible();
+
+    await expect(page.getByTestId(DROPDOWN_SHORTCUT_TEST_ID)).toHaveCSS(
+        'color',
+        await resolveToken(page, '--color-disabled-default'),
+    );
+});

@@ -25,6 +25,16 @@ test('field gets the surface background on hover', async ({ mount }) => {
     await expect(field).toHaveCSS('background-color', await resolveToken(field, '--color-surface-default'));
 });
 
+test('field gets the surface background while editing', async ({ mount }) => {
+    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const field = component.getByTestId(EDITABLE_TEXT_TEST_ID);
+
+    await component.locator('[tabindex="0"]').focus();
+
+    await expect(field).toHaveAttribute('data-editing', 'true');
+    await expect(field).toHaveCSS('background-color', await resolveToken(field, '--color-surface-default'));
+});
+
 test('should render with custom data-test-id', async ({ mount }) => {
     const customTestId = 'custom-editable';
     const component = await mount(<EditableText data-test-id={customTestId}>{EDITABLE_TEXT_TEXT}</EditableText>);

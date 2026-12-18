@@ -156,7 +156,7 @@ export const TextareaRoot = (
 
     const handleResizeStart: PointerEventHandler<HTMLDivElement> = (event) => {
         const textarea = ref.current;
-        if (disabled || !textarea) {
+        if (!textarea) {
             return;
         }
         event.preventDefault();

@@ -78,6 +78,24 @@ test('highlight link changes color on hover', async ({ mount }) => {
     await expect(link).toHaveCSS('color', await resolveToken(link, '--color-highlight-hover'));
 });
 
+test('highlight link changes color on press', async ({ mount, page }) => {
+    const wrapper = await mount(
+        <RouterProvider navigate={sinon.stub()} useHref={sinon.stub()}>
+            <Link href="/foo" color="highlight" data-test-id="link-root">
+                Test Link
+            </Link>
+        </RouterProvider>,
+    );
+    const link = wrapper.getByTestId('link-root');
+
+    await link.hover();
+    await page.mouse.down();
+
+    await expect(link).toHaveCSS('color', await resolveToken(link, '--color-highlight-active'));
+
+    await page.mouse.up();
+});
+
 test('disabled on-container color resolves instead of inheriting', async ({ mount }) => {
     const wrapper = await mount(
         <RouterProvider navigate={sinon.stub()} useHref={sinon.stub()}>

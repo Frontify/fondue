@@ -81,6 +81,19 @@ test('disabled color resolves instead of inheriting', async ({ mount }) => {
     await expect(tag).toHaveCSS('color', await resolveToken(tag, '--color-container-disabled-on-disabled-container'));
 });
 
+test('disabled tag keeps its disabled color on hover', async ({ mount }) => {
+    const wrapper = await mount(
+        <Tag disabled data-test-id="tag-root">
+            {TAG_TEXT}
+        </Tag>,
+    );
+    const tag = wrapper.getByTestId('tag-root');
+
+    await tag.hover();
+
+    await expect(tag).toHaveCSS('color', await resolveToken(tag, '--color-container-disabled-on-disabled-container'));
+});
+
 test('should render icon with text', async ({ mount }) => {
     const wrapper = await mount(
         <Tag data-test-id="tag-root">

@@ -417,6 +417,8 @@ test('large pills are 32px inside a 48px row', async ({ mount }) => {
     await expect(wrapper.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toHaveCSS('height', '32px');
 });
 
+const PILL_TRIGGER_HEIGHTS = { default: '28px', large: '32px' } as const;
+
 for (const size of ['default', 'large'] as const) {
     test(`${size} pill trigger is vertically centred in its row`, async ({ mount }) => {
         const wrapper = await mount(
@@ -427,8 +429,11 @@ for (const size of ['default', 'large'] as const) {
                 </Tabs.Tab>
             </Tabs.Root>,
         );
-        const triggerBox = await wrapper.getByTestId(FIRST_TAB_TRIGGER_TEST_ID).boundingBox();
+        const trigger = wrapper.getByTestId(FIRST_TAB_TRIGGER_TEST_ID);
+        const triggerBox = await trigger.boundingBox();
         const rowBox = await wrapper.locator(`[data-size="${size}"]`).boundingBox();
+
+        await expect(trigger).toHaveCSS('height', PILL_TRIGGER_HEIGHTS[size]);
 
         if (!triggerBox || !rowBox) {
             throw new Error('Bounding boxes are undefined');
@@ -439,6 +444,19 @@ for (const size of ['default', 'large'] as const) {
         expect(Math.abs(triggerCenter - rowCenter)).toBeLessThanOrEqual(1);
     });
 }
+
+test('pill tabs with a divider pad the trigger list by 12px on the sides', async ({ mount }) => {
+    const wrapper = await mount(
+        <Tabs.Root variant="pill" withDivider>
+            <Tabs.Tab value="first">
+                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
+                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
+            </Tabs.Tab>
+        </Tabs.Root>,
+    );
+
+    await expect(wrapper.locator('[data-size]')).toHaveCSS('padding', '0px 12px');
+});
 
 test('pill trigger text color on hover', async ({ mount }) => {
     const wrapper = await mount(
