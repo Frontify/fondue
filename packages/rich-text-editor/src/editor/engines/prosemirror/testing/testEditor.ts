@@ -163,10 +163,11 @@ export const editorWith = (
         },
         /** Select, as a node, the innermost ancestor of type `type` around the first occurrence of `text`. */
         selectEnclosing: (text: string, type: string): void => {
-            const $block = resolveTextStart(view.state.doc, text);
-            for (let depth = $block.depth; depth > 0; depth--) {
-                if ($block.node(depth).type.name === type) {
-                    selectNodeAt($block.before(depth));
+            const $text = resolveTextStart(view.state.doc, text);
+
+            for (let depth = $text.depth; depth > 0; depth--) {
+                if ($text.node(depth).type.name === type) {
+                    selectNodeAt($text.before(depth));
                     return;
                 }
             }

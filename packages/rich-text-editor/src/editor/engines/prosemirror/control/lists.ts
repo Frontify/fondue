@@ -230,26 +230,32 @@ const convertList = ({ transform, list, listType, itemType }: ConvertListParams)
     return true;
 };
 
-type WrapBlockInListParams = { scratch: Transaction; block: NodeAt; listType: PmNodeType; registry: PluginRegistry };
+type WrapBlockInListParams = {
+    transaction: Transaction;
+    block: NodeAt;
+    listType: PmNodeType;
+    registry: PluginRegistry;
+};
 
 /**
  * Wraps one block in `listType`, turning it into a paragraph first when it cannot be an item. False when nothing fits;
- * the caller then drops `scratch`.
+ * the caller then drops `transaction`.
  */
-const wrapBlockInList = ({ scratch, block, listType, registry }: WrapBlockInListParams): boolean => {
-    const range = scratch.doc.resolve(block.pos).blockRange(scratch.doc.resolve(block.pos + block.node.nodeSize));
+const wrapBlockInList = ({ transaction, block, listType, registry }: WrapBlockInListParams): boolean => {
+    const { doc } = transaction;
+    const range = doc.resolve(block.pos).blockRange(doc.resolve(block.pos + block.node.nodeSize));
 
     if (!range) {
         return false;
     }
 
-    const wrappable = rangeForList(scratch, range, listType, registry);
+    const wrappable = rangeForList(transaction, range, listType, registry);
 
     if (!wrappable) {
         return false;
     }
 
-    return wrapRangeInList(scratch, wrappable, listType);
+    return wrapRangeInList(transaction, wrappable, listType);
 };
 
 /** The blocks of the range, each with where it starts. */
@@ -293,27 +299,21 @@ const touchedLists = (doc: PmNode, { from, to }: Span, itemTypeByList: Map<strin
         if (!itemTypeByList.has(node.type.name)) {
             return true;
         }
+
         parts.unshift({ from: Math.max(from, pos + 1), to: Math.min(to, pos + node.nodeSize - 1) });
+
         return false;
     });
 
     return parts;
 };
 
-type ToggleListParams = {
-    view: EditorView;
-    listType: PmNodeType;
-    itemType: PmNodeType;
-    registry: PluginRegistry;
-    dispatch: Dispatch;
-};
+type ToggleListParams = { listType: PmNodeType; itemType: PmNodeType; registry: PluginRegistry };
 
-type LiftWithinParams = Pick<ToggleListParams, 'view' | 'itemType'>;
-
-/** The list command works on a selection inside one list, so it runs against `selection` instead of the editor's. */
-const liftWithin = ({ view, itemType }: LiftWithinParams, selection: Selection): Transaction | null => {
+/** Lifts the items `selection` covers one level out of their list, against `doc`; null when the lift does not apply. */
+const liftWithin = (itemType: PmNodeType, doc: PmNode, selection: Selection): Transaction | null => {
     // Created, not applied: no plugin can alter the document the lift is built against.
-    const narrowed = EditorState.create({ doc: view.state.doc, selection });
+    const narrowed = EditorState.create({ doc, selection });
     const lifts: Transaction[] = [];
 
     liftListItem(itemType)(narrowed, (transaction) => lifts.push(transaction));
@@ -354,75 +354,99 @@ const keepSelection = ({ transaction, original, range, moved, itemTypeByList }: 
 };
 
 /** Takes the items the range touches out of every list in it, as one transaction, or changes nothing. */
-const liftFromLists = (params: ToggleListParams, range: TextRange): void => {
-    const { view, registry, dispatch } = params;
-    const { state } = view;
-    const transaction = state.tr;
-    const moved = new Mapping();
-    const parts = touchedLists(state.doc, { from: range.$from.pos, to: range.$to.pos }, registry.itemTypeByList);
+const liftFromLists =
+    ({ itemType, registry }: ToggleListParams, range: TextRange): Command =>
+    (state, dispatch) => {
+        const transaction = state.tr;
+        const moved = new Mapping();
+        const parts = touchedLists(state.doc, { from: range.$from.pos, to: range.$to.pos }, registry.itemTypeByList);
 
-    // Each lift is made against the original document: the lists after it are lifted first and never move it.
-    for (const part of parts) {
-        const lift = liftWithin(
-            params,
-            TextSelection.between(state.doc.resolve(part.from), state.doc.resolve(part.to)),
-        );
+        // Each lift is made against the original document: the lists after it are lifted first and never move it.
+        for (const part of parts) {
+            const lift = liftWithin(
+                itemType,
+                state.doc,
+                TextSelection.between(state.doc.resolve(part.from), state.doc.resolve(part.to)),
+            );
+
+            if (!lift) {
+                return false;
+            }
+
+            for (const step of lift.steps) {
+                transaction.step(step);
+            }
+
+            moved.appendMapping(lift.mapping);
+        }
+
+        if (!transaction.docChanged) {
+            return false;
+        }
+
+        keepSelection({
+            transaction,
+            original: state.selection,
+            range,
+            moved,
+            itemTypeByList: registry.itemTypeByList,
+        });
+        dispatch?.(transaction.scrollIntoView());
+
+        return true;
+    };
+
+/** Takes the items the range touches out of the one list it sits in. */
+const liftInList =
+    ({ itemType, registry }: ToggleListParams, range: TextRange): Command =>
+    (state, dispatch) => {
+        const lift = liftWithin(itemType, state.doc, textSelectionOf(state.selection));
 
         if (!lift) {
-            return;
+            return false;
         }
 
-        for (const step of lift.steps) {
-            transaction.step(step);
-        }
+        keepSelection({
+            transaction: lift,
+            original: state.selection,
+            range,
+            moved: lift.mapping,
+            itemTypeByList: registry.itemTypeByList,
+        });
+        dispatch?.(lift);
 
-        moved.appendMapping(lift.mapping);
-    }
-
-    if (!transaction.docChanged) {
-        return;
-    }
-
-    keepSelection({
-        transaction,
-        original: state.selection,
-        range,
-        moved,
-        itemTypeByList: registry.itemTypeByList,
-    });
-    dispatch(transaction.scrollIntoView());
-};
+        return true;
+    };
 
 /**
  * Turns the text-holding blocks of `blocks` into one run of lists of `listType`: its lists stay, the lists of another
  * type convert in place, any other block is wrapped. Never wraps a list. Changes nothing unless every block fits.
  */
-const gatherInList = (params: ToggleListParams, blocks: NodeAt[], range: TextRange): void => {
-    const { view, listType, itemType, registry, dispatch } = params;
+const gatherInList = (
+    { listType, itemType, registry }: ToggleListParams,
+    blocks: NodeAt[],
+    range: TextRange,
+): Command => {
     const { itemTypeByList } = registry;
-    const gather: Command = (state, dispatchTransaction) => {
+    const gather: Command = (state, dispatch) => {
         const transaction = state.tr;
         const moved = new Mapping();
 
         // From the last block back, so the earlier positions stay valid.
         for (const block of [...blocks].reverse()) {
-            // Scratch, so a block that does not fit leaves nothing half done.
-            const scratch = EditorState.create({ doc: transaction.doc }).tr;
+            const stepsBefore = transaction.steps.length;
             let fits = true;
 
             if (!itemTypeByList.has(block.node.type.name)) {
-                fits = wrapBlockInList({ scratch, block, listType, registry });
-                moved.appendMapping(scratch.mapping);
+                fits = wrapBlockInList({ transaction, block, listType, registry });
+                // Only a wrap moves text; replacing a whole list keeps every position.
+                moved.appendMapping(transaction.mapping.slice(stepsBefore));
             } else if (block.node.type !== listType) {
-                fits = convertList({ transform: scratch, list: block, listType, itemType });
+                fits = convertList({ transform: transaction, list: block, listType, itemType });
             }
 
             if (!fits) {
                 return false;
-            }
-
-            for (const step of scratch.steps) {
-                transaction.step(step);
             }
         }
 
@@ -431,17 +455,17 @@ const gatherInList = (params: ToggleListParams, blocks: NodeAt[], range: TextRan
         }
 
         keepSelection({ transaction, original: state.selection, range, moved, itemTypeByList });
-        dispatchTransaction?.(transaction.scrollIntoView());
+        dispatch?.(transaction.scrollIntoView());
 
         return true;
     };
 
-    joiningLists(gather, itemTypeByList)(view.state, dispatch);
+    return joiningLists(gather, itemTypeByList);
 };
 
 /** Converts `list` to the toggled type in place and joins it with same-markup neighbours, the selection staying put. */
-const convertInPlace = ({ view, listType, itemType, registry, dispatch }: ToggleListParams, list: NodeAt): void => {
-    const convert: Command = (state, dispatchTransaction) => {
+const convertInPlace = ({ listType, itemType, registry }: ToggleListParams, list: NodeAt): Command => {
+    const convert: Command = (state, dispatch) => {
         const transaction = state.tr;
 
         if (!convertList({ transform: transaction, list, listType, itemType })) {
@@ -450,71 +474,58 @@ const convertInPlace = ({ view, listType, itemType, registry, dispatch }: Toggle
 
         // Mapping would move the selection out of the replaced list, and positions are unchanged.
         transaction.setSelection(Selection.fromJSON(transaction.doc, state.selection.toJSON()));
-        dispatchTransaction?.(transaction);
+        dispatch?.(transaction);
 
         return true;
     };
 
-    joiningLists(convert, registry.itemTypeByList)(view.state, dispatch);
+    return joiningLists(convert, registry.itemTypeByList);
 };
 
 /**
  * Toggles `listType` over the text the selection covers. The range's blocks are read, not the selection's own ends,
  * so a selection that starts above a list or spans the whole document never wraps a list in another.
  */
-const toggleList = (params: ToggleListParams): void => {
-    const { view, listType, registry, dispatch } = params;
-    const { itemTypeByList } = registry;
-    const range = textRangeOf(view.state.selection);
-    const blocks = range.$from.blockRange(range.$to);
+const toggleList =
+    (params: ToggleListParams): Command =>
+    (state, dispatch) => {
+        const { listType, registry } = params;
+        const { itemTypeByList } = registry;
+        const range = textRangeOf(state.selection);
+        const blocks = range.$from.blockRange(range.$to);
 
-    if (!blocks) {
-        return;
-    }
-
-    // Only whether the range is in a list decides; the list acted on is the innermost one at its start.
-    const listAround = findList(range.$from, itemTypeByList, blocks.depth);
-    let current: NodeAt | null = null;
-
-    if (listAround) {
-        current = findList(range.$from, itemTypeByList, range.$from.depth);
-    }
-
-    if (current === null) {
-        const textBlocks = blocksOf(blocks).filter(({ node }) => holdsTextblock(node));
-
-        if (textBlocks.length === 0) {
-            return;
+        if (!blocks) {
+            return false;
         }
 
-        if (textBlocks.every(({ node }) => node.type === listType)) {
-            liftFromLists(params, range);
-        } else {
-            gatherInList(params, textBlocks, range);
+        // Only whether the range is in a list decides; the list acted on is the innermost one at its start.
+        const inList = findList(range.$from, itemTypeByList, blocks.depth) !== null;
+        let current: NodeAt | null = null;
+
+        if (inList) {
+            current = findList(range.$from, itemTypeByList, range.$from.depth);
         }
 
-        return;
-    }
+        if (current === null) {
+            const textBlocks = blocksOf(blocks).filter(({ node }) => holdsTextblock(node));
 
-    if (current.node.type !== listType) {
-        convertInPlace(params, current);
+            if (textBlocks.length === 0) {
+                return false;
+            }
 
-        return;
-    }
+            if (textBlocks.every(({ node }) => node.type === listType)) {
+                return liftFromLists(params, range)(state, dispatch);
+            }
 
-    const lift = liftWithin(params, textSelectionOf(view.state.selection));
+            return gatherInList(params, textBlocks, range)(state, dispatch);
+        }
 
-    if (lift) {
-        keepSelection({
-            transaction: lift,
-            original: view.state.selection,
-            range,
-            moved: lift.mapping,
-            itemTypeByList,
-        });
-        dispatch(lift);
-    }
-};
+        if (current.node.type !== listType) {
+            return convertInPlace(params, current)(state, dispatch);
+        }
+
+        return liftInList(params, range)(state, dispatch);
+    };
 
 // The list half of the control API
 
@@ -546,7 +557,7 @@ export const createListApi = (
                 return;
             }
             const view = getView();
-            toggleList({ view, listType, itemType, registry, dispatch });
+            toggleList({ listType, itemType, registry })(view.state, dispatch);
             view.focus();
         },
         indent: () => runListCommand(sinkListItem),

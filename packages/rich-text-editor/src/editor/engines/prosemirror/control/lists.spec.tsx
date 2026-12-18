@@ -397,6 +397,7 @@ describe('toggling a list', () => {
             editor.api.lists.toggle('bulletList');
 
             const { doc, selection } = editor.view.state;
+            expect(editor.stored()).toEqual([paragraph(text('one')), paragraph(text('two'))]);
             expect(doc.textBetween(selection.from, selection.to, ' ')).toBe('one two');
         });
 
@@ -409,6 +410,7 @@ describe('toggling a list', () => {
 
             editor.api.lists.toggle('bulletList');
 
+            expect(editor.stored()).toEqual([paragraph(text('a')), paragraph(text('b')), { type: 'divider' }]);
             expect(editor.view.state.selection).toBeInstanceOf(AllSelection);
         });
 
@@ -463,6 +465,7 @@ describe('toggling a list', () => {
             editor.api.lists.toggle('bulletList');
 
             const { selection } = editor.view.state;
+            expect(editor.stored()).toEqual([list('bulletList', item(paragraph(text('a'), tag)))]);
             expect(selection).toBeInstanceOf(NodeSelection);
             expect(selection).toMatchObject({ node: { type: { name: 'tag' } } });
         });
@@ -474,6 +477,7 @@ describe('toggling a list', () => {
             editor.api.lists.toggle('bulletList');
 
             const { selection } = editor.view.state;
+            expect(editor.stored()).toEqual([paragraph(text('a'), tag)]);
             expect(selection).toBeInstanceOf(NodeSelection);
             expect(selection).toMatchObject({ node: { type: { name: 'tag' } } });
         });
