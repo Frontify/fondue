@@ -27,7 +27,7 @@ import { EXTRA_ATTR } from '../schema/documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from '../schema/grid';
 import { labelledItemList, isCodeType } from '../schema/nodeKinds';
 
-import { markPatternOnEnter, markPatternRule } from './markPatternKeys';
+import { markPatternOnEnter, markPatternRule } from './markPattern';
 import {
     isInExcludedMark,
     type RuleContext,

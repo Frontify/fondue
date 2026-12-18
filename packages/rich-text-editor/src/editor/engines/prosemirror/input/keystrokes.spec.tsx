@@ -31,7 +31,7 @@ import {
     TOKEN_TRIM,
 } from '../testing/testEditor';
 
-import { trimTrailingPunctuation } from './markPatternKeys';
+import { trimTrailingPunctuation } from './markPattern';
 
 /**
  * What typing and key presses do, through the pipeline `keystrokePipeline`

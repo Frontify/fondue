@@ -88,20 +88,20 @@ const markPatternMatcher = (rule: RuleOfKind<'markPattern'>, context: RuleContex
         if (!typed) {
             return null;
         }
-        let marked = typed;
+        let trimmed = typed;
         if (rule.trim !== undefined) {
-            marked = trimTrailingPunctuation(typed, rule.trim);
+            trimmed = trimTrailingPunctuation(typed, rule.trim);
         }
-        if (!token.test(marked)) {
+        if (!token.test(trimmed)) {
             return null;
         }
         // The match is the token plus the terminator, and maybe the whitespace before the token.
         const from = start + (match[0].length - 1 - typed.length);
-        const to = from + marked.length;
+        const to = from + trimmed.length;
         if ([markType, ...context.excludedMarks].some((type) => doc.rangeHasMark(from, to, type))) {
             return null;
         }
-        const value = rule.value(marked);
+        const value = rule.value(trimmed);
         if (value === null) {
             return null;
         }
@@ -151,7 +151,7 @@ type TokenSearch = {
 
 const markPatternKey = new PluginKey<boolean>('markPatternOnEnter');
 
-const tokenBeforeCaret = (
+const pendingMarkBeforeCaret = (
     state: EditorState,
     { matchers, excludedMarks }: TokenSearch,
     composing: boolean,
@@ -183,12 +183,12 @@ const tokenBeforeCaret = (
 };
 
 /** The mark as its own history step, so the first undo takes back the mark and keeps the new line. */
-const markTransaction = (state: EditorState, pending: PendingMark, focused: boolean): Transaction | null => {
-    if (pending.to > state.doc.content.size || state.doc.textBetween(pending.from, pending.to) !== pending.text) {
+const markTransaction = (state: EditorState, found: PendingMark, focused: boolean): Transaction | null => {
+    if (found.to > state.doc.content.size || state.doc.textBetween(found.from, found.to) !== found.text) {
         return null;
     }
     // Backspace takes the mark back only while the author is still in the editor.
-    return closeHistory(state.tr.addMark(pending.from, pending.to, pending.mark)).setMeta(markPatternKey, focused);
+    return closeHistory(state.tr.addMark(found.from, found.to, found.mark)).setMeta(markPatternKey, focused);
 };
 
 /**
@@ -251,7 +251,7 @@ export const markPatternOnEnter = (registry: PluginRegistry, schema: Schema): Pm
                 if (event.key !== 'Enter' || modified) {
                     return false;
                 }
-                const found = tokenBeforeCaret(view.state, search, view.composing);
+                const found = pendingMarkBeforeCaret(view.state, search, view.composing);
                 if (!found) {
                     return false;
                 }
