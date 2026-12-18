@@ -175,6 +175,7 @@ export const rangeForList = (
     }
 
     const stepsBefore = transaction.steps.length;
+
     transaction.setBlockType(
         range.start,
         range.end,
@@ -359,7 +360,7 @@ type ToggleListParams = { listType: PmNodeType; itemType: PmNodeType; registry: 
  * Lifts the items the range touches one level out of each outermost list it touches, as one transaction, or changes
  * nothing.
  */
-const liftFromLists =
+const liftFromTouchedLists =
     ({ itemType, registry }: ToggleListParams, range: TextRange): Command =>
     (state, dispatch) => {
         const transaction = state.tr;
@@ -402,7 +403,7 @@ const liftFromLists =
     };
 
 /** Takes the items the range touches out of the one list it sits in. */
-const liftInList =
+const liftFromInnermostList =
     ({ itemType, registry }: ToggleListParams, range: TextRange): Command =>
     (state, dispatch) => {
         const lift = liftWithin(itemType, state.doc, textSelectionOf(state.selection));
@@ -424,8 +425,8 @@ const liftInList =
     };
 
 /**
- * Turns `blocks` into one run of lists of `listType`: its lists stay, the lists of another
- * type convert in place, any other block is wrapped. Never wraps a list. Changes nothing unless every block fits.
+ * Turns `blocks` into one run of lists of `listType`: lists of that type stay, lists of another type convert in place
+ * and any other block is wrapped. Changes nothing unless every block fits.
  */
 const gatherInList = (
     { listType, itemType, registry }: ToggleListParams,
@@ -518,7 +519,7 @@ const toggleList =
             }
 
             if (textHoldingBlocks.every(({ node }) => node.type === listType)) {
-                return liftFromLists(params, range)(state, dispatch);
+                return liftFromTouchedLists(params, range)(state, dispatch);
             }
 
             return gatherInList(params, textHoldingBlocks, range)(state, dispatch);
@@ -528,7 +529,7 @@ const toggleList =
             return convertInPlace(params, current)(state, dispatch);
         }
 
-        return liftInList(params, range)(state, dispatch);
+        return liftFromInnermostList(params, range)(state, dispatch);
     };
 
 // The list half of the control API
