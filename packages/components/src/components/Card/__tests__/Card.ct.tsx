@@ -363,6 +363,34 @@ test('should fill and outline a selected card that has no link', async ({ mount,
     expect(boxShadow).toContain(expectedColor);
 });
 
+test('should fill a selected card that has no surface and no banner', async ({ mount, page }) => {
+    await mount(
+        <Card.Root data-test-id={CARD_TEST_ID} onSelect={() => {}} selected>
+            <Card.Title>Card title</Card.Title>
+        </Card.Root>,
+    );
+    const card = page.getByTestId(CARD_TEST_ID);
+
+    await expect(card).toHaveCSS('background-color', await resolveToken(card, '--color-surface-active'));
+});
+
+test('should show the hover tint and the pointer cursor on a card with a button surface', async ({ mount, page }) => {
+    await mount(
+        <Card.Root data-test-id={CARD_TEST_ID} onClick={() => {}}>
+            <Card.Banner>
+                <Card.BannerImage src={TRANSPARENT_GIF} />
+            </Card.Banner>
+            <Card.Title>Card title</Card.Title>
+        </Card.Root>,
+    );
+    const card = page.getByTestId(CARD_TEST_ID);
+
+    await card.hover();
+
+    await expect.poll(() => readHoverOpacity(card)).toBe('1');
+    await expect(card).toHaveCSS('cursor', 'pointer');
+});
+
 test('should render lang on the card root', async ({ mount }) => {
     const wrapper = await mount(
         <Card.Root data-test-id={CARD_TEST_ID} lang="fr-CH">

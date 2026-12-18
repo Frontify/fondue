@@ -2,4 +2,4 @@
 "@frontify/fondue-components": minor
 ---
 
-feat(Card): allow `onSelect` on `Card.Root` without `href`, for an item that can be selected but not opened. The card shows its selection checkbox and is not a link: the surface of an unselected card does nothing and has no pointer cursor or hover tint, and the checkbox is described by the card title. A selected card still deselects from its surface. Use it instead of a placeholder `href="#"`.
+feat(Card): make the surface of `Card.Root` independent of selection. `onSelect` now shows the checkbox on any card. `href` gives a link surface, the new `onClick` gives a button surface for a card that acts but does not navigate, and a card with neither has no surface: no pointer cursor, no hover tint, and the checkbox is described by the card title. A selected card with a surface still deselects from it. Use `onClick` or no surface instead of a placeholder `href="#"`.

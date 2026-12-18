@@ -76,6 +76,14 @@ $thumbnail-gap: var(--spacing-small);
         background-color: var(--color-surface-dim);
     }
 
+    &[data-selected='true'] {
+        background-color: var(--color-surface-active);
+
+        &::after {
+            box-shadow: inset 0 0 0 var(--border-width-large) var(--color-line-strong);
+        }
+    }
+
     &[data-interactive='true'] {
         cursor: pointer;
 
@@ -88,22 +96,9 @@ $thumbnail-gap: var(--spacing-small);
             opacity: 1;
         }
 
-        &[data-selected='true'] {
-            background-color: var(--color-surface-active);
-
-            &::after {
-                box-shadow: inset 0 0 0 var(--border-width-large) var(--color-line-strong);
-            }
-        }
-
         &:active::before {
             background-color: var(--color-surface-active);
             opacity: 1;
-        }
-
-        // Same specificity as the selected rule above, so the drop color wins on a selected card too.
-        &[data-drop-target='true'] {
-            background-color: var(--color-container-secondary-default);
         }
     }
 
