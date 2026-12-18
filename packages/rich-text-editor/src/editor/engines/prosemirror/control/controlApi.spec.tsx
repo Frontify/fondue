@@ -875,12 +875,13 @@ describe('blocks.count', () => {
         expect(editor.api.blocks.count(PARAGRAPH)).toBe(2);
     });
 
-    it('counts a block nested inside another', () => {
+    it('does not count a block nested inside another', () => {
         const box = { type: 'box', children: [paragraph(text('in')), paragraph(text('too'))] } as RteBlockNode;
         const editor = editorWith(fixtures, [paragraph(text('out')), { type: 'divider' }, box]);
 
-        expect(editor.api.blocks.count(PARAGRAPH)).toBe(3);
+        expect(editor.api.blocks.count(PARAGRAPH)).toBe(1);
         expect(editor.api.blocks.count('divider')).toBe(1);
+        expect(editor.api.blocks.count('box')).toBe(1);
     });
 
     it('does not count an inline element', () => {

@@ -139,7 +139,7 @@ export type EditorControlApi = {
          * Split the text block at the selection in two, a range deleted first, keeping the attributes every text block carries (alignment) — Enter outside a list. Returns false in a block of code, where Enter adds a line instead, and where there is no block to split.
          */
         split(): boolean;
-        /** How many blocks of this type the document holds, at any depth. */
+        /** How many top-level blocks of this type the document holds. */
         count(type: string): number;
         /** Insert a block after the top-level block that holds the selection's end. The selection stays where it was. */
         insertAfter(type: string, value?: Record<string, unknown>): void;

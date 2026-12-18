@@ -2,6 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { hasColumnLeft } from '#/legacy/columnBreaks';
+
 import { activeColumnBreakCount, canInsertColumnBreak } from './activeColumnBreaks';
 
 describe('activeColumnBreakCount', () => {
@@ -30,4 +32,14 @@ describe('canInsertColumnBreak', () => {
             expect(canInsertColumnBreak(columns, columnBreakCount)).toBe(expected);
         },
     );
+});
+
+describe('canInsertColumnBreak against the legacy writer', () => {
+    it('agrees with the legacy writer on which breaks start a column', () => {
+        for (let columns = 0; columns <= 5; columns++) {
+            for (let columnBreakCount = 0; columnBreakCount <= 6; columnBreakCount++) {
+                expect(canInsertColumnBreak(columns, columnBreakCount)).toBe(hasColumnLeft(columnBreakCount, columns));
+            }
+        }
+    });
 });
