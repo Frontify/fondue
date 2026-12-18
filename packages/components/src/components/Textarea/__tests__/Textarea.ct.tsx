@@ -3,6 +3,8 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import sinon from 'sinon';
 
+import { resolveToken } from '#/testutils/resolveToken';
+
 import { Textarea } from '../Textarea';
 
 const TEXTAREA_TEXT = 'sample text';
@@ -49,6 +51,15 @@ test('render error status', async ({ mount }) => {
     const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} status="error" />);
     const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
     await expect(component).toHaveAttribute('data-status', 'error');
+});
+
+test('error status shows the strong border on hover', async ({ mount }) => {
+    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} status="error" />);
+    const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
+
+    await component.hover();
+
+    await expect(component).toHaveCSS('border-top-color', await resolveToken(component, '--color-line-strong'));
 });
 
 test('render clear button when clearable', async ({ mount }) => {
@@ -124,9 +135,86 @@ test('no resize handle when not resizable', async ({ mount }) => {
     await expect(wrapper.getByTestId(`${TEXTAREA_TEST_ID}-resize-handle`)).toHaveCount(0);
 });
 
-test('no resize handle when disabled', async ({ mount }) => {
+test('shows the resize handle when disabled', async ({ mount }) => {
     const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} resizable disabled />);
-    await expect(wrapper.getByTestId(`${TEXTAREA_TEST_ID}-resize-handle`)).toHaveCount(0);
+    await expect(wrapper.getByTestId(`${TEXTAREA_TEST_ID}-resize-handle`)).toBeVisible();
+});
+
+test('disabled resize handle does not change the height', async ({ mount, page }) => {
+    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} resizable disabled />);
+    const textarea = wrapper.getByTestId(TEXTAREA_TEST_ID).locator('textarea');
+    const handle = wrapper.getByTestId(`${TEXTAREA_TEST_ID}-resize-handle`);
+
+    const startBox = await textarea.boundingBox();
+    const startHeight = startBox?.height ?? 0;
+    const handleBox = await handle.boundingBox();
+    if (!handleBox) {
+        throw new Error('resize handle not found');
+    }
+
+    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2 + 80, { steps: 5 });
+    await page.mouse.up();
+
+    const endBox = await textarea.boundingBox();
+    expect(endBox?.height ?? 0).toBe(startHeight);
+});
+
+test('resize stops when the textarea becomes disabled mid-drag', async ({ mount, page }) => {
+    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} resizable />);
+    const textarea = wrapper.getByTestId(TEXTAREA_TEST_ID).locator('textarea');
+    const handle = wrapper.getByTestId(`${TEXTAREA_TEST_ID}-resize-handle`);
+
+    const startBox = await textarea.boundingBox();
+    const startHeight = startBox?.height ?? 0;
+    const handleBox = await handle.boundingBox();
+    if (!handleBox) {
+        throw new Error('resize handle not found');
+    }
+    const handleX = handleBox.x + handleBox.width / 2;
+    const handleY = handleBox.y + handleBox.height / 2;
+
+    await page.mouse.move(handleX, handleY);
+    await page.mouse.down();
+    await page.mouse.move(handleX, handleY + 20, { steps: 5 });
+    const draggedBox = await textarea.boundingBox();
+    expect(draggedBox?.height ?? 0).toBeGreaterThan(startHeight);
+
+    await wrapper.update(<Textarea data-test-id={TEXTAREA_TEST_ID} resizable disabled />);
+    const disabledBox = await textarea.boundingBox();
+    const disabledHeight = disabledBox?.height ?? 0;
+
+    await page.mouse.move(handleX, handleY + 60, { steps: 5 });
+    await page.mouse.up();
+
+    const endBox = await textarea.boundingBox();
+    expect(endBox?.height ?? 0).toBe(disabledHeight);
+});
+
+test('disabled resize handle ignores pointer events', async ({ mount }) => {
+    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} resizable disabled />);
+
+    await expect(wrapper.getByTestId(`${TEXTAREA_TEST_ID}-resize-handle`)).toHaveCSS('pointer-events', 'none');
+});
+
+test('success status border turns strong on hover', async ({ mount }) => {
+    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} status="success" />);
+    const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
+
+    await component.hover();
+
+    await expect(component).toHaveCSS('border-top-color', await resolveToken(component, '--color-line-strong'));
+});
+
+test('disabled error textarea keeps its subtle border on hover', async ({ mount }) => {
+    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} status="error" disabled />);
+    const component = wrapper.getByTestId(TEXTAREA_TEST_ID);
+
+    await component.hover();
+
+    await expect(component).toHaveCSS('border-top-color', await resolveToken(component, '--color-line-subtle'));
+    await expect(component).not.toHaveCSS('border-top-color', await resolveToken(component, '--color-line-strong'));
 });
 
 test('dragging the resize handle changes the textarea height', async ({ mount, page }) => {

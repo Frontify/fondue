@@ -3,6 +3,8 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import sinon from 'sinon';
 
+import { resolveToken } from '#/testutils/resolveToken';
+
 import { EditableText } from '../EditableText';
 
 const EDITABLE_TEXT_TEST_ID = 'fondue-editable-text';
@@ -12,6 +14,27 @@ test('should render without error', async ({ mount }) => {
     const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
     await expect(component).toBeVisible();
     await expect(component).toContainText(EDITABLE_TEXT_TEXT);
+});
+
+test('field gets the surface background on hover', async ({ mount }) => {
+    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const field = component.getByTestId(EDITABLE_TEXT_TEST_ID);
+
+    await field.hover();
+
+    await expect(field).toHaveCSS('background-color', await resolveToken(field, '--color-surface-default'));
+});
+
+test('field gets the surface background while editing', async ({ mount, page }) => {
+    const component = await mount(<EditableText>{EDITABLE_TEXT_TEXT}</EditableText>);
+    const field = component.getByTestId(EDITABLE_TEXT_TEST_ID);
+
+    await component.locator('[tabindex="0"]').focus();
+    await page.mouse.move(1000, 1000);
+    expect(await field.evaluate((element) => element.matches(':hover'))).toBe(false);
+
+    await expect(field).toHaveAttribute('data-editing', 'true');
+    await expect(field).toHaveCSS('background-color', await resolveToken(field, '--color-surface-default'));
 });
 
 test('should render with custom data-test-id', async ({ mount }) => {

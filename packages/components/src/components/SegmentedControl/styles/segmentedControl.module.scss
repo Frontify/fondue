@@ -176,7 +176,7 @@ $radius-without-border: calc(var(--border-radius-medium) - var(--border-width-de
 
     // Color the label based on the disabled state
     .item:disabled & {
-        color: var(--color-container-disabled-on-disabled);
+        color: var(--color-container-disabled-on-disabled-container);
     }
     .item[aria-checked='true'] & {
         opacity: 0;

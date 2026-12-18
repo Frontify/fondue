@@ -2,6 +2,8 @@
 
 import { expect, test } from '@playwright/experimental-ct-react';
 
+import { resolveToken } from '#/testutils/resolveToken';
+
 import { Tabs } from '../Tabs';
 
 import { ControlledTabs } from './ControlledTabs';
@@ -399,6 +401,91 @@ test('should move indicator on tab change', async ({ mount, page }) => {
 
     indicatorCenter = indicatorBox.x + indicatorBox.width / 2;
     expect(Math.abs(secondTriggerCenter - indicatorCenter)).toBeLessThanOrEqual(tolerance);
+});
+
+test('large pills are 32px inside a 48px row', async ({ mount }) => {
+    const wrapper = await mount(
+        <Tabs.Root variant="pill" size="large">
+            <Tabs.Tab value="first">
+                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
+                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
+            </Tabs.Tab>
+        </Tabs.Root>,
+    );
+
+    await expect(wrapper.locator('[data-size="large"]')).toHaveCSS('height', '48px');
+    await expect(wrapper.getByTestId(FIRST_TAB_TRIGGER_TEST_ID)).toHaveCSS('height', '32px');
+});
+
+const PILL_TRIGGER_HEIGHTS = { medium: '28px', large: '32px' } as const;
+
+for (const size of ['medium', 'large'] as const) {
+    test(`${size} pill trigger is vertically centred in its row`, async ({ mount }) => {
+        const wrapper = await mount(
+            <Tabs.Root variant="pill" size={size}>
+                <Tabs.Tab value="first">
+                    <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
+                    <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
+                </Tabs.Tab>
+            </Tabs.Root>,
+        );
+        const trigger = wrapper.getByTestId(FIRST_TAB_TRIGGER_TEST_ID);
+        const triggerBox = await trigger.boundingBox();
+        const rowBox = await wrapper.locator(`[data-size="${size}"]`).boundingBox();
+
+        await expect(trigger).toHaveCSS('height', PILL_TRIGGER_HEIGHTS[size]);
+
+        if (!triggerBox || !rowBox) {
+            throw new Error('Bounding boxes are undefined');
+        }
+
+        const triggerCenter = triggerBox.y + triggerBox.height / 2;
+        const rowCenter = rowBox.y + rowBox.height / 2;
+        expect(Math.abs(triggerCenter - rowCenter)).toBeLessThanOrEqual(1);
+    });
+}
+
+test('pill trigger text color on hover', async ({ mount }) => {
+    const wrapper = await mount(
+        <Tabs.Root variant="pill">
+            <Tabs.Tab value="first">
+                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
+                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
+            </Tabs.Tab>
+            <Tabs.Tab value="second">
+                <Tabs.Trigger data-test-id={SECOND_TAB_TRIGGER_TEST_ID}>Second Tab</Tabs.Trigger>
+                <Tabs.Content data-test-id={SECOND_TAB_CONTENT_TEST_ID}>Second Content</Tabs.Content>
+            </Tabs.Tab>
+        </Tabs.Root>,
+    );
+    const inactiveTrigger = wrapper.getByTestId(SECOND_TAB_TRIGGER_TEST_ID);
+
+    await inactiveTrigger.hover();
+
+    await expect(inactiveTrigger).toHaveCSS(
+        'color',
+        await resolveToken(inactiveTrigger, '--color-container-secondary-on-secondary-container'),
+    );
+    await expect(inactiveTrigger).toHaveCSS(
+        'background-color',
+        await resolveToken(inactiveTrigger, '--color-container-secondary-hover'),
+    );
+});
+
+test('active indicator is 2px tall and square', async ({ mount }) => {
+    const wrapper = await mount(
+        <Tabs.Root>
+            <Tabs.Tab value="first">
+                <Tabs.Trigger data-test-id={FIRST_TAB_TRIGGER_TEST_ID}>First Tab</Tabs.Trigger>
+                <Tabs.Content data-test-id={FIRST_TAB_CONTENT_TEST_ID}>First Content</Tabs.Content>
+            </Tabs.Tab>
+        </Tabs.Root>,
+    );
+    const indicator = wrapper.getByTestId(ACTIVE_TAB_INDICATOR_TEST_ID);
+
+    await expect(indicator).toHaveCSS('height', '2px');
+    await expect(indicator).toHaveCSS('border-top-left-radius', '0px');
+    await expect(indicator).toHaveCSS('border-top-right-radius', '0px');
 });
 
 test('should render no padding', async ({ mount, page }) => {

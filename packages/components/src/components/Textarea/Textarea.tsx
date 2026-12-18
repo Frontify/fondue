@@ -157,7 +157,7 @@ export const TextareaRoot = (
 
     const handleResizeStart: PointerEventHandler<HTMLDivElement> = (event) => {
         const textarea = ref.current;
-        if (!textarea) {
+        if (disabled || !textarea) {
             return;
         }
         event.preventDefault();
@@ -182,6 +182,12 @@ export const TextareaRoot = (
         if (!textarea || !state) {
             return;
         }
+
+        if (disabled) {
+            resizeState.current = null;
+            return;
+        }
+
         const newHeight = Math.max(state.minHeight, state.startHeight + event.clientY - state.startY);
         textarea.style.height = `${newHeight}px`;
     };
@@ -281,9 +287,10 @@ export const TextareaRoot = (
                     )}
                 </div>
             )}
-            {resizable && !disabled && (
+            {resizable && (
                 <div
                     className={styles.resizeHandle}
+                    data-disabled={disabled || undefined}
                     data-test-id={`${dataTestId}-resize-handle`}
                     onPointerDown={handleResizeStart}
                     onPointerMove={handleResizeMove}

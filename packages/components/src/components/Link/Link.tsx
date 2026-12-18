@@ -34,7 +34,7 @@ export type LinkProps = CommonGlobalProps & {
     /**
      * Weight of the font
      *
-     * @default 'regular'
+     * @default 'medium'
      */
     weight?: LinkWeight;
     /**
@@ -59,8 +59,9 @@ export type LinkProps = CommonGlobalProps & {
      */
     wrap?: LinkWrap;
     /**
-     * Underline behavior of the link
-     * @default 'auto'
+     * Underline behavior of the link. Use 'hover' for a standalone link.
+     *
+     * @default 'always'
      */
     underline?: LinkUnderline;
     /**
@@ -107,10 +108,10 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
             className,
             children,
             size = 'medium',
-            weight = 'regular',
+            weight = 'medium',
             truncate = false,
             wrap = 'nowrap',
-            underline = 'auto',
+            underline = 'always',
             color = 'primary',
             href,
             onContainer,

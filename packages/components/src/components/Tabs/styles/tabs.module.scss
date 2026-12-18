@@ -61,18 +61,16 @@ $radius-without-border: calc(var(--border-radius-medium) - var(--border-width-de
         }
 
         .triggerLabelActive {
-            font-weight: 500;
+            font-weight: var(--typography-font-weight-medium);
         }
 
         .triggerLabelInactive {
-            font-weight: 400;
+            font-weight: var(--typography-font-weight-regular);
         }
 
         .activeIndicator {
             position: absolute;
-            height: 3px;
-            border-start-start-radius: var(--border-radius-x-large);
-            border-start-end-radius: var(--border-radius-x-large);
+            height: 2px;
             background-color: var(--color-primary-default);
             bottom: 0;
             inset-inline-start: 0;
@@ -104,21 +102,20 @@ $radius-without-border: calc(var(--border-radius-medium) - var(--border-width-de
             .triggerListWrapper {
                 border-bottom: 1px solid var(--color-line-subtle);
             }
-
-            .triggerList {
-                padding: sizeToken.get(3);
-            }
         }
 
         .triggerList {
-            height: auto;
-            padding: sizeToken.get(3);
+            height: sizeToken.get(12);
+            align-items: center;
+            padding: 0 sizeToken.get(3);
         }
 
         .trigger {
             color: var(--color-primary-default);
             font-size: var(--typography-font-size-small);
-            font-weight: 500;
+            font-weight: var(--typography-font-weight-medium);
+            box-sizing: border-box;
+            height: sizeToken.get(7);
             line-height: var(--typography-line-height-tight);
             white-space: nowrap;
             display: flex;
@@ -133,7 +130,7 @@ $radius-without-border: calc(var(--border-radius-medium) - var(--border-width-de
 
             &:hover,
             &:focus {
-                color: var(--button-text-color-hover);
+                color: var(--color-container-secondary-on-secondary-container);
                 background-color: var(--color-container-secondary-hover);
                 border-radius: var(--border-radius-medium);
             }
@@ -156,6 +153,10 @@ $radius-without-border: calc(var(--border-radius-medium) - var(--border-width-de
             &:active {
                 background-color: var(--color-container-secondary-active);
             }
+        }
+
+        .triggerList[data-size='large'] .trigger {
+            height: sizeToken.get(8);
         }
     }
 

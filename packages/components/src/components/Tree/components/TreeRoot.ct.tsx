@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 
 import { Dropdown } from '#/index';
+import { resolveToken } from '#/testutils/resolveToken';
 
 import { Flyout } from '../../Flyout/Flyout';
 import { INDENT_STEP_PX } from '../constants';
@@ -1750,13 +1751,24 @@ test.describe('TreeRoot reorderable mode', () => {
         );
         await expect(reorderable.locator('[draggable="true"]')).toHaveCount(1);
         const handle = reorderable.locator('span[class*="handle"]');
-        await expect(handle).toHaveCSS('visibility', 'hidden');
+        await expect(handle).toHaveCSS('visibility', 'visible');
         await reorderable.getByRole('treeitem', { name: /Row/ }).hover();
-        await expect(handle).toHaveCSS('visibility', 'visible');
         await page.mouse.move(0, 0);
-        await expect(handle).toHaveCSS('visibility', 'hidden');
-        await reorderable.getByRole('treeitem', { name: /Row/ }).focus();
         await expect(handle).toHaveCSS('visibility', 'visible');
+    });
+
+    test('shows the drag handle of a disabled row in the disabled color', async ({ mount }) => {
+        const component = await mount(
+            <Tree.Root reorderable>
+                <Tree.Item id="1" isDisabled>
+                    <Tree.Label>Row</Tree.Label>
+                </Tree.Item>
+            </Tree.Root>,
+        );
+        const handle = component.locator('span[class*="handle"]');
+
+        await expect(handle).toHaveCSS('visibility', 'visible');
+        await expect(handle).toHaveCSS('color', await resolveToken(handle, '--color-disabled-default'));
     });
 
     test('adds and removes drag behavior when reorderable changes after mount', async ({ mount, page }) => {
