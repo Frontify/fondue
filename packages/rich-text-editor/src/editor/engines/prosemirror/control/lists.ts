@@ -10,7 +10,15 @@ import {
     type Schema,
 } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem as pmSplitListItem, wrapRangeInList } from 'prosemirror-schema-list';
-import { AllSelection, type Command, EditorState, Selection, TextSelection, type Transaction } from 'prosemirror-state';
+import {
+    AllSelection,
+    type Command,
+    EditorState,
+    NodeSelection,
+    Selection,
+    TextSelection,
+    type Transaction,
+} from 'prosemirror-state';
 import { findWrapping, Mapping, Transform } from 'prosemirror-transform';
 import { type EditorView } from 'prosemirror-view';
 
@@ -216,7 +224,10 @@ const convertList = ({ transform, list, listType, itemType }: ConvertListParams)
     return true;
 };
 
-/** Wraps one block in `listType`, turning it into a paragraph first when it cannot be an item. False when nothing fits; the caller then drops `transform`. */
+/**
+ * Wraps one block in `listType`, turning it into a paragraph first when it cannot be an item. False when nothing fits;
+ * the caller then drops `transform`.
+ */
 const wrapBlockInList = (
     transform: Transform,
     block: NodeAt,
@@ -285,13 +296,19 @@ const liftWithin = ({ view, itemType }: ToggleListParams, selection: Selection):
 
 /**
  * Puts the selection back over the text it covered: Select All stays Select All, a text selection keeps its direction,
- * any other selection spans the range's ends. `moved` holds the steps that move text; replacing a whole list keeps
- * every position, so it is left out.
+ * a selected inline element stays selected, any other selection spans the range's ends. `moved` holds the steps that
+ * move text; replacing a whole list keeps every position, so it is left out.
  */
 const keepSelection = (transaction: Transaction, original: Selection, range: TextRange, moved: Mapping): void => {
     const { doc } = transaction;
     if (original instanceof AllSelection) {
         transaction.setSelection(new AllSelection(doc));
+        return;
+    }
+
+    // An inline element survives the change; a selected block (the list itself) may not, and falls to the range below.
+    if (original instanceof NodeSelection && original.node.isInline) {
+        transaction.setSelection(original.map(doc, moved));
         return;
     }
 
@@ -307,7 +324,7 @@ const keepSelection = (transaction: Transaction, original: Selection, range: Tex
     );
 };
 
-/** Takes the items the range touches out of every list in it, as one transaction. */
+/** Takes the items the range touches out of every list in it, as one transaction, or changes nothing. */
 const liftFromLists = (params: ToggleListParams, range: TextRange): void => {
     const { view, registry, dispatch } = params;
     const { state } = view;
@@ -320,12 +337,14 @@ const liftFromLists = (params: ToggleListParams, range: TextRange): void => {
             params,
             TextSelection.between(state.doc.resolve(part.from), state.doc.resolve(part.to)),
         );
-        if (lift) {
-            for (const step of lift.steps) {
-                transaction.step(step);
-            }
-            moved.appendMapping(lift.mapping);
+        if (!lift) {
+            return;
         }
+
+        for (const step of lift.steps) {
+            transaction.step(step);
+        }
+        moved.appendMapping(lift.mapping);
     }
     if (!transaction.docChanged) {
         return;

@@ -8,7 +8,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { defineBlock, defineContent, definePlugin, PARAGRAPH, type RteBlockNode, type RtePlugin } from '#/core';
 
-import { destroyEditors, editorWith, paragraph, preformattedPlugin, shipped, text } from '../testing/testEditor';
+import {
+    destroyEditors,
+    editorWith,
+    paragraph,
+    preformattedPlugin,
+    shipped,
+    tagPlugin,
+    text,
+} from '../testing/testEditor';
 
 /**
  * The list commands, checked by the document they leave behind: wrapping,
@@ -453,6 +461,30 @@ describe('toggling a list', () => {
             const { anchor, head } = editor.view.state.selection;
             expect(editor.stored()).toEqual([bullets('a', 'b')]);
             expect(anchor).toBeGreaterThan(head);
+        });
+
+        it('keeps a selected inline element selected when its paragraph is wrapped', () => {
+            const tag = { type: 'tag', name: 'Ada' };
+            const editor = editorWith([tagPlugin, ...plugins], [paragraph(text('a'), tag)]);
+            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 2)));
+
+            editor.api.lists.toggle('bulletList');
+
+            const { selection } = editor.view.state;
+            expect(selection).toBeInstanceOf(NodeSelection);
+            expect((selection as NodeSelection).node.type.name).toBe('tag');
+        });
+
+        it('keeps a selected inline element selected when its list is unwrapped', () => {
+            const tag = { type: 'tag', name: 'Ada' };
+            const editor = editorWith([tagPlugin, ...plugins], [list('bulletList', item(paragraph(text('a'), tag)))]);
+            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 4)));
+
+            editor.api.lists.toggle('bulletList');
+
+            const { selection } = editor.view.state;
+            expect(selection).toBeInstanceOf(NodeSelection);
+            expect((selection as NodeSelection).node.type.name).toBe('tag');
         });
 
         it('is one undo step', () => {
