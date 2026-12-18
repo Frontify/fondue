@@ -66,8 +66,6 @@ const steps = (...texts: string[]) => rows('stepList', ...texts);
 
 afterEach(destroyEditors);
 
-const tag = { type: 'tag', name: 'Ada' };
-
 describe('toggling a list', () => {
     it('wraps the paragraph at the caret', () => {
         const editor = editorWith(plugins, [paragraph(text('one'))]);
@@ -247,6 +245,8 @@ describe('toggling a list', () => {
     });
 
     describe('with a range, Select All or a selected node', () => {
+        const tag = { type: 'tag', name: 'Ada' };
+
         it('unwraps a list that Select All covers', () => {
             const editor = editorWith(plugins, [bullets('one', 'two')]);
             editor.selectAll();
@@ -375,6 +375,16 @@ describe('toggling a list', () => {
             undo(editor.view.state, editor.view.dispatch);
 
             expect(editor.stored()).toEqual([bullets('a'), bullets('b')]);
+        });
+
+        it('is one undo step when it joins a paragraph above a list', () => {
+            const editor = editorWith([...shipped('history'), ...plugins], [paragraph(text('before')), bullets('one')]);
+            editor.selectAll();
+
+            editor.api.lists.toggle('bulletList');
+            undo(editor.view.state, editor.view.dispatch);
+
+            expect(editor.stored()).toEqual([paragraph(text('before')), bullets('one')]);
         });
 
         it('keeps a range over the text it covered when a paragraph and a list of another type join', () => {
@@ -559,16 +569,6 @@ describe('toggling a list', () => {
             editor.api.lists.toggle('bulletList');
 
             expect(editor.stored()).toEqual([paragraph(text('a')), bullets('a1')]);
-        });
-
-        it('is one undo step', () => {
-            const editor = editorWith([...shipped('history'), ...plugins], [paragraph(text('before')), bullets('one')]);
-            editor.selectAll();
-
-            editor.api.lists.toggle('bulletList');
-            undo(editor.view.state, editor.view.dispatch);
-
-            expect(editor.stored()).toEqual([paragraph(text('before')), bullets('one')]);
         });
     });
 

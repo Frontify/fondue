@@ -355,7 +355,10 @@ const keepSelection = ({ transaction, original, range, moved, itemTypeByList }: 
 
 type ToggleListParams = { listType: PmNodeType; itemType: PmNodeType; registry: PluginRegistry };
 
-/** Takes the items the range touches out of every list in it, as one transaction, or changes nothing. */
+/**
+ * Lifts the items the range touches one level out of each outermost list it touches, as one transaction, or changes
+ * nothing.
+ */
 const liftFromLists =
     ({ itemType, registry }: ToggleListParams, range: TextRange): Command =>
     (state, dispatch) => {
@@ -421,7 +424,7 @@ const liftInList =
     };
 
 /**
- * Turns the text-holding blocks of `blocks` into one run of lists of `listType`: its lists stay, the lists of another
+ * Turns `blocks` into one run of lists of `listType`: its lists stay, the lists of another
  * type convert in place, any other block is wrapped. Never wraps a list. Changes nothing unless every block fits.
  */
 const gatherInList = (
@@ -441,7 +444,6 @@ const gatherInList = (
 
             if (!itemTypeByList.has(block.node.type.name)) {
                 fits = wrapBlockInList({ transaction, block, listType, registry });
-                // Only a wrap moves text; replacing a whole list keeps every position.
                 moved.appendMapping(transaction.mapping.slice(stepsBefore));
             } else if (block.node.type !== listType) {
                 fits = convertList({ transaction, list: block, listType, itemType });
@@ -494,14 +496,14 @@ const toggleList =
         const { listType, registry } = params;
         const { itemTypeByList } = registry;
         const range = textRangeOf(state.selection);
-        const blocks = range.$from.blockRange(range.$to);
+        const blockRange = range.$from.blockRange(range.$to);
 
-        if (!blocks) {
+        if (!blockRange) {
             return false;
         }
 
         // Only whether the range is in a list decides; the list acted on is the innermost one at its start.
-        const rangeInsideList = findList(range.$from, itemTypeByList, blocks.depth) !== null;
+        const rangeInsideList = findList(range.$from, itemTypeByList, blockRange.depth) !== null;
         let current: NodeAt | null = null;
 
         if (rangeInsideList) {
@@ -509,17 +511,17 @@ const toggleList =
         }
 
         if (current === null) {
-            const textBlocks = blocksOf(blocks).filter(({ node }) => holdsTextblock(node));
+            const textHoldingBlocks = blocksOf(blockRange).filter(({ node }) => holdsTextblock(node));
 
-            if (textBlocks.length === 0) {
+            if (textHoldingBlocks.length === 0) {
                 return false;
             }
 
-            if (textBlocks.every(({ node }) => node.type === listType)) {
+            if (textHoldingBlocks.every(({ node }) => node.type === listType)) {
                 return liftFromLists(params, range)(state, dispatch);
             }
 
-            return gatherInList(params, textBlocks, range)(state, dispatch);
+            return gatherInList(params, textHoldingBlocks, range)(state, dispatch);
         }
 
         if (current.node.type !== listType) {
