@@ -1,0 +1,4 @@
+{"rule": "read-leaf-text-style", "description": "keep a leaf text style equal to its paragraph's on the leaf that has it, so a plain leaf beside it stays a separate run",
+"legacy": [{"type": "p", "children": [{"text": "Lorem", "textStyle": "p"}, {"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "textStyle": "p"}, {"text": "ipsum"}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem", "textStyle": "p"}, {"text": "ipsum"}]}]}

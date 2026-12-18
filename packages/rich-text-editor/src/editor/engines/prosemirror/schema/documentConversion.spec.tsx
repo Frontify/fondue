@@ -166,14 +166,16 @@ describe('the document boundary', () => {
             ],
         } as unknown as RteDocumentOf;
 
+        const asStoredJson = (document: RteDocumentOf): unknown =>
+            // oxlint-disable-next-line unicorn/prefer-structured-clone -- the JSON a host stores, which drops undefined keys; a clone keeps them
+            JSON.parse(JSON.stringify(document));
+
         it('is kept as it was, warning once per type', () => {
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
             try {
                 const engineDoc = toEngineDocument(withUnknown, schema);
 
-                expect(JSON.parse(JSON.stringify(toRteDocument(engineDoc)))).toEqual(
-                    JSON.parse(JSON.stringify(withUnknown)),
-                );
+                expect(asStoredJson(toRteDocument(engineDoc))).toEqual(asStoredJson(withUnknown));
                 expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown mark type "highlight"'));
                 expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown inline type "emoji"'));
                 expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown block type "callout"'));
@@ -200,6 +202,15 @@ describe('the document boundary', () => {
                 warn.mockRestore();
             }
         });
+    });
+
+    it('keeps a key of a link value that the link mark does not declare', () => {
+        const withTarget = {
+            version: 1,
+            blocks: [{ type: PARAGRAPH, children: [{ text: 'linked', link: { href: '/page', target: '_top' } }] }],
+        } as unknown as RteDocumentOf;
+
+        expect(toRteDocument(toEngineDocument(withTarget, schema))).toEqual(withTarget);
     });
 
     it('drops the empty text run an empty document is written with', () => {

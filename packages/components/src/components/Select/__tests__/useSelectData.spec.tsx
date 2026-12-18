@@ -71,8 +71,8 @@ describe('useSelectData', () => {
             }),
         ).toBe(true);
 
-        expect(Children.toArray(result.menuSlots).length).toBe(4);
-        expect(result.items.length).toBe(6);
+        expect(Children.toArray(result.menuSlots)).toHaveLength(4);
+        expect(result.items).toHaveLength(6);
     });
 
     it('returns decorator slots', () => {
@@ -86,7 +86,7 @@ describe('useSelectData', () => {
             }),
         ).toBe(true);
 
-        expect(result.inputSlots.length).toBe(2);
+        expect(result.inputSlots).toHaveLength(2);
     });
 
     it('returns clear slot', () => {
@@ -129,14 +129,14 @@ describe('useSelectData', () => {
         const { result } = renderHook(() => useSelectData(menuSlot));
 
         expect(result.current.filterText).toBe('');
-        expect(result.current.items.length).toBe(6);
+        expect(result.current.items).toHaveLength(6);
 
         act(() => {
             result.current.setFilterText('test1');
         });
 
         expect(result.current.filterText).toBe('test1');
-        expect(result.current.items.length).toBe(1);
+        expect(result.current.items).toHaveLength(1);
     });
 
     it('returns async items when filterText is empty', async () => {
@@ -150,14 +150,14 @@ describe('useSelectData', () => {
         ).toBe(true);
 
         expect(result.current.asyncItemStatus.isLoading).toBe(true);
-        expect(result.current.asyncItemStatus.error).toBe(null);
+        expect(result.current.asyncItemStatus.error).toBeNull();
 
         await waitFor(() => {
             expect(result.current.asyncItemStatus.isLoading).toBe(false);
         });
 
-        expect(Children.toArray(result.current.menuSlots).length).toBe(6);
-        expect(result.current.items.length).toBe(6);
+        expect(Children.toArray(result.current.menuSlots)).toHaveLength(6);
+        expect(result.current.items).toHaveLength(6);
     });
 
     it('returns async items when filter text is set', async () => {
@@ -169,13 +169,13 @@ describe('useSelectData', () => {
         });
 
         expect(result.current.asyncItemStatus.isLoading).toBe(true);
-        expect(result.current.asyncItemStatus.error).toBe(null);
+        expect(result.current.asyncItemStatus.error).toBeNull();
 
         await waitFor(() => {
             expect(result.current.asyncItemStatus.isLoading).toBe(false);
         });
 
-        expect(result.current.items.length).toBe(1);
+        expect(result.current.items).toHaveLength(1);
     });
 
     it('returns error status when getAsyncItems fails', async () => {
@@ -183,15 +183,15 @@ describe('useSelectData', () => {
         const { result } = renderHook(() => useSelectData([], getAsyncItems));
 
         expect(result.current.asyncItemStatus.isLoading).toBe(true);
-        expect(result.current.asyncItemStatus.error).toBe(null);
+        expect(result.current.asyncItemStatus.error).toBeNull();
 
         await waitFor(() => {
             expect(result.current.asyncItemStatus.isLoading).toBe(false);
-            expect(result.current.asyncItemStatus.error).not.toBe(null);
+            expect(result.current.asyncItemStatus.error).not.toBeNull();
             expect(result.current.asyncItemStatus.error?.message).toBe('Async fetch failed');
         });
 
-        expect(result.current.items.length).toBe(0);
+        expect(result.current.items).toHaveLength(0);
     });
 
     it('returns async items mixed with sync items when no filterText is set', async () => {
@@ -199,17 +199,17 @@ describe('useSelectData', () => {
         const { result } = renderHook(() => useSelectData([menuSlot], getAsyncItems));
 
         expect(result.current.asyncItemStatus.isLoading).toBe(true);
-        expect(result.current.asyncItemStatus.error).toBe(null);
+        expect(result.current.asyncItemStatus.error).toBeNull();
 
-        expect(Children.toArray(result.current.menuSlots).length).toBe(4); // 6 sync menu slots
-        expect(result.current.items.length).toBe(6); // 6 sync items
+        expect(Children.toArray(result.current.menuSlots)).toHaveLength(4); // 6 sync menu slots
+        expect(result.current.items).toHaveLength(6); // 6 sync items
 
         await waitFor(() => {
             expect(result.current.asyncItemStatus.isLoading).toBe(false);
         });
 
-        expect(Children.toArray(result.current.menuSlots).length).toBe(10); // 6 async items + 4 sync menu slots
-        expect(result.current.items.length).toBe(12); // 6 async items + 6 sync items
+        expect(Children.toArray(result.current.menuSlots)).toHaveLength(10); // 6 async items + 4 sync menu slots
+        expect(result.current.items).toHaveLength(12); // 6 async items + 6 sync items
     });
 
     it('returns async items mixed with sync items when filterText is set', async () => {
@@ -225,15 +225,15 @@ describe('useSelectData', () => {
         });
 
         expect(result.current.asyncItemStatus.isLoading).toBe(true);
-        expect(result.current.asyncItemStatus.error).toBe(null);
+        expect(result.current.asyncItemStatus.error).toBeNull();
 
-        expect(result.current.items.length).toBe(7); // 1 sync item + 6 async items before async filtering is finished
+        expect(result.current.items).toHaveLength(7); // 1 sync item + 6 async items before async filtering is finished
 
         await waitFor(() => {
             expect(result.current.asyncItemStatus.isLoading).toBe(false);
         });
 
-        expect(result.current.items.length).toBe(2); // 1 async item + 1 sync item matching filter
+        expect(result.current.items).toHaveLength(2); // 1 async item + 1 sync item matching filter
     });
 });
 
@@ -253,7 +253,7 @@ describe('getRecursiveOptionValues', () => {
 
     it('returns item values for each item', () => {
         const result = getRecursiveOptionValues(menuSlot);
-        expect(result.length).toBe(6);
+        expect(result).toHaveLength(6);
     });
 
     it('returns correct values', () => {

@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a paragraph with an empty run",
+"stored": [{"type": "p", "align": "left", "children": [{"text": "", "textStyle": "p"}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": []}

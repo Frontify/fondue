@@ -1,0 +1,4 @@
+{"rule": "code-unknown-element", "description": "read an element with no type as a paragraph",
+"legacy": [{"children": [{"text": "Lorem"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "type-missing", "path": [0]}]}

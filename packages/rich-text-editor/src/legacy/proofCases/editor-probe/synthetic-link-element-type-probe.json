@@ -1,0 +1,2 @@
+{"rule": "proof-editor-probe-same-line-types", "description": "a synthetic link element",
+"stored": [{"type": "p", "children": [{"type": "link", "url": "/a", "children": [{"text": "L"}]}]}]}

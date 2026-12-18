@@ -558,7 +558,7 @@ const ESCAPING_CASES: readonly RoundTripCase[] = [
     {
         name: 'characters Markdown reads only in some places',
         markdown: String.raw`a_b ~c~ <d> | \e`,
-        document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'a_b ~c~ <d> | \\e' }] }] },
+        document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: String.raw`a_b ~c~ <d> | \e` }] }] },
     },
     {
         name: 'a hash at the start of a line after a line break',
@@ -749,22 +749,22 @@ describe('markdown round trip of characters that Markdown classifies on its own 
 const LINK_LOOKALIKE_CASES: readonly RoundTripCase[] = [
     {
         name: 'a URL with a scheme',
-        markdown: 'see https\\://example.com',
+        markdown: String.raw`see https\://example.com`,
         document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'see https://example.com' }] }] },
     },
     {
         name: 'a URL with a scheme and no dot',
-        markdown: 'see http\\://x',
+        markdown: String.raw`see http\://x`,
         document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'see http://x' }] }] },
     },
     {
         name: 'an address starting with www',
-        markdown: 'www\\.x.com',
+        markdown: String.raw`www\.x.com`,
         document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'www.x.com' }] }] },
     },
     {
         name: 'an address starting with WWW in capitals',
-        markdown: 'WWW\\.x.com',
+        markdown: String.raw`WWW\.x.com`,
         document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'WWW.x.com' }] }] },
     },
 ];

@@ -45,5 +45,5 @@ export const italicPlugin = () =>
         toolbarGroup: 'marks',
         toolbar: [{ label: translatedLabel('RichTextEditor_italic'), icon: IconTextFormatItalic, shortcut: 'Mod-i' }],
         // `_text_` is emphasis in markdown, as `*text*` is.
-        inputRules: [{ delimiter: '*' }, { delimiter: '_' }],
+        inputRules: [{ delimiter: '*', wordBounded: true }, { delimiter: '_', wordBounded: true }],
     });

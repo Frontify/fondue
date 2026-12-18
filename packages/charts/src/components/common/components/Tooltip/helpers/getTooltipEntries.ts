@@ -1,10 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type BarChartDataPoint } from '@components/BarChart';
-import { type LineChartDataPoint } from '@components/LineChart';
 import { getDataPointValue } from '@components/common/components/Tooltip/helpers/getDataPointValue';
 import { isNoDataKey } from '@components/common/components/Tooltip/helpers/isNoDataKey';
 import { type ValueFormatter } from '@components/common/types';
+import { type LineChartDataPoint } from '@components/LineChart';
 
 export type TooltipDatum<Datum extends object> = {
     key: string;
@@ -31,6 +31,7 @@ export const getTooltipEntries = (
             }
 
             if (childSumLabel) {
+                // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- a NaN value counts as 0 in the sum
                 sum += datumByKey[key]?.datum.value || 0;
             }
 

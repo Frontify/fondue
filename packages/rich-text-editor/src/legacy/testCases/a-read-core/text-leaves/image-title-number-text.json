@@ -1,0 +1,4 @@
+{"rule": "read-text-leaves-normalised", "description": "read the number text of an image title leaf as its digits, and report it",
+"legacy": [{"type": "imageTitle", "children": [{"text": 2024, "textStyle": "imageTitle"}]}],
+"document": [{"type": "textStyle", "style": "imageTitle", "children": [{"text": "2024", "textStyle": "imageTitle"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "text-coerced", "path": [0, 0]}]}

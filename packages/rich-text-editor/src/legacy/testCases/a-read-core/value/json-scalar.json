@@ -1,0 +1,3 @@
+{"rule": "code-invalid-value", "description": "refuse a JSON value that is not a list",
+"legacy": "42",
+"outcome": "invalid", "diagnostics": [{"code": "invalid-value", "path": []}]}

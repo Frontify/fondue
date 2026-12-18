@@ -1,0 +1,4 @@
+{"rule": "code-reserved-type", "description": "lift a table element with text into a paragraph instead of refusing its type",
+"legacy": [{"type": "table", "children": [{"text": "Lorem"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0]}]}

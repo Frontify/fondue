@@ -11,7 +11,7 @@ const CODECS_ENTRY = `export * from './src/codecs/index.ts';`;
 const MARKDOWN_IT = /node_modules\/markdown-it\//;
 const PROSEMIRROR = /node_modules\/prosemirror-/;
 const REACT = /node_modules\/react(-dom)?\//;
-const EDITOR_LAYER = /^src\/editor\//;
+const EDITOR_LAYER = 'src/editor/';
 const CODEC_EXPORTS = ['serializeToHtml', 'toPlainText'];
 const ROOT_EXTERNALS = ['react', 'react-dom', 'react/jsx-runtime'];
 const BUNDLE_TIMEOUT = 30_000;
@@ -66,6 +66,6 @@ describe('the bundles', () => {
         expect(exportedNames).toEqual(expect.arrayContaining(CODEC_EXPORTS));
         expect(inputPaths.some((path) => MARKDOWN_IT.test(path))).toBe(true);
         expect(inputPaths.filter((path) => PROSEMIRROR.test(path))).toEqual([]);
-        expect(inputPaths.filter((path) => REACT.test(path) || EDITOR_LAYER.test(path))).toEqual([]);
+        expect(inputPaths.filter((path) => REACT.test(path) || path.startsWith(EDITOR_LAYER))).toEqual([]);
     });
 });

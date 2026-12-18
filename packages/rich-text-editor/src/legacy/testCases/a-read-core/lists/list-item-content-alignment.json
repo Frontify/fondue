@@ -1,0 +1,7 @@
+{"rule": "read-align-passthrough", "description": "keep the alignment of a list item's content and write it back unchanged",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "align": "left", "children": [{"text": "Lorem"}]}]},
+    {"type": "li", "children": [{"type": "lic", "align": "center", "children": [{"text": "ipsum"}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "align": "left", "children": [{"text": "Lorem"}]}]},
+    {"type": "listItem", "children": [{"type": "paragraph", "align": "center", "children": [{"text": "ipsum"}]}]}]}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "align": "left", "children": [{"text": "Lorem"}]}]},
+    {"type": "li", "children": [{"type": "lic", "align": "center", "children": [{"text": "ipsum"}]}]}]}]}

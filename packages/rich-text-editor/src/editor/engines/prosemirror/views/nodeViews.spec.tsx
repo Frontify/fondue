@@ -395,6 +395,26 @@ describe('an inline element with editing UI', () => {
         expect(focused()).toBe('false');
     });
 
+    it('shows the view of a later plugin list in the same element', () => {
+        const { container, live } = mount({
+            version: 1,
+            blocks: [{ type: PARAGRAPH, children: [{ text: 'ab' }, { type: 'tag', label: 'x' }] }],
+        });
+        const view = (): Element | null => container.querySelector('[data-focused]');
+        const element = view();
+        const relabelledTag: RtePlugin = {
+            ...tag,
+            edit: {
+                tag: ({ value }: EditProps<{ label: string }>) => <span data-focused="false">now {value?.label}</span>,
+            },
+        };
+
+        act(() => live.setEditViews(buildPluginRegistry([bold, checkList, relabelledTag])));
+
+        expect(view()).toBe(element);
+        expect(view()?.textContent).toBe('now x');
+    });
+
     it('re-renders only when what it is handed changes', () => {
         const { live } = mount({
             version: 1,

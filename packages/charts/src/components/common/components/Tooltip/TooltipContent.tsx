@@ -82,8 +82,9 @@ const TooltipItem = ({ title, value, color, type, valueContext, description }: T
                     }}
                 />
             )}
+            {/* oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty type falls back to the title */}
             <span>{`${type || title}: `}</span>
-            <span className={styles.itemValue}>{`${value} ${valueContext || ''}`}</span>
+            <span className={styles.itemValue}>{`${value} ${valueContext ?? ''}`}</span>
             {description && <p className={styles.itemDescription}>{description}</p>}
         </div>
     );

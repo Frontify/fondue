@@ -38,12 +38,6 @@ export type CardBannerProps = {
      * @default 'large'
      */
     size?: CardBannerSize;
-    /**
-     * Shows the banner as a drop target, with a near-black background and a white icon, for example while
-     * files are dragged over a folder.
-     * @default false
-     */
-    dropTarget?: boolean;
     children?: ReactNode;
 };
 
@@ -51,7 +45,6 @@ export const CardBanner = (
     {
         'data-test-id': dataTestId = 'fondue-card-banner',
         size = 'large',
-        dropTarget = false,
         children,
     }: CardBannerProps,
     ref: ForwardedRef<HTMLDivElement>,
@@ -69,7 +62,6 @@ export const CardBanner = (
             className={styles.banner}
             data-test-id={dataTestId}
             data-size={size}
-            data-drop-target={dropTarget}
         >
             <CardBannerContext.Provider value={bannerContextValue}>{children}</CardBannerContext.Provider>
             <div className={styles.bannerLayer}>

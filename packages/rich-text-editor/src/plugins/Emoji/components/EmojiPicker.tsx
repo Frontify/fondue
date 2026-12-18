@@ -3,14 +3,14 @@
 import { TextInput } from '@frontify/fondue-components';
 import { type ReactNode, type Ref, useEffect, useMemo, useState } from 'react';
 
-import { useTranslate } from '#/ui/translation';
+import { type Translate, useTranslate } from '#/ui/translation';
 
 import styles from '../emoji.module.scss';
 import { byCategory, searchEmojis } from '../helpers/search';
 import { type EmojiItem } from '../types';
 
 /** How long typing must pause before the count is announced, so a burst of keys is announced once. */
-const ANNOUNCE_DELAY_MS = 300;
+export const ANNOUNCE_DELAY_MS = 300;
 
 const useSettledQuery = (query: string): string => {
     const [settled, setSettled] = useState(query);
@@ -23,21 +23,14 @@ const useSettledQuery = (query: string): string => {
     return settled;
 };
 
-const resultCount = (count: number): string => {
-    if (count === 1) {
-        return '1 result';
-    }
-    return `${count} results`;
-};
-
-const statusOf = (query: string, count: number): string => {
+const statusOf = (translate: Translate, query: string, count: number): string => {
     if (query.trim() === '') {
         return '';
     }
     if (count === 0) {
-        return 'No matches';
+        return translate('RichTextEditor_noResults');
     }
-    return resultCount(count);
+    return translate('RichTextEditor_results', { count: String(count) });
 };
 
 /** One emoji to click: the glyph, named for screen readers and on hover with its shortcode. */
@@ -92,7 +85,9 @@ export const EmojiPicker = ({
                     }
                 }}
             />
-            <output className={styles.visuallyHidden}>{statusOf(settledQuery, settledMatches.length)}</output>
+            <output className={styles.visuallyHidden}>
+                {statusOf(translate, settledQuery, settledMatches.length)}
+            </output>
             <div className={styles.sections}>
                 {searching ? (
                     matches.length === 0 ? (

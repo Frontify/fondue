@@ -67,5 +67,5 @@ export const codePlugin = () =>
         content: codeContent,
         toolbarGroup: 'marks',
         toolbar: [{ label: translatedLabel('RichTextEditor_code'), icon: IconCode, shortcut: 'Mod-e' }],
-        inputRules: [{ delimiter: '`' }],
+        inputRules: [{ delimiter: '`', wordBounded: true }],
     });

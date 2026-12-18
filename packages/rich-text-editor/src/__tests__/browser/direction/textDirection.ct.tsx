@@ -49,7 +49,7 @@ type Edges = { left: number; right: number };
 const marginsOf = (item: Locator): Promise<Edges> =>
     item.evaluate((element) => {
         const { marginLeft, marginRight } = getComputedStyle(element);
-        return { left: parseFloat(marginLeft), right: parseFloat(marginRight) };
+        return { left: Number.parseFloat(marginLeft), right: Number.parseFloat(marginRight) };
     });
 
 /** The checkbox's left edge minus the label's right edge: at or past zero when the box sits right of its label. */
@@ -169,7 +169,9 @@ for (const surface of SURFACES) {
             expect(margins.left).toBe(0);
         });
 
-        test('of digits only in a right-to-left host keeps the room for its marker on the right, with its text', async ({ mount }) => {
+        test('of digits only in a right-to-left host keeps the room for its marker on the right, with its text', async ({
+            mount,
+        }) => {
             const component = await mount(<TextDirectionFrame content="lists" />);
             const item = itemOf(component.getByTestId(`${surface}-rtl`), NEUTRAL_BULLET);
 

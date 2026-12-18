@@ -1,8 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { ptPTContent } from './content/pt-PT';
 import { type RichTextStrings } from './types';
 
 export const ptPT: RichTextStrings = {
+    ...ptPTContent,
     RichTextEditor_alignCenter: 'Centrar',
     RichTextEditor_alignJustify: 'Justificar',
     RichTextEditor_alignLeft: 'Alinhar à esquerda',

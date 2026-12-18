@@ -1,5 +1,32 @@
 # @frontify/fondue-sdk
 
+## 1.0.0-rc.9
+
+### Patch Changes
+
+- [#3226](https://github.com/Frontify/fondue/pull/3226) [`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0) Thanks [@noahwaldner](https://github.com/noahwaldner)! - docs: cover the removed `IconSize` enum and legacy token files in the v14 upgrade guide
+
+- Updated dependencies [[`a9d45c6`](https://github.com/Frontify/fondue/commit/a9d45c6018ca8a10b4dabccf6dda91053a6f53da), [`75ff68c`](https://github.com/Frontify/fondue/commit/75ff68c6c35c7a2f7edab74381d3ba301121d4e8), [`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0), [`d21c8dd`](https://github.com/Frontify/fondue/commit/d21c8ddfb93e492edcb80feb640a0b346efef56b), [`34a9059`](https://github.com/Frontify/fondue/commit/34a9059c5613b17aed10beb5cd81d4b2238a7034), [`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0)]:
+    - @frontify/fondue-components@37.0.0-rc.9
+    - @frontify/fondue-icons@1.0.0-rc.1
+    - @frontify/fondue-tokens@6.0.0-rc.2
+
+## 1.0.0-rc.8
+
+### Patch Changes
+
+- Updated dependencies [[`b8ecbd5`](https://github.com/Frontify/fondue/commit/b8ecbd576a6b67c0a8dcc9dfca1a539fbc22339d), [`5663e09`](https://github.com/Frontify/fondue/commit/5663e09213348ae86dd0e2ed055f21910fc376fa)]:
+    - @frontify/fondue-components@37.0.0-rc.8
+    - @frontify/fondue-tokens@6.0.0-rc.1
+
+## 1.0.0-rc.7
+
+### Patch Changes
+
+- Updated dependencies [[`777411d`](https://github.com/Frontify/fondue/commit/777411df2aa8e6b8bb3fda2f9c419a303db218c9)]:
+    - @frontify/fondue-components@37.0.0-rc.7
+    - @frontify/fondue-tokens@6.0.0-rc.1
+
 ## 1.0.0-rc.6
 
 ### Patch Changes

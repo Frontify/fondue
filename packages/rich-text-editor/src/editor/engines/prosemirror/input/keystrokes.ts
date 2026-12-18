@@ -1,14 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import {
-    baseKeymap,
-    chainCommands,
-    createParagraphNear,
-    liftEmptyBlock,
-    newlineInCode,
-    setBlockType,
-    splitBlock,
-} from 'prosemirror-commands';
+import { baseKeymap, chainCommands, newlineInCode, setBlockType } from 'prosemirror-commands';
 import { history, redo } from 'prosemirror-history';
 import { InputRule, inputRules, undoInputRule } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
@@ -27,13 +19,13 @@ import {
     WORD_START_CONTEXT,
 } from '#/core';
 
-import { withInlinesAsText } from '../control/blockApi';
-import { keepCarriedAttrs, withCarriedAttrs } from '../control/carriedAttrs';
-import { deleteEmptyBlockBesideList, listKeys } from '../control/lists';
+import { splitKeepingCarriedAttrs, withInlinesAsText } from '../control/blockApi';
+import { keepCarriedAttrs } from '../control/carriedAttrs';
+import { deleteEmptyBlockBesideList, listKeys, rangeForList } from '../control/lists';
 import { undoStep } from '../control/undoTurn';
 import { EXTRA_ATTR } from '../schema/documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from '../schema/grid';
-import { isCodeType } from '../schema/nodeKinds';
+import { labelledItemList, isCodeType } from '../schema/nodeKinds';
 
 import { autolinkOnEnter, markPatternRule } from './autolink';
 import {
@@ -113,7 +105,7 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
                 deleteEmptyBlockBesideList(registry.itemTypeByList, 'backward'),
             ),
             Delete: deleteEmptyBlockBesideList(registry.itemTypeByList, 'forward'),
-            Enter: splitKeepingCarriedAttrs(registry),
+            Enter: chainCommands(newlineInCode, splitKeepingCarriedAttrs(registry)),
         }),
         keymap(baseKeymap),
     ].map(ignoringTextEntryKeys);
@@ -130,6 +122,7 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
 const isTextEntryKey = (event: KeyboardEvent): boolean =>
     // `keyCode` 229 marks the input method's keydowns that `isComposing` misses, just before and after a composition.
     event.isComposing ||
+    // oxlint-disable-next-line typescript/no-deprecated -- only `keyCode` reports those keydowns
     event.keyCode === 229 ||
     (!isApplePlatform() && (event.getModifierState?.('AltGraph') ?? false)); // NOSONAR
 
@@ -311,7 +304,9 @@ const isGluedAfter = (state: EditorState, pos: number): boolean => {
     return GLUING_CHARACTER.test(next);
 };
 
-const escapeForRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeForRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+
+const WORD_START_CONTEXT_CHARACTER = new RegExp(`^[${WORD_START_CONTEXT}]$`);
 
 /** `**bold**` -> a bold mark over `bold`. The engine ships block and text rules but no mark rule. */
 const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | null => {
@@ -324,18 +319,12 @@ const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | n
     const firstChar = escapeForRegExp(delimiter.charAt(0));
     // The character before the opening delimiter must not be the delimiter
     // itself, or typing `**bold**` fires the italic rule on `**bold*` first.
-    let before = `[^${firstChar}]`;
-    if (rule.wordBounded === true) {
-        before = `[${WORD_START_CONTEXT}]`;
-    }
+    const before = `[^${firstChar}]`;
     const pattern = new RegExp(`(?:^|${before})${escaped}([^${firstChar}]+)${escaped}$`);
 
     const handler: RuleHandler = (state, match, start, end, text) => {
         const content = match[1];
         if (!content) {
-            return null;
-        }
-        if (rule.wordBounded === true && isGluedAfter(state, end)) {
             return null;
         }
         // The typed text, one character or several at once, is not in the document yet;
@@ -344,6 +333,20 @@ const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | n
         const matchEnd = start + match[0].length;
         // The match may include the character before the opening delimiter.
         const leading = match[0].length - (delimiter.length * 2 + content.length);
+        if (rule.wordBounded === true) {
+            if (isGluedAfter(state, end)) {
+                return null;
+            }
+
+            const prefix = match[0].slice(0, leading);
+            const prefixIsWordStart = leading === 0 || WORD_START_CONTEXT_CHARACTER.test(prefix);
+            const documentPrefixLength = match[0].length - text.length;
+            const prefixIsExcluded = leading > 0 && leading <= documentPrefixLength &&
+                touchesExcludedMark(state.doc, context.excludedMarks, start, start + leading);
+            if (!prefixIsWordStart && !prefixIsExcluded) {
+                return null;
+            }
+        }
         const from = start + leading;
         const contentFrom = from + delimiter.length;
         const contentTo = contentFrom + content.length;
@@ -403,12 +406,26 @@ const listRule = (rule: RuleOfKind<'list'>, { schema, registry }: RuleContext): 
     const { itemAttributes } = rule;
     // The engine's `wrappingInputRule` cannot set attributes on the item, so it is repeated here with them.
     return new InputRule(pattern, (state, _match, start, end) => {
+        const $start = state.doc.resolve(start);
+        if (
+            $start.depth > 1 &&
+            $start.index(-1) === 0 &&
+            labelledItemList($start.node(-1).type.name, registry) === rule.list
+        ) {
+            return null;
+        }
+
         const transaction = state.tr.delete(start, end);
         const range = transaction.doc.resolve(start).blockRange();
         if (!range) {
             return null;
         }
-        const wrapping = findWrapping(range, listType);
+        const wrappable = rangeForList(transaction, range, listType, registry);
+        if (!wrappable) {
+            return null;
+        }
+
+        const wrapping = findWrapping(wrappable, listType);
         if (!wrapping) {
             return null;
         }
@@ -418,7 +435,7 @@ const listRule = (rule: RuleOfKind<'list'>, { schema, registry }: RuleContext): 
             }
             return wrapper;
         });
-        transaction.wrap(range, wrappers);
+        transaction.wrap(wrappable, wrappers);
         const before = transaction.doc.resolve(start - 1).nodeBefore;
         if (before?.type === listType && canJoin(transaction.doc, start - 1)) {
             transaction.join(start - 1);
@@ -549,36 +566,6 @@ const runEndTextRule = (rule: RuleOfKind<'text'>, context: RuleContext): InputRu
 };
 
 // Baseline
-
-/** The engine's split drops alignment on the paragraph after a block's end and on the empty block above a heading's start. */
-const splitKeepingCarriedAttrs =
-    (registry: PluginRegistry): Command =>
-    (state, dispatch) => {
-        // Over a range the text that stays is the block the range ends in, so that block decides.
-        const source = state.selection.$to.parent;
-        const split: Command = (splitState, splitDispatch) => {
-            if (!splitDispatch) {
-                return splitBlock(splitState);
-            }
-            return splitBlock(splitState, (transaction) => {
-                const { $from } = transaction.selection;
-                const below = $from.parent;
-                const above = transaction.doc.resolve($from.before()).nodeBefore;
-                const belowAttrs = withCarriedAttrs(registry, below, source);
-                if (belowAttrs) {
-                    transaction.setNodeMarkup($from.before(), undefined, belowAttrs);
-                }
-                if (above?.isTextblock) {
-                    const aboveAttrs = withCarriedAttrs(registry, above, source);
-                    if (aboveAttrs) {
-                        transaction.setNodeMarkup($from.before() - above.nodeSize, undefined, aboveAttrs);
-                    }
-                }
-                splitDispatch(transaction);
-            });
-        };
-        return chainCommands(newlineInCode, createParagraphNear, liftEmptyBlock, split)(state, dispatch);
-    };
 
 /**
  * Backspace in an emptied block at the very top that is not the default block

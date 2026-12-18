@@ -56,7 +56,7 @@ export const EditorFallback = ({
     const messageId = useId();
     const onPress = (): void => {
         const button = retryRef.current;
-        onRetry(button !== null && button.ownerDocument.activeElement === button);
+        onRetry(button?.ownerDocument.activeElement === button);
     };
     useEffect(() => {
         const button = retryRef.current;

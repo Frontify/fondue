@@ -1,6 +1,6 @@
 {
     "name": "@frontify/fondue-components",
-    "version": "37.0.0-rc.6",
+    "version": "37.0.0-rc.9",
     "homepage": "https://github.com/Frontify/fondue",
     "bugs": {
         "url": "https://github.com/frontify/fondue/issues"
@@ -87,8 +87,8 @@
         "@frontify/fondue-icons": "workspace:^",
         "@frontify/fondue-tokens": "workspace:^",
         "@frontify/oxfmt-config": "^0.0.2",
-        "@frontify/oxlint-config-basic": "^0.0.2",
-        "@frontify/oxlint-config-react": "^0.0.2",
+        "@frontify/oxlint-config-basic": "^0.1.0",
+        "@frontify/oxlint-config-react": "^0.1.0",
         "@playwright/experimental-ct-react": "~1.61.1",
         "@playwright/test": "~1.61.1",
         "@tailwindcss/forms": "^0.5.11",
@@ -131,8 +131,8 @@
     "peerDependencies": {
         "@frontify/fondue-icons": "workspace:^",
         "@frontify/fondue-tokens": "workspace:^",
-        "react": "^18",
-        "react-dom": "^18"
+        "react": "^18 || ^19",
+        "react-dom": "^18 || ^19"
     },
     "engines": {
         "node": ">=18"

@@ -1357,8 +1357,9 @@ describe('the toolbar from the keyboard', () => {
                 act(() => editable.focus());
                 selectAll(editable);
                 press(editable, 'k', mod);
+                // oxlint-disable-next-line no-await-in-loop -- the second round starts from what the first left behind
                 await act(async () => {});
-                expect(linkForm()).not.toBeUndefined();
+                expect(linkForm()).toBeDefined();
                 expect(linkForm()?.contains(window.document.activeElement)).toBe(true);
                 if (round === 1) {
                     act(() => {
@@ -1367,10 +1368,12 @@ describe('the toolbar from the keyboard', () => {
                             ?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
                     });
                     // Past the tooltip's delay.
+                    // oxlint-disable-next-line no-await-in-loop -- a step of the round, as above
                     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 800)));
                 }
 
                 press(window.document.activeElement as Element, 'Escape');
+                // oxlint-disable-next-line no-await-in-loop -- a step of the round, as above
                 await settle();
                 expect(linkForm()).toBeUndefined();
                 expect(window.document.activeElement).toBe(editable);
@@ -1488,7 +1491,7 @@ describe('the toolbar from the keyboard', () => {
             act(() => (window.document.activeElement as HTMLElement).click());
             await settle();
 
-            expect(linkForm()).not.toBeUndefined();
+            expect(linkForm()).toBeDefined();
             expect(linkForm()?.contains(window.document.activeElement)).toBe(true);
             expect(more(container)?.getAttribute('aria-expanded')).toBe('true');
             return editable;
@@ -1541,7 +1544,7 @@ describe('the toolbar from the keyboard', () => {
             pressOn(input as Element);
             await settle();
 
-            expect(linkForm()).not.toBeUndefined();
+            expect(linkForm()).toBeDefined();
             expect(more(container)?.getAttribute('aria-expanded')).toBe('true');
         });
 

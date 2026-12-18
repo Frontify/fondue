@@ -13,8 +13,8 @@ export const GridRows = ({ tickValues }: { tickValues: number[] }) => {
 
     return (
         <CustomGridRows
-            left={margin?.left || 0}
-            width={innerWidth || 0}
+            left={margin?.left ?? 0}
+            width={innerWidth ?? 0}
             scale={yScale}
             numTicks={5}
             tickValues={tickValues}

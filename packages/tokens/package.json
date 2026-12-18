@@ -1,7 +1,7 @@
 {
     "name": "@frontify/fondue-tokens",
     "type": "module",
-    "version": "6.0.0-rc.1",
+    "version": "6.0.0-rc.2",
     "description": "Single source of truth for Fondue Design Tokens",
     "author": "Frontify Developers <developers@frontify.com>",
     "homepage": "https://github.com/Frontify/fondue",
@@ -30,8 +30,6 @@
         "./json/colors": "./dist/json/colors.json",
         "./json/semantic": "./dist/json/semantic.json",
         "./json/utilities": "./dist/json/utilities.json",
-        "./legacy/tokens": "./dist/legacy/deprecatedBaseTokens.css",
-        "./legacy/tailwind": "./dist/legacy/deprecatedTailwindConfig.ts",
         "./manifest.json": "./dist/manifest.json"
     },
     "files": [
@@ -39,7 +37,7 @@
     ],
     "scripts": {
         "storybook": "pnpm --workspace-root storybook",
-        "build": "tsx src/buildTokens.ts && cp -r legacyTokens/* ./dist/legacy",
+        "build": "tsx src/buildTokens.ts",
         "format": "oxfmt",
         "format:check": "oxfmt --check",
         "lint": "oxlint",
@@ -56,8 +54,8 @@
         "@frontify/fondue-components": "workspace:*",
         "@frontify/fondue-icons": "workspace:*",
         "@frontify/oxfmt-config": "^0.0.2",
-        "@frontify/oxlint-config-basic": "^0.0.2",
-        "@frontify/oxlint-config-react": "^0.0.2",
+        "@frontify/oxlint-config-basic": "^0.1.0",
+        "@frontify/oxlint-config-react": "^0.1.0",
         "@tony.ganchev/eslint-plugin-header": "^3.4.4",
         "@types/node": "^24.19.2",
         "@types/react": "^18.3.31",

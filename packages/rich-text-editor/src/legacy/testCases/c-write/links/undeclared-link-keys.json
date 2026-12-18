@@ -1,0 +1,4 @@
+{"rule": "write-undeclared-keys", "description": "write the undeclared keys of a link after its own, and drop one that legacy reads on a link",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page", "rel": "nofollow", "chosenLink": 1, "buttonStyle": "primary"}}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "rel": "nofollow", "buttonStyle": "primary", "children": [{"text": "Lorem"}]}, {"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0, 0]}]}

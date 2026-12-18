@@ -1,0 +1,4 @@
+{"rule": "code-unknown-property", "description": "drop a property named like a key of the new format and report it as dropped",
+"legacy": [{"type": "p", "style": "heading1", "children": [{"text": "Lorem"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "property-dropped", "path": [0]}]}

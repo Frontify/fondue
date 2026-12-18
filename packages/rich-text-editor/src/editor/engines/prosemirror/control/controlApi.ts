@@ -34,7 +34,7 @@ const insertWhole = (view: EditorView, node: PmNode, dispatch: Dispatch): void =
     if (selection instanceof NodeSelection && $from.depth === 0) {
         position = selection.from;
         transaction.replaceWith(position, selection.to, node);
-    } else if (top !== null && top.isTextblock && top.content.size === 0) {
+    } else if (top?.isTextblock && top.content.size === 0) {
         position = $from.before(1);
         transaction.replaceWith(position, $from.after(1), node);
     } else {

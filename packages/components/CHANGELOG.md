@@ -1,5 +1,43 @@
 # @frontify/fondue-components
 
+## 37.0.0-rc.9
+
+### Major Changes
+
+- [#3156](https://github.com/Frontify/fondue/pull/3156) [`34a9059`](https://github.com/Frontify/fondue/commit/34a9059c5613b17aed10beb5cd81d4b2238a7034) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Table)!: add `sticky` to `Table.HeaderCell` and `Table.RowCell` so several columns can be pinned to the start or end edge; the table measures the offsets
+
+  `firstColumnSticky` and `lastColumnSticky` have been removed from `Table.Body`. Set `sticky="start"` or `sticky="end"` on the header cell and the body cells of that column instead.
+
+### Minor Changes
+
+- [#3215](https://github.com/Frontify/fondue/pull/3215) [`75ff68c`](https://github.com/Frontify/fondue/commit/75ff68c6c35c7a2f7edab74381d3ba301121d4e8) Thanks [@joseazevedo88](https://github.com/joseazevedo88)! - feat(DatePicker): add a `placeholder` prop to `DatePicker.Input`, shown when no date is selected. It defaults to "Select Date", so existing inputs don't change.
+
+- [#3218](https://github.com/Frontify/fondue/pull/3218) [`d21c8dd`](https://github.com/Frontify/fondue/commit/d21c8ddfb93e492edcb80feb640a0b346efef56b) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat: make the package compatible with React 19, `@frontify/fondue` itself still requires React 18
+
+### Patch Changes
+
+- [#3224](https://github.com/Frontify/fondue/pull/3224) [`a9d45c6`](https://github.com/Frontify/fondue/commit/a9d45c6018ca8a10b4dabccf6dda91053a6f53da) Thanks [@noahwaldner](https://github.com/noahwaldner)! - refactor: address the new oxlint warnings in the components package
+
+## 37.0.0-rc.8
+
+### Minor Changes
+
+- [#3213](https://github.com/Frontify/fondue/pull/3213) [`b8ecbd5`](https://github.com/Frontify/fondue/commit/b8ecbd576a6b67c0a8dcc9dfca1a539fbc22339d) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Card)!: move `dropTarget` from `Card.Banner` to `Card.Root`. A drop target card now takes the secondary container color as a whole, the banner drops its background and border, and the banner icon shows in the primary color. Pass `dropTarget` to `Card.Root` instead of `Card.Banner`.
+
+### Patch Changes
+
+- [#3212](https://github.com/Frontify/fondue/pull/3212) [`5663e09`](https://github.com/Frontify/fondue/commit/5663e09213348ae86dd0e2ed055f21910fc376fa) Thanks [@noahwaldner](https://github.com/noahwaldner)! - fix(Label): keep the required asterisk out of the field's accessible name
+
+  Screen readers read the asterisk of a required `Label` as part of the field's name, as in "Name star". The asterisk is still shown, but it has empty alt text now, so the name is just "Name".
+
+## 37.0.0-rc.7
+
+### Patch Changes
+
+- [#3177](https://github.com/Frontify/fondue/pull/3177) [`777411d`](https://github.com/Frontify/fondue/commit/777411df2aa8e6b8bb3fda2f9c419a303db218c9) Thanks [@peter-tudosa](https://github.com/peter-tudosa)! - fix(TextInput): keep the success and error icons at full size in narrow inputs
+
+  The status icon could shrink below 16px when the input was narrow or had slots, because it was the only shrinkable item next to the full-width input.
+
 ## 37.0.0-rc.6
 
 ### Minor Changes

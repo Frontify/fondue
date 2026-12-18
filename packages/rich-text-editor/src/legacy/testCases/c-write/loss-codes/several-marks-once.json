@@ -1,0 +1,4 @@
+{"rule": "write-one-diagnostic-per-path", "description": "report a leaf that lost several marks once",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "bold": false, "italic": "yes", "link": {}}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]}],
+"writeDiagnostics": [{"code": "lost-mark", "path": [0, 0]}]}

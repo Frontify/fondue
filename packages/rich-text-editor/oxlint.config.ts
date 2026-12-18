@@ -233,6 +233,19 @@ const NO_FLOATING_LIBRARY = {
 
 const ANCHORED_POPUP = 'src/plugins/shared/components/AnchoredPopup.tsx';
 
+const ASSERTION_HELPERS = [
+    'expect',
+    'expectLinkWritten',
+    'expectNumericPaths',
+    'expectOpensEditable',
+    'expectReadSide',
+    'expectRoundTrip',
+    'expectSavesAfterEdit',
+    'expectSettledValue',
+    'expectValidDocument',
+    'expectWriteSide',
+];
+
 export default defineConfig({
     extends: [reactConfig],
     options: {
@@ -282,6 +295,46 @@ export default defineConfig({
             },
         },
         {
+            // Specs assert through these helpers, each of which calls `expect`.
+            files: ['src/**/*.spec.{ts,tsx}'],
+            plugins: ['vitest'],
+            rules: {
+                'vitest/expect-expect': ['warn', { assertFunctionNames: ASSERTION_HELPERS }],
+            },
+        },
+        {
+            // A browser test drives one page, so its steps and checks run in order.
+            files: ['src/**/*.ct.tsx'],
+            rules: {
+                'no-await-in-loop': 'off',
+            },
+        },
+        {
+            // Specs check the attributes in the markup, on an `Element`, which has no `dataset`.
+            files: ['src/**/*.spec.tsx'],
+            rules: {
+                'unicorn/prefer-dom-node-dataset': 'off',
+            },
+        },
+        {
+            // `Array.prototype.at` needs an ES2022 lib, which the package does not target (see tsconfig.json).
+            files: ['src/{__tests__,codecs,editor,legacy}/**/*.{ts,tsx}'],
+            rules: {
+                'unicorn/prefer-at': 'off',
+            },
+        },
+        {
+            // Pickers run from the text or an input while focus stays there, which no native select or datalist does.
+            files: [
+                'src/editor/components/SlashMenu.tsx',
+                'src/plugins/Emoji/components/EmojiDraft.tsx',
+                'src/plugins/Mention/components/MentionDraft.tsx',
+            ],
+            rules: {
+                'jsx-a11y/prefer-tag-over-role': 'off',
+            },
+        },
+        {
             files: ['**/*.stories.tsx'],
             rules: {
                 '@eslint-react/rules-of-hooks': 'off',
@@ -297,7 +350,11 @@ export default defineConfig({
         },
         {
             files: ['src/**/*.{ts,tsx}'],
-            excludeFiles: ['src/__tests__/rendering/serverRendering*.spec.tsx', `${ENGINE}/**/*.{ts,tsx}`],
+            excludeFiles: [
+                'src/__tests__/rendering/serverRendering*.spec.tsx',
+                'src/__tests__/browser/checkList/CheckBoxAlignmentFrame.tsx',
+                `${ENGINE}/**/*.{ts,tsx}`,
+            ],
             rules: {
                 'no-restricted-imports': ['error', { patterns: [NO_ENGINE, NO_SERVER_RENDER, NO_FLOATING_LIBRARY] }],
             },

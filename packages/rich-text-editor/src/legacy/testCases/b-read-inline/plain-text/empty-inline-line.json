@@ -1,0 +1,4 @@
+{"rule": "plain-text-inline", "description": "open a line for an anchor without children, so the next paragraph follows an empty line",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "children": []}]}, {"type": "p", "children": [{"text": "b"}]}],
+"document": [{"type": "paragraph", "children": []}, {"type": "paragraph", "children": [{"text": "b"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "link-empty", "path": [0, 0]}], "plainText": {"status": "text", "text": "\nb"}}

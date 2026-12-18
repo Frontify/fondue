@@ -29,7 +29,7 @@ const getObject = ({
             if (index === path.length - 1) {
                 currentLevel[segment === 'default' ? 'DEFAULT' : segment] = token.value;
             } else if (segment !== path[index + 1]) {
-                currentLevel[segment] = currentLevel[segment] || {};
+                currentLevel[segment] = currentLevel[segment] ?? {};
                 currentLevel = currentLevel[segment] as NestedObject;
             }
         }

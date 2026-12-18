@@ -42,12 +42,14 @@ export const LabelComponent = (
 
     useLayoutEffect(() => {
         // prevent duplicated interactive elements within the hidden element
-        const interactiveElements = hiddenTextRef.current?.querySelectorAll('button,input,a,[tabindex]');
+        const interactiveElements = hiddenTextRef.current?.querySelectorAll<HTMLElement | SVGElement>(
+            'button,input,a,[tabindex]',
+        );
         if (interactiveElements) {
             for (const element of interactiveElements) {
                 element.setAttribute('tabindex', '-1');
                 element.setAttribute('id', '');
-                element.setAttribute('data-test-id', '');
+                element.dataset.testId = '';
             }
         }
     }, []);

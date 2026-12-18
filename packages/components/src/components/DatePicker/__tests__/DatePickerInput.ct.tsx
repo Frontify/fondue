@@ -157,4 +157,24 @@ test.describe('DatePickerInput', () => {
         const component = await mount(<DatePicker.Input data-test-id={INPUT_TEST_ID} aria-label={ARIA_LABEL} />);
         await expect(component.locator('button[data-date-input-select]')).toBeVisible();
     });
+
+    test('should show a custom placeholder when no date is selected', async ({ mount }) => {
+        const component = await mount(
+            <DatePicker.Input data-test-id={INPUT_TEST_ID} aria-label={ARIA_LABEL} placeholder="Select start date" />,
+        );
+        await expect(component.getByText('Select start date')).toBeVisible();
+    });
+
+    test('should show the selected date instead of the placeholder', async ({ mount }) => {
+        const component = await mount(
+            <DatePicker.Input
+                data-test-id={INPUT_TEST_ID}
+                aria-label={ARIA_LABEL}
+                placeholder="Select start date"
+                selected={{ year: 2025, month: 3, day: 15 }}
+            />,
+        );
+        await expect(component.getByText('March 15, 2025')).toBeVisible();
+        await expect(component.getByText('Select start date')).toBeHidden();
+    });
 });

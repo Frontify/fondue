@@ -1,0 +1,31 @@
+{
+    "rule": "proof-census-coverage",
+    "description": "cover the census blocks heading2, heading3, heading4, custom1, custom2, custom3 and imageTitle: convert each to a text style and write it back unchanged",
+    "legacy": [
+        { "type": "heading2", "children": [{ "text": "Lorem" }] },
+        { "type": "heading3", "children": [{ "text": "ipsum" }] },
+        { "type": "heading4", "children": [{ "text": "dolor" }] },
+        { "type": "custom1", "children": [{ "text": "sit" }] },
+        { "type": "custom2", "children": [{ "text": "amet" }] },
+        { "type": "custom3", "children": [{ "text": "elit" }] },
+        { "type": "imageTitle", "children": [{ "text": "sed" }] }
+    ],
+    "document": [
+        { "type": "textStyle", "style": "heading2", "children": [{ "text": "Lorem" }] },
+        { "type": "textStyle", "style": "heading3", "children": [{ "text": "ipsum" }] },
+        { "type": "textStyle", "style": "heading4", "children": [{ "text": "dolor" }] },
+        { "type": "textStyle", "style": "custom1", "children": [{ "text": "sit" }] },
+        { "type": "textStyle", "style": "custom2", "children": [{ "text": "amet" }] },
+        { "type": "textStyle", "style": "custom3", "children": [{ "text": "elit" }] },
+        { "type": "textStyle", "style": "imageTitle", "children": [{ "text": "sed" }] }
+    ],
+    "written": [
+        { "type": "heading2", "children": [{ "text": "Lorem" }] },
+        { "type": "heading3", "children": [{ "text": "ipsum" }] },
+        { "type": "heading4", "children": [{ "text": "dolor" }] },
+        { "type": "custom1", "children": [{ "text": "sit" }] },
+        { "type": "custom2", "children": [{ "text": "amet" }] },
+        { "type": "custom3", "children": [{ "text": "elit" }] },
+        { "type": "imageTitle", "children": [{ "text": "sed" }] }
+    ]
+}

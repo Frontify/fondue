@@ -1,0 +1,4 @@
+{"rule": "read-mention-extra-key", "description": "drop the extra property of a mention that reads as its text and report it as dropped",
+"legacy": [{"type": "p", "children": [{"type": "mention", "value": "Lorem", "category": "group", "id": "group-1", "extra": {"a": 1}, "children": [{"text": ""}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "property-dropped", "path": [0, 0]}, {"code": "mention-unresolved", "path": [0, 0]}]}

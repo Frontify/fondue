@@ -1,0 +1,4 @@
+{"rule": "write-unknown-closest", "description": "write the text of an unknown block that holds a block type of the new format",
+"document": [{"type": "foo", "children": [{"type": "paragraph", "children": []}]}],
+"written": [{"type": "p", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}

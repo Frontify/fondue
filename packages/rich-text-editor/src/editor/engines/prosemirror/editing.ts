@@ -18,10 +18,12 @@ import {
 import { createControlApi } from './control/controlApi';
 import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOver, recordReport } from './hostRecord';
 import { keystrokePipeline } from './input/keystrokes';
+import { soleBlockPlugin } from './input/soleBlock';
 import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
 import { copiedExtrasPlugin } from './schema/extraAttributes';
 import { buildSchema } from './schema/schema';
 import { HOST_DOC } from './schema/transactionMeta';
+import { createEditViewStore } from './views/editViews';
 import { createMarkViews, createNodeViews } from './views/nodeViews';
 import { type OpenEditors } from './views/openEditors';
 import { placeholderPlugin } from './views/placeholder';
@@ -93,7 +95,8 @@ const mount = ({
     // 1. Views with editing UI (blocks, inline elements, link-like marks) follow
     //    the selection, since `isFocused` does. Each state change is offered to
     //    all of them, and each re-renders only when its props changed.
-    const liveViews = new LiveViews(viewPortals);
+    const editViews = createEditViewStore(registry);
+    const liveViews = new LiveViews(viewPortals, editViews);
     const repaintViews = (): void => {
         // The caret left the node whose editing UI was open: it closes and stays
         // closed when the caret returns, so a second pass redraws it closed.
@@ -117,22 +120,35 @@ const mount = ({
 
     // 3. The view: node/mark views, clipboard, the initial state, and the
     //    transaction loop that feeds the host.
+    const parser = clipboardParser(schema, registry);
     const editorView: EditorView = new EditorView(container, {
         attributes: editableAttributes(attributes),
         nodeViews: createNodeViews(registry, api, liveViews, openEditors),
         markViews: createMarkViews(registry, api, liveViews, openEditors),
         clipboardSerializer: clipboardSerializer(schema),
-        clipboardParser: clipboardParser(schema),
+        clipboardParser: parser,
         transformPastedHTML: keepOfficeListStyles,
-        transformPasted: pastedWithoutExtras,
-        handlePaste: (pasteView, event, slice) =>
-            handlePasteByFeatures(registry.pasteHandlers, api)(pasteView, event) ||
-            handlePasteIntoEmptyBlock(pasteView, event, slice),
+        transformPasted: (slice, pasteView) => pastedWithoutExtras(parser.finishImport(slice), pasteView),
+        handlePaste: (pasteView, event, slice) => {
+            if (handlePasteByFeatures(registry.pasteHandlers, api)(pasteView, event)) {
+                parser.discardImportContext();
+
+                return true;
+            }
+
+            if (parser.insertImportedItems(pasteView, slice, 'paste')) {
+                return true;
+            }
+
+            return handlePasteIntoEmptyBlock(pasteView, event, slice);
+        },
+        handleDrop: (dropView, _event, slice) => parser.insertImportedItems(dropView, slice, 'drop'),
         state: EditorState.create({
             doc: toEngineDocument(initialDoc, schema),
             plugins: [
                 ...keystrokePipeline(registry, schema, api),
                 copiedExtrasPlugin(),
+                soleBlockPlugin(),
                 placeholderPlugin(() => currentPlaceholder, placeholderClassName),
                 textDirectionPlugin(),
                 // Drawn in the view's offset parent, outside the text, so `currentColor` would be the host's colour.
@@ -202,7 +218,7 @@ const mount = ({
             case 'apply':
                 record = recordHandOver(record);
                 applyDoc(doc);
-                return;
+                break;
         }
     };
 
@@ -227,6 +243,9 @@ const mount = ({
             currentPlaceholder = next;
             // An empty props update makes the placeholder decoration be read again.
             editorView.setProps({});
+        },
+        setEditViews(next) {
+            editViews.set(next);
         },
         setAttributes(next) {
             editorView.setProps({ attributes: editableAttributes(next) });

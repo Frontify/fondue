@@ -111,7 +111,7 @@ test('should keep the checkbox and its check mark in place when the card gets se
     await expect(card).toHaveAttribute('data-selected', 'true');
     const selected = await readCheckboxGeometry(card.getByRole('button', { name: 'Deselect' }));
 
-    expect(unselected.borderWidths).toEqual(Array(4).fill(expectedBorderWidth));
+    expect(unselected.borderWidths).toEqual(Array.from({ length: 4 }, () => expectedBorderWidth));
     expect(selected).toEqual(unselected);
 });
 
@@ -167,24 +167,54 @@ test('should apply inner padding to a padded banner image', async ({ mount }) =>
     expect(await image.evaluate((element) => getComputedStyle(element).objectFit)).toBe('contain');
 });
 
-test('should render a drop target banner with a dark background and light icon', async ({ mount }) => {
+test('should color the whole drop target card and show the banner icon in the primary color', async ({ mount }) => {
     const wrapper = await mount(
-        <Card.Root data-test-id={CARD_TEST_ID}>
-            <Card.Banner data-test-id="banner" dropTarget>
+        <Card.Root data-test-id={CARD_TEST_ID} dropTarget>
+            <Card.Banner data-test-id="banner">
                 <Card.BannerIcon data-test-id="banner-icon">
                     <svg />
                 </Card.BannerIcon>
             </Card.Banner>
         </Card.Root>,
     );
+    const card = wrapper.getByTestId(CARD_TEST_ID);
     const banner = wrapper.getByTestId('banner');
     const icon = wrapper.getByTestId('banner-icon');
 
-    const expectedBackground = await resolveToken(banner, '--color-primary-default');
-    const expectedIconColor = await resolveToken(icon, '--color-primary-on-primary');
+    const expectedBackground = await resolveToken(card, '--color-container-secondary-default');
+    const expectedIconColor = await resolveToken(icon, '--color-primary-default');
 
-    expect(await banner.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(expectedBackground);
+    expect(await card.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(expectedBackground);
+    expect(await banner.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
     expect(await icon.evaluate((element) => getComputedStyle(element).color)).toBe(expectedIconColor);
+});
+
+test('should keep the drop target color on a hovered, selected card', async ({ mount }) => {
+    const wrapper = await mount(
+        <RouterProvider navigate={() => {}} useHref={(path) => path}>
+            <Card.Root
+                data-test-id={CARD_TEST_ID}
+                href="/page"
+                aria-label="Card"
+                selected
+                onSelect={() => {}}
+                dropTarget
+            >
+                <Card.Banner>
+                    <Card.BannerIcon>
+                        <svg />
+                    </Card.BannerIcon>
+                </Card.Banner>
+            </Card.Root>
+        </RouterProvider>,
+    );
+    const card = wrapper.getByTestId(CARD_TEST_ID);
+    const expectedBackground = await resolveToken(card, '--color-container-secondary-default');
+
+    await card.hover();
+
+    await expect(card).toHaveCSS('background-color', expectedBackground);
+    expect(await card.evaluate((element) => getComputedStyle(element, '::before').display)).toBe('none');
 });
 
 test('should keep the banner background dim on hover', async ({ mount }) => {
@@ -840,8 +870,8 @@ test('should place the banner badges by the small spacing from the banner corner
 const folderCard = (color?: string, dropTarget = false) => (
     <RouterProvider navigate={() => {}} useHref={(path) => path}>
         <div style={{ width: 320 }}>
-            <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Folder">
-                <Card.Banner dropTarget={dropTarget}>
+            <Card.Root data-test-id={CARD_TEST_ID} href="/page" aria-label="Folder" dropTarget={dropTarget}>
+                <Card.Banner>
                     <Card.BannerIcon data-test-id="banner-icon">
                         <IconFolderFilled color={color} />
                     </Card.BannerIcon>
@@ -937,7 +967,7 @@ test('should keep the default icon colors when the icon has no color', async ({ 
     await expect(page.getByTestId('thumbnail-icon').locator('svg')).toHaveCSS('color', expected);
 });
 
-test('should keep the color passed to the icon on a drop target banner', async ({ mount, page }) => {
+test('should keep the color passed to the icon on a drop target card', async ({ mount, page }) => {
     await mount(folderCard('rgb(227, 167, 253)', true));
 
     await expect(page.getByTestId('banner-icon').locator('svg')).toHaveCSS('color', 'rgb(227, 167, 253)');

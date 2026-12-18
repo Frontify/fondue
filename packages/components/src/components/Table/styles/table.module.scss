@@ -18,36 +18,33 @@
         background-image: linear-gradient(var(--table-row-highlight), var(--table-row-highlight)),
     );
 
-    // Sticky columns are controlled by tbody attributes
-    &:has(tbody[data-first-column-sticky='true']) {
-        .headerCell:first-child,
-        .rowCell:first-child {
+    .headerCell,
+    .rowCell {
+        &[data-sticky='start'],
+        &[data-sticky='end'] {
             @each $prop, $value in $sticky-base {
                 #{$prop}: $value;
             }
-            inset-inline-start: 0;
         }
 
-        &[data-has-horizontal-overflow='true'] {
-            .headerCell:first-child,
-            .rowCell:first-child {
-                border-inline-end: 1px solid var(--color-line-subtle);
-            }
+        &[data-sticky='start'] {
+            inset-inline-start: var(--table-cell-sticky-offset, 0px);
+        }
+
+        &[data-sticky='end'] {
+            inset-inline-end: var(--table-cell-sticky-offset, 0px);
         }
     }
 
-    &:has(tbody[data-last-column-sticky='true']) {
-        .headerCell:last-child,
-        .rowCell:last-child {
-            @each $prop, $value in $sticky-base {
-                #{$prop}: $value;
+    // The divider goes on the pinned column closest to the scrolling ones.
+    &[data-has-horizontal-overflow='true'] {
+        .headerCell,
+        .rowCell {
+            &[data-sticky='start']:not(:has(+ [data-sticky='start'])) {
+                border-inline-end: 1px solid var(--color-line-subtle);
             }
-            inset-inline-end: 0;
-        }
 
-        &[data-has-horizontal-overflow='true'] {
-            .headerCell:last-child,
-            .rowCell:last-child {
+            &[data-sticky='end']:not([data-sticky='end'] + *) {
                 border-inline-start: 1px solid var(--color-line-subtle);
             }
         }

@@ -353,6 +353,7 @@ describe('a mention being searched for', () => {
             });
             // Read before the answer settles: this is when the query is pending.
             seen.push(status());
+            // oxlint-disable-next-line no-await-in-loop -- each query is typed after the one before it settled
             await settle();
             seen.push(status());
         }

@@ -560,30 +560,14 @@ describe('Card Component', () => {
         expect(root.className.split(' ').length).toBeGreaterThan(2);
     });
 
-    it('should not mark the banner as a drop target by default', () => {
-        render(
-            <Card.Root>
-                <Card.Banner data-test-id="banner">
-                    <Card.BannerIcon>
-                        <svg />
-                    </Card.BannerIcon>
-                </Card.Banner>
-            </Card.Root>,
-        );
-        expect(screen.getByTestId('banner').dataset.dropTarget).toBe('false');
+    it('should not mark the card as a drop target by default', () => {
+        render(<Card.Root data-test-id="card" />);
+        expect(screen.getByTestId('card').dataset.dropTarget).toBe('false');
     });
 
-    it('should mark the banner as a drop target when set', () => {
-        render(
-            <Card.Root>
-                <Card.Banner data-test-id="banner" dropTarget>
-                    <Card.BannerIcon>
-                        <svg />
-                    </Card.BannerIcon>
-                </Card.Banner>
-            </Card.Root>,
-        );
-        expect(screen.getByTestId('banner').dataset.dropTarget).toBe('true');
+    it('should mark the card as a drop target when set', () => {
+        render(<Card.Root data-test-id="card" dropTarget />);
+        expect(screen.getByTestId('card').dataset.dropTarget).toBe('true');
     });
 
     it('should allow tabbing through interactive elements', async () => {

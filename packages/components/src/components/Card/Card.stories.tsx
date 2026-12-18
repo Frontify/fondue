@@ -116,12 +116,12 @@ const BannerImagePaddingDemo = ({ padding, fit }: BannerImagePaddingControls) =>
     );
 };
 
-const BannerDropTargetDemo = () => {
+const DropTargetDemo = () => {
     const [selected, setSelected] = useState(false);
 
     return (
-        <Card.Root href="#" selected={selected} onSelect={() => setSelected((s) => !s)}>
-            <Card.Banner dropTarget>
+        <Card.Root href="#" selected={selected} onSelect={() => setSelected((s) => !s)} dropTarget>
+            <Card.Banner>
                 <Card.BannerIcon>
                     <IconArrowAlignDown />
                 </Card.BannerIcon>
@@ -455,9 +455,9 @@ export const SmallBannerWithIcon: Story = {
     },
 };
 
-export const BannerDropTarget: Story = {
+export const DropTarget: Story = {
     decorators: singleCardDecorators,
-    render: () => <BannerDropTargetDemo />,
+    render: () => <DropTargetDemo />,
 };
 
 export const BannerImageBackgroundColor: Story = {

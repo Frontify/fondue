@@ -25,7 +25,7 @@ import { markValueOf, VALUE_ATTR } from '../schema/documentConversion';
 
 import { ContentHole, wrapper } from './contentHole';
 import { type OpenEditors } from './openEditors';
-import { type EditComponent, type LiveViews, type Painted, ReactEditView, ReactNodeView } from './reactEditView';
+import { type LiveViews, type Painted, ReactEditView, ReactNodeView } from './reactEditView';
 
 /** Only marks with editing UI get a view; the rest are drawn from `toHtml`, as in the readonly view and export. */
 export const createMarkViews = (
@@ -36,9 +36,8 @@ export const createMarkViews = (
 ): Record<string, MarkViewConstructor> => {
     const views: Record<string, MarkViewConstructor> = {};
     for (const type of registry.marks.keys()) {
-        const edit = registry.edits.get(type);
-        if (edit) {
-            views[type] = (mark, view) => new ReactMarkView(mark, view, edit, api, live, openEditors);
+        if (registry.edits.has(type)) {
+            views[type] = (mark, view) => new ReactMarkView(mark, view, api, live, openEditors);
         }
     }
     return views;
@@ -53,20 +52,18 @@ export const createNodeViews = (
 ): Record<string, NodeViewConstructor> => {
     const views: Record<string, NodeViewConstructor> = {};
     for (const [type, definition] of registry.blocks) {
-        const edit = registry.edits.get(type);
-        if (edit) {
+        if (registry.edits.has(type)) {
             views[type] = (node, view, getPos) =>
-                new ReactBlockView(node, view, getPos, registry, definition, edit, api, live, openEditors);
+                new ReactBlockView(node, view, getPos, registry, definition, api, live, openEditors);
         }
     }
     for (const type of registry.inlines.keys()) {
-        const edit = registry.edits.get(type);
-        if (edit) {
-            views[type] = (node, view, getPos) => new ReactInlineView(node, view, getPos, edit, api, live, openEditors);
+        if (registry.edits.has(type)) {
+            views[type] = (node, view, getPos) => new ReactInlineView(node, view, getPos, api, live, openEditors);
         }
     }
-    for (const [type, edit] of registry.drafts) {
-        views[type] = (node, view, getPos) => new ReactInlineView(node, view, getPos, edit, api, live, openEditors);
+    for (const type of registry.drafts.keys()) {
+        views[type] = (node, view, getPos) => new ReactInlineView(node, view, getPos, api, live, openEditors);
     }
     return views;
 };
@@ -104,12 +101,11 @@ class ReactBlockView extends ReactNodeView<Record<string, unknown>> {
         getPos: () => number | undefined,
         private readonly registry: PluginRegistry,
         private readonly definition: BlockDefinition,
-        Component: EditComponent,
         api: EditorControlApi,
         live: LiveViews,
         openEditors: OpenEditors,
     ) {
-        super(node, view, getPos, Component, api, live, openEditors);
+        super(node, view, getPos, api, live, openEditors);
         const { tag, attrs } = outerElement(registry, definition, node);
         this.tag = tag;
         this.dom = document.createElement(tag);
@@ -239,12 +235,11 @@ class ReactInlineView extends ReactNodeView<Record<string, unknown> | null> {
         node: PmNode,
         view: EditorView,
         getPos: () => number | undefined,
-        Component: EditComponent<Record<string, unknown> | null>,
         api: EditorControlApi,
         live: LiveViews,
         openEditors: OpenEditors,
     ) {
-        super(node, view, getPos, Component, api, live, openEditors);
+        super(node, view, getPos, api, live, openEditors);
         this.dom = document.createElement('span');
         this.dom.className = INLINE_VIEW_CLASS;
         this.dom.contentEditable = 'false';
@@ -326,12 +321,11 @@ class ReactMarkView extends ReactEditView<Record<string, unknown>> implements Ma
     constructor(
         private readonly mark: PmMark,
         view: EditorView,
-        Component: EditComponent,
         api: EditorControlApi,
         live: LiveViews,
         openEditors: OpenEditors,
     ) {
-        super(view, Component, api, live, openEditors);
+        super(view, api, live, openEditors);
         this.fixedValue = markValueOf(mark);
         this.dom = document.createElement('span');
         const container = wrapper('span');
