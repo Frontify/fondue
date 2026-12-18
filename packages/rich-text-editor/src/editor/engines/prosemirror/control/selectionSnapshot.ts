@@ -97,8 +97,7 @@ type SelectedBlock = { node: PmNode; pos: number };
 
 /** The block the selection is in, and where it starts. */
 const selectedBlockAt = (state: EditorState): SelectedBlock | null => {
-    const { selection } = state;
-    const { $from } = textRangeOf(selection);
+    const { $from } = textRangeOf(state.selection);
 
     // Down to 1: depth 0 is the document, which is not a block.
     for (let depth = $from.depth; depth >= 1; depth--) {
@@ -123,8 +122,7 @@ const selectedBlockAt = (state: EditorState): SelectedBlock | null => {
 
 /** The chain of blocks around the selection, and which of them is *the* one. */
 const blocksAt = (state: EditorState): Pick<RteSelectionSnapshot, 'block' | 'blocks'> => {
-    const { selection } = state;
-    const { $from } = textRangeOf(selection);
+    const { $from } = textRangeOf(state.selection);
     const blocks: RteSelectionSnapshot['blocks'] = [];
 
     for (let depth = $from.depth; depth >= 1; depth--) {

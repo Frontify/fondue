@@ -65,6 +65,11 @@ const steps = (...texts: string[]) => rows('stepList', ...texts);
 
 afterEach(destroyEditors);
 
+const tag = { type: 'tag', name: 'Ada' };
+
+/** Where the divider starts in a document of the list `bullets('a')` and then the divider: the list is 7 long. */
+const DIVIDER_AFTER_LIST_A = 7;
+
 describe('toggling a list', () => {
     it('wraps the paragraph at the caret', () => {
         const editor = editorWith(plugins, [paragraph(text('one'))]);
@@ -300,7 +305,7 @@ describe('toggling a list', () => {
 
         it('unwraps a selected list node', () => {
             const editor = editorWith(plugins, [bullets('one')]);
-            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 0)));
+            editor.selectEnclosing('one', 'bulletList');
 
             editor.api.lists.toggle('bulletList');
 
@@ -387,7 +392,7 @@ describe('toggling a list', () => {
 
         it('keeps the text of a selected list selected when the list is unwrapped', () => {
             const editor = editorWith(plugins, [bullets('one', 'two')]);
-            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 0)));
+            editor.selectEnclosing('one', 'bulletList');
 
             editor.api.lists.toggle('bulletList');
 
@@ -452,9 +457,8 @@ describe('toggling a list', () => {
         });
 
         it('keeps a selected inline element selected when its paragraph is wrapped', () => {
-            const tag = { type: 'tag', name: 'Ada' };
             const editor = editorWith([tagPlugin, ...plugins], [paragraph(text('a'), tag)]);
-            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 2)));
+            editor.selectNodeAfter('a');
 
             editor.api.lists.toggle('bulletList');
 
@@ -464,9 +468,8 @@ describe('toggling a list', () => {
         });
 
         it('keeps a selected inline element selected when its list is unwrapped', () => {
-            const tag = { type: 'tag', name: 'Ada' };
             const editor = editorWith([tagPlugin, ...plugins], [list('bulletList', item(paragraph(text('a'), tag)))]);
-            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 4)));
+            editor.selectNodeAfter('a');
 
             editor.api.lists.toggle('bulletList');
 
@@ -477,7 +480,7 @@ describe('toggling a list', () => {
 
         it('keeps a selected paragraph selected when it is wrapped', () => {
             const editor = editorWith(plugins, [paragraph(text('a'))]);
-            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 0)));
+            editor.selectBlock('a');
 
             editor.api.lists.toggle('bulletList');
 
@@ -489,7 +492,7 @@ describe('toggling a list', () => {
 
         it('lifts only the item of a selected paragraph from its list', () => {
             const editor = editorWith(plugins, [bullets('a', 'b')]);
-            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 7)));
+            editor.selectBlock('b');
 
             editor.api.lists.toggle('bulletList');
 
@@ -498,7 +501,9 @@ describe('toggling a list', () => {
 
         it('changes nothing when only a divider is selected', () => {
             const editor = editorWith([...shipped('horizontal-rule'), ...plugins], [bullets('a'), { type: 'divider' }]);
-            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 7)));
+            editor.view.dispatch(
+                editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, DIVIDER_AFTER_LIST_A)),
+            );
 
             editor.api.lists.toggle('bulletList');
 
@@ -507,7 +512,7 @@ describe('toggling a list', () => {
 
         it('keeps the text of a selected list selected when it converts and joins the list before it', () => {
             const editor = editorWith(plugins, [bullets('a'), numbered(1, 'b')]);
-            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 7)));
+            editor.selectEnclosing('b', 'numberedList');
 
             editor.api.lists.toggle('bulletList');
 
@@ -518,7 +523,7 @@ describe('toggling a list', () => {
 
         it('keeps the text of a selected list selected when it converts and joins the list after it', () => {
             const editor = editorWith(plugins, [numbered(1, 'a'), bullets('b')]);
-            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 0)));
+            editor.selectEnclosing('a', 'numberedList');
 
             editor.api.lists.toggle('bulletList');
 

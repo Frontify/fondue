@@ -41,9 +41,9 @@ import { type TextRange, textRangeOf, textSelectionOf } from './textRange';
 
 type NodeAt = { node: PmNode; pos: number };
 
-/** The innermost ancestor of `$from` that is a list of items, with the position it sits at. */
-const findList = ($from: ResolvedPos, itemTypeByList: Map<string, string>): NodeAt | null => {
-    for (let depth = $from.depth; depth > 0; depth--) {
+/** The innermost list of items among the ancestors of `$from` from `fromDepth` up, with the position it sits at. */
+const findList = ($from: ResolvedPos, itemTypeByList: Map<string, string>, fromDepth: number): NodeAt | null => {
+    for (let depth = fromDepth; depth > 0; depth--) {
         const node = $from.node(depth);
         if (itemTypeByList.has(node.type.name)) {
             return { node, pos: $from.before(depth) };
@@ -54,7 +54,8 @@ const findList = ($from: ResolvedPos, itemTypeByList: Map<string, string>): Node
 
 /** The item type of the innermost list the selection sits in — what the list commands need. */
 const findItemType = (state: EditorState, itemTypeByList: Map<string, string>, schema: Schema): PmNodeType | null => {
-    const list = findList(state.selection.$from, itemTypeByList);
+    const { $from } = state.selection;
+    const list = findList($from, itemTypeByList, $from.depth);
     const itemName = list ? itemTypeByList.get(list.node.type.name) : undefined;
     return (itemName ? schema.nodes[itemName] : undefined) ?? null;
 };
@@ -229,26 +230,26 @@ const convertList = ({ transform, list, listType, itemType }: ConvertListParams)
     return true;
 };
 
-type WrapBlockInListParams = { transform: Transaction; block: NodeAt; listType: PmNodeType; registry: PluginRegistry };
+type WrapBlockInListParams = { scratch: Transaction; block: NodeAt; listType: PmNodeType; registry: PluginRegistry };
 
 /**
  * Wraps one block in `listType`, turning it into a paragraph first when it cannot be an item. False when nothing fits;
- * the caller then drops `transform`.
+ * the caller then drops `scratch`.
  */
-const wrapBlockInList = ({ transform, block, listType, registry }: WrapBlockInListParams): boolean => {
-    const range = transform.doc.resolve(block.pos).blockRange(transform.doc.resolve(block.pos + block.node.nodeSize));
+const wrapBlockInList = ({ scratch, block, listType, registry }: WrapBlockInListParams): boolean => {
+    const range = scratch.doc.resolve(block.pos).blockRange(scratch.doc.resolve(block.pos + block.node.nodeSize));
 
     if (!range) {
         return false;
     }
 
-    const wrappable = rangeForList(transform, range, listType, registry);
+    const wrappable = rangeForList(scratch, range, listType, registry);
 
     if (!wrappable) {
         return false;
     }
 
-    return wrapRangeInList(transform, wrappable, listType);
+    return wrapRangeInList(scratch, wrappable, listType);
 };
 
 /** The blocks of the range, each with where it starts. */
@@ -280,24 +281,14 @@ const holdsTextblock = (node: PmNode): boolean => {
     return found;
 };
 
-/** Whether the blocks of the range sit inside a list, rather than beside one. */
-const sitsInList = (range: NodeRange, itemTypeByList: Map<string, string>): boolean => {
-    for (let depth = range.depth; depth > 0; depth--) {
-        if (itemTypeByList.has(range.$from.node(depth).type.name)) {
-            return true;
-        }
-    }
-
-    return false;
-};
-
 // Toggling
 
-type ListPart = Pick<Selection, 'from' | 'to'>;
+type Span = Pick<Selection, 'from' | 'to'>;
 
-/** The outermost lists the selection touches, each with the part of the selection inside it, last first. */
-const touchedLists = (doc: PmNode, { from, to }: Selection, itemTypeByList: Map<string, string>): ListPart[] => {
-    const parts: ListPart[] = [];
+/** The outermost lists the span touches, each with the part of the span inside it, last first. */
+const touchedLists = (doc: PmNode, { from, to }: Span, itemTypeByList: Map<string, string>): Span[] => {
+    const parts: Span[] = [];
+
     doc.nodesBetween(from, to, (node, pos) => {
         if (!itemTypeByList.has(node.type.name)) {
             return true;
@@ -324,6 +315,7 @@ const liftWithin = ({ view, itemType }: LiftWithinParams, selection: Selection):
     // Created, not applied: no plugin can alter the document the lift is built against.
     const narrowed = EditorState.create({ doc: view.state.doc, selection });
     const lifts: Transaction[] = [];
+
     liftListItem(itemType)(narrowed, (transaction) => lifts.push(transaction));
 
     return lifts[0] ?? null;
@@ -367,7 +359,7 @@ const liftFromLists = (params: ToggleListParams, range: TextRange): void => {
     const { state } = view;
     const transaction = state.tr;
     const moved = new Mapping();
-    const parts = touchedLists(state.doc, TextSelection.between(range.$from, range.$to), registry.itemTypeByList);
+    const parts = touchedLists(state.doc, { from: range.$from.pos, to: range.$to.pos }, registry.itemTypeByList);
 
     // Each lift is made against the original document: the lists after it are lifted first and never move it.
     for (const part of parts) {
@@ -415,21 +407,21 @@ const gatherInList = (params: ToggleListParams, blocks: NodeAt[], range: TextRan
         // From the last block back, so the earlier positions stay valid.
         for (const block of [...blocks].reverse()) {
             // Scratch, so a block that does not fit leaves nothing half done.
-            const transform = EditorState.create({ doc: transaction.doc }).tr;
+            const scratch = EditorState.create({ doc: transaction.doc }).tr;
             let fits = true;
 
             if (!itemTypeByList.has(block.node.type.name)) {
-                fits = wrapBlockInList({ transform, block, listType, registry });
-                moved.appendMapping(transform.mapping);
+                fits = wrapBlockInList({ scratch, block, listType, registry });
+                moved.appendMapping(scratch.mapping);
             } else if (block.node.type !== listType) {
-                fits = convertList({ transform, list: block, listType, itemType });
+                fits = convertList({ transform: scratch, list: block, listType, itemType });
             }
 
             if (!fits) {
                 return false;
             }
 
-            for (const step of transform.steps) {
+            for (const step of scratch.steps) {
                 transaction.step(step);
             }
         }
@@ -481,10 +473,11 @@ const toggleList = (params: ToggleListParams): void => {
     }
 
     // Only whether the range is in a list decides; the list acted on is the innermost one at its start.
+    const listAround = findList(range.$from, itemTypeByList, blocks.depth);
     let current: NodeAt | null = null;
 
-    if (sitsInList(blocks, itemTypeByList)) {
-        current = findList(range.$from, itemTypeByList);
+    if (listAround) {
+        current = findList(range.$from, itemTypeByList, range.$from.depth);
     }
 
     if (current === null) {
@@ -749,7 +742,9 @@ export const deleteEmptyBlockBesideList = (itemTypeByList: Map<string, string>, 
 const keepingFocusInList =
     (command: () => boolean, itemTypeByList: Map<string, string>): Command =>
     (state) => {
-        if (findList(state.selection.$from, itemTypeByList) === null) {
+        const { $from } = state.selection;
+
+        if (findList($from, itemTypeByList, $from.depth) === null) {
             return false;
         }
 
