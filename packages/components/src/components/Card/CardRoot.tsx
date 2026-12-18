@@ -197,12 +197,6 @@ export const CardRoot = (
     const bannerDescriptionId = `${generatedTitleId}-banner-description`;
     const [hasBannerDescription, setHasBannerDescription] = useState(false);
     const [hasBanner, setHasBanner] = useState(false);
-    const [hasTitle, setHasTitle] = useState(false);
-
-    const registerTitle = useCallback(() => {
-        setHasTitle(true);
-        return () => setHasTitle(false);
-    }, []);
 
     const registerBanner = useCallback(() => {
         setHasBanner(true);
@@ -250,26 +244,8 @@ export const CardRoot = (
         [selected, onSelect, checkboxTabIndex],
     );
     const contextValue = useMemo(
-        () => ({
-            titleId,
-            bannerDescriptionId,
-            hasOverlay,
-            hasTitle,
-            selection,
-            registerTitle,
-            registerBanner,
-            registerBannerDescription,
-        }),
-        [
-            titleId,
-            bannerDescriptionId,
-            hasOverlay,
-            hasTitle,
-            selection,
-            registerTitle,
-            registerBanner,
-            registerBannerDescription,
-        ],
+        () => ({ titleId, bannerDescriptionId, hasOverlay, selection, registerBanner, registerBannerDescription }),
+        [titleId, bannerDescriptionId, hasOverlay, selection, registerBanner, registerBannerDescription],
     );
 
     const { actions, otherChildren } = useMemo(() => {
