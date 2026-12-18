@@ -64,9 +64,14 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      */
     id?: string;
     /**
-     * The document to show. One handed back from `onChange` changes nothing;
-     * any other is shown, an earlier one included. Never mutate a document
-     * once passed.
+     * The document to show. One handed back from `onChange` is an echo and changes nothing,
+     * unless the host has since handed over a document of its own or handed back a later one.
+     * Any other document replaces only what differs, so a caret outside the change stays put,
+     * and clears the undo history when its content differs.
+     * A host that changes the content on save, such as by normalizing it, clears the undo history on each save.
+     * While text is being composed, it waits until the composition ends.
+     * The held document then replaces what was composed while it waited, unless the host handed that back first.
+     * Never mutate a document once passed.
      */
     value?: RteDocumentOf<TBlock>;
     onChange?: (value: RteDocumentOf<TBlock>) => void;
@@ -127,7 +132,6 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      * Puts the caret before the first text or after the last when the editor first mounts, and scrolls to it.
      * Use it only when the person opened the editor (a Reply or Edit button), never on page load.
      * Left out, the editor takes no focus. Ignored while `readonly` and when editing turns on later.
-     * A later `value` with other content moves the selection to the document's end.
      */
     autoFocus?: FocusPosition;
     /**

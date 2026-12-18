@@ -1,10 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { dropCursor } from 'prosemirror-dropcursor';
-import { EditorState, Selection, TextSelection } from 'prosemirror-state';
+import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 
-import { type RteDocumentOf } from '#/core';
 import { type ElementAttributes, type MountedDocument, type MountDocument, type MountOptions } from '#/editor/port';
 
 import {
@@ -16,10 +15,10 @@ import {
     pastedWithoutExtras,
 } from './clipboard/clipboard';
 import { createControlApi } from './control/controlApi';
-import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOver, recordReport } from './hostRecord';
+import { createHostSync } from './hostSync';
 import { keystrokePipeline } from './input/keystrokes';
 import { soleBlockPlugin } from './input/soleBlock';
-import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
+import { toEngineDocument } from './schema/documentConversion';
 import { copiedExtrasPlugin } from './schema/extraAttributes';
 import { buildSchema } from './schema/schema';
 import { HOST_DOC } from './schema/transactionMeta';
@@ -86,11 +85,6 @@ const mount = ({
 }: MountOptions): { mounted: MountedDocument; view: EditorView } => {
     const schema = buildSchema(registry);
     let currentPlaceholder = placeholder;
-    let record = createHostRecord(initialDoc);
-    // The order each document was reported in, which tells an echo from a reset.
-    const reportOrders = new WeakMap<RteDocumentOf, number>();
-    // The document's own undeclared keys: only the host changes them, so they live here, not in the engine document.
-    let rootExtras = rootExtrasOf(initialDoc);
 
     // 1. Views with editing UI (blocks, inline elements, link-like marks) follow
     //    the selection, since `isFocused` does. Each state change is offered to
@@ -117,6 +111,13 @@ const mount = ({
         return view;
     };
     const api = createControlApi(getView, schema, registry, openEditors);
+    const hostSync = createHostSync({
+        getView,
+        schema,
+        initialDoc,
+        onDocChange,
+        onDocApplied,
+    });
 
     // 3. The view: node/mark views, clipboard, the initial state, and the
     //    transaction loop that feeds the host.
@@ -170,13 +171,12 @@ const mount = ({
         dispatchTransaction(transaction) {
             editorView.updateState(editorView.state.apply(transaction));
             repaintViews();
+
             // Host-originated changes are not reported back to the host.
             if (transaction.docChanged && transaction.getMeta(HOST_DOC) !== true) {
-                const emitted = toRteDocument(editorView.state.doc, rootExtras);
-                record = recordReport(record);
-                reportOrders.set(emitted, record.reportCount);
-                onDocChange(emitted);
+                hostSync.report();
             }
+
             onStateChange();
         },
     });
@@ -184,44 +184,6 @@ const mount = ({
     onDocApplied(initialDoc);
 
     // 4. What the host gets back.
-    const applyDoc = (doc: RteDocumentOf): void => {
-        const next = toEngineDocument(doc, schema);
-        // Drafts (an inline still being made) are in no document the host holds,
-        // though a block reused from one handed out may bring one along; an
-        // echo of what is there must leave them, and the caret, alone.
-        rootExtras = rootExtrasOf(doc);
-        if (withoutDrafts(next).eq(withoutDrafts(editorView.state.doc))) {
-            record = recordAgreed(record, doc);
-            onDocApplied(doc);
-            return;
-        }
-        // Different content: the old caret position means nothing in it, so the
-        // caret goes to the end rather than mid-word somewhere.
-        const transaction = editorView.state.tr.replaceWith(0, editorView.state.doc.content.size, next.content);
-        transaction.setSelection(Selection.atEnd(transaction.doc));
-        transaction.setMeta(HOST_DOC, true);
-        transaction.setMeta('addToHistory', false);
-        editorView.dispatch(transaction);
-        record = recordAgreed(record, doc);
-        onDocApplied(doc);
-    };
-
-    const setDoc = (doc: RteDocumentOf): void => {
-        const action = hostDocAction({ record, doc, reportOrder: reportOrders.get(doc) });
-
-        switch (action.kind) {
-            case 'unchanged':
-                return;
-            case 'echo':
-                record = recordEcho(record, action.order);
-                return;
-            case 'apply':
-                record = recordHandOver(record);
-                applyDoc(doc);
-                break;
-        }
-    };
-
     const mounted: MountedDocument = {
         handle: {
             api,
@@ -235,10 +197,10 @@ const mount = ({
                 }
             },
             selectionRect: createSelectionRectReader(editorView),
-            document: () => toRteDocument(editorView.state.doc, rootExtras),
+            document: hostSync.document,
             isDestroyed: () => editorView.isDestroyed,
         },
-        setDoc,
+        setDoc: hostSync.setDoc,
         setPlaceholder(next) {
             currentPlaceholder = next;
             // An empty props update makes the placeholder decoration be read again.
@@ -251,6 +213,7 @@ const mount = ({
             editorView.setProps({ attributes: editableAttributes(next) });
         },
         destroy() {
+            hostSync.destroy();
             editorView.destroy();
         },
     };

@@ -55,7 +55,7 @@ export type EditViewMaps = Pick<PluginRegistry, 'edits' | 'drafts'>;
 
 export type MountedDocument = {
     handle: EditorHandle;
-    /** Replace the content with an externally set document (the controlled `value`). */
+    /** Takes the controlled `value`: ignores an echo, holds a document while text is composed, otherwise replaces what differs and clears undo history. */
     setDoc(doc: RteDocumentOf): void;
     /** Change the text shown while the document is empty. Empty string means none. */
     setPlaceholder(placeholder: string): void;
