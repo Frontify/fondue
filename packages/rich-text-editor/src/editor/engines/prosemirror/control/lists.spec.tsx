@@ -625,6 +625,41 @@ describe('toggling a list', () => {
             expect(editor.stored()).toEqual([paragraph(text('a')), paragraph(text('p')), numbered(1, 'n')]);
         });
 
+        describe('with a list of another type nested in the list of the toggled type', () => {
+            const nested = [list('bulletList', item(paragraph(text('a')), numbered(1, 'n'))), paragraph(text('after'))];
+
+            it('lifts the item of the toggled list when a range runs from the nested list out of it', () => {
+                const editor = editorWith(plugins, nested);
+                editor.selectBetween('n', 'after');
+
+                editor.api.lists.toggle('bulletList');
+
+                expect(editor.stored()).toEqual([paragraph(text('a')), numbered(1, 'n'), paragraph(text('after'))]);
+            });
+
+            it('lifts the item of the toggled list when Select All covers both', () => {
+                const editor = editorWith(plugins, nested);
+                editor.selectAll();
+
+                editor.api.lists.toggle('bulletList');
+
+                expect(editor.stored()).toEqual([paragraph(text('a')), numbered(1, 'n'), paragraph(text('after'))]);
+                expect(editor.view.state.selection).toBeInstanceOf(AllSelection);
+            });
+
+            it('lifts the item of a numbered list around a bullet list the same way', () => {
+                const editor = editorWith(plugins, [
+                    list('numberedList', item(paragraph(text('a')), bullets('b1'))),
+                    paragraph(text('after')),
+                ]);
+                editor.selectBetween('b1', 'after');
+
+                editor.api.lists.toggle('numberedList');
+
+                expect(editor.stored()).toEqual([paragraph(text('a')), bullets('b1'), paragraph(text('after'))]);
+            });
+        });
+
         it('wraps a paragraph above a list into one list with it when Select All covers both', () => {
             const editor = editorWith(plugins, [paragraph(text('before')), bullets('one')]);
             editor.selectAll();

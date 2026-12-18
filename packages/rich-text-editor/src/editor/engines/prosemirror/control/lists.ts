@@ -42,12 +42,14 @@ import { type TextRange, textRangeOf, textSelectionOf } from './textRange';
 
 type NodeAt = { node: PmNode; pos: number };
 
-/** The innermost list of items among the ancestors of `$from` from `fromDepth` up, with the position it sits at. */
-const findList = ($from: ResolvedPos, itemTypeByList: Map<string, string>, fromDepth: number): NodeAt | null => {
+type ListAt = NodeAt & { depth: number };
+
+/** The innermost list of items among the ancestors of `$from` from `fromDepth` up, with where and how deep it sits. */
+const findList = ($from: ResolvedPos, itemTypeByList: Map<string, string>, fromDepth: number): ListAt | null => {
     for (let depth = fromDepth; depth > 0; depth--) {
         const node = $from.node(depth);
         if (itemTypeByList.has(node.type.name)) {
-            return { node, pos: $from.before(depth) };
+            return { node, pos: $from.before(depth), depth };
         }
     }
     return null;
@@ -527,11 +529,23 @@ const toggleList =
                 return false;
             }
 
-            const startList = findList(range.$from, itemTypeByList, range.$from.depth);
             const onlyToggledLists = textHoldingBlocks.every(({ node }) => node.type === listType);
 
-            if (onlyToggledLists || startList?.node.type === listType) {
+            if (onlyToggledLists) {
                 return liftFromTouchedLists(params, range)(state, dispatch);
+            }
+
+            // The pressed button shows any list around the start, not only the innermost, so its item is what lifts.
+            let startList = findList(range.$from, itemTypeByList, range.$from.depth);
+
+            while (startList && startList.node.type !== listType) {
+                startList = findList(range.$from, itemTypeByList, startList.depth - 1);
+            }
+
+            if (startList) {
+                const $startItem = state.doc.resolve(range.$from.before(startList.depth + 1));
+
+                return liftFromTouchedLists(params, { $from: $startItem, $to: range.$to })(state, dispatch);
             }
 
             return gatherInList(params, textHoldingBlocks, range)(state, dispatch);
