@@ -10,14 +10,7 @@ import {
     type Schema,
 } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem as pmSplitListItem, wrapRangeInList } from 'prosemirror-schema-list';
-import {
-    AllSelection,
-    type Command,
-    type EditorState,
-    Selection,
-    TextSelection,
-    type Transaction,
-} from 'prosemirror-state';
+import { AllSelection, type Command, EditorState, Selection, TextSelection, type Transaction } from 'prosemirror-state';
 import { findWrapping, Mapping, Transform } from 'prosemirror-transform';
 import { type EditorView } from 'prosemirror-view';
 
@@ -283,20 +276,29 @@ type ToggleListParams = {
 
 /** The list command works on a selection inside one list, so it runs against `selection` instead of the editor's. */
 const liftWithin = ({ view, itemType }: ToggleListParams, selection: Selection): Transaction | null => {
-    const narrowed = view.state.apply(view.state.tr.setSelection(selection));
+    // Created, not applied: no plugin can alter the document the lift is built against.
+    const narrowed = EditorState.create({ doc: view.state.doc, selection });
     const lifts: Transaction[] = [];
     liftListItem(itemType)(narrowed, (transaction) => lifts.push(transaction));
     return lifts[0] ?? null;
 };
 
 /**
- * Puts the selection back over the text it covered: Select All stays Select All, any other selection spans the
- * range's ends. `moved` holds the steps that move text; replacing a whole list keeps every position, so it is left out.
+ * Puts the selection back over the text it covered: Select All stays Select All, a text selection keeps its direction,
+ * any other selection spans the range's ends. `moved` holds the steps that move text; replacing a whole list keeps
+ * every position, so it is left out.
  */
 const keepSelection = (transaction: Transaction, original: Selection, range: TextRange, moved: Mapping): void => {
     const { doc } = transaction;
     if (original instanceof AllSelection) {
         transaction.setSelection(new AllSelection(doc));
+        return;
+    }
+
+    if (original instanceof TextSelection) {
+        const $anchor = doc.resolve(moved.map(original.anchor));
+        const $head = doc.resolve(moved.map(original.head));
+        transaction.setSelection(TextSelection.between($anchor, $head));
         return;
     }
 

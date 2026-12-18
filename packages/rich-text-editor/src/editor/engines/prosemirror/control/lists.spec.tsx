@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 
 import { undo } from 'prosemirror-history';
-import { AllSelection, NodeSelection } from 'prosemirror-state';
+import { AllSelection, NodeSelection, TextSelection } from 'prosemirror-state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { defineBlock, defineContent, definePlugin, PARAGRAPH, type RteBlockNode, type RtePlugin } from '#/core';
@@ -56,6 +56,13 @@ const dots = (...texts: string[]) => rows('dotList', ...texts);
 const steps = (...texts: string[]) => rows('stepList', ...texts);
 
 afterEach(destroyEditors);
+
+/** Selects from the end of `last` back to the start of `first`, so the anchor is after the head. */
+const selectBackwards = (editor: ReturnType<typeof editorWith>, first: string, last: string): void => {
+    editor.selectBetween(first, last);
+    const { from, to } = editor.view.state.selection;
+    editor.view.dispatch(editor.view.state.tr.setSelection(TextSelection.create(editor.view.state.doc, to, from)));
+};
 
 const selectAll = (editor: ReturnType<typeof editorWith>): void => {
     const { view } = editor;
@@ -424,6 +431,28 @@ describe('toggling a list', () => {
             expect(editor.stored()).toEqual([
                 list('bulletList', item(paragraph(text('a')), bullets('a1')), item(paragraph(text('b')))),
             ]);
+        });
+
+        it('keeps a backwards selection backwards when it unwraps a list', () => {
+            const editor = editorWith(plugins, [bullets('a', 'b')]);
+            selectBackwards(editor, 'a', 'b');
+
+            editor.api.lists.toggle('bulletList');
+
+            const { anchor, head } = editor.view.state.selection;
+            expect(editor.stored()).toEqual([paragraph(text('a')), paragraph(text('b'))]);
+            expect(anchor).toBeGreaterThan(head);
+        });
+
+        it('keeps a backwards selection backwards when a paragraph and a list of another type join', () => {
+            const editor = editorWith(plugins, [paragraph(text('a')), numbered(1, 'b')]);
+            selectBackwards(editor, 'a', 'b');
+
+            editor.api.lists.toggle('bulletList');
+
+            const { anchor, head } = editor.view.state.selection;
+            expect(editor.stored()).toEqual([bullets('a', 'b')]);
+            expect(anchor).toBeGreaterThan(head);
         });
 
         it('is one undo step', () => {
