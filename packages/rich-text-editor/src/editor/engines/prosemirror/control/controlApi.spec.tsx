@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 
 import { undo } from 'prosemirror-history';
-import { NodeSelection, TextSelection } from 'prosemirror-state';
+import { AllSelection, NodeSelection, TextSelection } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -160,6 +160,18 @@ describe('the selection snapshot', () => {
         const { block, blocks } = editor.api.selection.get();
 
         expect(block).toEqual({ type: 'paragraph' });
+        expect(blocks).toEqual([{ type: 'paragraph' }, { type: 'listItem' }, { type: 'bulletList' }]);
+    });
+
+    it('reports the lists around the first text block when Select All covers the document', () => {
+        const editor = editorWith(plugins, [
+            { type: 'bulletList', children: [{ type: 'listItem', children: [paragraph(text('one'))] }] },
+        ]);
+        const { view } = editor;
+        view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)));
+
+        const { blocks } = editor.api.selection.get();
+
         expect(blocks).toEqual([{ type: 'paragraph' }, { type: 'listItem' }, { type: 'bulletList' }]);
     });
 

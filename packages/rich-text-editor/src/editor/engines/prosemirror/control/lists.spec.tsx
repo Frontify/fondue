@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 
 import { undo } from 'prosemirror-history';
-import { NodeSelection } from 'prosemirror-state';
+import { AllSelection, NodeSelection } from 'prosemirror-state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { defineBlock, defineContent, definePlugin, PARAGRAPH, type RteBlockNode, type RtePlugin } from '#/core';
@@ -56,6 +56,11 @@ const dots = (...texts: string[]) => rows('dotList', ...texts);
 const steps = (...texts: string[]) => rows('stepList', ...texts);
 
 afterEach(destroyEditors);
+
+const selectAll = (editor: ReturnType<typeof editorWith>): void => {
+    const { view } = editor;
+    view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)));
+};
 
 describe('toggling a list', () => {
     it('wraps the paragraph at the caret', () => {
@@ -233,6 +238,81 @@ describe('toggling a list', () => {
         editor.api.lists.toggle('stepList');
 
         expect(editor.stored()).toEqual([steps('one', 'two', 'three')]);
+    });
+
+    describe('with a selection that does not start in a list', () => {
+        it('unwraps a list that Select All covers', () => {
+            const editor = editorWith(plugins, [bullets('one', 'two')]);
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([paragraph(text('one')), paragraph(text('two'))]);
+        });
+
+        it('joins a paragraph above a list into it when Select All covers both, without nesting the list', () => {
+            const editor = editorWith(plugins, [paragraph(text('before')), bullets('one')]);
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([bullets('before', 'one')]);
+        });
+
+        it('joins a paragraph above a list into it when a range runs from the paragraph into the list', () => {
+            const editor = editorWith(plugins, [paragraph(text('before')), bullets('one')]);
+            editor.selectBetween('before', 'one');
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([bullets('before', 'one')]);
+        });
+
+        it('converts a list of another type in place and joins it with the paragraph above', () => {
+            const editor = editorWith(plugins, [paragraph(text('a')), numbered(1, 'b')]);
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([bullets('a', 'b')]);
+        });
+
+        it('lifts one level of a list holding a nested list, never nesting a list in a new one', () => {
+            const editor = editorWith(plugins, [list('bulletList', item(paragraph(text('one')), bullets('nested')))]);
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([paragraph(text('one')), bullets('nested')]);
+        });
+
+        it('joins every paragraph above a list into it', () => {
+            const editor = editorWith(plugins, [paragraph(text('a')), paragraph(text('b')), bullets('c')]);
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([bullets('a', 'b', 'c')]);
+        });
+
+        it('unwraps a selected list node', () => {
+            const editor = editorWith(plugins, [bullets('one')]);
+            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 0)));
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([paragraph(text('one'))]);
+        });
+
+        it('is one undo step', () => {
+            const editor = editorWith([...shipped('history'), ...plugins], [paragraph(text('before')), bullets('one')]);
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+            undo(editor.view.state, editor.view.dispatch);
+
+            expect(editor.stored()).toEqual([paragraph(text('before')), bullets('one')]);
+        });
     });
 
     describe('with a list type whose attributes differ', () => {

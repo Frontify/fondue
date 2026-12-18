@@ -10,6 +10,8 @@ import { type EditorControlApi, type ReadingDirection, type RteMarkState, type R
 import { markValueOf, shallowBlock } from '../schema/documentConversion';
 import { gridOfSelection, textOfSelectedSlots } from '../schema/grid';
 
+import { textRangeOf } from './textRange';
+
 type TextRun = { from: number; to: number; marks: readonly PmMark[] };
 
 /** Marks live on text only, so inline elements are skipped. */
@@ -95,7 +97,8 @@ type SelectedBlock = { node: PmNode; pos: number };
 
 /** The block the selection is in, and where it starts. */
 const selectedBlockAt = (state: EditorState): SelectedBlock | null => {
-    const { $from } = state.selection;
+    const { selection } = state;
+    const { $from } = textRangeOf(selection);
 
     // Down to 1: depth 0 is the document, which is not a block.
     for (let depth = $from.depth; depth >= 1; depth--) {
@@ -120,7 +123,8 @@ const selectedBlockAt = (state: EditorState): SelectedBlock | null => {
 
 /** The chain of blocks around the selection, and which of them is *the* one. */
 const blocksAt = (state: EditorState): Pick<RteSelectionSnapshot, 'block' | 'blocks'> => {
-    const { $from } = state.selection;
+    const { selection } = state;
+    const { $from } = textRangeOf(selection);
     const blocks: RteSelectionSnapshot['blocks'] = [];
 
     for (let depth = $from.depth; depth >= 1; depth--) {
