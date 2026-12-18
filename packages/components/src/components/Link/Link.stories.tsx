@@ -114,11 +114,11 @@ export const Targets: Story = {
     render: () => (
         <RouterProvider navigate={(path: string) => alert(`Navigate to: ${path}`)} useHref={(path: string) => path}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <Link href="/hello">Default: navigates through the router</Link>
-                <Link href="/hello" target="_self">
+                <Link href="/hello" underline="hover">Default: navigates through the router</Link>
+                <Link href="/hello" target="_self" underline="hover">
                     target=&quot;_self&quot;: navigates through the router
                 </Link>
-                <Link href="https://www.frontify.com" target="_blank" rel="noopener noreferrer">
+                <Link href="https://www.frontify.com" target="_blank" rel="noopener noreferrer" underline="hover">
                     target=&quot;_blank&quot;: opens a new tab
                 </Link>
             </div>

@@ -107,7 +107,6 @@
         .handle {
             color: var(--color-disabled-default);
             cursor: default;
-            visibility: hidden;
         }
     }
 }
@@ -130,7 +129,6 @@
     height: var(--tree-handle-size);
     color: var(--color-secondary-default);
     cursor: grab;
-    visibility: visible;
 }
 
 /* The checkbox occupies the leading space in multi-select, so the handle takes its own column. */

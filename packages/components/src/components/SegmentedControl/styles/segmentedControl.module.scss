@@ -114,9 +114,9 @@ $radius-without-border: calc(var(--border-radius-medium) - var(--border-width-de
     align-items: center;
     justify-content: center;
     border-radius: inherit;
-    padding-inline: sizeToken.get(4);
+    padding-inline: clamp(0rem, 2vw, sizeToken.get(4));
     gap: sizeToken.get(2);
-    color: var(--color-secondary-default);
+    color: var(--color-container-secondary-on-secondary-container);
     min-width: 0;
 
     font-size: var(--typography-font-size-medium);

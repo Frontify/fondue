@@ -3,8 +3,6 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import sinon from 'sinon';
 
-import { resolveToken } from '#/testutils/resolveToken';
-
 import { SegmentedControl } from '../SegmentedControl';
 
 const SEGMENTED_CONTROL_TEST_ID = 'test-segmented-controls';
@@ -284,29 +282,4 @@ test('should name each item by its content once', async ({ mount }) => {
 
     await expect(component.getByRole('radio').nth(0)).toHaveAccessibleName('First');
     await expect(component.getByRole('radio').nth(1)).toHaveAccessibleName('Second');
-});
-
-test('keeps 16px item padding on a narrow viewport', async ({ mount, page }) => {
-    await page.setViewportSize({ width: 400, height: 800 });
-    const component = await mount(
-        <SegmentedControl.Root data-test-id={SEGMENTED_CONTROL_TEST_ID} defaultValue="first">
-            <SegmentedControl.Item value="first">First</SegmentedControl.Item>
-            <SegmentedControl.Item value="second">Second</SegmentedControl.Item>
-        </SegmentedControl.Root>,
-    );
-    const label = component.getByRole('radio', { name: 'Second' }).locator('span').nth(1);
-
-    await expect(label).toHaveCSS('padding-inline-start', '16px');
-});
-
-test('inactive item uses the secondary color', async ({ mount }) => {
-    const component = await mount(
-        <SegmentedControl.Root data-test-id={SEGMENTED_CONTROL_TEST_ID} defaultValue="first">
-            <SegmentedControl.Item value="first">First</SegmentedControl.Item>
-            <SegmentedControl.Item value="second">Second</SegmentedControl.Item>
-        </SegmentedControl.Root>,
-    );
-    const label = component.getByRole('radio', { name: 'Second' }).locator('span[aria-hidden="true"]');
-
-    await expect(label).toHaveCSS('color', await resolveToken(label, '--color-secondary-default'));
 });

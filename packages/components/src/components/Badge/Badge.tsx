@@ -140,11 +140,11 @@ Badge.displayName = 'Badge';
 
 type BadgeContentProps = {
     children: ReactNode;
-    disabled?: boolean;
+    disabled: boolean;
     status?: BadgeStatusProps['status'];
 };
 
-const BadgeContent = ({ children, disabled = false, status }: BadgeContentProps) => (
+const BadgeContent = ({ children, disabled, status }: BadgeContentProps) => (
     <>
         {status && <BadgeStatus disabled={disabled} status={status} />}
         {children}
