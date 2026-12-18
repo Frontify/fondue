@@ -159,9 +159,7 @@
 
     &[data-state='open'] {
         color: var(--color-secondary-active);
-    }
 
-    &[data-state='open'] {
         & > .accordionCaret {
             transform: rotate(180deg);
         }
