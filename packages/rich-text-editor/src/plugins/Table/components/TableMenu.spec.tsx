@@ -49,7 +49,9 @@ const shapeOf = (shape: Partial<Shape>): Shape => ({
     ...shape,
 });
 
-const fakeGrid = (shape: Shape | null, can = { merge: true, split: true }) => ({
+const CAN_MERGE_AND_SPLIT = { merge: true, split: true };
+
+const fakeGrid = (shape: Shape | null, can = CAN_MERGE_AND_SPLIT) => ({
     shape: () => shape,
     add: vi.fn(() => true),
     removeSelected: vi.fn(() => true),
@@ -67,7 +69,7 @@ const show = (selection: RteSelectionSnapshot, grid: ReturnType<typeof fakeGrid>
     const root = createRoot(container);
     const api = { grid, focus: () => {} } as unknown as EditorControlApi;
     act(() => {
-        root.render(<TableMenu api={api} selection={selection} />);
+        root.render(<TableMenu api={api} selection={selection} label="Table" />);
     });
     teardown.push(() => {
         act(() => root.unmount());

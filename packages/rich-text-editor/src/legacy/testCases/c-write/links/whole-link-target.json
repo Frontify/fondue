@@ -1,0 +1,8 @@
+{"rule": "write-link-whole-target", "description": "keep the target _self of a nested button kept whole and drop any other target, since legacy serializers print it raw",
+"document": [{"type": "callout", "children": [{"type": "p", "children": [
+    {"type": "button", "url": "/page", "target": "_self", "children": [{"text": "Lorem"}]},
+    {"type": "button", "url": "/page", "target": "javascript:alert(1)", "children": [{"text": "ipsum"}]}]}]}],
+"written": [{"type": "callout", "children": [{"type": "p", "children": [
+    {"type": "button", "url": "/page", "target": "_self", "children": [{"text": "Lorem"}]},
+    {"type": "button", "url": "/page", "children": [{"text": "ipsum"}]}]}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0, 0, 1]}]}

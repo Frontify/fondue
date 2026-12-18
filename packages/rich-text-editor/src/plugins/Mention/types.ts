@@ -1,7 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+/** Every kind a mention can have; the one list that `MentionKind` and parsing read. */
+export const MENTION_KINDS = ['user', 'group', 'all'] as const;
+
 /** Who a mention names: one person, a group of people, or everyone. */
-export type MentionKind = 'user' | 'group' | 'all';
+export type MentionKind = (typeof MENTION_KINDS)[number];
 
 /** What a mention stores on its inline node. */
 export type MentionValue = {
@@ -30,3 +33,6 @@ export type MentionInline = { type: 'mention' } & MentionValue;
 
 /** The people matching the text typed after the trigger. May be async; stale answers are dropped. */
 export type MentionItems = (query: string) => readonly MentionItem[] | Promise<readonly MentionItem[]>;
+
+/** Who can be mentioned: a fixed list, or a search over them. */
+export type MentionSource = readonly MentionItem[] | MentionItems;

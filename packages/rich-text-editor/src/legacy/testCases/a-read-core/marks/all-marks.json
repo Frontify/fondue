@@ -1,0 +1,4 @@
+{"rule": "read-mark-kept", "description": "keep each of the seven marks and write them back unchanged",
+"legacy": [{"type": "p", "children": [{"text": "Lorem", "bold": true, "italic": true, "underline": true, "strikethrough": true, "code": true, "subscript": true}, {"text": "ipsum", "superscript": true}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "bold": true, "italic": true, "underline": true, "strikethrough": true, "code": true, "subscript": true}, {"text": "ipsum", "superscript": true}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem", "bold": true, "italic": true, "underline": true, "strikethrough": true, "code": true, "subscript": true}, {"text": "ipsum", "superscript": true}]}]}

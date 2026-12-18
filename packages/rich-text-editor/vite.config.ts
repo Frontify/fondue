@@ -16,6 +16,10 @@ const externalCandidates = [...Object.keys(dependenciesMap), ...Object.keys(peer
 const matchesExternalCandidate = (id: string) =>
     externalCandidates.some((pkg) => id === pkg || id.startsWith(`${pkg}/`));
 
+const MARKDOWN_PARSER_MODULE = '/node_modules/markdown-it/';
+const MARKDOWN_PARSER_OUTPUT = 'codecs/markdown/parser.es.js';
+const MODULE_FILE_NAME = '[name].es.js';
+
 const STYLE_FILE = /\.(css|scss|sass|less|styl)(\?|$)/;
 
 const externalizeJsDeps = (): Plugin => ({
@@ -94,20 +98,27 @@ export default defineConfig({
      * No DOM by default; a spec that needs one opts into `happy-dom` with a
      * `// @vitest-environment happy-dom` docblock.
      *
-     * Excluded: `__tests__/typeDerivation.spec.ts` (asserts at compile time, `tsgo --noEmit`
+     * Excluded: `__tests__/architecture/typeDerivation.spec.ts` (asserts at compile time, `tsgo --noEmit`
      * runs it) and `lint-fixtures/src/` (lint input, not tests).
+     *
+     * The legacy editor (`@frontify/fondue-rte`), which only the rollback proof renders, and its emoji
+     * dependency import emoji JSON without an import attribute, which Node refuses, so Vitest inlines them.
      *
      * CSS modules compile in tests, so markup carries the shipped class names.
      */
     test: {
         environment: 'node',
+        server: { deps: { inline: ['@frontify/fondue-rte', '@udecode/plate-emoji'] } },
         css: { include: [CSS_MODULE_SUFFIX], modules: { classNameStrategy: 'scoped' } },
-        exclude: [...configDefaults.exclude, 'src/__tests__/typeDerivation.spec.ts', 'lint-fixtures/src/**'],
+        exclude: [...configDefaults.exclude, 'src/__tests__/architecture/typeDerivation.spec.ts', 'lint-fixtures/src/**'],
     },
     build: {
         lib: {
-            entry: './src/index.ts',
-            fileName: (format: string) => `[name].${format}.js`,
+            entry: {
+                index: './src/index.ts',
+                plugins: './src/plugins/index.ts',
+                codecs: './src/codecs/index.ts',
+            },
             formats: ['es'],
             cssFileName: 'style',
         },
@@ -119,6 +130,14 @@ export default defineConfig({
                     format: 'es',
                     preserveModules: true,
                     preserveModulesRoot: 'src',
+                    entryFileNames: ({ facadeModuleId }) => {
+                        // npm omits node_modules from a tarball, including preserved modules.
+                        if (facadeModuleId?.includes(MARKDOWN_PARSER_MODULE)) {
+                            return MARKDOWN_PARSER_OUTPUT;
+                        }
+
+                        return MODULE_FILE_NAME;
+                    },
                 },
             ],
         },

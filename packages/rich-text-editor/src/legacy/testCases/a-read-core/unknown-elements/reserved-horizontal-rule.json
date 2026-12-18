@@ -1,0 +1,4 @@
+{"rule": "read-reserved-horizontal-rule", "description": "lift a legacy horizontal rule into an empty paragraph instead of refusing its type",
+"legacy": [{"type": "horizontalRule", "children": [{"text": ""}]}],
+"document": [{"type": "paragraph", "children": []}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-element", "path": [0]}]}

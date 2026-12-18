@@ -3,6 +3,7 @@
 import { IconTextFormatStrikethrough } from '@frontify/fondue-icons';
 
 import { defineContent, defineMark, definePlugin } from '#/core';
+import { translatedLabel } from '#/ui/translation';
 
 import { decorationLineRules } from '../shared/helpers/declaredStyle';
 
@@ -25,6 +26,7 @@ export const strikethroughContent = defineContent({
             tag: 's',
             // A decorated element counts too, as Google Docs writes it; `text-decoration: none` never removes it, as in a browser.
             parse: [{ tag: 's' }, { tag: 'del' }, { tag: 'strike' }, ...decorationLineRules('line-through')],
+            markdown: { read: [{ token: 's_open' }], write: () => ({ open: '~~', close: '~~' }) },
         }),
     },
 });
@@ -36,6 +38,12 @@ export const strikethroughPlugin = () =>
     definePlugin({
         content: strikethroughContent,
         toolbarGroup: 'marks',
-        toolbar: [{ label: 'Strikethrough', icon: IconTextFormatStrikethrough, shortcut: 'Mod-Shift-x' }],
-        inputRules: [{ delimiter: '~~' }],
+        toolbar: [
+            {
+                label: translatedLabel('RichTextEditor_strikethrough'),
+                icon: IconTextFormatStrikethrough,
+                shortcut: 'Mod-Shift-x',
+            },
+        ],
+        inputRules: [{ delimiter: '~~', wordBounded: true }],
     });

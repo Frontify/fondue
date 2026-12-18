@@ -1,0 +1,4 @@
+{"rule": "write-unknown-closest", "description": "write an empty legacy list with a stored active break as the closest paragraph without a break",
+"document": [{"type": "ul", "breakAfterColumn": "active", "children": []}],
+"written": [{"type": "p", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}

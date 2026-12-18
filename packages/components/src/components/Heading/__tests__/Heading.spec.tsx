@@ -19,7 +19,7 @@ describe('Heading Component', () => {
         expect(screen.getByText(HEADING_TEXT)).toBeInTheDocument();
     });
 
-    it('should render h1 correctly', () => {
+    it('should render p correctly', () => {
         render(
             <Heading as="p" data-test-id={HEADING_TEST_ID}>
                 {HEADING_TEXT}

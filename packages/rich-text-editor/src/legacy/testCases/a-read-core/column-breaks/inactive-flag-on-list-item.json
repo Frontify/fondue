@@ -1,0 +1,4 @@
+{"rule": "read-column-break-inactive", "description": "keep an inactive column break on a list item paragraph without a column break, and write it back unchanged",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]}]}]}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]}]}]}]}

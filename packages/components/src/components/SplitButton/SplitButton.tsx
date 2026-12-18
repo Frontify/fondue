@@ -128,6 +128,7 @@ export const SplitButtonRoot = forwardRef<HTMLDivElement, SplitButtonProps>(
         return (
             <div
                 ref={ref}
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a <fieldset> brings its own layout and would change the ref type
                 role="group"
                 aria-label={ariaLabel}
                 data-test-id={dataTestId}

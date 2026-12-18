@@ -1,0 +1,5 @@
+{"rule": "read-block-paragraph-quote", "description": "read an element of the type paragraph as a paragraph, write it back as p and keep its other keys",
+"legacy": [{"type": "paragraph", "hb": true, "children": [{"text": "Lorem"}]}],
+"document": [{"type": "paragraph", "hb": true, "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "paragraph-type", "path": [0]}, {"code": "unknown-property", "path": [0]}],
+"written": [{"type": "p", "hb": true, "children": [{"text": "Lorem"}]}]}

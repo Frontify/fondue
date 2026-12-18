@@ -1,0 +1,6 @@
+{"rule": "write-text-style", "description": "write a known text style as its legacy type and an unknown one as a paragraph",
+"document": [{"type": "textStyle", "style": "heading2", "children": [{"text": "Lorem"}]},
+    {"type": "textStyle", "style": "heading9", "children": [{"text": "ipsum"}]}],
+"written": [{"type": "heading2", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [1]}]}

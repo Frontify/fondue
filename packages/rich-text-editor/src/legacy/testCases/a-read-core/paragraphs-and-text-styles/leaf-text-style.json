@@ -1,0 +1,7 @@
+{"rule": "read-leaf-text-style", "description": "keep a leaf text style equal to its block and any other in a top-level block as a mark, reading it as exact",
+"legacy": [{"type": "heading1", "children": [{"text": "Lorem", "textStyle": "heading1"}]},
+    {"type": "p", "children": [{"text": "ipsum", "textStyle": "heading1"}]}],
+"document": [{"type": "textStyle", "style": "heading1", "children": [{"text": "Lorem", "textStyle": "heading1"}]},
+    {"type": "paragraph", "children": [{"text": "ipsum", "textStyle": "heading1"}]}],
+"written": [{"type": "heading1", "children": [{"text": "Lorem", "textStyle": "heading1"}]},
+    {"type": "p", "children": [{"text": "ipsum", "textStyle": "heading1"}]}]}

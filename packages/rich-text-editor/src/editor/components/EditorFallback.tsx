@@ -5,13 +5,15 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
 import { type PluginRegistry, type RteDocumentOf } from '#/core';
 import { RegistryRenderer } from '#/renderer';
+import { useTranslate } from '#/ui/translation';
 
-import { type RichTextEditorLabels } from '../labels';
+import { type GroupAttributes } from '../aria';
 import styles from '../richTextEditor.module.scss';
 
 import { EditorErrorBoundary } from './EditorErrorBoundary';
 
 type EditorFallbackProps = {
+    id?: string;
     /** The host's document; one it passes after the crash is shown instead. */
     value: RteDocumentOf | undefined;
     /** What the editor showed, read now: it reported edits after the fallback was built. */
@@ -19,15 +21,16 @@ type EditorFallbackProps = {
     /** Told what this shows, for Try again. */
     onShown: (document: RteDocumentOf) => void;
     registry: PluginRegistry;
-    labels: RichTextEditorLabels;
     /** Told whether the pressed button had focus, which goes with it. */
     onRetry: (hadFocus: boolean) => void;
     /** Whether focus was in what this replaces: the editor, or a fallback whose Retry was pressed. */
     focusWasWithin: () => boolean;
     /** The host's name for the editor as a group, so the message and Retry say which editor failed. */
-    groupAttributes: Record<string, string>;
+    groupAttributes: GroupAttributes;
     /** Told when the read-only view throws too, as a crash of its own. */
     onCatch?: (error: Error) => void;
+    /** The test id of the editor's root element. */
+    dataTestId: string;
 };
 
 /**
@@ -37,21 +40,23 @@ type EditorFallbackProps = {
  * so it shows only once the host passes another.
  */
 export const EditorFallback = ({
+    id,
     value,
     shownDocument,
     onShown,
     registry,
-    labels,
     onRetry,
     focusWasWithin,
     groupAttributes,
     onCatch,
+    dataTestId,
 }: EditorFallbackProps): ReactNode => {
+    const translate = useTranslate();
     const retryRef = useRef<HTMLButtonElement | null>(null);
     const messageId = useId();
     const onPress = (): void => {
         const button = retryRef.current;
-        onRetry(button !== null && button.ownerDocument.activeElement === button);
+        onRetry(button?.ownerDocument.activeElement === button);
     };
     useEffect(() => {
         const button = retryRef.current;
@@ -73,13 +78,13 @@ export const EditorFallback = ({
         onShown(document);
     }, [onShown, document]);
     return (
-        <div className={styles.root} {...groupAttributes}>
+        <div id={id} className={styles.root} data-test-id={dataTestId} {...groupAttributes}>
             {/* A plugin whose readonly view throws too leaves just the message and Retry. */}
             <EditorErrorBoundary fallback={null} resetKey={document} onCatch={onCatch}>
                 <RegistryRenderer value={document} registry={registry} className={styles.content} />
             </EditorErrorBoundary>
             <p id={messageId} role="alert">
-                {labels.editorFailed}
+                {translate('RichTextEditor_editorFailed')}
             </p>
             <Button
                 ref={retryRef}
@@ -89,7 +94,7 @@ export const EditorFallback = ({
                 aria-describedby={messageId}
                 onPress={onPress}
             >
-                {labels.retry}
+                {translate('RichTextEditor_retry')}
             </Button>
         </div>
     );

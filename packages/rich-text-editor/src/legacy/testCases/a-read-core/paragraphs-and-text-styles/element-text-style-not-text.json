@@ -1,0 +1,4 @@
+{"rule": "read-own-keys-only", "description": "keep a text style on a paragraph that is not text as an undeclared key and normalize it",
+"legacy": [{"type": "p", "textStyle": 1, "children": [{"text": "Lorem"}]}],
+"document": [{"type": "paragraph", "textStyle": 1, "children": [{"text": "Lorem"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "unknown-property", "path": [0]}]}

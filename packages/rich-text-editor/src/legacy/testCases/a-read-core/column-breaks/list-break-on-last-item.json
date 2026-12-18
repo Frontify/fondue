@@ -1,0 +1,6 @@
+{"rule": "read-column-break-active", "description": "add a column break block after a list whose last item paragraph has an active column break, and write it back on that paragraph",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}]}, {"type": "li", "children": [{"type": "lic", "breakAfterColumn": "active", "children": [{"text": "ipsum"}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}, {"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]},
+    {"type": "columnBreak"}],
+"columns": 2,
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}]}, {"type": "li", "children": [{"type": "lic", "breakAfterColumn": "active", "children": [{"text": "ipsum"}]}]}]}]}

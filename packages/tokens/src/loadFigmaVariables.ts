@@ -142,9 +142,9 @@ const getComputedVariables = (
                 value: getVariableValueRecursive(variableId, modeId, selector.output === 'value').value,
                 ...(selector.output === 'value' && { output: 'value' as const }),
                 attributes: {
-                    collection: collections[variable.variableCollectionId]?.name.replace(' ', '-').toLowerCase() || '',
+                    collection: collections[variable.variableCollectionId]?.name.replace(' ', '-').toLowerCase() ?? '',
                     type: selector.tokenType.toLowerCase(),
-                    theme: modes[modeId]?.toLowerCase() || '',
+                    theme: modes[modeId]?.toLowerCase() ?? '',
                     ...(selector.unit && { unit: selector.unit }),
                 },
             });
@@ -159,36 +159,49 @@ type NestedAssembledVariable = {
     [key: string]: NestedAssembledVariable | AssembledVariable;
 };
 
+// the last two name parts of a shadow variable are the shadow token and one of its properties
+const addShadowPart = (
+    currentLevel: NestedAssembledVariable,
+    nameParts: string[],
+    index: number,
+    variable: AssembledVariable,
+) => {
+    const sanitizedPart = (nameParts[index] as string).replaceAll(' ', '-');
+    if (index === nameParts.length - 2) {
+        currentLevel[sanitizedPart] = currentLevel[sanitizedPart] ?? {
+            ...variable,
+            value: {},
+            name: nameParts.slice(0, -1).join('/'),
+            type: 'shadow',
+        };
+    }
+    if (index === nameParts.length - 1) {
+        const shadowName = nameParts.at(-2)?.replaceAll(' ', '-');
+        const shadow = shadowName && currentLevel[shadowName];
+        if (!shadow) {
+            throw new Error(`Shadow variable "${variable.name}" does not belong to a shadow token`);
+        }
+        (shadow.value as BoxShadowValue)[sanitizedPart] = variable.value as string | number;
+    }
+};
+
 // generate a style directory compatible structure
 const formatCollections = (variables: AssembledVariable[]) => {
     const formattedCollections = variables.reduce<NestedAssembledVariable>((acc, variable) => {
         const nameParts = variable.name.split('/');
         let currentLevel = acc;
 
-        currentLevel[variable.attributes.theme] = currentLevel[variable.attributes.theme] || {};
+        currentLevel[variable.attributes.theme] = currentLevel[variable.attributes.theme] ?? {};
         currentLevel = currentLevel[variable.attributes.theme] as NestedAssembledVariable;
 
         for (const [index, part] of nameParts.entries()) {
             const sanitizedPart = part.replaceAll(' ', '-');
             if (nameParts[0] === 'shadow' && index >= nameParts.length - 2) {
-                if (index === nameParts.length - 2) {
-                    currentLevel[sanitizedPart] = currentLevel[sanitizedPart] || {
-                        ...variable,
-                        value: {},
-                        name: nameParts.slice(0, -1).join('/'),
-                        type: 'shadow',
-                    };
-                }
-                if (index === nameParts.length - 1) {
-                    const previousPart = nameParts[index - 1] as string;
-                    (currentLevel[previousPart]?.value as BoxShadowValue)[sanitizedPart] = variable.value as
-                        | string
-                        | number;
-                }
+                addShadowPart(currentLevel, nameParts, index, variable);
             } else if (index === nameParts.length - 1) {
                 currentLevel[sanitizedPart] = variable;
             } else {
-                currentLevel[sanitizedPart] = currentLevel[sanitizedPart] || {};
+                currentLevel[sanitizedPart] = currentLevel[sanitizedPart] ?? {};
                 currentLevel = currentLevel[sanitizedPart] as NestedAssembledVariable;
             }
         }

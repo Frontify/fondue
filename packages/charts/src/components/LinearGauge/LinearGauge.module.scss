@@ -5,6 +5,10 @@
 
 $bar-radius: sizeToken.get(1.5);
 
+.root {
+    margin: 0;
+}
+
 .stack {
     display: flex;
     flex-direction: column;

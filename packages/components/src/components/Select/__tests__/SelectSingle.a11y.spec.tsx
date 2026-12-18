@@ -142,7 +142,7 @@ describe('SelectSingle - Accessibility', () => {
 
             await user.click(screen.getByRole('combobox'));
 
-            expect(screen.getAllByRole('option').length).toBe(3);
+            expect(screen.getAllByRole('option')).toHaveLength(3);
         });
 
         it('marks selected item with aria-selected="true" after selection', async () => {

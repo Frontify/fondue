@@ -1,0 +1,3 @@
+{"rule": "read-value-empty", "description": "read an empty string as an empty document",
+"legacy": "",
+"document": []}

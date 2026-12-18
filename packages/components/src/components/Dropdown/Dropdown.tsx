@@ -2,7 +2,7 @@
 
 import { IconCaretRight } from '@frontify/fondue-icons';
 import * as RadixDropdown from '@radix-ui/react-dropdown-menu';
-import { Children, forwardRef, useMemo, useRef, type ForwardedRef, type ReactNode } from 'react';
+import { Children, forwardRef, useId, useMemo, useRef, type ForwardedRef, type ReactNode } from 'react';
 
 import { type CommonAriaProps } from '#/helpers/aria';
 
@@ -149,7 +149,7 @@ export const DropdownContent = (
 ) => {
     const localRef = useRef<HTMLDivElement>(null);
     const { dir } = useFondueTheme();
-    const actualRef = ref || localRef;
+    const actualRef = ref ?? localRef;
     return (
         <RadixDropdown.Portal forceMount={forceMount || undefined}>
             <ThemeProvider>
@@ -216,20 +216,24 @@ export const DropdownGroup = (
     { children, heading, 'data-test-id': dataTestId = 'fondue-dropdown-group' }: DropdownGroupProps,
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
-    const hasChildren = useMemo(
-        () => Children.toArray(children).filter((child) => child !== null).length > 0,
-        [children],
-    );
+    const headingId = useId();
+    const hasChildren = useMemo(() => Children.toArray(children).some((child) => child !== null), [children]);
 
     if (!hasChildren) {
         return null;
     }
 
     return (
-        <RadixDropdown.Group className={styles.group} data-test-id={dataTestId} ref={ref}>
+        <RadixDropdown.Group
+            className={styles.group}
+            data-test-id={dataTestId}
+            ref={ref}
+            aria-labelledby={heading ? headingId : undefined}
+        >
             {heading ? (
-                <div className={styles.groupHeading}>
-                    <span aria-label={heading}>{heading}</span>
+                // A group in a menu may only contain menu items, so the heading stays out of the accessibility tree and names the group instead
+                <div id={headingId} className={styles.groupHeading} aria-hidden="true">
+                    {heading}
                 </div>
             ) : null}
             {children}

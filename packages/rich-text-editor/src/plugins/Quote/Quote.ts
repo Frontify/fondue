@@ -3,6 +3,7 @@
 import { IconSpeechBubbleQuote } from '@frontify/fondue-icons';
 
 import { defineBlock, defineContent, definePlugin, type RteInlineNode } from '#/core';
+import { translatedLabel } from '#/ui/translation';
 
 import styles from './quote.module.scss';
 
@@ -23,6 +24,7 @@ export const quoteContent = defineContent({
             content: 'text',
             toHtml: () => ({ tag: 'blockquote', attrs: { class: styles.quote }, children: true }),
             parse: [{ tag: 'blockquote' }],
+            markdown: { read: [{ token: 'blockquote_open' }], write: () => ({ first: '> ', rest: '> ' }) },
         }),
     },
 });
@@ -34,6 +36,12 @@ export const quotePlugin = () =>
     definePlugin({
         content: quoteContent,
         toolbarGroup: 'text',
-        toolbar: [{ label: 'Quote', icon: IconSpeechBubbleQuote, menu: { keywords: ['blockquote', 'citation'] } }],
+        toolbar: [
+            {
+                label: translatedLabel('RichTextEditor_quote'),
+                icon: IconSpeechBubbleQuote,
+                menu: { keywords: ['blockquote', 'citation'] },
+            },
+        ],
         inputRules: [{ kind: 'block', match: '> ', block: 'quote' }],
     });

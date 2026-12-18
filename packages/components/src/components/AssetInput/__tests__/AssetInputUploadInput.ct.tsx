@@ -30,7 +30,7 @@ test('should trigger the file input when the upload button is clicked', async ({
     await fileInput.evaluate((el) => {
         el.addEventListener('click', (event) => {
             event.preventDefault();
-            el.setAttribute('data-clicked', 'true');
+            el.dataset.clicked = 'true';
         });
     });
 

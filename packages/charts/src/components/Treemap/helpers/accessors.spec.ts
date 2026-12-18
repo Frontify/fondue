@@ -7,7 +7,7 @@ import { colorAccessor } from '@components/Treemap/helpers/accessors';
 describe('colorAccessor', () => {
     it('returns transparent if no color is specified', () => {
         const result = colorAccessor(undefined);
-        expect(result).toEqual('transparent');
+        expect(result).toBe('transparent');
     });
 
     it('returns color if color is specified', () => {
@@ -18,16 +18,16 @@ describe('colorAccessor', () => {
 
     it('returns correct color if color is PRIMARY', () => {
         const result = colorAccessor('PRIMARY');
-        expect(result).toEqual('var(--fc-primary-base-color)');
+        expect(result).toBe('var(--fc-primary-base-color)');
     });
 
     it('returns correct color if color is SECONDARY', () => {
         const result = colorAccessor('SECONDARY');
-        expect(result).toEqual('var(--fc-secondary-base-color)');
+        expect(result).toBe('var(--fc-secondary-base-color)');
     });
 
     it('returns correct color if color is TERTIARY', () => {
         const result = colorAccessor('TERTIARY');
-        expect(result).toEqual('var(--fc-tertiary-base-color)');
+        expect(result).toBe('var(--fc-tertiary-base-color)');
     });
 });

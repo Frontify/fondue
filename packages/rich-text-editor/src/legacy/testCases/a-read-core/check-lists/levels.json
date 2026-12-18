@@ -1,0 +1,5 @@
+{"rule": "read-check-indent", "description": "nest a check item one indent deeper and return to the base for a lower indent",
+"legacy": [{"type": "checkbox-item", "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "indent": 1, "children": [{"text": "ipsum"}]},
+    {"type": "checkbox-item", "indent": 0, "children": [{"text": "dolor"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}, {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}]}, {"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "dolor"}]}]}]}]}

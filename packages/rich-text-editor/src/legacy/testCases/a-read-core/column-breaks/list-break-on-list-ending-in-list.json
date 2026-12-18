@@ -1,0 +1,6 @@
+{"rule": "read-column-break-active", "description": "add a column break block after a list with an active column break whose last item ends in a list, without keeping the key",
+"legacy": [{"type": "ol", "breakAfterColumn": "active", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}, {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}]}]}],
+"document": [{"type": "numberedList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}, {"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}]}]},
+    {"type": "columnBreak"}],
+"columns": 2,
+"written": [{"type": "ol", "breakAfterColumn": "active", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}, {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}]}]}]}

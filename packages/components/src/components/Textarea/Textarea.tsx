@@ -164,9 +164,9 @@ export const TextareaRoot = (
         event.currentTarget.setPointerCapture?.(event.pointerId);
 
         const computed = getComputedStyle(textarea);
-        const lineHeight = parseFloat(computed.lineHeight) || 0;
-        const paddingY = parseFloat(computed.paddingTop) + parseFloat(computed.paddingBottom);
-        const borderY = parseFloat(computed.borderTopWidth) + parseFloat(computed.borderBottomWidth);
+        const lineHeight = Number.parseFloat(computed.lineHeight) || 0;
+        const paddingY = Number.parseFloat(computed.paddingTop) + Number.parseFloat(computed.paddingBottom);
+        const borderY = Number.parseFloat(computed.borderTopWidth) + Number.parseFloat(computed.borderBottomWidth);
 
         resizeState.current = {
             startY: event.clientY,
@@ -219,7 +219,7 @@ export const TextareaRoot = (
             data-autosize={autosize}
             data-clearable={clearable}
             data-disabled={disabled || readOnly}
-            data-has-decorator={decorator ? true : false}
+            data-has-decorator={!!decorator}
             data-has-tools={hasTools}
             data-resizable={resizable}
             data-status={status}

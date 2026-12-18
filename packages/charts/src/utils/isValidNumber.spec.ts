@@ -24,7 +24,7 @@ describe('isValidNumber', () => {
     });
 
     it('should return false for NaN and Infinity', () => {
-        expect(isValidNumber(NaN)).toBe(false);
+        expect(isValidNumber(Number.NaN)).toBe(false);
         expect(isValidNumber(Infinity)).toBe(false);
         expect(isValidNumber(-Infinity)).toBe(false);
     });

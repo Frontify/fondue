@@ -1,0 +1,4 @@
+{"rule": "code-lost-document", "description": "refuse the stored document null that is not a document as not reversible, with no tree",
+"storedDocument": null,
+"written": null,
+"writeDiagnostics": [{"code": "lost-document", "path": []}]}

@@ -3,8 +3,8 @@
 @use 'sass:list';
 @use 'sass:map';
 
-// The CSS properties a host can set. `LOOK_PROPERTIES` in core/look.ts spells the same names, and
-// `__tests__/lookStylesheets.spec.ts` fails when the two lists differ.
+// The CSS properties a host can set. `LOOK_PROPERTIES` in core/schema/look.ts spells the same names, and
+// `__tests__/rendering/lookStylesheets.spec.ts` fails when the two lists differ.
 $look-properties:
     font-family, font-size, font-weight, font-style, line-height, letter-spacing, text-transform, text-decoration,
     margin-top, margin-bottom, color;
@@ -25,7 +25,6 @@ $default-fallbacks: (
     color: inherit,
 );
 
-// The margins are handed to the document, which alone writes them (see `renderer/document.module.scss`).
 $own-margin-variables: (
     margin-top: --rte-own-margin-top,
     margin-bottom: --rte-own-margin-bottom,

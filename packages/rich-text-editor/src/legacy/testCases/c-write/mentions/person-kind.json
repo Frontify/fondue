@@ -1,0 +1,4 @@
+{"rule": "write-mention", "description": "report a mention kind that the reader gives back as no kind",
+"document": [{"type": "paragraph", "children": [{"text": ""}, {"type": "mention", "id": "7", "username": "ada", "name": "Ada", "kind": "user"}, {"text": ""}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "mention", "value": "Ada", "category": "user", "id": "7", "children": [{"text": ""}]}, {"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0, 1]}]}

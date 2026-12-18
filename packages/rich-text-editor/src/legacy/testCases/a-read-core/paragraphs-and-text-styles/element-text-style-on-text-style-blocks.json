@@ -1,0 +1,13 @@
+{"rule": "read-own-keys-only", "description": "keep a text style on a text style block, a quote and a list item paragraph and read it as exact, and write it back unchanged",
+"legacy": [{"type": "custom2", "textStyle": "p", "children": [{"text": "Lorem"}]},
+    {"type": "imageCaption", "textStyle": "p", "children": [{"text": "ipsum"}]},
+    {"type": "quote", "textStyle": "heading1", "children": [{"text": "dolor"}]},
+    {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "textStyle": "heading2", "children": [{"text": "sit"}]}]}]}],
+"document": [{"type": "textStyle", "style": "custom2", "textStyle": "p", "children": [{"text": "Lorem"}]},
+    {"type": "textStyle", "style": "imageCaption", "textStyle": "p", "children": [{"text": "ipsum"}]},
+    {"type": "quote", "textStyle": "heading1", "children": [{"text": "dolor"}]},
+    {"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "textStyle": "heading2", "children": [{"text": "sit"}]}]}]}],
+"written": [{"type": "custom2", "textStyle": "p", "children": [{"text": "Lorem"}]},
+    {"type": "imageCaption", "textStyle": "p", "children": [{"text": "ipsum"}]},
+    {"type": "quote", "textStyle": "heading1", "children": [{"text": "dolor"}]},
+    {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "textStyle": "heading2", "children": [{"text": "sit"}]}]}]}]}

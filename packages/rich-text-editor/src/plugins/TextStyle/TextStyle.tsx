@@ -6,16 +6,20 @@ import {
     defineBlock,
     defineContent,
     definePlugin,
-    type HotkeyHandler,
+    LOOK_PROPERTIES,
     lookProperties,
     PARAGRAPH,
     type RteBlockCommand,
     type RteContent,
+    type RteHotkey,
     type RteIcon,
     type RtePlugin,
+    type RteSelectionSnapshot,
     type RteToolbarEntry,
     type TextLook,
 } from '#/core';
+import { enUS } from '#/locales/en-US';
+import { translatedLabel } from '#/ui/translation';
 
 import { withoutBoldWeight } from '../shared/helpers/declaredStyle';
 
@@ -25,7 +29,10 @@ import {
     ALL_TEXT_STYLES,
     findPreset,
     FIRST_PRESET,
+    HEADING_LEVEL,
     isTextStyle,
+    labelOf,
+    markdownFormFor,
     markdownRuleFor,
     parseRuleFor,
     presetsFor,
@@ -38,23 +45,40 @@ import styles from './textStyle.module.scss';
 // official document union.
 export type { TextStyleBlock, TextStyleName } from './helpers/presets';
 
-/**
- * How links look. A link keeps its underline, and vertical margins do nothing on inline text, so neither is a field.
- */
-export type LinkLook = Omit<TextLook, 'textDecoration' | 'marginTop' | 'marginBottom'>;
+/** How block quotes look: a text look, plus the bar and the space at the start of each line. */
+export type QuoteLook = TextLook & {
+    /**
+     * Width of the bar where a line of the quote starts: the left, or the right under a `dir="rtl"` attribute.
+     * `0` draws no bar.
+     * @default var(--border-width-large)
+     */
+    borderInlineStartWidth?: string;
+    /**
+     * Space between the bar and the text.
+     * @default var(--spacing-small)
+     */
+    paddingInlineStart?: string;
+};
 
-/** The look of each kind of text, by name: the 9 text styles, body text, block quotes and links. */
-export type TextStylePresets = Partial<Record<TextStyleName | 'body' | 'quote', TextLook>> & { link?: LinkLook };
+/** The look of each kind of text, by name: the 9 text styles, body text and block quotes. */
+export type TextStyleLook = Partial<Record<TextStyleName | 'body', TextLook>> & { quote?: QuoteLook };
+
+/** The CSS property each field of a quote's look sets. `plugins/Quote/quote.module.scss` reads the two of its own. */
+const QUOTE_LOOK_FIELDS = {
+    ...LOOK_PROPERTIES,
+    borderInlineStartWidth: 'border-inline-start-width',
+    paddingInlineStart: 'padding-inline-start',
+} as const satisfies Record<keyof QuoteLook, string>;
 
 /** How the text-style content looks; what a renderer needs to draw a document the way the editor does. */
 export type TextStyleContentOptions = {
     /**
-     * How each kind of text looks, by name: a text style, `body` for plain paragraphs, `quote` and `link`.
+     * How each kind of text looks, by name: a text style, `body` for plain paragraphs and `quote`.
      * A kind left out, and a field left out of one, keeps Fondue's look.
-     * A value that is empty or can end its CSS declaration early throws an error that names the preset and the
-     * field, so a mistake in the host's configuration never passes silently.
+     * A value that `isAllowedLookValue` rejects throws an error that names the look and the field, so a
+     * mistake in the host's configuration never passes silently.
      */
-    presets?: TextStylePresets;
+    look?: TextStyleLook;
 };
 
 export type TextStylePluginOptions = TextStyleContentOptions & {
@@ -92,18 +116,25 @@ const textStyleBlockFor = (options: readonly TextStyleOption[]): BlockDefinition
             return { tag: preset.tag, attrs, children: true };
         },
         parse: offered.map(parseRuleFor),
+        markdown: markdownFormFor(offered),
     });
 };
 
 // Shared so every content offering all styles declares the very same block, which the registry requires.
 const ALL_STYLES_BLOCK = textStyleBlockFor(ALL_TEXT_STYLES);
 
-const textStyleContentFor = (options: readonly TextStyleOption[], presets: TextStylePresets = {}): RteContent => {
+const textStyleContentFor = (options: readonly TextStyleOption[], look: TextStyleLook = {}): RteContent => {
     const contentProperties: Record<string, string> = {};
-    for (const [name, look] of Object.entries(presets)) {
-        if (look !== undefined) {
-            Object.assign(contentProperties, lookProperties(name, look));
+    const { quote, ...textLooks } = look;
+
+    for (const [name, entry] of Object.entries(textLooks)) {
+        if (entry !== undefined) {
+            Object.assign(contentProperties, lookProperties(name, entry, LOOK_PROPERTIES));
         }
+    }
+
+    if (quote !== undefined) {
+        Object.assign(contentProperties, lookProperties('quote', quote, QUOTE_LOOK_FIELDS));
     }
 
     let block = ALL_STYLES_BLOCK;
@@ -119,24 +150,22 @@ const textStyleContentFor = (options: readonly TextStyleOption[], presets: TextS
     });
 };
 
-// Shared so the default plugin, `defaultContent` and every call without presets hand out the very same content.
+// Shared so the default plugin, `defaultContent` and every call without looks hand out the very same content.
 const DEFAULT_TEXT_STYLE_CONTENT = textStyleContentFor(ALL_TEXT_STYLES);
 
 /**
  * The text block carrying a style, and the look of each kind of text. Renders every style, whatever the editor
- * offers. Pass the same `presets` as `textStylePlugin`, so a renderer given only content draws the host's looks.
+ * offers. Pass the same `look` as `textStylePlugin`, so a renderer given only content draws the host's looks.
  *
  * @example
- * <RichTextRenderer plugins={[textStyleContent({ presets }), boldContent]} value={doc} />
+ * <RichTextRenderer plugins={[textStyleContent({ look }), boldContent]} value={doc} />
  */
-export const textStyleContent = ({ presets }: TextStyleContentOptions = {}): RteContent => {
-    if (presets === undefined) {
+export const textStyleContent = ({ look }: TextStyleContentOptions = {}): RteContent => {
+    if (look === undefined) {
         return DEFAULT_TEXT_STYLE_CONTENT;
     }
-    return textStyleContentFor(ALL_TEXT_STYLES, presets);
+    return textStyleContentFor(ALL_TEXT_STYLES, look);
 };
-
-const HEADING_LEVEL: Partial<Record<string, number>> = { h1: 1, h2: 2, h3: 3, h4: 4 };
 
 /** Words the `/` menu also finds a heading by. */
 const HEADING_KEYWORDS: Partial<Record<number, readonly string[]>> = {
@@ -157,20 +186,24 @@ const HEADING_KEYWORDS: Partial<Record<number, readonly string[]>> = {
  */
 export const textStylePlugin = ({
     styles: options = ALL_TEXT_STYLES,
-    presets,
+    look,
 }: TextStylePluginOptions = {}): RtePlugin => {
     const offered = presetsFor(options);
 
     // The shortcuts other editors use: `Mod-Alt-0` for a paragraph, `Mod-Alt-1`
     // to `Mod-Alt-4` for the headings — each only when this editor offers it.
-    const hotkeys: Record<string, HotkeyHandler> = {};
+    // Their labels feed only the keyboard reference, which is written in English.
+    const hotkeys: Record<string, RteHotkey> = {};
     if (options.includes(PARAGRAPH)) {
-        hotkeys['Mod-Alt-0'] = (api) => api.blocks.setType(PARAGRAPH);
+        hotkeys['Mod-Alt-0'] = { label: enUS[labelOf(PARAGRAPH)], run: (api) => api.blocks.setType(PARAGRAPH) };
     }
     for (const preset of offered) {
         const level = HEADING_LEVEL[preset.tag];
         if (level !== undefined) {
-            hotkeys[`Mod-Alt-${level}`] = (api) => api.blocks.setType('textStyle', { style: preset.name });
+            hotkeys[`Mod-Alt-${level}`] = {
+                label: enUS[preset.label],
+                run: (api) => api.blocks.setType('textStyle', { style: preset.name }),
+            };
         }
     }
 
@@ -181,27 +214,36 @@ export const textStylePlugin = ({
         if (level !== undefined) {
             icon = HEADING_LEVEL_ICONS[level];
         }
+
+        const styleValue = { style: preset.name };
+        const isActive = (selection: RteSelectionSnapshot): boolean =>
+            isTextStyle(selection.block) && selection.block.style === preset.name;
+
         return {
             id: preset.tag === 'p' ? preset.name : `heading-${level}`,
-            label: preset.label,
+            label: translatedLabel(preset.label),
             icon,
             keywords: level === undefined ? [] : (HEADING_KEYWORDS[level] ?? []),
             group: 'turnInto',
-            isActive: (selection) => isTextStyle(selection.block) && selection.block.style === preset.name,
-            run: (api) => api.blocks.setType('textStyle', { style: preset.name }),
+            isActive,
+            isAvailable: (selection, api) => isActive(selection) || api.blocks.canSetType('textStyle', styleValue),
+            run: (api) => api.blocks.setType('textStyle', styleValue),
         };
     });
 
     // A paragraph alone is nothing to choose, so the picker needs at least one real style.
     const toolbar: RteToolbarEntry[] = [];
     if (offered.length > 0) {
-        toolbar.push({ label: 'Text style', render: (props) => <TextStyleSelect {...props} options={options} /> });
+        toolbar.push({
+            label: translatedLabel('RichTextEditor_textStyle'),
+            render: (props) => <TextStyleSelect {...props} options={options} />,
+        });
     }
 
     // Offering every style is exactly `textStyleContent`, so the default plugin and `defaultContent` share one object.
-    let content = textStyleContent({ presets });
+    let content = textStyleContent({ look });
     if (options !== ALL_TEXT_STYLES) {
-        content = textStyleContentFor(options, presets);
+        content = textStyleContentFor(options, look);
     }
 
     return definePlugin({

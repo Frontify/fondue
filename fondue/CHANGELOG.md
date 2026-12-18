@@ -1,5 +1,155 @@
 # @frontify/fondue
 
+## 14.0.0-rc.9
+
+### Major Changes
+
+- [#3226](https://github.com/Frontify/fondue/pull/3226) [`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat(icons)!: remove the deprecated `IconSize` enum and its `'Size16'`-style string values. Pass the size as a number or numeric string instead: `IconSize.Size16` becomes `16`.
+
+- [#3226](https://github.com/Frontify/fondue/pull/3226) [`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat(tokens)!: remove the legacy token exports `@frontify/fondue-tokens/legacy/tokens` and `@frontify/fondue-tokens/legacy/tailwind`, and the same files under `@frontify/fondue/dist/packages/tokens/legacy/`. Replace the legacy CSS variables and Tailwind classes with the token system: `@frontify/fondue/tokens/base` and `@frontify/fondue/tokens/tailwind`.
+
+### Patch Changes
+
+- Updated dependencies [[`a9d45c6`](https://github.com/Frontify/fondue/commit/a9d45c6018ca8a10b4dabccf6dda91053a6f53da), [`75ff68c`](https://github.com/Frontify/fondue/commit/75ff68c6c35c7a2f7edab74381d3ba301121d4e8), [`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0), [`8aa4727`](https://github.com/Frontify/fondue/commit/8aa4727e3b29ca101269ccb8c93f7f709aa89a4f), [`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0), [`861f95a`](https://github.com/Frontify/fondue/commit/861f95a69cef9810e8f3a614bc6ad6ead8a3ffe4), [`e691adf`](https://github.com/Frontify/fondue/commit/e691adf07c88213fa0cc7834cc043c305032d0bf), [`aa0b940`](https://github.com/Frontify/fondue/commit/aa0b9404e08b67604a0c1e8c0e4717e805d4026c), [`d21c8dd`](https://github.com/Frontify/fondue/commit/d21c8ddfb93e492edcb80feb640a0b346efef56b), [`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0), [`722f8e0`](https://github.com/Frontify/fondue/commit/722f8e09510bf122e6a9c9d2b53a8f14fae9d6a5), [`34a9059`](https://github.com/Frontify/fondue/commit/34a9059c5613b17aed10beb5cd81d4b2238a7034), [`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0)]:
+  - @frontify/fondue-components@37.0.0-rc.9
+  - @frontify/fondue-sdk@1.0.0-rc.9
+  - @frontify/fondue-rich-text-editor@0.1.0-rc.8
+  - @frontify/fondue-icons@1.0.0-rc.1
+  - @frontify/fondue-charts@10.0.0-rc.3
+  - @frontify/fondue-rte@0.2.0-rc.2
+  - @frontify/fondue-tokens@6.0.0-rc.2
+
+## 14.0.0-rc.8
+
+### Patch Changes
+
+- Updated dependencies [[`b8ecbd5`](https://github.com/Frontify/fondue/commit/b8ecbd576a6b67c0a8dcc9dfca1a539fbc22339d), [`fe9e680`](https://github.com/Frontify/fondue/commit/fe9e68086508b3b0b0e78081b52ca10417f40b52), [`5663e09`](https://github.com/Frontify/fondue/commit/5663e09213348ae86dd0e2ed055f21910fc376fa), [`b33d1bb`](https://github.com/Frontify/fondue/commit/b33d1bb0580148c56f638335a410340c5cbc9cab), [`cfe7dba`](https://github.com/Frontify/fondue/commit/cfe7dba112844ead5aca5574b21806cc6e9e694a), [`974cea3`](https://github.com/Frontify/fondue/commit/974cea386785f1c23a1b4b95d941c6189d32195b), [`8866746`](https://github.com/Frontify/fondue/commit/88667463fb2d8d3dc57c1fa089e8aee20cafc046), [`dbc310f`](https://github.com/Frontify/fondue/commit/dbc310fadcbe5f135f9466dbcb24c7f10a32a3c3), [`3c7c16a`](https://github.com/Frontify/fondue/commit/3c7c16aafbd23941edb4d6d34ef1f4124e8f8032), [`5deebaa`](https://github.com/Frontify/fondue/commit/5deebaa8a9e850ede52d042a02e762b05ce952e5), [`f490846`](https://github.com/Frontify/fondue/commit/f49084643b12ff1993fa5e94b73654903f23aa3c), [`ee741cd`](https://github.com/Frontify/fondue/commit/ee741cd7a72a36f881100bbd94182118c6363f60), [`adc6f57`](https://github.com/Frontify/fondue/commit/adc6f571235ba6d27a1b2f0883bcc07d20fdfa3a), [`e93411a`](https://github.com/Frontify/fondue/commit/e93411a24003e0cb8164c5fe2aa8e3e4674f56f9), [`774e3da`](https://github.com/Frontify/fondue/commit/774e3dadc30d2594cf92c22d41c73ee70963749b), [`e0309dd`](https://github.com/Frontify/fondue/commit/e0309dd7f6ecf543eba8006715ea658403c9c2e9), [`a18263e`](https://github.com/Frontify/fondue/commit/a18263e656d2e3c8b46cd50f392532e68e924b8b), [`0f19c76`](https://github.com/Frontify/fondue/commit/0f19c7681d26d98d15d2698c4d89d534ca45c75a), [`c0bea9b`](https://github.com/Frontify/fondue/commit/c0bea9bb345da883699aff856979d82025a095e7), [`9f69e66`](https://github.com/Frontify/fondue/commit/9f69e666b7aff154352e1bf69e0acb26e17b1dec), [`b0c7edf`](https://github.com/Frontify/fondue/commit/b0c7edfad690a066e0791359f14b9212ca9ab8d6)]:
+  - @frontify/fondue-components@37.0.0-rc.8
+  - @frontify/fondue-rich-text-editor@0.1.0-rc.7
+  - @frontify/fondue-sdk@1.0.0-rc.8
+  - @frontify/fondue-tokens@6.0.0-rc.1
+
+## 14.0.0-rc.7
+
+### Patch Changes
+
+- Updated dependencies [[`f11729e`](https://github.com/Frontify/fondue/commit/f11729ef50f6cc886c5aac4a730c7af078cd2625), [`777411d`](https://github.com/Frontify/fondue/commit/777411df2aa8e6b8bb3fda2f9c419a303db218c9), [`c7f0846`](https://github.com/Frontify/fondue/commit/c7f08463a2ec5b7d5df9da83897269d5620d4c6e), [`b67dff1`](https://github.com/Frontify/fondue/commit/b67dff18be70fe3a1b209526309f05b00b7baea2), [`efd835f`](https://github.com/Frontify/fondue/commit/efd835f03d2bc338a81dd4eb14fbc1ecc8bf6a85)]:
+  - @frontify/fondue-rich-text-editor@0.1.0-rc.6
+  - @frontify/fondue-components@37.0.0-rc.7
+  - @frontify/fondue-sdk@1.0.0-rc.7
+  - @frontify/fondue-tokens@6.0.0-rc.1
+
+## 14.0.0-rc.6
+
+### Minor Changes
+
+- [#3131](https://github.com/Frontify/fondue/pull/3131) [`54d41c8`](https://github.com/Frontify/fondue/commit/54d41c863dc60c918992004338babde704b40c35) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): add `codeBlockPlugin`, a code block that keeps its text as written, with an optional language, written as HTML `<pre><code class="language-ts">` and as a Markdown fence. It is not in `defaultPlugins`: add it to `plugins` to edit or read code blocks.
+
+### Patch Changes
+
+- Updated dependencies [[`f281aec`](https://github.com/Frontify/fondue/commit/f281aeca55516deeda5ff4458571c7687fac7eb5), [`a461c81`](https://github.com/Frontify/fondue/commit/a461c81ddb23fe2b9025d53772e497e2104eb433), [`f281aec`](https://github.com/Frontify/fondue/commit/f281aeca55516deeda5ff4458571c7687fac7eb5), [`0761e96`](https://github.com/Frontify/fondue/commit/0761e96f93dfd75b3d4cf83eb2c1e2f4598d872a), [`d2c6db4`](https://github.com/Frontify/fondue/commit/d2c6db4ed7283f54dac050ded0d22ffb5341953d), [`54d41c8`](https://github.com/Frontify/fondue/commit/54d41c863dc60c918992004338babde704b40c35), [`df3c330`](https://github.com/Frontify/fondue/commit/df3c330bf7c4b7d486c393210609aee3a5403f0d), [`272676b`](https://github.com/Frontify/fondue/commit/272676b9e5125118a02cf80cb23c14feec1a15c1), [`a7a89be`](https://github.com/Frontify/fondue/commit/a7a89be90b7e8ac80e49f57f75d1f15e4eef1166)]:
+  - @frontify/fondue-components@37.0.0-rc.6
+  - @frontify/fondue-rich-text-editor@0.1.0-rc.5
+  - @frontify/fondue-sdk@1.0.0-rc.6
+  - @frontify/fondue-tokens@6.0.0-rc.1
+
+## 14.0.0-rc.5
+
+### Patch Changes
+
+- [#3148](https://github.com/Frontify/fondue/pull/3148) [`d3d6f8a`](https://github.com/Frontify/fondue/commit/d3d6f8acd0fba4ab471cc679548865affe8a4831) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(RichTextEditor): the link preview no longer opens again after a link edit is saved, where it covered the controls under it. A click on the link shows it again.
+
+- Updated dependencies [[`f4357c3`](https://github.com/Frontify/fondue/commit/f4357c3b6143ec5b9787cd8d62cb03bfabdb2aef), [`ce7fe97`](https://github.com/Frontify/fondue/commit/ce7fe9749280c378906f4d4f1e642bff0c63fb41), [`c0a5d94`](https://github.com/Frontify/fondue/commit/c0a5d949d34bed9da8f0f72861f8bf20fb9dd809), [`c0a5d94`](https://github.com/Frontify/fondue/commit/c0a5d949d34bed9da8f0f72861f8bf20fb9dd809), [`c82e0c8`](https://github.com/Frontify/fondue/commit/c82e0c8a8482a526c230dcc82caf03b5b9f892e1), [`aced13f`](https://github.com/Frontify/fondue/commit/aced13f9239a98b4ad871d477ee09eba6b674270), [`d3d6f8a`](https://github.com/Frontify/fondue/commit/d3d6f8acd0fba4ab471cc679548865affe8a4831), [`92777ab`](https://github.com/Frontify/fondue/commit/92777ab13e042a90492caf1ff9be9c64aa6016c9), [`1a9bd68`](https://github.com/Frontify/fondue/commit/1a9bd68ace77d41632be634ab247020ea9114755), [`a6f9804`](https://github.com/Frontify/fondue/commit/a6f980453bb60972b8a4092d3141bd260b397d89), [`b7388bd`](https://github.com/Frontify/fondue/commit/b7388bd6b3623aeb5cb18a25924295dac8b4c676), [`49ee8b7`](https://github.com/Frontify/fondue/commit/49ee8b7af246cef58aef1da46c2f60a02d06c691), [`b05359e`](https://github.com/Frontify/fondue/commit/b05359e7c2720a3093d2b05eb5ce41417dc52afc), [`a0645b0`](https://github.com/Frontify/fondue/commit/a0645b01e17e22ef3a67655f2abeb45c8951d6ae), [`321fadd`](https://github.com/Frontify/fondue/commit/321fadd7607816de2c372fa2cacdd9d7840db99c), [`d7d52ae`](https://github.com/Frontify/fondue/commit/d7d52ae1bd8262398c580d3a205dafb67551bc04), [`7cacec9`](https://github.com/Frontify/fondue/commit/7cacec91506ecc09c215174252ccd941963786ee), [`552b2f0`](https://github.com/Frontify/fondue/commit/552b2f0317f47009633b6aafc6c3e42006ff0953)]:
+  - @frontify/fondue-rich-text-editor@0.1.0-rc.4
+  - @frontify/fondue-charts@10.0.0-rc.2
+  - @frontify/fondue-components@37.0.0-rc.5
+  - @frontify/fondue-sdk@1.0.0-rc.5
+  - @frontify/fondue-tokens@6.0.0-rc.1
+
+## 14.0.0-rc.4
+
+### Minor Changes
+
+- [#3147](https://github.com/Frontify/fondue/pull/3147) [`63ff159`](https://github.com/Frontify/fondue/commit/63ff15972b4fd4cb671811bbfc12837066606917) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat(RadioList): rename the `pill` variant to `chip`. Replace `RadioList.Root variant="pill"` with `variant="chip"`.
+
+- [#3123](https://github.com/Frontify/fondue/pull/3123) [`fb1320b`](https://github.com/Frontify/fondue/commit/fb1320b7b2e735a4acfbbcfe6cacc0925dd56efd) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): read and write Markdown from the new `@frontify/fondue-rich-text-editor/codecs` entry (`@frontify/fondue/rich-text-editor/codecs`).
+
+  `parseMarkdown(markdown, { plugins })` returns a document for display. Use `parseMarkdownWithLosses(markdown, { plugins })` before editing stored Markdown. If it reports a loss, keep the original Markdown. `serializeToMarkdown(document, { plugins })` returns the Markdown and any document features that it could not keep.
+
+  Plugins declare a `markdown` form next to `toHtml` and `parse`. Hosts can replace a form through `overrides`. A mention writes its label as text. A host override can read and write its mention syntax.
+
+- [#3126](https://github.com/Frontify/fondue/pull/3126) [`f0327f6`](https://github.com/Frontify/fondue/commit/f0327f667463235d460d85cf254f86b50b6e7a59) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(RichTextEditor): a Markdown mark override can read and write attributes written right after the mark, such as the `{:target="_blank"}` suffix on stored links. A read rule's `suffix: { pattern, value }` matches at the start of the text that directly follows the mark and turns it into part of the mark's value; a write returns `suffix` next to `open` and `close`. A round trip that keeps the value reports no loss. Text typed right after a mark that the mark's own suffix pattern would read is reported as a loss.
+
+### Patch Changes
+
+- [#3113](https://github.com/Frontify/fondue/pull/3113) [`d9a247d`](https://github.com/Frontify/fondue/commit/d9a247dded33222334b9da1122f0f3e019bb7053) Thanks [@jcosta33](https://github.com/jcosta33)! - Update dependencies to the latest patch and minor versions the current ranges already allow. Scroll area moves to 1.4.0, which includes the thumb-tracking fix, and the local patch is removed.
+
+- [#3125](https://github.com/Frontify/fondue/pull/3125) [`82c079a`](https://github.com/Frontify/fondue/commit/82c079aa9e5b0c6ca24233fc34ba27f44b123fec) Thanks [@jcosta33](https://github.com/jcosta33)! - refactor(RichTextEditor): `@frontify/fondue-rich-text-editor/codecs` (`@frontify/fondue/rich-text-editor/codecs`) now also exports `serializeToHtml` and `toPlainText`. The root entry still exports both, unchanged.
+
+- Updated dependencies [[`d9a247d`](https://github.com/Frontify/fondue/commit/d9a247dded33222334b9da1122f0f3e019bb7053), [`cbfc73b`](https://github.com/Frontify/fondue/commit/cbfc73b12bc77365068edfcc48d091e96edee426), [`df8823a`](https://github.com/Frontify/fondue/commit/df8823afc8a089da447858554c102489e11e0bed), [`89ac8c1`](https://github.com/Frontify/fondue/commit/89ac8c1c1a9b75feca6a26f7a3deb760a07889a2), [`61dd224`](https://github.com/Frontify/fondue/commit/61dd22401b86c5e651fd54ceec6a03a5687605c9), [`1f20c5c`](https://github.com/Frontify/fondue/commit/1f20c5c8d75fea36e3ae54ebee2c9db39a2466f2), [`b444bed`](https://github.com/Frontify/fondue/commit/b444bed43b95c8f47de9541550fd718124e70b27), [`160c66e`](https://github.com/Frontify/fondue/commit/160c66e77df456627a0f2a9fac13c5847b1ad427), [`7842775`](https://github.com/Frontify/fondue/commit/78427757a54152d73cf7a212392afc51d32c7716), [`63ff159`](https://github.com/Frontify/fondue/commit/63ff15972b4fd4cb671811bbfc12837066606917), [`82c079a`](https://github.com/Frontify/fondue/commit/82c079aa9e5b0c6ca24233fc34ba27f44b123fec), [`2d2d2c3`](https://github.com/Frontify/fondue/commit/2d2d2c3e11a1185d87a890152d334ad56c622398), [`fb1320b`](https://github.com/Frontify/fondue/commit/fb1320b7b2e735a4acfbbcfe6cacc0925dd56efd), [`f0327f6`](https://github.com/Frontify/fondue/commit/f0327f667463235d460d85cf254f86b50b6e7a59), [`1d33402`](https://github.com/Frontify/fondue/commit/1d334023ee39c48cfbfdb45cb16521751a57840e), [`9256274`](https://github.com/Frontify/fondue/commit/9256274436a43daa374c78c25999cd6473906dd2), [`854df6f`](https://github.com/Frontify/fondue/commit/854df6f8ee2febc5ac1d68aeca956146be287a48), [`a5a5a2c`](https://github.com/Frontify/fondue/commit/a5a5a2cacb8c2ffd2a1756485b58d38d05bce09d)]:
+  - @frontify/fondue-components@37.0.0-rc.4
+  - @frontify/fondue-rich-text-editor@0.1.0-rc.3
+  - @frontify/fondue-rte@0.2.0-rc.1
+  - @frontify/fondue-sdk@1.0.0-rc.4
+  - @frontify/fondue-tokens@6.0.0-rc.1
+
+## 14.0.0-rc.3
+
+### Patch Changes
+
+- Updated dependencies [[`64301ce`](https://github.com/Frontify/fondue/commit/64301ceb88436477fe8bf8d1243b11a68ca2019b)]:
+  - @frontify/fondue-components@37.0.0-rc.3
+  - @frontify/fondue-rich-text-editor@0.1.0-rc.2
+  - @frontify/fondue-sdk@1.0.0-rc.3
+  - @frontify/fondue-tokens@6.0.0-rc.1
+
+## 14.0.0-rc.2
+
+### Minor Changes
+
+- [#3084](https://github.com/Frontify/fondue/pull/3084) [`4f5626d`](https://github.com/Frontify/fondue/commit/4f5626d9639b4a81558c0c92119cddf1af566791) Thanks [@mikeyrayvon](https://github.com/mikeyrayvon)! - feat(RadioList): add a `pill` variant. `RadioList.Root variant="pill"` renders each `RadioList.RadioButton` as a pill with its children inside and a checkmark when selected. `RadioList.RadioButton` now renders its children.
+
+  ```tsx
+  <RadioList.Root
+    variant="pill"
+    aria-label="Page size"
+    value={size}
+    onValueChange={setSize}
+  >
+    <RadioList.RadioButton id="a4" value="a4">
+      A4 <Badge size="small">12</Badge>
+    </RadioList.RadioButton>
+    <RadioList.RadioButton id="letter" value="letter">
+      Letter
+    </RadioList.RadioButton>
+  </RadioList.Root>
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`5af8952`](https://github.com/Frontify/fondue/commit/5af89527bc62b334a7b4d2a92dea9ab65b077faa), [`697f5ad`](https://github.com/Frontify/fondue/commit/697f5ad3ed29ebd9e8338039707a4de9888f7ac0), [`66a61e2`](https://github.com/Frontify/fondue/commit/66a61e2dbe2ec6b11b8e55f2aeda4cf48c8b1007), [`e90d1bf`](https://github.com/Frontify/fondue/commit/e90d1bf5928b85014c35b825a216651b4ecfb85f), [`ab677bc`](https://github.com/Frontify/fondue/commit/ab677bc458458f81ed256d1367334fa1d30e2798), [`13a5be5`](https://github.com/Frontify/fondue/commit/13a5be559ec82d81270617911daa77676a634aed), [`a541057`](https://github.com/Frontify/fondue/commit/a541057c61d9e9803a21c9d4b89041a7f547af99), [`fd30c44`](https://github.com/Frontify/fondue/commit/fd30c4450cfb77bfa0c063e28bb1e1cd6df8e78d), [`e737498`](https://github.com/Frontify/fondue/commit/e737498f217159d8e83fc0860e1d7469012f8dd1), [`4f5626d`](https://github.com/Frontify/fondue/commit/4f5626d9639b4a81558c0c92119cddf1af566791), [`487d311`](https://github.com/Frontify/fondue/commit/487d3112e14537e077895a744feacb2138b69032), [`c071e21`](https://github.com/Frontify/fondue/commit/c071e2108b19b31e49dea5c3950fb9d79d2c1901), [`5e6a0da`](https://github.com/Frontify/fondue/commit/5e6a0dabbda7e64bf9e4e677902861743d74ede2), [`7e8cab8`](https://github.com/Frontify/fondue/commit/7e8cab85503ef706b46ede4c1b72e344736d097c), [`8d5be35`](https://github.com/Frontify/fondue/commit/8d5be35210180c9ba62519d93b052be122a4a98c), [`ff01a22`](https://github.com/Frontify/fondue/commit/ff01a2248dcecf7ab0ebfe8b57aa6452076807c7), [`c95ae86`](https://github.com/Frontify/fondue/commit/c95ae86188922942674fbc382981c39f81a6ccd3), [`1ccf04f`](https://github.com/Frontify/fondue/commit/1ccf04f4f42846da6403f526c2e9aee2ab8d8239), [`a6217b1`](https://github.com/Frontify/fondue/commit/a6217b17481a20eaf530aee759fe4bcfc21ad42a), [`a6693d1`](https://github.com/Frontify/fondue/commit/a6693d18439060546fed779248e303b26942af1b), [`c818a03`](https://github.com/Frontify/fondue/commit/c818a0336a7b15407302f682552e9a4cf45967f4), [`3693a48`](https://github.com/Frontify/fondue/commit/3693a48b6d54182e4a857123588b1c5a3bfd429d), [`2809824`](https://github.com/Frontify/fondue/commit/2809824f273f4cbd1c4d8b109429076aaf4a3723), [`3693a48`](https://github.com/Frontify/fondue/commit/3693a48b6d54182e4a857123588b1c5a3bfd429d), [`a0fe11f`](https://github.com/Frontify/fondue/commit/a0fe11fdda122bceef518d3f76cc7c930b1328b0)]:
+  - @frontify/fondue-rich-text-editor@0.1.0-rc.2
+  - @frontify/fondue-tokens@6.0.0-rc.1
+  - @frontify/fondue-components@37.0.0-rc.2
+  - @frontify/fondue-sdk@1.0.0-rc.2
+
+## 14.0.0-rc.1
+
+### Patch Changes
+
+- [#3026](https://github.com/Frontify/fondue/pull/3026) [`9b6a452`](https://github.com/Frontify/fondue/commit/9b6a452773883a485b221894cea4496708a679db) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(ColorPicker): the HEX field of `ColorPicker.Values` reports each valid typed value through `onColorChange`, as the R, G, B and alpha fields already do, instead of only on blur
+
+- [#3089](https://github.com/Frontify/fondue/pull/3089) [`392693d`](https://github.com/Frontify/fondue/commit/392693dc27b9f17d220ed465848ec817014255e4) Thanks [@jcosta33](https://github.com/jcosta33)! - fix: expose the rich text editor's plugins at `@frontify/fondue/rich-text-editor/plugins`, as `@frontify/fondue-rich-text-editor/plugins` already does.
+
+- [#3083](https://github.com/Frontify/fondue/pull/3083) [`8d134e1`](https://github.com/Frontify/fondue/commit/8d134e1ec9dd723a9782bda0f15e1e8919dec3a2) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(Divider): set `aria-orientation` on a vertical divider and stop the browser default border width from widening it
+
+- Updated dependencies [[`b3ee8c8`](https://github.com/Frontify/fondue/commit/b3ee8c8b495023a9219a764194f213acfb00fd92), [`65e0562`](https://github.com/Frontify/fondue/commit/65e0562e44a65caa35a31fcdc4be5e0111d126d6), [`9b6a452`](https://github.com/Frontify/fondue/commit/9b6a452773883a485b221894cea4496708a679db), [`7409b82`](https://github.com/Frontify/fondue/commit/7409b82bd17c2cd220523ba543982737e152f36c), [`66ed807`](https://github.com/Frontify/fondue/commit/66ed8071068ece76e44b1583f41a0b8002a9774b), [`d6df217`](https://github.com/Frontify/fondue/commit/d6df2178dfb9f3f5a4bd0ea4843c2b5a181a1ce4), [`7bcaa1a`](https://github.com/Frontify/fondue/commit/7bcaa1a9a03aacbc31df41231a121d7ae9dca0d3), [`056f840`](https://github.com/Frontify/fondue/commit/056f840cf9743c3926e40bc4ee1f131d5406a77e), [`6e27664`](https://github.com/Frontify/fondue/commit/6e27664788d01d3deb813b8ff54b88a9021f91d9), [`157a973`](https://github.com/Frontify/fondue/commit/157a973c3677b1f46a9202aaa4d288be89498ee0), [`e65f3ea`](https://github.com/Frontify/fondue/commit/e65f3ea2cf67486e3dedf6111124ce513e69b394), [`7206d27`](https://github.com/Frontify/fondue/commit/7206d27f2c79cf6a7304655de318475f6d00f5af), [`c50adba`](https://github.com/Frontify/fondue/commit/c50adba1c64a7ccb7fd56e8cd44855d06c5607bd), [`add8b74`](https://github.com/Frontify/fondue/commit/add8b74449c70c93d37f40bfe22279ff6a930447), [`0fd2e6d`](https://github.com/Frontify/fondue/commit/0fd2e6d6d616d4392692abd0dc4e18f956d87db6), [`9b6a452`](https://github.com/Frontify/fondue/commit/9b6a452773883a485b221894cea4496708a679db), [`b4ed589`](https://github.com/Frontify/fondue/commit/b4ed58987d10864d1d2dffa1a74fcbeb70d1d5de), [`fe256cd`](https://github.com/Frontify/fondue/commit/fe256cdb1021418dde83fc68f3f89f27042e8f87), [`6b2684e`](https://github.com/Frontify/fondue/commit/6b2684ecd55a1105f21fba50d740a5fd9f960532), [`8589915`](https://github.com/Frontify/fondue/commit/8589915b529a3c088572697eb86e23401bc76a93), [`034b822`](https://github.com/Frontify/fondue/commit/034b8228998b3c5c18c06dad29d8c315751f1929), [`f22bdc8`](https://github.com/Frontify/fondue/commit/f22bdc859bbb40218f12097e92f51982705866ab), [`9c8b78a`](https://github.com/Frontify/fondue/commit/9c8b78a4e66a85c0e35d4bf2a2eb90318cd317d9), [`8deed44`](https://github.com/Frontify/fondue/commit/8deed4455d998eccc7b6119009dabb92529f2e2f), [`97e3b89`](https://github.com/Frontify/fondue/commit/97e3b893c9b5143fcc56ab79addc5cf7890493f2), [`3899388`](https://github.com/Frontify/fondue/commit/3899388e4e6e9e9344eab2ffd8c6dd28ad2410b3), [`58fdcd6`](https://github.com/Frontify/fondue/commit/58fdcd65f10db802bcebaa46d02c3449e17ed72b), [`f5c4140`](https://github.com/Frontify/fondue/commit/f5c4140e8c0050eb64f14dc70e6b8d9d4f0ac315), [`5607c0a`](https://github.com/Frontify/fondue/commit/5607c0a0aa704be8c1679b858b0d311455d04509), [`a46d5eb`](https://github.com/Frontify/fondue/commit/a46d5eb75809096b414130d125b487b79be2d80f), [`1b16542`](https://github.com/Frontify/fondue/commit/1b165420459e0e50370f693491db711b60a914ec), [`3f2bb4b`](https://github.com/Frontify/fondue/commit/3f2bb4bbe9cc68f0135d802f781c04ed7705f8ce), [`6e61bf7`](https://github.com/Frontify/fondue/commit/6e61bf758d1e77e7575d8caededc47849113abbd), [`6918851`](https://github.com/Frontify/fondue/commit/69188511317e8dfbc0b95a74aca849f5e344b275), [`5441e2a`](https://github.com/Frontify/fondue/commit/5441e2a3a7a9bdad8d8adc4f3da89e5590e43f9e), [`5305ffd`](https://github.com/Frontify/fondue/commit/5305ffdbe7315dd529f9ddf2c769bddc9d72547c), [`958e5f0`](https://github.com/Frontify/fondue/commit/958e5f08acc3598729855280350c977224423fb0), [`feb7138`](https://github.com/Frontify/fondue/commit/feb71389e4ffad7c83a3e364bd420c12173865a9), [`f428a52`](https://github.com/Frontify/fondue/commit/f428a528785ca7302ffbbd19549ee19bc9f1dd4e), [`c227dd9`](https://github.com/Frontify/fondue/commit/c227dd9ad33e483ccf356f77bef8eda7d4c0e21d), [`8d134e1`](https://github.com/Frontify/fondue/commit/8d134e1ec9dd723a9782bda0f15e1e8919dec3a2)]:
+  - @frontify/fondue-charts@10.0.0-rc.1
+  - @frontify/fondue-components@37.0.0-rc.1
+  - @frontify/fondue-rich-text-editor@0.1.0-rc.1
+  - @frontify/fondue-sdk@1.0.0-rc.1
+  - @frontify/fondue-tokens@6.0.0-rc.0
+
 ## 14.0.0-rc.0
 
 ### Patch Changes

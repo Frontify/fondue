@@ -1,0 +1,6 @@
+{"rule": "write-link-whole-target", "description": "drop only the target of a nested button kept whole when the target is an object that holds an unsafe address",
+"document": [{"type": "callout", "children": [{"type": "p", "children": [
+    {"type": "button", "url": "/page", "target": {"url": "javascript:alert(1)"}, "children": [{"text": "Lorem"}]}]}]}],
+"written": [{"type": "callout", "children": [{"type": "p", "children": [
+    {"type": "button", "url": "/page", "children": [{"text": "Lorem"}]}]}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0, 0, 0]}]}

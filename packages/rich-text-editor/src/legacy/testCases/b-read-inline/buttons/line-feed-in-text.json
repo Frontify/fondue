@@ -1,0 +1,4 @@
+{"rule": "read-button-kept-whole", "description": "read each line feed in a button as a space, keep one button and report it",
+"legacy": [{"type": "p", "children": [{"type": "button", "url": "/page", "children": [{"text": "Lorem\nipsum"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem ipsum", "link": {"href": "/page", "appearance": "primary", "openInNewTab": true}}]}],
+"outcome": "normalized", "diagnostics": [{"code": "button-line-break", "path": [0, 0]}]}

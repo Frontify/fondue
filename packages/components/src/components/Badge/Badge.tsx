@@ -65,9 +65,11 @@ export const Badge = ({
     variant = 'default',
 }: BadgeProps) => {
     const { t } = useTranslation();
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty aria-label falls back to the title
+    const accessibleName = ariaLabel || title;
 
     const commonProps = {
-        'aria-label': ariaLabel || title,
+        'aria-label': accessibleName,
         'data-component': 'badge',
         'data-disabled': disabled,
         'data-dismissable': !!onDismiss,
@@ -83,7 +85,7 @@ export const Badge = ({
     const dismissButton = onDismiss ? (
         <button
             type="button"
-            aria-label={t('Badge_dismiss', { label: ariaLabel || title || '' })}
+            aria-label={t('Badge_dismiss', { label: accessibleName ?? '' })}
             className={styles.dismiss}
             data-test-id={`${dataTestId}-dismiss`}
             disabled={disabled}
@@ -100,7 +102,7 @@ export const Badge = ({
             <div {...commonProps}>
                 <button
                     type="button"
-                    aria-label={ariaLabel || title}
+                    aria-label={accessibleName}
                     className={styles.inner}
                     disabled={disabled}
                     onClick={onClick}

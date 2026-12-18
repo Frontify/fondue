@@ -1,0 +1,5 @@
+{"rule": "write-align-passthrough", "description": "write the alignments start and end unchanged",
+"document": [{"type": "paragraph", "align": "start", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "align": "end", "children": [{"text": "ipsum"}]}],
+"written": [{"type": "p", "align": "start", "children": [{"text": "Lorem"}]},
+    {"type": "p", "align": "end", "children": [{"text": "ipsum"}]}]}

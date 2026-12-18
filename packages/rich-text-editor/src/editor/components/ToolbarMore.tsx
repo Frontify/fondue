@@ -16,6 +16,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
+
 import { MORE_ATTRIBUTE } from '../helpers/toolbarMarkers';
 import { useToolbarRoving } from '../hooks/useToolbarRoving';
 import styles from '../richTextEditor.module.scss';
@@ -212,10 +214,9 @@ const MoreButton = forwardRef<HTMLButtonElement, MoreButtonProps>(function MoreB
             size="small"
             aspect="square"
             emphasis="weak"
-            className={styles.more}
             aria-label={label}
         >
-            <IconDotsHorizontal size={20} />
+            <IconDotsHorizontal size={TOOLBAR_ICON_SIZE} />
         </Button>
     );
 });

@@ -62,7 +62,7 @@ describe('useRotatedLabel', () => {
             { wrapper },
         );
 
-        expect(result.current).toEqual(0);
+        expect(result.current).toBe(0);
         expect(updateMaxLabelHeightMock).not.toHaveBeenCalled();
         expect(updateFirstLabelOverflowsByMock).not.toHaveBeenCalled();
     });
@@ -86,7 +86,7 @@ describe('useRotatedLabel', () => {
             },
         );
 
-        expect(result.current).toEqual(0);
+        expect(result.current).toBe(0);
         expect(updateMaxLabelHeightMock).toHaveBeenCalled();
         expect(updateFirstLabelOverflowsByMock).toHaveBeenCalled();
         expect(updateMaxLabelHeightMock).toHaveBeenCalledTimes(1);
@@ -112,7 +112,7 @@ describe('useRotatedLabel', () => {
             { wrapper },
         );
 
-        expect(result.current).toEqual(315);
+        expect(result.current).toBe(315);
         expect(updateMaxLabelHeightMock).toHaveBeenCalledTimes(1);
         expect(updateFirstLabelOverflowsByMock).toHaveBeenCalledTimes(1);
         expect(updateMaxLabelHeightMock).toHaveBeenCalledWith(100);
@@ -136,7 +136,7 @@ describe('useRotatedLabel', () => {
             { wrapper },
         );
 
-        expect(result.current).toEqual(0);
+        expect(result.current).toBe(0);
         expect(updateMaxLabelHeightMock).toHaveBeenCalled();
         expect(updateFirstLabelOverflowsByMock).toHaveBeenCalled();
         expect(updateMaxLabelHeightMock).toHaveBeenCalledTimes(1);

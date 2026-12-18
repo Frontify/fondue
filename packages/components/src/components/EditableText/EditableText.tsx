@@ -58,7 +58,9 @@ export const EditableText = forwardRef<HTMLElement, EditableTextProps>(
         const handleFocus = (event: React.FocusEvent<HTMLElement>) => {
             valueOnFocusRef.current = event.currentTarget.textContent ?? '';
             setIsEditing(true);
-            rootRef.current?.setAttribute('data-show-focus-ring', String(!wasClickedRef.current));
+            if (rootRef.current) {
+                rootRef.current.dataset.showFocusRing = String(!wasClickedRef.current);
+            }
             const element = event.currentTarget;
             const range = document.createRange();
             range.selectNodeContents(element);
@@ -80,7 +82,9 @@ export const EditableText = forwardRef<HTMLElement, EditableTextProps>(
 
         const handleBlur = (event: React.FocusEvent<HTMLElement>) => {
             setIsEditing(false);
-            rootRef.current?.setAttribute('data-show-focus-ring', 'false');
+            if (rootRef.current) {
+                rootRef.current.dataset.showFocusRing = 'false';
+            }
             wasClickedRef.current = false;
             event.currentTarget.scrollLeft = 0;
             const currentValue = event.currentTarget.textContent ?? '';

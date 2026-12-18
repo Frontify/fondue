@@ -42,20 +42,20 @@ describe('getSVGTextDimensions', () => {
         expect(mockSVGElement.style).toHaveProperty('left');
         expect(mockSVGElement.style).toHaveProperty('width');
         expect(mockSVGElement.style).toHaveProperty('height');
-        expect(mockSVGElement.style.position).toEqual('absolute');
-        expect(mockSVGElement.style.top).toEqual('-100%');
-        expect(mockSVGElement.style.left).toEqual('-100%');
-        expect(mockSVGElement.style.width).toEqual('0');
-        expect(mockSVGElement.style.height).toEqual('0');
+        expect(mockSVGElement.style.position).toBe('absolute');
+        expect(mockSVGElement.style.top).toBe('-100%');
+        expect(mockSVGElement.style.left).toBe('-100%');
+        expect(mockSVGElement.style.width).toBe('0');
+        expect(mockSVGElement.style.height).toBe('0');
 
         // sets style on text element
         expect(mockTextElement).toHaveProperty('style');
         expect(mockTextElement).toHaveProperty('textContent');
         expect(mockTextElement.style).toHaveProperty('fontFamily');
         expect(mockTextElement.style).toHaveProperty('fontSize');
-        expect(mockTextElement.style.fontFamily).toEqual('sans-serif');
-        expect(mockTextElement.style.fontSize).toEqual('12px');
-        expect(mockTextElement.textContent).toEqual('Hello World');
+        expect(mockTextElement.style.fontFamily).toBe('sans-serif');
+        expect(mockTextElement.style.fontSize).toBe('12px');
+        expect(mockTextElement.textContent).toBe('Hello World');
 
         // returns expected dimensions
         expect(result).toEqual({ width: 72.65625, height: 16 });

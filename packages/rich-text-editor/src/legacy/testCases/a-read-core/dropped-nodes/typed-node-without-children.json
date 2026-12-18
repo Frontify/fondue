@@ -1,0 +1,4 @@
+{"rule": "code-invalid-node", "description": "drop a typed node with no children, with no special case for its type, and report it",
+"legacy": [{"type": "p", "children": [{"text": "a"}, {"type": "hardBreak", "marks": []}, {"text": "b"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "ab"}]}],
+"outcome": "normalized", "diagnostics": [{"code": "node-dropped", "path": [0, 1]}]}
