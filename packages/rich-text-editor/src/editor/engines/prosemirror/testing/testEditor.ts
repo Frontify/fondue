@@ -174,6 +174,16 @@ export const editorWith = (
 
             throw new Error(`"${text}" is not inside a ${type}`);
         },
+        /** Select, as a node, the block at `index` of the document, counted from 0. */
+        selectDocumentBlock: (index: number): void => {
+            let pos = 0;
+
+            for (let child = 0; child < index; child++) {
+                pos += view.state.doc.child(child).nodeSize;
+            }
+
+            selectNodeAt(pos);
+        },
         /** Select, as a node, the inline element that directly follows the first occurrence of `text`. */
         selectNodeAfter: (text: string): void => {
             selectNodeAt(findText(view.state.doc, text).to);

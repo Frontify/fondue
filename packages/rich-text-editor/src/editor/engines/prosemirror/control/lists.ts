@@ -18,7 +18,7 @@ import {
     TextSelection,
     type Transaction,
 } from 'prosemirror-state';
-import { findWrapping, Mapping, type Transform } from 'prosemirror-transform';
+import { findWrapping, Mapping } from 'prosemirror-transform';
 import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, PARAGRAPH, type PluginRegistry } from '#/core';
@@ -146,11 +146,11 @@ const joiningLists = (command: Command, itemTypeByList: Map<string, string>): Co
 
 /**
  * The range to wrap in `listType`. When only its blocks' type stops the wrapping and none is code, they become
- * paragraphs in `transform` first, keeping their carried attributes, as the legacy editor did. Null when no
- * wrapping fits; the caller then drops `transform`.
+ * paragraphs in `transaction` first, keeping their carried attributes, as the legacy editor did. Null when no
+ * wrapping fits; the caller then drops `transaction`.
  */
 export const rangeForList = (
-    transform: Transform,
+    transaction: Transaction,
     range: NodeRange,
     listType: PmNodeType,
     registry: PluginRegistry,
@@ -160,31 +160,33 @@ export const rangeForList = (
     }
 
     let holdsCode = false;
-    transform.doc.nodesBetween(range.start, range.end, (node) => {
+    transaction.doc.nodesBetween(range.start, range.end, (node) => {
         if (isCodeType(node.type)) {
             holdsCode = true;
         }
     });
-
     if (holdsCode) {
         return null;
     }
 
     const paragraphType = listType.schema.nodes[PARAGRAPH];
-
     if (!paragraphType) {
         return null;
     }
 
-    const stepsBefore = transform.steps.length;
-    transform.setBlockType(range.start, range.end, paragraphType, keepCarriedAttrs(registry, paragraphType, undefined));
+    const stepsBefore = transaction.steps.length;
+    transaction.setBlockType(
+        range.start,
+        range.end,
+        paragraphType,
+        keepCarriedAttrs(registry, paragraphType, undefined),
+    );
 
     // The range is of the document before the conversion, so only the conversion's own steps map it.
-    const conversion = transform.mapping.slice(stepsBefore);
-    const $from = transform.doc.resolve(conversion.map(range.$from.pos));
-    const $to = transform.doc.resolve(conversion.map(range.$to.pos));
+    const conversion = transaction.mapping.slice(stepsBefore);
+    const $from = transaction.doc.resolve(conversion.map(range.$from.pos));
+    const $to = transaction.doc.resolve(conversion.map(range.$to.pos));
     const wrapped = $from.blockRange($to);
-
     if (!wrapped || !findWrapping(wrapped, listType)) {
         return null;
     }
@@ -192,13 +194,13 @@ export const rangeForList = (
     return wrapped;
 };
 
-type ConvertListParams = { transform: Transform; list: NodeAt; listType: PmNodeType; itemType: PmNodeType };
+type ConvertListParams = { transaction: Transaction; list: NodeAt; listType: PmNodeType; itemType: PmNodeType };
 
 /**
- * Replaces `list` with one of `listType` holding the same items. False, with `transform` untouched, when an item
+ * Replaces `list` with one of `listType` holding the same items. False, with `transaction` untouched, when an item
  * or the list's parent cannot take the result.
  */
-const convertList = ({ transform, list, listType, itemType }: ConvertListParams): boolean => {
+const convertList = ({ transaction, list, listType, itemType }: ConvertListParams): boolean => {
     // One step: a check list holding bullet items (or the reverse)
     // is invalid content, so converting in two steps would throw.
     const items: PmNode[] = [];
@@ -218,14 +220,14 @@ const convertList = ({ transform, list, listType, itemType }: ConvertListParams)
     }
 
     const converted = listType.create(list.node.attrs, items);
-    const $list = transform.doc.resolve(list.pos);
+    const $list = transaction.doc.resolve(list.pos);
     const index = $list.index();
 
     if (!$list.parent.canReplaceWith(index, index + 1, listType, converted.marks)) {
         return false;
     }
 
-    transform.replaceWith(list.pos, list.pos + list.node.nodeSize, converted);
+    transaction.replaceWith(list.pos, list.pos + list.node.nodeSize, converted);
 
     return true;
 };
@@ -308,8 +310,6 @@ const touchedLists = (doc: PmNode, { from, to }: Span, itemTypeByList: Map<strin
     return parts;
 };
 
-type ToggleListParams = { listType: PmNodeType; itemType: PmNodeType; registry: PluginRegistry };
-
 /** Lifts the items `selection` covers one level out of their list, against `doc`; null when the lift does not apply. */
 const liftWithin = (itemType: PmNodeType, doc: PmNode, selection: Selection): Transaction | null => {
     // Created, not applied: no plugin can alter the document the lift is built against.
@@ -352,6 +352,8 @@ const keepSelection = ({ transaction, original, range, moved, itemTypeByList }: 
 
     transaction.setSelection(mapped);
 };
+
+type ToggleListParams = { listType: PmNodeType; itemType: PmNodeType; registry: PluginRegistry };
 
 /** Takes the items the range touches out of every list in it, as one transaction, or changes nothing. */
 const liftFromLists =
@@ -442,7 +444,7 @@ const gatherInList = (
                 // Only a wrap moves text; replacing a whole list keeps every position.
                 moved.appendMapping(transaction.mapping.slice(stepsBefore));
             } else if (block.node.type !== listType) {
-                fits = convertList({ transform: transaction, list: block, listType, itemType });
+                fits = convertList({ transaction, list: block, listType, itemType });
             }
 
             if (!fits) {
@@ -468,7 +470,7 @@ const convertInPlace = ({ listType, itemType, registry }: ToggleListParams, list
     const convert: Command = (state, dispatch) => {
         const transaction = state.tr;
 
-        if (!convertList({ transform: transaction, list, listType, itemType })) {
+        if (!convertList({ transaction, list, listType, itemType })) {
             return false;
         }
 
@@ -499,10 +501,10 @@ const toggleList =
         }
 
         // Only whether the range is in a list decides; the list acted on is the innermost one at its start.
-        const inList = findList(range.$from, itemTypeByList, blocks.depth) !== null;
+        const rangeInsideList = findList(range.$from, itemTypeByList, blocks.depth) !== null;
         let current: NodeAt | null = null;
 
-        if (inList) {
+        if (rangeInsideList) {
             current = findList(range.$from, itemTypeByList, range.$from.depth);
         }
 

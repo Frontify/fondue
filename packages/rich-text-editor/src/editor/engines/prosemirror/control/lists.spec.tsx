@@ -7,6 +7,7 @@ import { AllSelection, NodeSelection } from 'prosemirror-state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { defineBlock, defineContent, definePlugin, PARAGRAPH, type RteBlockNode, type RtePlugin } from '#/core';
+import { tablePlugin } from '#/plugins';
 
 import {
     destroyEditors,
@@ -66,9 +67,6 @@ const steps = (...texts: string[]) => rows('stepList', ...texts);
 afterEach(destroyEditors);
 
 const tag = { type: 'tag', name: 'Ada' };
-
-/** Where the divider starts in a document of the list `bullets('a')` and then the divider: the list is 7 long. */
-const DIVIDER_AFTER_LIST_A = 7;
 
 describe('toggling a list', () => {
     it('wraps the paragraph at the caret', () => {
@@ -505,9 +503,7 @@ describe('toggling a list', () => {
 
         it('changes nothing when only a divider is selected', () => {
             const editor = editorWith([...shipped('horizontal-rule'), ...plugins], [bullets('a'), { type: 'divider' }]);
-            editor.view.dispatch(
-                editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, DIVIDER_AFTER_LIST_A)),
-            );
+            editor.selectDocumentBlock(1);
 
             editor.api.lists.toggle('bulletList');
 
@@ -534,6 +530,17 @@ describe('toggling a list', () => {
             const { doc, selection } = editor.view.state;
             expect(editor.stored()).toEqual([bullets('a', 'b')]);
             expect(doc.textBetween(selection.from, selection.to, ' ')).toBe('a');
+        });
+
+        it('changes nothing when Select All covers a table', () => {
+            const cell = { type: 'tableCell', colspan: 1, rowspan: 1, children: [paragraph(text('b'))] };
+            const table = { type: 'table', children: [{ type: 'tableRow', children: [cell] }] };
+            const editor = editorWith([tablePlugin(), ...plugins], [paragraph(text('a')), table]);
+            editor.selectAll();
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.onDocChange).not.toHaveBeenCalled();
         });
 
         it('is one undo step', () => {
