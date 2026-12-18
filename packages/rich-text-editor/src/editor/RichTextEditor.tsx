@@ -64,15 +64,11 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      */
     id?: string;
     /**
-     * The document to show: one handed back from `onChange` changes nothing,
-     * any other is applied as a change that keeps the caret and undo history.
-     * Never mutate a document once passed.
+     * The document to show. One handed back from `onChange` changes nothing;
+     * any other replaces only what changed, so a caret outside the change stays
+     * put, and clears the undo history. Never mutate a document once passed.
      */
     value?: RteDocumentOf<TBlock>;
-    /**
-     * Called with the new document after each edit. Unchanged blocks are the
-     * same objects as before, so replace a block to change it, never mutate it.
-     */
     onChange?: (value: RteDocumentOf<TBlock>) => void;
     /**
      * The plugins to mount (e.g. `defaultPlugins`, extended or reduced as
@@ -131,7 +127,6 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      * Puts the caret before the first text or after the last when the editor first mounts, and scrolls to it.
      * Use it only when the person opened the editor (a Reply or Edit button), never on page load.
      * Left out, the editor takes no focus. Ignored while `readonly` and when editing turns on later.
-     * A later `value` with other content moves the selection to the document's end.
      */
     autoFocus?: FocusPosition;
     /**
@@ -159,8 +154,7 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      * The editor lost focus, handed the document as it stands: the hook to
      * commit on instead of every keystroke. Fires once focus has left the
      * editor: moving into its toolbar or a plugin's UI (the link flyout's
-     * fields, a mention being typed) is still inside. Never mutate the
-     * document, as with `onChange`.
+     * fields, a mention being typed) is still inside.
      */
     onBlur?: (value: RteDocumentOf<TBlock>) => void;
     /**

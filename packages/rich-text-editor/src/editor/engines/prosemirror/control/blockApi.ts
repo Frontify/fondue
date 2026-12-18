@@ -14,7 +14,6 @@ import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/core';
 
-import { setChangedAttributes } from '../attributes';
 import { inlineFromEngine } from '../schema/documentConversion';
 import { isCodeType } from '../schema/nodeKinds';
 import { warnUnknownType } from '../schema/warnings';
@@ -30,7 +29,13 @@ const applyToTextBlocks = (view: EditorView, dispatch: Dispatch, attributes: Rec
     view.state.doc.nodesBetween(from, to, (node, pos) => {
         if (node.isTextblock) {
             // Undeclared attributes are ignored, so mixed selections are safe.
-            setChangedAttributes(transaction, { pos, node }, attributes);
+            // Unchanged blocks are skipped so a no-op adds no undo step.
+            const hasChange = Object.entries(attributes).some(
+                ([name, value]) => name in node.attrs && (node.attrs[name] ?? null) !== (value ?? null),
+            );
+            if (hasChange) {
+                transaction.setNodeMarkup(pos, undefined, { ...node.attrs, ...attributes });
+            }
         }
     });
     if (transaction.docChanged) {

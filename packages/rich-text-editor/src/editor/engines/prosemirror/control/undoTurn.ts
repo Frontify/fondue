@@ -8,8 +8,6 @@ import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi } from '#/core';
 
-import { APPENDED_TRANSACTION } from '../schema/transactionMeta';
-
 import { type Dispatch } from './dispatch';
 
 /** Takes a typing rewrite back first, as Backspace right after one does; Mod-z runs it too. */
@@ -31,6 +29,9 @@ export const createHistoryApi = (getView: () => EditorView): EditorControlApi['h
 
 /** The commands of one synchronous turn: none changed the document yet, or the first change the rest join. */
 type TurnState = { kind: 'idle' } | { kind: 'joined'; first: Transaction };
+
+/** prosemirror-history joins a transaction carrying this meta into the undo step of the one it names. */
+const APPENDED_TRANSACTION_META = 'appendedTransaction';
 
 /** Every change a turn's commands make is one undo step, so a plugin needs no call of its own to group them. */
 export const createTurnDispatch = (getView: () => EditorView): Dispatch => {
@@ -55,7 +56,7 @@ export const createTurnDispatch = (getView: () => EditorView): Dispatch => {
                 break;
             }
             case 'joined': {
-                transaction.setMeta(APPENDED_TRANSACTION, turnState.first);
+                transaction.setMeta(APPENDED_TRANSACTION_META, turnState.first);
                 break;
             }
         }

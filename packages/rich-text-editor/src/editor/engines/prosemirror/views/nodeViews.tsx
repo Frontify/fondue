@@ -21,7 +21,6 @@ import {
     type PluginRegistry,
 } from '#/core';
 
-import { setChangedAttributes } from '../attributes';
 import { markValueOf, VALUE_ATTR } from '../schema/documentConversion';
 
 import { ContentHole, wrapper } from './contentHole';
@@ -176,9 +175,7 @@ class ReactBlockView extends ReactNodeView<Record<string, unknown>> {
     protected store(value: Record<string, unknown>): void {
         const pos = this.pos();
         if (pos !== undefined) {
-            const transaction = this.view.state.tr;
-            setChangedAttributes(transaction, { pos, node: this.node }, value);
-            this.view.dispatch(transaction);
+            this.view.dispatch(this.view.state.tr.setNodeMarkup(pos, undefined, { ...this.node.attrs, ...value }));
         }
     }
 
@@ -279,7 +276,7 @@ class ReactInlineView extends ReactNodeView<Record<string, unknown> | null> {
     protected store(value: Record<string, unknown>): void {
         const pos = this.pos();
         if (pos !== undefined) {
-            this.view.dispatch(this.view.state.tr.setNodeAttribute(pos, VALUE_ATTR, value));
+            this.view.dispatch(this.view.state.tr.setNodeMarkup(pos, undefined, { [VALUE_ATTR]: value }));
         }
     }
 

@@ -3,8 +3,7 @@
 // @vitest-environment happy-dom
 
 import { redo, undo, undoDepth } from 'prosemirror-history';
-import { Node as PmNode } from 'prosemirror-model';
-import { NodeSelection, TextSelection } from 'prosemirror-state';
+import { TextSelection } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -26,18 +25,10 @@ import { type MountOptions } from '#/editor/port';
 import { mountEditorForTests } from './editing';
 import { type FrameScheduler } from './hostSync';
 import { toEngineDocument } from './schema/documentConversion';
-import { type BlockInput, destroyEditors, editorWith } from './testing/testEditor';
-
-// Checked independently of the source: the character the spec expects for an inline atom in text.
-const INLINE_ATOM_STAND_IN = '￼';
+import { destroyEditors, editorWith } from './testing/testEditor';
 
 const COMPOSITION_START = 'compositionstart';
 const COMPOSITION_END = 'compositionend';
-
-const LONG_DOCUMENT_LENGTH = 600;
-
-/** Far fewer comparisons than the square of the long document's length. */
-const LONG_DOCUMENT_COMPARISON_BUDGET = 50_000;
 
 /**
  * The controlled-`value` protocol: a host hands back the document it was given,
@@ -112,13 +103,6 @@ const styledPlugin: RtePlugin = definePlugin({
     }),
 });
 
-const tonePlugin: RtePlugin = definePlugin({
-    id: 'tone',
-    content: defineContent({
-        blockAttributes: { tone: { style: (value) => ({ color: value }) } },
-    }),
-});
-
 const listsPlugin: RtePlugin = definePlugin({
     id: 'lists',
     content: defineContent({
@@ -174,6 +158,7 @@ const mount = (initialDoc: RteDocumentOf, { placeholder = '', attributes = {}, f
     const container = window.document.createElement('div');
     window.document.body.append(container);
     const onDocChange = vi.fn<(doc: RteDocumentOf) => void>();
+    const onDocApplied = vi.fn<(doc: RteDocumentOf) => void>();
 
     const { mounted: live, view } = mountEditorForTests(
         {
@@ -184,7 +169,7 @@ const mount = (initialDoc: RteDocumentOf, { placeholder = '', attributes = {}, f
             attributes,
             placeholderClassName: 'placeholder',
             onDocChange,
-            onDocApplied: () => {},
+            onDocApplied,
             onStateChange: () => {},
             viewPortals: { set: () => {}, delete: () => {} },
         },
@@ -202,7 +187,7 @@ const mount = (initialDoc: RteDocumentOf, { placeholder = '', attributes = {}, f
         return lastCall[0];
     };
 
-    return { handle, onDocChange, stored, live, view, container };
+    return { handle, onDocChange, onDocApplied, stored, live, view, container };
 };
 
 afterEach(() => {
@@ -285,54 +270,6 @@ describe('a document set by the host', () => {
             handle.setDoc(paragraphs('XYabcdef'));
 
             expect(caretAt(view)).toEqual({ block: 'XYabcdef', offset: 6 });
-        });
-
-        it('never leaves the caret inside a character the change ends in', () => {
-            const changes: [string, string][] = [
-                ['xyb́', 'zć'],
-                ['hi \u{1F469}‍\u{1F467}', 'yo \u{1F468}‍\u{1F467}'],
-            ];
-
-            for (const [before, after] of changes) {
-                const { handle, view } = mount(paragraphs(before));
-                placeCaret(view, 2);
-
-                handle.setDoc(paragraphs(after));
-
-                expect(view.state.doc.textContent).toBe(after);
-                expect(caretAt(view)).toEqual({ block: after, offset: after.length });
-            }
-        });
-
-        it('counts an inline element as one character when keeping the caret out of one', () => {
-            const withTag = (text: string): RteDocumentOf => ({
-                version: 1,
-                blocks: [{ type: PARAGRAPH, children: [{ text: 'x' }, { type: 'tag', name: 't' }, { text }] }],
-            });
-            const { handle, view } = mount(withTag('yb́'));
-            placeCaret(view, 4);
-
-            handle.setDoc(withTag('zć'));
-
-            expect(view.state.selection.$from.parentOffset).toBe(5);
-        });
-
-        it('keeps an inline element selected when the host changes only its value', () => {
-            const withTag = (name: string): RteDocumentOf => ({
-                version: 1,
-                blocks: [{ type: PARAGRAPH, children: [{ text: 'a' }, { type: 'tag', name }, { text: 'b' }] }],
-            });
-            const { handle, view } = mount(withTag('t'));
-            view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 2)));
-
-            handle.setDoc(withTag('u'));
-
-            const { selection } = view.state;
-            if (!(selection instanceof NodeSelection)) {
-                throw new TypeError('The selection is no longer on the inline element.');
-            }
-
-            expect(selection.node.attrs.value).toEqual({ name: 'u' });
         });
 
         it('applies a change that turns an inline element into text', () => {
@@ -437,70 +374,28 @@ describe('a document set by the host', () => {
         expect(stored()).toEqual(paragraph('typed mine'));
     });
 
-    it('leaves nothing to undo when it replaces the text the user typed', () => {
-        const { handle, view } = mount(emptyDocument());
-        handle.api.insertText('hi');
+    it('leaves nothing to undo or redo once it has replaced what the user typed', () => {
+        const { handle, view } = mount(paragraph('mine'));
+        handle.api.insertText('one ');
+        handle.api.insertText('two ');
+        undo(view.state, view.dispatch);
 
         handle.setDoc(paragraph('from the host'));
 
         expect(undoDepth(view.state)).toBe(0);
         expect(undo(view.state, view.dispatch)).toBe(false);
+        expect(redo(view.state, view.dispatch)).toBe(false);
         expect(view.state.doc.textContent).toBe('from the host');
     });
 
-    it('keeps a bold the host set when the user undoes the bold they set on the same text', () => {
-        const { handle, view } = mount(paragraph('hello world'));
-        const bold = view.state.schema.marks.bold;
-        if (!bold) {
-            throw new Error('no bold mark');
-        }
+    it('keeps the history of what the user types after it', () => {
+        const { handle, view } = mount(paragraph('mine'));
+        handle.setDoc(paragraph('from the host'));
 
-        view.dispatch(view.state.tr.addMark(7, 12, bold.create()));
-        const fromHost: RteDocumentOf = {
-            version: 1,
-            blocks: [{ type: PARAGRAPH, children: [{ text: 'hello ' }, { text: 'WORld', bold: true }] }],
-        };
-
-        handle.setDoc(fromHost);
+        handle.api.insertText('typed ');
         undo(view.state, view.dispatch);
 
-        expect(handle.document()).toEqual(fromHost);
-    });
-
-    it('keeps undo for typing the host only inserted text next to, then changed that text again', () => {
-        const { handle, view } = mount(paragraph('ab'));
-        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 3)));
-        handle.api.insertText('X');
-
-        handle.setDoc(paragraph('abXY'));
-        handle.setDoc(paragraph('abXZ'));
-        undo(view.state, view.dispatch);
-
-        expect(view.state.doc.textContent).toBe('abZ');
-    });
-
-    it('leaves the host change in place when the user undoes an edit in another block', () => {
-        const { handle, view } = mount({
-            version: 1,
-            blocks: [
-                { type: PARAGRAPH, children: [{ text: 'one' }] },
-                { type: PARAGRAPH, children: [{ text: 'two' }] },
-            ],
-        });
-        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 4)));
-        handle.api.insertText('X');
-
-        handle.setDoc({
-            version: 1,
-            blocks: [
-                { type: PARAGRAPH, children: [{ text: 'oneX' }] },
-                { type: PARAGRAPH, children: [{ text: 'TWO' }] },
-            ],
-        });
-        undo(view.state, view.dispatch);
-
-        expect(view.state.doc.child(0).textContent).toBe('one');
-        expect(view.state.doc.child(1).textContent).toBe('TWO');
+        expect(view.state.doc.textContent).toBe('from the host');
     });
 
     it('applies a reset to a document the editor reported before, and edits that after', () => {
@@ -558,203 +453,6 @@ describe('a document set by the host', () => {
         handle.setDoc(docC);
 
         expect(view.state.doc.textContent).toBe('acd');
-    });
-});
-
-describe('a document set by the host that changes the blocks around the caret', () => {
-    // A block with flat plugin attributes is outside the typed document, so the cast is only a test-side widening.
-    const blocksOf = (...blocks: BlockInput[]): RteDocumentOf => ({ version: 1, blocks }) as unknown as RteDocumentOf;
-    const text = (value: string): BlockInput => ({ type: PARAGRAPH, children: [{ text: value }] });
-    const caretAt = (view: EditorView) => ({
-        block: view.state.selection.$from.parent.textContent,
-        offset: view.state.selection.$from.parentOffset,
-    });
-    const caretIn = (view: EditorView, needle: string, offset: number) => {
-        let position = -1;
-        view.state.doc.descendants((node, at) => {
-            if (node.isTextblock && node.textContent === needle) {
-                position = at + 1 + offset;
-            }
-
-            return position === -1;
-        });
-
-        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, position)));
-    };
-
-    it('keeps the caret in its block when the host only restyles it', () => {
-        const { view, editor } = editorWith([styledPlugin], [text('one'), text('two')]);
-        caretIn(view, 'one', 2);
-
-        editor.setDoc(blocksOf({ type: 'styled', style: 'large', children: [{ text: 'one' }] }, text('two')));
-
-        expect(view.state.doc.child(0).type.name).toBe('styled');
-        expect(caretAt(view)).toEqual({ block: 'one', offset: 2 });
-    });
-
-    it('keeps the caret in its block when the host inserts a block with the same text before it', () => {
-        const styledBlock: BlockInput = { type: 'styled', style: 'large', children: [{ text: 'T' }] };
-        const { view, editor } = editorWith([styledPlugin], [styledBlock, text('x')]);
-        caretIn(view, 'T', 1);
-
-        editor.setDoc(blocksOf(text('T'), styledBlock, text('x')));
-
-        expect(view.state.selection.$from.index(0)).toBe(1);
-        expect(view.state.selection.$from.parent.type.name).toBe('styled');
-    });
-
-    it('leaves the caret and undo in a block between two the host changes', () => {
-        const { view, editor } = editorWith([], [text('a'), text('b'), text('c')]);
-        caretIn(view, 'b', 1);
-        view.dispatch(view.state.tr.insertText('X'));
-
-        editor.setDoc(blocksOf(text('A'), text('bX'), text('C')));
-
-        expect(caretAt(view)).toEqual({ block: 'bX', offset: 2 });
-        undo(view.state, view.dispatch);
-        expect(view.state.doc.textContent).toBe('AbC');
-    });
-
-    it('leaves the caret alone in a long document when the host inserts a block far from it', () => {
-        const texts = Array.from({ length: LONG_DOCUMENT_LENGTH }, (_, index) => `block ${index}`);
-        const { view, editor } = editorWith([], texts.map(text));
-        caretIn(view, 'block 599', 1);
-
-        editor.setDoc(blocksOf(...texts.slice(0, 300).map(text), text('new'), ...texts.slice(300).map(text)));
-
-        expect(view.state.doc.childCount).toBe(LONG_DOCUMENT_LENGTH + 1);
-        expect(caretAt(view)).toEqual({ block: 'block 599', offset: 1 });
-    });
-
-    it('leaves the caret and undo alone mid-document when the host changes both ends of a long one', () => {
-        const texts = Array.from({ length: LONG_DOCUMENT_LENGTH }, (_, index) => `block ${index}`);
-        const { view, editor } = editorWith([], texts.map(text));
-        caretIn(view, 'block 300', 1);
-        view.dispatch(view.state.tr.insertText('X'));
-
-        editor.setDoc(
-            blocksOf(
-                text('new'),
-                ...texts.slice(0, 300).map(text),
-                text('bXlock 300'),
-                ...texts.slice(301, 599).map(text),
-                text('last'),
-            ),
-        );
-
-        expect(caretAt(view)).toEqual({ block: 'bXlock 300', offset: 2 });
-        undo(view.state, view.dispatch);
-        expect(view.state.doc.child(301).textContent).toBe('block 300');
-    });
-
-    it('keeps the caret in its block when the host changes every block of a long document, in a few steps', () => {
-        const texts = Array.from({ length: LONG_DOCUMENT_LENGTH }, (_, index) => `block ${index}`);
-        const { view, editor } = editorWith([], texts.map(text));
-        caretIn(view, 'block 300', 3);
-        const dispatch = vi.spyOn(view, 'dispatch');
-
-        editor.setDoc(blocksOf(...texts.map((value) => text(value.toUpperCase()))));
-
-        expect(view.state.doc.child(599).textContent).toBe('BLOCK 599');
-        expect(caretAt(view)).toEqual({ block: 'BLOCK 300', offset: 5 });
-        expect(dispatch.mock.calls[0]?.[0].steps.length).toBeLessThanOrEqual(3);
-    });
-
-    it('replaces a long document with a longer one without comparing every block with every other', () => {
-        const { view, editor } = editorWith(
-            [],
-            Array.from({ length: LONG_DOCUMENT_LENGTH }, (_, index) => text(`old ${index}`)),
-        );
-        const compare = vi.spyOn(PmNode.prototype, 'eq');
-
-        editor.setDoc(
-            blocksOf(...Array.from({ length: LONG_DOCUMENT_LENGTH + 1 }, (_, index) => text(`new ${index}`))),
-        );
-
-        const compared = compare.mock.calls.length;
-        compare.mockRestore();
-
-        expect(view.state.doc.childCount).toBe(LONG_DOCUMENT_LENGTH + 1);
-        expect(compared).toBeLessThan(LONG_DOCUMENT_COMPARISON_BUDGET);
-    });
-
-    it('keeps a host restyle when the user undoes their own change to the same block', () => {
-        const { view, editor, api } = editorWith([styledPlugin, tonePlugin], [text('one'), text('two')]);
-        caretIn(view, 'one', 1);
-        api.blocks.updateAttributes({ tone: 'red' });
-
-        editor.setDoc(
-            blocksOf({ type: 'styled', style: 'large', tone: 'red', children: [{ text: 'one' }] }, text('two')),
-        );
-        undo(view.state, view.dispatch);
-
-        expect(view.state.doc.child(0).type.name).toBe('styled');
-    });
-
-    it('undoes only the attribute the user changed when the host changed another on the same block', () => {
-        const styledBlock = (style: string, tone?: string): BlockInput => {
-            const block: BlockInput = { type: 'styled', style, children: [{ text: 'one' }] };
-            if (tone !== undefined) {
-                block.tone = tone;
-            }
-
-            return block;
-        };
-        const { view, editor, api } = editorWith([styledPlugin, tonePlugin], [styledBlock('large')]);
-        caretIn(view, 'one', 1);
-        api.blocks.updateAttributes({ tone: 'red' });
-
-        editor.setDoc(blocksOf(styledBlock('small', 'red')));
-        undo(view.state, view.dispatch);
-
-        expect(view.state.doc.child(0).attrs.style).toBe('small');
-        expect(view.state.doc.child(0).attrs.tone ?? null).toBeNull();
-    });
-
-    it('keeps the tone the host set when the user undoes the tone they set on the same block', () => {
-        const styledBlock = (tone?: string): BlockInput => {
-            const block: BlockInput = { type: 'styled', style: 'large', children: [{ text: 'one' }] };
-            if (tone !== undefined) {
-                block.tone = tone;
-            }
-
-            return block;
-        };
-        const { view, editor, api } = editorWith([styledPlugin, tonePlugin], [styledBlock()]);
-        caretIn(view, 'one', 1);
-        api.blocks.updateAttributes({ tone: 'red' });
-
-        editor.setDoc(blocksOf(styledBlock('blue')));
-        undo(view.state, view.dispatch);
-
-        expect(view.state.doc.child(0).attrs.tone).toBe('blue');
-    });
-
-    it('keeps the caret in a to-do the host ticks', () => {
-        const todo = (checked: boolean): BlockInput => ({
-            type: 'checkableList',
-            children: [{ type: 'checkEntry', checked, children: [text('task')] }],
-        });
-        const { view, editor } = editorWith([checkablePlugin], [todo(false), text('after')]);
-        caretIn(view, 'task', 2);
-
-        editor.setDoc(blocksOf(todo(true), text('after')));
-
-        expect(view.state.doc.child(0).child(0).attrs.checked).toBe(true);
-        expect(caretAt(view)).toEqual({ block: 'task', offset: 2 });
-    });
-
-    it('keeps the caret in its list item when the host removes an item before it', () => {
-        const list = (...items: string[]): BlockInput => ({
-            type: 'list',
-            children: items.map((item) => ({ type: 'listEntry', children: [text(item)] })),
-        });
-        const { view, editor } = editorWith([listsPlugin], [list('a', 'b', 'c')]);
-        caretIn(view, 'c', 1);
-
-        editor.setDoc(blocksOf(list('b', 'c')));
-
-        expect(caretAt(view)).toEqual({ block: 'c', offset: 1 });
     });
 });
 
@@ -880,29 +578,6 @@ describe('a document set by the host while the editor holds more than it reporte
         return count;
     };
 
-    it('leaves an open draft alone in a block the host did not change, even handed back as a copy', () => {
-        const blocks = (second: string): RteDocumentOf => ({
-            version: 1,
-            blocks: [
-                { type: PARAGRAPH, children: [{ text: 'ab' }] },
-                { type: PARAGRAPH, children: [{ text: second }] },
-            ],
-        });
-        const { handle, view } = mount(blocks('cd'));
-        const tag = view.state.schema.nodes.tag;
-        if (!tag) {
-            throw new Error('no tag node');
-        }
-
-        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 2)));
-        view.dispatch(view.state.tr.replaceSelectionWith(tag.create({ value: null }), false));
-
-        handle.setDoc(blocks('CD'));
-
-        expect(drafts(view)).toBe(1);
-        expect(view.state.doc.child(1).textContent).toBe('CD');
-    });
-
     it('leaves an open draft, and the caret, alone when it is an echo of what is there', () => {
         const { handle, view, stored } = withDraft();
         const caret = view.state.selection.from;
@@ -932,6 +607,23 @@ describe('a document set by the host while the editor holds more than it reporte
         expect(view.state.doc.textContent).toBe('abc');
         expect(view.state.selection.from).toBe(caret);
         expect(onDocChange).not.toHaveBeenCalled();
+    });
+
+    it('dispatches nothing for an echo of a reported document', () => {
+        const { handle, view, stored, onDocApplied } = mount(emptyDocument());
+        handle.api.insertText('typed');
+        const reported = stored();
+        const { state } = view;
+        const { selection } = state;
+        const dispatch = vi.spyOn(view, 'dispatch');
+        onDocApplied.mockClear();
+
+        handle.setDoc(reported);
+
+        expect(dispatch).not.toHaveBeenCalled();
+        expect(view.state.doc).toBe(state.doc);
+        expect(view.state.selection).toBe(selection);
+        expect(onDocApplied).not.toHaveBeenCalled();
     });
 
     it('lets typing continue after a late echo', () => {
@@ -1243,31 +935,9 @@ describe('a document set by the host, over generated documents', () => {
         return copy;
     };
 
-    const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-
-    /** A random caret position inside a text block, on a character boundary. */
-    const caretPosition = (random: Random, view: EditorView): number => {
-        const places: number[] = [];
-        view.state.doc.descendants((node, position) => {
-            if (node.isTextblock) {
-                const text = node.textBetween(0, node.content.size, undefined, INLINE_ATOM_STAND_IN);
-
-                for (const { index } of graphemes.segment(text)) {
-                    places.push(position + 1 + index);
-                }
-
-                places.push(position + 1 + node.content.size);
-            }
-
-            return true;
-        });
-
-        return pick(random, places);
-    };
-
     const seeds = Array.from({ length: SEED_COUNT }, (_, index) => index + 1);
 
-    it.each(seeds)('lands on exactly the new document, the caret on a character boundary (seed %i)', (seed) => {
+    it.each(seeds)('lands on exactly the new document (seed %i)', (seed) => {
         const random = seeded(seed);
         const before = generate(random);
         let after: GeneratedDocument;
@@ -1288,19 +958,11 @@ describe('a document set by the host, over generated documents', () => {
             toDocument(before).blocks,
         );
         const { view, onDocChange } = editor;
-        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, caretPosition(random, view))));
 
         editor.editor.setDoc(toDocument(after));
 
         expect(view.state.doc.eq(toEngineDocument(toDocument(after), view.state.schema))).toBe(true);
         expect(onDocChange).not.toHaveBeenCalled();
-
-        const { $head } = view.state.selection;
-        expect($head.parent.isTextblock).toBe(true);
-
-        const text = $head.parent.textBetween(0, $head.parent.content.size, undefined, INLINE_ATOM_STAND_IN);
-        const character = graphemes.segment(text).containing($head.parentOffset);
-        expect(character?.index ?? text.length).toBe($head.parentOffset);
     });
 });
 

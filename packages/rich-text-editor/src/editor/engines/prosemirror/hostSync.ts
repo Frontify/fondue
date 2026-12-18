@@ -1,16 +1,16 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type Schema } from 'prosemirror-model';
+import { history } from 'prosemirror-history';
+import { type Node as PmNode, type Schema } from 'prosemirror-model';
+import { type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
 import { type RteDocumentOf } from '#/core';
 import { type MountOptions } from '#/editor/port';
 
 import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOver, recordReport } from './hostRecord';
-import { rootExtrasOf, toEngineDocument, toRteDocument } from './schema/documentConversion';
+import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
 import { HOST_DOC } from './schema/transactionMeta';
-import { syncDocument } from './syncDocument';
-import { dispatchOutsideHistory } from './userEdits';
 
 /** Schedules the next try of a host document held while text is composed. */
 export type FrameScheduler = {
@@ -25,7 +25,6 @@ export type HostSyncOptions = {
     frames: FrameScheduler;
     onDocChange: MountOptions['onDocChange'];
     onDocApplied: MountOptions['onDocApplied'];
-    onStateChange: MountOptions['onStateChange'];
 };
 
 export type HostSync = {
@@ -37,6 +36,42 @@ export type HostSync = {
     destroy: () => void;
 };
 
+/** Makes the transaction leave the undo history empty, so undo never reaches back over a host change. */
+const forgetHistory = (view: EditorView, transaction: Transaction): void => {
+    // prosemirror-history does not export its plugin key or its empty state, so both are read from a fresh plugin.
+    const { key, state } = history().spec;
+    if (key === undefined || state === undefined || key.getState(view.state) === undefined) {
+        throw new Error('The editor has no history plugin to clear.');
+    }
+
+    const historyState: unknown = state.init({}, view.state);
+    transaction.setMeta(key, { historyState });
+};
+
+/** Replaces only what differs from `next`, so a selection outside the change keeps its place. */
+const replaceChangedRange = (view: EditorView, next: PmNode): void => {
+    const current = view.state.doc;
+    const start = current.content.findDiffStart(next.content);
+    const ends = current.content.findDiffEnd(next.content);
+    if (start === null || ends === null) {
+        return;
+    }
+
+    let { a: endA, b: endB } = ends;
+
+    // Neighbouring repeats can make the end fall before the start; ProseMirror's own diff moves both ends the same way.
+    const overlap = start - Math.min(endA, endB);
+    if (overlap > 0) {
+        endA += overlap;
+        endB += overlap;
+    }
+
+    const transaction = view.state.tr.replace(start, endA, next.slice(start, endB));
+    transaction.setMeta(HOST_DOC, true);
+    forgetHistory(view, transaction);
+    view.dispatch(transaction);
+};
+
 /** The value protocol between the host and the view: what was reported, what the host handed back, and when to apply it. */
 export const createHostSync = ({
     getView,
@@ -45,7 +80,6 @@ export const createHostSync = ({
     frames,
     onDocChange,
     onDocApplied,
-    onStateChange,
 }: HostSyncOptions): HostSync => {
     let record = createHostRecord(initialDoc);
     // The order each document was reported in, which tells an echo from a reset.
@@ -59,14 +93,11 @@ export const createHostSync = ({
         rootExtras = rootExtrasOf(doc);
 
         const view = getView();
-        const transaction = view.state.tr;
-        syncDocument(transaction, toEngineDocument(doc, schema));
+        const next = toEngineDocument(doc, schema);
 
-        if (transaction.docChanged) {
-            transaction.setMeta(HOST_DOC, true);
-            if (dispatchOutsideHistory(view, transaction)) {
-                onStateChange();
-            }
+        // Drafts (an inline still being made) are in no document the host holds; an echo of what is there leaves them alone.
+        if (!withoutDrafts(next).eq(withoutDrafts(view.state.doc))) {
+            replaceChangedRange(view, next);
         }
 
         record = recordAgreed(record, doc);
@@ -107,7 +138,7 @@ export const createHostSync = ({
                 return;
             case 'apply':
                 applyDoc(doc);
-                return;
+                break;
         }
     };
 

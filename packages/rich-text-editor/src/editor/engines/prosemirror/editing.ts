@@ -22,7 +22,6 @@ import { toEngineDocument } from './schema/documentConversion';
 import { copiedExtrasPlugin } from './schema/extraAttributes';
 import { buildSchema } from './schema/schema';
 import { HOST_DOC } from './schema/transactionMeta';
-import { userEditsPlugin } from './userEdits';
 import { createEditViewStore } from './views/editViews';
 import { createMarkViews, createNodeViews } from './views/nodeViews';
 import { type OpenEditors } from './views/openEditors';
@@ -131,7 +130,6 @@ const mount = (
         frames,
         onDocChange,
         onDocApplied,
-        onStateChange,
     });
 
     // 3. The view: node/mark views, clipboard, the initial state, and the
@@ -164,7 +162,6 @@ const mount = (
             plugins: [
                 ...keystrokePipeline(registry, schema, api),
                 copiedExtrasPlugin(),
-                userEditsPlugin(),
                 soleBlockPlugin(),
                 placeholderPlugin(() => currentPlaceholder, placeholderClassName),
                 textDirectionPlugin(),
