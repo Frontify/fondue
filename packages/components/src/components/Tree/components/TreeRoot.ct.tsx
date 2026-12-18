@@ -2110,18 +2110,6 @@ const dragOverA2AtChevronOfA = async ({ component, page }: DragOverA2Params) => 
 test.describe('TreeRoot drag line follows the indent columns', () => {
     // The line reads the drop level while the cursor is still dragging, before any drop.
     for (const dir of ['ltr', 'rtl'] as const) {
-        test(`${dir}: dragging over the chevron of A shows the drag line at indent 0px`, async ({ mount, page }) => {
-            const component = await mount(
-                <div dir={dir} style={{ width: HARNESS_WIDTH_PX }}>
-                    <TestHarness reorderable initial={dropTree} />
-                </div>,
-            );
-
-            await dragOverA2AtChevronOfA({ component, page });
-
-            await expect(component.locator('[data-root-drop]')).toHaveCSS('--tree-drag-line-indent', '0px');
-        });
-
         test(`${dir}: dragging from the chevron of A to the chevron of a2 moves the drag line from 0px to ${INDENT_STEP_PX}px`, async ({
             mount,
             page,

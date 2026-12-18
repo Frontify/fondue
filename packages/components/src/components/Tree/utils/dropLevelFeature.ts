@@ -103,9 +103,6 @@ const toIndentClientX = (event: DragEvent<HTMLElement>, geometry: RowGeometry): 
                 row,
                 direction,
             );
-            if (indentClientX === event.clientX) {
-                return event;
-            }
 
             return withClientX(event, indentClientX);
         }
