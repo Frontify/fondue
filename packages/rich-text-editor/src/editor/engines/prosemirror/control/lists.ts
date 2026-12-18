@@ -11,7 +11,7 @@ import {
 } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem as pmSplitListItem, wrapRangeInList } from 'prosemirror-schema-list';
 import { type Command, type EditorState, Selection, TextSelection, type Transaction } from 'prosemirror-state';
-import { findWrapping, Mapping } from 'prosemirror-transform';
+import { findWrapping, Mapping, Transform } from 'prosemirror-transform';
 import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, PARAGRAPH, type PluginRegistry } from '#/core';
@@ -139,11 +139,11 @@ const joiningLists = (command: Command, itemTypeByList: Map<string, string>): Co
 
 /**
  * The range to wrap in `listType`. When only its blocks' type stops the wrapping and none is code, they become
- * paragraphs in `transaction` first, keeping their carried attributes, as the legacy editor did. Null when no
- * wrapping fits; the caller then drops `transaction`.
+ * paragraphs in `transform` first, keeping their carried attributes, as the legacy editor did. Null when no
+ * wrapping fits; the caller then drops `transform`.
  */
 export const rangeForList = (
-    transaction: Transaction,
+    transform: Transform,
     range: NodeRange,
     listType: PmNodeType,
     registry: PluginRegistry,
@@ -153,7 +153,7 @@ export const rangeForList = (
     }
 
     let holdsCode = false;
-    transaction.doc.nodesBetween(range.start, range.end, (node) => {
+    transform.doc.nodesBetween(range.start, range.end, (node) => {
         if (isCodeType(node.type)) {
             holdsCode = true;
         }
@@ -167,15 +167,13 @@ export const rangeForList = (
         return null;
     }
 
-    transaction.setBlockType(
-        range.start,
-        range.end,
-        paragraphType,
-        keepCarriedAttrs(registry, paragraphType, undefined),
-    );
+    const stepsBefore = transform.steps.length;
+    transform.setBlockType(range.start, range.end, paragraphType, keepCarriedAttrs(registry, paragraphType, undefined));
 
-    const $from = transaction.doc.resolve(transaction.mapping.map(range.$from.pos));
-    const $to = transaction.doc.resolve(transaction.mapping.map(range.$to.pos));
+    // The range is of the document before the conversion, so only the conversion's own steps map it.
+    const conversion = transform.mapping.slice(stepsBefore);
+    const $from = transform.doc.resolve(conversion.map(range.$from.pos));
+    const $to = transform.doc.resolve(conversion.map(range.$to.pos));
     const wrapped = $from.blockRange($to);
     if (!wrapped || !findWrapping(wrapped, listType)) {
         return null;
@@ -184,13 +182,13 @@ export const rangeForList = (
     return wrapped;
 };
 
-type ConvertListParams = { transaction: Transaction; list: NodeAt; listType: PmNodeType; itemType: PmNodeType };
+type ConvertListParams = { transform: Transform; list: NodeAt; listType: PmNodeType; itemType: PmNodeType };
 
 /**
- * Replaces `list` with one of `listType` holding the same items. False, with `transaction` untouched, when an item
+ * Replaces `list` with one of `listType` holding the same items. False, with `transform` untouched, when an item
  * or the list's parent cannot take the result.
  */
-const convertList = ({ transaction, list, listType, itemType }: ConvertListParams): boolean => {
+const convertList = ({ transform, list, listType, itemType }: ConvertListParams): boolean => {
     // One step: a check list holding bullet items (or the reverse)
     // is invalid content, so converting in two steps would throw.
     const items: PmNode[] = [];
@@ -209,37 +207,30 @@ const convertList = ({ transaction, list, listType, itemType }: ConvertListParam
     }
 
     const converted = listType.create(list.node.attrs, items);
-    const $list = transaction.doc.resolve(list.pos);
+    const $list = transform.doc.resolve(list.pos);
     const index = $list.index();
     if (!$list.parent.canReplaceWith(index, index + 1, listType, converted.marks)) {
         return false;
     }
 
-    transaction.replaceWith(list.pos, list.pos + list.node.nodeSize, converted);
+    transform.replaceWith(list.pos, list.pos + list.node.nodeSize, converted);
     return true;
 };
 
-/** Wraps one block in `listType`, turning it into a paragraph first when it cannot be an item. False when nothing fits. */
+/** Wraps one block in `listType`, turning it into a paragraph first when it cannot be an item. False when nothing fits; the caller then drops `transform`. */
 const wrapBlockInList = (
-    transaction: Transaction,
+    transform: Transform,
     block: NodeAt,
     listType: PmNodeType,
     registry: PluginRegistry,
 ): boolean => {
-    const $block = transaction.doc.resolve(block.pos);
-    const index = $block.index();
-    // Checked first: a failure after the paragraph conversion would leave `transaction` half done.
-    if (!$block.parent.canReplaceWith(index, index + 1, listType)) {
-        return false;
-    }
-
-    const range = $block.blockRange(transaction.doc.resolve(block.pos + block.node.nodeSize));
+    const range = transform.doc.resolve(block.pos).blockRange(transform.doc.resolve(block.pos + block.node.nodeSize));
     if (!range) {
         return false;
     }
 
-    const wrappable = rangeForList(transaction, range, listType, registry);
-    return wrappable !== null && wrapRangeInList(transaction, wrappable, listType);
+    const wrappable = rangeForList(transform, range, listType, registry);
+    return wrappable !== null && wrapRangeInList(transform, wrappable, listType);
 };
 
 /** The blocks of the range, each with where it starts. */
@@ -252,6 +243,18 @@ const blocksOf = (range: NodeRange): NodeAt[] => {
         pos += node.nodeSize;
     }
     return blocks;
+};
+
+/** Void blocks (a divider, a column break) hold none, so a list toggle passes them by. */
+const holdsTextblock = (node: PmNode): boolean => {
+    let found = node.isTextblock;
+    node.descendants((child) => {
+        if (child.isTextblock) {
+            found = true;
+        }
+        return !found;
+    });
+    return found;
 };
 
 /** The innermost list the blocks of the range sit in, with the position it sits at. */
@@ -274,36 +277,61 @@ type ToggleListParams = {
 };
 
 /** The list command works on a selection inside one list, so it runs against `selection` instead of the editor's. */
-const liftWithin = ({ view, itemType, dispatch }: ToggleListParams, selection: Selection): boolean => {
+const liftWithin = ({ view, itemType }: ToggleListParams, selection: Selection): Transaction | null => {
     const narrowed = view.state.apply(view.state.tr.setSelection(selection));
-    return liftListItem(itemType)(narrowed, dispatch, view);
+    const lifts: Transaction[] = [];
+    liftListItem(itemType)(narrowed, (transaction) => lifts.push(transaction));
+    return lifts[0] ?? null;
 };
 
-/** Takes the items the range touches out of every list in it, the last list first so the earlier positions stay valid. */
+/**
+ * Takes the items the range touches out of every list in it, the last list first so the earlier positions stay valid,
+ * and keeps the selection the user had over the same text.
+ */
 const liftFromLists = (params: ToggleListParams, range: TextRange): void => {
-    const { view, registry } = params;
-    const selection = TextSelection.between(range.$from, range.$to);
-    for (const part of touchedLists(view.state.doc, selection, registry.itemTypeByList)) {
+    const { view, registry, dispatch } = params;
+    const original = view.state.selection;
+    const lifted = new Mapping();
+    const parts = touchedLists(view.state.doc, TextSelection.between(range.$from, range.$to), registry.itemTypeByList);
+    for (const part of parts) {
         const { doc } = view.state;
-        liftWithin(params, TextSelection.between(doc.resolve(part.from), doc.resolve(part.to)));
+        const lift = liftWithin(params, TextSelection.between(doc.resolve(part.from), doc.resolve(part.to)));
+        if (lift) {
+            dispatch(lift);
+            lifted.appendMapping(lift.mapping);
+        }
+    }
+    if (lifted.maps.length > 0) {
+        const { state } = view;
+        dispatch(state.tr.setSelection(original.map(state.doc, lifted)));
     }
 };
 
 /**
- * Turns the sibling blocks of `blocks` into one run of lists of `listType`: its lists stay, the lists of another type
- * convert in place, any other block is wrapped. Never wraps a list.
+ * Turns the text-holding blocks of `blocks` into one run of lists of `listType`: its lists stay, the lists of another
+ * type convert in place, any other block is wrapped. Never wraps a list. Changes nothing unless every block fits.
  */
-const gatherInList = (params: ToggleListParams, blocks: NodeRange): void => {
+const gatherInList = (params: ToggleListParams, blocks: NodeAt[]): void => {
     const { view, listType, itemType, registry, dispatch } = params;
     const { itemTypeByList } = registry;
     const gather: Command = (state, dispatchTransaction) => {
         const transaction = state.tr;
         // From the last block back, so the earlier positions stay valid.
-        for (const block of blocksOf(blocks).reverse()) {
+        for (const block of [...blocks].reverse()) {
+            // Scratch, so a block that does not fit leaves nothing half done.
+            const transform = new Transform(transaction.doc);
+            let fits = true;
             if (!itemTypeByList.has(block.node.type.name)) {
-                wrapBlockInList(transaction, block, listType, registry);
+                fits = wrapBlockInList(transform, block, listType, registry);
             } else if (block.node.type !== listType) {
-                convertList({ transaction, list: block, listType, itemType });
+                fits = convertList({ transform, list: block, listType, itemType });
+            }
+            if (!fits) {
+                return false;
+            }
+
+            for (const step of transform.steps) {
+                transaction.step(step);
             }
         }
         if (!transaction.docChanged) {
@@ -332,22 +360,26 @@ const toggleList = (params: ToggleListParams): void => {
 
     const current = findListAround(blocks, itemTypeByList);
     if (current === null) {
-        if (blocksOf(blocks).every(({ node }) => node.type === listType)) {
+        const textBlocks = blocksOf(blocks).filter(({ node }) => holdsTextblock(node));
+        if (textBlocks.every(({ node }) => node.type === listType)) {
             liftFromLists(params, range);
         } else {
-            gatherInList(params, blocks);
+            gatherInList(params, textBlocks);
         }
         return;
     }
 
     if (current.node.type === listType) {
-        liftWithin(params, TextSelection.between(range.$from, range.$to));
+        const lift = liftWithin(params, TextSelection.between(range.$from, range.$to));
+        if (lift) {
+            dispatch(lift);
+        }
         return;
     }
 
     joiningLists((state, dispatchTransaction) => {
         const transaction = state.tr;
-        if (!convertList({ transaction, list: current, listType, itemType })) {
+        if (!convertList({ transform: transaction, list: current, listType, itemType })) {
             return false;
         }
 

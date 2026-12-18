@@ -304,6 +304,73 @@ describe('toggling a list', () => {
             expect(editor.stored()).toEqual([paragraph(text('one'))]);
         });
 
+        it('joins a styled block above a paragraph into one list', () => {
+            const styledBlock = { type: 'textStyle', style: 'heading1', children: [text('Note')] };
+            const editor = editorWith([...shipped('text-style'), ...plugins], [styledBlock, paragraph(text('two'))]);
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([bullets('Note', 'two')]);
+        });
+
+        it('changes nothing when one block of the selection cannot become an item', () => {
+            const codeBlock = { type: 'preformatted', children: [text('code')] };
+            const editor = editorWith(
+                [preformattedPlugin, ...plugins],
+                [paragraph(text('a')), codeBlock, paragraph(text('c'))],
+            );
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.onDocChange).not.toHaveBeenCalled();
+        });
+
+        it('leaves a divider between lists untouched when Select All unwraps them', () => {
+            const editor = editorWith(
+                [...shipped('horizontal-rule'), ...plugins],
+                [bullets('a'), { type: 'divider' }, bullets('b')],
+            );
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
+        });
+
+        it('leaves a divider between paragraphs untouched when Select All wraps them', () => {
+            const editor = editorWith(
+                [...shipped('horizontal-rule'), ...plugins],
+                [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))],
+            );
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([bullets('a'), { type: 'divider' }, bullets('b')]);
+        });
+
+        it('keeps the selection over the text when it unwraps two adjacent lists', () => {
+            const editor = editorWith(plugins, [bullets('a'), bullets('b')]);
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([bullets('a', 'b')]);
+        });
+
+        it('is one undo step for two adjacent lists', () => {
+            const editor = editorWith([...shipped('history'), ...plugins], [bullets('a'), bullets('b')]);
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+            undo(editor.view.state, editor.view.dispatch);
+
+            expect(editor.stored()).toEqual([bullets('a'), bullets('b')]);
+        });
+
         it('is one undo step', () => {
             const editor = editorWith([...shipped('history'), ...plugins], [paragraph(text('before')), bullets('one')]);
             selectAll(editor);
