@@ -152,7 +152,7 @@ describe('SelectMultiple - Accessibility', () => {
             await user.click(screen.getByRole('combobox'));
 
             const options = screen.getAllByRole('option');
-            expect(options.length).toBe(3);
+            expect(options).toHaveLength(3);
         });
 
         it('marks selected items with aria-selected="true"', async () => {
@@ -378,7 +378,7 @@ describe('SelectMultiple - Accessibility', () => {
                 value: ['apple'],
             });
 
-            const badge = screen.getAllByTestId('badge').find((el) => el.getAttribute('data-dismissable') === 'true');
+            const badge = screen.getAllByTestId('badge').find((el) => el.dataset.dismissable === 'true');
             expect(badge).toHaveAttribute('aria-label', 'Apple');
         });
 
@@ -389,9 +389,7 @@ describe('SelectMultiple - Accessibility', () => {
                 value: ['apple', 'banana'],
             });
 
-            const overflowBadges = screen
-                .getAllByTestId('badge')
-                .filter((el) => el.getAttribute('data-dismissable') === 'false');
+            const overflowBadges = screen.getAllByTestId('badge').filter((el) => el.dataset.dismissable === 'false');
 
             if (overflowBadges.length > 0) {
                 expect(overflowBadges[0]).toHaveAttribute('aria-hidden', 'true');

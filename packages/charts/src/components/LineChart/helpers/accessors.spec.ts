@@ -17,7 +17,7 @@ describe('LineChart accessors', () => {
         });
 
         it('returns null if dataPoint is not supplied', () => {
-            expect(xAccessor()).toBe(null);
+            expect(xAccessor()).toBeNull();
         });
     });
 
@@ -27,11 +27,11 @@ describe('LineChart accessors', () => {
         });
 
         it('returns null if value is null', () => {
-            expect(yAccessor({ timestamp: new Date('2021-01-01'), value: null })).toBe(null);
+            expect(yAccessor({ timestamp: new Date('2021-01-01'), value: null })).toBeNull();
         });
 
         it('returns null if dataPoint is not supplied', () => {
-            expect(yAccessor()).toBe(null);
+            expect(yAccessor()).toBeNull();
         });
     });
 

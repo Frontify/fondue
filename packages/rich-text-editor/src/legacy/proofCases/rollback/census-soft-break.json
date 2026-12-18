@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a list item with a soft break",
+"stored": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Item line one\nItem line two", "textStyle": "p"}]}]}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": []}

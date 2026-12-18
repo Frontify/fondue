@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { dropCursor } from 'prosemirror-dropcursor';
-import { EditorState, Selection, TextSelection } from 'prosemirror-state';
+import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 
 import { type ElementAttributes, type MountedDocument, type MountDocument, type MountOptions } from '#/editor/port';
@@ -13,18 +13,23 @@ import {
     handlePasteIntoEmptyBlock,
     keepOfficeListStyles,
     pastedWithoutExtras,
-} from './clipboard';
-import { createControlApi, type OpenEditors } from './controlApi';
-import { toEngineDocument } from './documentConversion';
-import { copiedExtrasPlugin } from './extraAttributes';
+} from './clipboard/clipboard';
+import { createControlApi } from './control/controlApi';
 import { createHostSync, type FrameScheduler } from './hostSync';
-import { keystrokePipeline } from './keystrokes';
-import { createMarkViews, createNodeViews, LiveViews } from './nodeViews';
-import { placeholderPlugin } from './placeholder';
-import { buildSchema } from './schema';
-import { createSelectionRectReader } from './selectionRect';
-import { HOST_DOC } from './transactionMeta';
+import { keystrokePipeline } from './input/keystrokes';
+import { soleBlockPlugin } from './input/soleBlock';
+import { toEngineDocument } from './schema/documentConversion';
+import { copiedExtrasPlugin } from './schema/extraAttributes';
+import { buildSchema } from './schema/schema';
+import { HOST_DOC } from './schema/transactionMeta';
 import { userEditsPlugin } from './userEdits';
+import { createEditViewStore } from './views/editViews';
+import { createMarkViews, createNodeViews } from './views/nodeViews';
+import { type OpenEditors } from './views/openEditors';
+import { placeholderPlugin } from './views/placeholder';
+import { LiveViews } from './views/reactEditView';
+import { createSelectionRectReader } from './views/selectionRect';
+import { textDirectionPlugin } from './views/textDirection';
 import './engine.scss';
 
 const browserFrames: FrameScheduler = {
@@ -97,7 +102,8 @@ const mount = (
     // 1. Views with editing UI (blocks, inline elements, link-like marks) follow
     //    the selection, since `isFocused` does. Each state change is offered to
     //    all of them, and each re-renders only when its props changed.
-    const liveViews = new LiveViews(viewPortals);
+    const editViews = createEditViewStore(registry);
+    const liveViews = new LiveViews(viewPortals, editViews);
     const repaintViews = (): void => {
         // The caret left the node whose editing UI was open: it closes and stays
         // closed when the caret returns, so a second pass redraws it closed.
@@ -130,24 +136,38 @@ const mount = (
 
     // 3. The view: node/mark views, clipboard, the initial state, and the
     //    transaction loop that feeds the host.
+    const parser = clipboardParser(schema, registry);
     const editorView: EditorView = new EditorView(container, {
         attributes: editableAttributes(attributes),
         nodeViews: createNodeViews(registry, api, liveViews, openEditors),
         markViews: createMarkViews(registry, api, liveViews, openEditors),
         clipboardSerializer: clipboardSerializer(schema),
-        clipboardParser: clipboardParser(schema),
+        clipboardParser: parser,
         transformPastedHTML: keepOfficeListStyles,
-        transformPasted: pastedWithoutExtras,
-        handlePaste: (pasteView, event, slice) =>
-            handlePasteByFeatures(registry.pasteHandlers, api)(pasteView, event) ||
-            handlePasteIntoEmptyBlock(pasteView, event, slice),
+        transformPasted: (slice, pasteView) => pastedWithoutExtras(parser.finishImport(slice), pasteView),
+        handlePaste: (pasteView, event, slice) => {
+            if (handlePasteByFeatures(registry.pasteHandlers, api)(pasteView, event)) {
+                parser.discardImportContext();
+
+                return true;
+            }
+
+            if (parser.insertImportedItems(pasteView, slice, 'paste')) {
+                return true;
+            }
+
+            return handlePasteIntoEmptyBlock(pasteView, event, slice);
+        },
+        handleDrop: (dropView, _event, slice) => parser.insertImportedItems(dropView, slice, 'drop'),
         state: EditorState.create({
             doc: toEngineDocument(initialDoc, schema),
             plugins: [
                 ...keystrokePipeline(registry, schema, api),
                 copiedExtrasPlugin(),
                 userEditsPlugin(),
+                soleBlockPlugin(),
                 placeholderPlugin(() => currentPlaceholder, placeholderClassName),
+                textDirectionPlugin(),
                 // Drawn in the view's offset parent, outside the text, so `currentColor` would be the host's colour.
                 dropCursor({ color: 'var(--color-primary-default)', width: 2 }),
             ],
@@ -194,16 +214,16 @@ const mount = (
             },
             selectionRect: createSelectionRectReader(editorView),
             document: hostSync.document,
-            focusAtEnd: () => {
-                editorView.dispatch(editorView.state.tr.setSelection(Selection.atEnd(editorView.state.doc)));
-                editorView.focus();
-            },
+            isDestroyed: () => editorView.isDestroyed,
         },
         setDoc: hostSync.setDoc,
         setPlaceholder(next) {
             currentPlaceholder = next;
             // An empty props update makes the placeholder decoration be read again.
             editorView.setProps({});
+        },
+        setEditViews(next) {
+            editViews.set(next);
         },
         setAttributes(next) {
             editorView.setProps({ attributes: editableAttributes(next) });

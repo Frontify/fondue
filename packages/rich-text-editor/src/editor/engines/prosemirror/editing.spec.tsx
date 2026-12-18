@@ -23,10 +23,10 @@ import {
 } from '#/core';
 import { type MountOptions } from '#/editor/port';
 
-import { toEngineDocument } from './documentConversion';
 import { mountEditorForTests } from './editing';
 import { type FrameScheduler } from './hostSync';
-import { type BlockInput, destroyEditors, editorWith } from './testEditor';
+import { toEngineDocument } from './schema/documentConversion';
+import { type BlockInput, destroyEditors, editorWith } from './testing/testEditor';
 
 // Checked independently of the source: the character the spec expects for an inline atom in text.
 const INLINE_ATOM_STAND_IN = '￼';

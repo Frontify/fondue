@@ -1,10 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { enUSContent } from './content/en-US';
+
 /** The language every other locale translates from, and the one shown for a language the editor does not speak. */
 export const ENGLISH = 'en-US';
 
 /** The editor's own strings in English: the keys and wording every other locale translates. */
 export const enUS = {
+    ...enUSContent,
     RichTextEditor_alignCenter: 'Align center',
     RichTextEditor_alignJustify: 'Justify',
     RichTextEditor_alignLeft: 'Align left',
@@ -14,6 +17,7 @@ export const enUS = {
     RichTextEditor_bulletedList: 'Bulleted list',
     RichTextEditor_cancel: 'Cancel',
     RichTextEditor_code: 'Code',
+    RichTextEditor_codeBlock: 'Code block',
     RichTextEditor_colorBlue: 'Blue',
     RichTextEditor_colorGray: 'Gray',
     RichTextEditor_colorGreen: 'Green',
@@ -28,6 +32,7 @@ export const enUS = {
     RichTextEditor_custom1: 'Custom 1',
     RichTextEditor_custom2: 'Custom 2',
     RichTextEditor_custom3: 'Custom 3',
+    RichTextEditor_divider: 'Divider',
     RichTextEditor_edit: 'Edit',
     RichTextEditor_editor: 'Rich text editor',
     RichTextEditor_editorFailed: 'The editor stopped working. Try again to load it.',

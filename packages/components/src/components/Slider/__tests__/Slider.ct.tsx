@@ -4,6 +4,9 @@ import { expect, test } from '@playwright/experimental-ct-react';
 import { type Locator, type Page } from '@playwright/test';
 import sinon from 'sinon';
 
+import { itIT } from '../../../locales';
+import { Label } from '../../Label/Label';
+import { ThemeProvider } from '../../ThemeProvider/ThemeProvider';
 import { Slider } from '../Slider';
 
 const SLIDER_TEST_ID = 'test-slider';
@@ -74,9 +77,80 @@ test('should render with custom aria attributes and test id', async ({ mount }) 
     );
     const component = wrapper.getByTestId(SLIDER_TEST_ID);
     expect(await component.getAttribute('data-test-id')).toBe('test-slider');
-    expect(await component.getAttribute('aria-label')).toBe('custom-label');
-    expect(await component.getAttribute('aria-labelledby')).toBe('custom-label');
-    expect(await component.getAttribute('aria-describedby')).toBe('custom-description');
+    expect(await component.getAttribute('aria-label')).toBeNull();
+    const thumb = wrapper.getByRole('slider');
+    expect(await thumb.getAttribute('aria-label')).toBe('custom-label');
+    expect(await thumb.getAttribute('aria-labelledby')).toBe('custom-label');
+    expect(await thumb.getAttribute('aria-describedby')).toBe('custom-description');
+});
+
+test('should name the thumb of a single slider', async ({ mount }) => {
+    const component = await mount(<Slider aria-label={ARIA_LABEL} defaultValue={[50]} />);
+    await expect(component.getByRole('slider', { name: ARIA_LABEL })).toBeVisible();
+});
+
+test('should name a range slider as a group and name each thumb', async ({ mount }) => {
+    const wrapper = await mount(
+        <Slider data-test-id={SLIDER_TEST_ID} aria-label={ARIA_LABEL} defaultValue={[20, 80]} />,
+    );
+    const component = wrapper.getByTestId(SLIDER_TEST_ID);
+    expect(await component.getAttribute('role')).toBe('group');
+    expect(await component.getAttribute('aria-label')).toBe(ARIA_LABEL);
+    await expect(wrapper.getByRole('slider', { name: 'Minimum' })).toBeVisible();
+    await expect(wrapper.getByRole('slider', { name: 'Maximum' })).toBeVisible();
+});
+
+test('should describe every thumb of a range slider', async ({ mount }) => {
+    const wrapper = await mount(
+        <Slider
+            data-test-id={SLIDER_TEST_ID}
+            aria-label={ARIA_LABEL}
+            aria-describedby="range-description"
+            defaultValue={[20, 80]}
+        />,
+    );
+    expect(await wrapper.getByTestId(SLIDER_TEST_ID).getAttribute('aria-describedby')).toBeNull();
+    for (const thumb of await wrapper.getByRole('slider').all()) {
+        await expect(thumb).toHaveAttribute('aria-describedby', 'range-description');
+    }
+});
+
+test('should translate the thumb names of a range slider', async ({ mount }) => {
+    const wrapper = await mount(
+        <ThemeProvider locale={itIT}>
+            <Slider aria-label={ARIA_LABEL} defaultValue={[20, 80]} />
+        </ThemeProvider>,
+    );
+    await expect(wrapper.getByRole('slider', { name: 'Minimo' })).toBeVisible();
+    await expect(wrapper.getByRole('slider', { name: 'Massimo' })).toBeVisible();
+});
+
+test('should number the thumbs of a slider with more than two thumbs', async ({ mount }) => {
+    const wrapper = await mount(<Slider aria-label={ARIA_LABEL} defaultValue={[10, 50, 90]} />);
+    await expect(wrapper.getByRole('slider', { name: 'Value 1 of 3' })).toBeVisible();
+    await expect(wrapper.getByRole('slider', { name: 'Value 3 of 3' })).toBeVisible();
+});
+
+test('should mark the thumbs of a disabled slider as disabled', async ({ mount }) => {
+    const wrapper = await mount(<Slider aria-label={ARIA_LABEL} defaultValue={[20, 80]} disabled />);
+    const thumbs = wrapper.getByRole('slider');
+    await expect(thumbs).toHaveCount(2);
+    for (const thumb of await thumbs.all()) {
+        await expect(thumb).toHaveAttribute('aria-disabled', 'true');
+    }
+});
+
+test('should focus the thumb when its label is clicked', async ({ mount, page }) => {
+    await mount(
+        <div>
+            <Label id="slider-label" htmlFor="slider">
+                Volume
+            </Label>
+            <Slider id="slider" aria-labelledby="slider-label" defaultValue={[50]} />
+        </div>,
+    );
+    await page.locator('label[for="slider"]').click();
+    await expect(page.getByRole('slider', { name: 'Volume' })).toBeFocused();
 });
 
 test('should handle controlled component behavior', async ({ mount }) => {

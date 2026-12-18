@@ -1,0 +1,3 @@
+{"rule": "plain-text-value-kinds", "description": "read no legacy tree from an html value",
+"legacy": "<p>Lorem ipsum</p>",
+"outcome": "unsupported", "diagnostics": [{"code": "html-value", "path": []}], "plainText": {"status": "no-legacy-tree"}}

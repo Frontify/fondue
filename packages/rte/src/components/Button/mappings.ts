@@ -1,13 +1,11 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { IconSize } from '@frontify/fondue-icons';
-
 import { ButtonSize, ButtonType } from './ButtonTypes';
 
-export const buttonIconSizeMap: Record<ButtonSize, IconSize> = {
-    [ButtonSize.Small]: IconSize.Size16,
-    [ButtonSize.Medium]: IconSize.Size20,
-    [ButtonSize.Large]: IconSize.Size24,
+export const buttonIconSizeMap: Record<ButtonSize, 16 | 20 | 24> = {
+    [ButtonSize.Small]: 16,
+    [ButtonSize.Medium]: 20,
+    [ButtonSize.Large]: 24,
 };
 
 export const buttonTypeMap: Record<ButtonType, 'button' | 'submit' | 'reset'> = {

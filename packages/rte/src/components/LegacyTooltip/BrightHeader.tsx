@@ -5,7 +5,6 @@ import {
     IconDocument,
     IconExclamationMarkCircle,
     IconExclamationMarkTriangle,
-    IconSize,
 } from '@frontify/fondue-icons';
 import { type ReactElement, cloneElement } from 'react';
 
@@ -64,7 +63,7 @@ export const BrightHeader = ({ headerStyle }: BrightHeaderProps): ReactElement =
                 brightHeaderBackgroundColors[headerStyle],
             ])}
         >
-            {cloneElement(brightHeaderIcon[headerStyle], { size: IconSize.Size20 })}
+            {cloneElement(brightHeaderIcon[headerStyle], { size: 20 })}
         </div>
     );
 };

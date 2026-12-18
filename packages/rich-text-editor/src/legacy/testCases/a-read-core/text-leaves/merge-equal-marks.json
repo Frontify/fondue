@@ -1,0 +1,3 @@
+{"rule": "read-text-leaves-normalised", "description": "drop an empty leaf and merge adjacent leaves with the same marks",
+"legacy": [{"type": "p", "children": [{"text": ""}, {"text": "Lorem ", "bold": true}, {"text": "ipsum", "bold": true}, {"text": " dolor"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem ipsum", "bold": true}, {"text": " dolor"}]}]}

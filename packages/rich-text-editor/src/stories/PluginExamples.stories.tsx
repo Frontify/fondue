@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type Meta, type StoryObj } from '@storybook/react-vite';
-import { type ReactNode, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 
 // Stories import only the package public API. The consumer-plugin stories at
 // the bottom double as proof that the plugin contract is open: they define a
@@ -38,6 +38,7 @@ import {
     defaultPlugins,
     emojiPlugin,
     fontColorPlugin,
+    horizontalRulePlugin,
     italicPlugin,
     type LinkAppearance,
     type LinkDestination,
@@ -450,6 +451,38 @@ export const Link: Story = {
     },
 };
 
+/** A host sets `look.text.textDecoration` to `'none'`, so the link draws no underline. */
+export const LinkWithoutUnderline: Story = {
+    render: () => {
+        const [doc, setDoc] = useState<RteDocument>({
+            version: 1,
+            blocks: [
+                {
+                    type: 'paragraph',
+                    children: [
+                        { text: 'A ' },
+                        { text: 'link', link: { href: 'https://example.com' } },
+                        { text: ' without an underline.' },
+                    ],
+                },
+            ],
+        });
+
+        return (
+            <div className={LAYOUT}>
+                <div className={FRAME}>
+                    <RichTextEditor
+                        value={doc}
+                        onChange={setDoc}
+                        plugins={[linkPlugin({ look: { text: { textDecoration: 'none' } } })]}
+                    />
+                </div>
+                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
+            </div>
+        );
+    },
+};
+
 /** The app's own pages, as a search service would return them. */
 const INTERNAL_PAGES: readonly LinkDestination[] = [
     { id: 'brand', label: 'Brand guidelines', href: 'https://brand.frontify.com/guidelines' },
@@ -510,9 +543,11 @@ const BUTTON_LOOKS: Record<LinkAppearance, ButtonLook> = {
         borderColor: '#5b3df5',
         borderRadius: '999px',
         paddingTop: '8px',
-        paddingRight: '20px',
         paddingBottom: '8px',
-        paddingLeft: '20px',
+        paddingInlineStart: '20px',
+        paddingInlineEnd: '20px',
+        marginTop: '10px',
+        marginBottom: '10px',
         hover: { backgroundColor: '#3f27c4', borderColor: '#3f27c4' },
     },
     secondary: {
@@ -522,9 +557,9 @@ const BUTTON_LOOKS: Record<LinkAppearance, ButtonLook> = {
         borderColor: '#ece9ff',
         borderRadius: '999px',
         paddingTop: '8px',
-        paddingRight: '20px',
         paddingBottom: '8px',
-        paddingLeft: '20px',
+        paddingInlineStart: '20px',
+        paddingInlineEnd: '20px',
         hover: { backgroundColor: '#d9d3ff', borderColor: '#d9d3ff' },
     },
     tertiary: {
@@ -586,6 +621,8 @@ export const ButtonLinks: Story = {
 
 // Block attributes
 
+const ALIGN_PLUGINS = [alignPlugin(), bulletListPlugin(), numberedListPlugin()];
+
 /**
  * Alignment is an attribute on every text block rather than a block type, so it
  * applies to block types this plugin knows nothing about. Clicking the active
@@ -599,13 +636,54 @@ export const Align: Story = {
                 { type: 'paragraph', align: 'center', children: [{ text: 'This paragraph is centred.' }] },
                 { type: 'paragraph', align: 'right', children: [{ text: 'This one is right-aligned.' }] },
                 { type: 'paragraph', children: [{ text: 'This one carries no alignment at all.' }] },
+                {
+                    type: 'bulletList',
+                    children: [
+                        {
+                            type: 'listItem',
+                            children: [{ type: 'paragraph', align: 'center', children: [{ text: 'A centred item.' }] }],
+                        },
+                        {
+                            type: 'listItem',
+                            children: [
+                                { type: 'paragraph', align: 'right', children: [{ text: 'A right-aligned item.' }] },
+                            ],
+                        },
+                        {
+                            type: 'listItem',
+                            children: [{ type: 'paragraph', children: [{ text: 'An item with no alignment.' }] }],
+                        },
+                    ],
+                },
+                {
+                    type: 'numberedList',
+                    children: [
+                        {
+                            type: 'listItem',
+                            children: [
+                                { type: 'paragraph', align: 'center', children: [{ text: 'A centred first step.' }] },
+                            ],
+                        },
+                        {
+                            type: 'listItem',
+                            children: [
+                                { type: 'paragraph', align: 'center', children: [{ text: 'A centred second step.' }] },
+                            ],
+                        },
+                    ],
+                },
             ],
         });
 
         return (
             <div className={LAYOUT}>
-                <div className={FRAME}>
-                    <RichTextEditor value={doc} onChange={setDoc} plugins={[alignPlugin()]} />
+                <div className="tw-flex tw-flex-col tw-gap-4">
+                    <div className={FRAME}>
+                        <RichTextEditor value={doc} onChange={setDoc} plugins={ALIGN_PLUGINS} />
+                    </div>
+                    <div className={SURFACE}>
+                        <RichTextRenderer value={doc} plugins={ALIGN_PLUGINS} />
+                    </div>
                 </div>
                 <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
             </div>
@@ -685,6 +763,52 @@ export const NumberedList: Story = {
             <div className={LAYOUT}>
                 <div className={FRAME}>
                     <RichTextEditor value={doc} onChange={setDoc} plugins={[numberedListPlugin()]} />
+                </div>
+                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
+            </div>
+        );
+    },
+};
+
+// `CSSProperties` has no custom property names, so the object is cast.
+/** The body face a host sets through the text style variables. */
+const HOST_BODY_FACE = {
+    '--rte-body-font-family': 'Georgia, serif',
+    '--rte-body-font-weight': '700',
+    '--rte-body-font-style': 'italic',
+} as CSSProperties;
+
+const HOST_FACE_NUMBERED_LIST: RteDocument = {
+    version: 1,
+    blocks: [
+        {
+            type: 'numberedList',
+            children: [
+                { type: 'listItem', children: [{ type: 'paragraph', children: [{ text: 'A start item' }] }] },
+                {
+                    type: 'listItem',
+                    children: [{ type: 'paragraph', align: 'center', children: [{ text: 'A centred item' }] }],
+                },
+            ],
+        },
+    ],
+};
+
+/** A numbered list in a host that sets the body face: the numbers follow the host's body face, like the item's text. */
+export const NumberedListHostFont: Story = {
+    render: () => {
+        const [doc, setDoc] = useState<RteDocument>(HOST_FACE_NUMBERED_LIST);
+        const plugins = [alignPlugin(), numberedListPlugin(), textStylePlugin()];
+
+        return (
+            <div className={LAYOUT} style={HOST_BODY_FACE}>
+                <div className="tw-flex tw-flex-col tw-gap-4">
+                    <div className={FRAME}>
+                        <RichTextEditor value={doc} onChange={setDoc} plugins={plugins} />
+                    </div>
+                    <div className={SURFACE}>
+                        <RichTextRenderer value={doc} plugins={plugins} />
+                    </div>
                 </div>
                 <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
             </div>
@@ -1029,6 +1153,66 @@ export const ColumnBreak: Story = {
                         value={doc}
                         onChange={setDoc}
                         plugins={[columnBreakPlugin({ columns: 2, gap: '24px' })]}
+                    />
+                </div>
+                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
+            </div>
+        );
+    },
+};
+
+/**
+ * The same columns with `collapse: true`: one column until the editor is at least 440px wide.
+ */
+export const CollapsingColumnBreak: Story = {
+    render: () => {
+        const [doc, setDoc] = useState<RteDocument>({
+            version: 1,
+            blocks: [
+                { type: 'paragraph', children: [{ text: 'First column.' }] },
+                { type: 'columnBreak' },
+                { type: 'paragraph', children: [{ text: 'Second column, after the break.' }] },
+            ],
+        });
+
+        return (
+            <div className={LAYOUT}>
+                <p className={HINT}>
+                    Narrow the window below about 440px of editor width: the second column moves under the first.
+                </p>
+                <div className={FRAME}>
+                    <RichTextEditor
+                        value={doc}
+                        onChange={setDoc}
+                        plugins={[columnBreakPlugin({ columns: 2, gap: '24px', collapse: true })]}
+                    />
+                </div>
+                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
+            </div>
+        );
+    },
+};
+
+/** A horizontal rule between two paragraphs, inserted from the toolbar or the / menu. */
+export const HorizontalRule: Story = {
+    render: () => {
+        const [doc, setDoc] = useState<RteDocument>({
+            version: 1,
+            blocks: [
+                { type: 'paragraph', children: [{ text: 'Logo usage' }] },
+                { type: 'horizontalRule' },
+                { type: 'paragraph', children: [{ text: 'Colour usage' }] },
+            ],
+        });
+
+        return (
+            <div className={LAYOUT}>
+                <p className={HINT}>The Divider button, or Divider in the / menu, inserts a rule where the caret is.</p>
+                <div className={FRAME}>
+                    <RichTextEditor
+                        value={doc}
+                        onChange={setDoc}
+                        plugins={[...defaultPlugins, horizontalRulePlugin()]}
                     />
                 </div>
                 <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>

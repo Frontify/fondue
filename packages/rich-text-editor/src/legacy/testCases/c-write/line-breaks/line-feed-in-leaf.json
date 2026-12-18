@@ -1,0 +1,4 @@
+{"rule": "code-lost-inline", "description": "keep the line feed of a leaf, which legacy reads as a break",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem\nipsum"}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem\nipsum"}]}],
+"writeDiagnostics": [{"code": "lost-inline", "path": [0, 0]}]}

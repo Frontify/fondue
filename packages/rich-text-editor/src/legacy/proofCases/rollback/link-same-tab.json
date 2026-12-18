@@ -1,0 +1,3 @@
+{"rule": "proof-rollback-legacy-editor", "description": "a link that opens in the same tab",
+"stored": [{"type": "p", "align": "left", "children": [{"text": "See ", "textStyle": "p"}, {"type": "a", "url": "https://example.com/docs", "target": "_self", "children": [{"text": "the docs", "textStyle": "p"}]}, {"text": " first", "textStyle": "p"}]}],
+"convertOutcome": "exact", "toLegacyOutcome": "exact", "mentionedUserIds": []}

@@ -1,8 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { nlNLContent } from './content/nl-NL';
 import { type RichTextStrings } from './types';
 
 export const nlNL: RichTextStrings = {
+    ...nlNLContent,
     RichTextEditor_alignCenter: 'Centreren',
     RichTextEditor_alignJustify: 'Uitvullen',
     RichTextEditor_alignLeft: 'Links uitlijnen',
@@ -12,6 +14,7 @@ export const nlNL: RichTextStrings = {
     RichTextEditor_bulletedList: 'Lijst met opsommingstekens',
     RichTextEditor_cancel: 'Annuleren',
     RichTextEditor_code: 'Code',
+    RichTextEditor_codeBlock: 'Codeblok',
     RichTextEditor_colorBlue: 'Blauw',
     RichTextEditor_colorGray: 'Grijs',
     RichTextEditor_colorGreen: 'Groen',
@@ -26,6 +29,7 @@ export const nlNL: RichTextStrings = {
     RichTextEditor_custom1: 'Aangepast 1',
     RichTextEditor_custom2: 'Aangepast 2',
     RichTextEditor_custom3: 'Aangepast 3',
+    RichTextEditor_divider: 'Scheidingslijn',
     RichTextEditor_edit: 'Bewerken',
     RichTextEditor_editor: 'Editor voor opgemaakte tekst',
     RichTextEditor_editorFailed: 'De editor werkt niet meer. Probeer hem opnieuw te laden.',

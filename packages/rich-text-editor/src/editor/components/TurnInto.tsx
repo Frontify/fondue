@@ -69,6 +69,7 @@ export const TurnInto = ({
             <Dropdown.Trigger>
                 <Button
                     type="button"
+                    size="small"
                     emphasis="weak"
                     aria-label={translate('RichTextEditor_turnIntoCurrent', { type: label })}
                     title={translate('RichTextEditor_turnInto')}
@@ -79,7 +80,7 @@ export const TurnInto = ({
                 </Button>
             </Dropdown.Trigger>
             <Dropdown.Content {...contentProps} onEscapeKeyDown={returnToText}>
-                {availableCommands(commands, selection).map((command) => {
+                {availableCommands(commands, selection, api).map((command) => {
                     const isActive = command === active;
                     const { icon: Icon } = command;
                     return (

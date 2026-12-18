@@ -1,5 +1,20 @@
 # @frontify/fondue-icons
 
+## 1.0.0-rc.1
+
+### Major Changes
+
+- [#3226](https://github.com/Frontify/fondue/pull/3226) [`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat(icons)!: remove the deprecated `IconSize` enum and its `'Size16'`-style string values. Pass the size as a number or numeric string instead: `IconSize.Size16` becomes `16`.
+
+### Minor Changes
+
+- [#3218](https://github.com/Frontify/fondue/pull/3218) [`d21c8dd`](https://github.com/Frontify/fondue/commit/d21c8ddfb93e492edcb80feb640a0b346efef56b) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat: make the package compatible with React 19, `@frontify/fondue` itself still requires React 18
+
+### Patch Changes
+
+- Updated dependencies [[`e757f2e`](https://github.com/Frontify/fondue/commit/e757f2e5c08cef9f1455ffb5c303eaaa06a5bbb0)]:
+  - @frontify/fondue-tokens@6.0.0-rc.2
+
 ## 1.0.0-rc.0
 
 ### Patch Changes

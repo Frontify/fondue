@@ -1,0 +1,6 @@
+{"rule": "plain-text-lines", "description": "read one line per paragraph and list item paragraph without marks or list markers",
+"legacy": [{"type": "p", "children": [{"text": "Lorem", "bold": true}]},
+    {"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "bold": true}]},
+    {"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}],
+"plainText": {"status": "text", "text": "Lorem\nipsum"}}

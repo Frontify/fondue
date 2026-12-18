@@ -8,15 +8,17 @@
 // to fail. Everything is closed here, three levels deep into nested lists.
 // Exported from the root: `RteBlock`, `RteDocument`, `RteDocumentWith`; the rest is
 // private machinery. This file may import `plugins/` (as `index.ts` does);
-// `editor/` and the renderer never see it. `__tests__/typeDerivation.spec.ts` asserts it.
+// `editor/` and the renderer never see it. `__tests__/architecture/typeDerivation.spec.ts` asserts it.
 
 import { type ParagraphBlock, type RteBlockNode, type RteDocumentOf, type RteInlineNode } from './core';
 import { type AlignAttribute } from './plugins/Align';
 import { type BoldMark } from './plugins/Bold';
 import { type CheckItemBlock, type CheckListBlock } from './plugins/CheckList';
 import { type CodeMark } from './plugins/Code';
+import { type CodeBlockBlock } from './plugins/CodeBlock';
 import { type ColumnBreakBlock } from './plugins/ColumnBreak';
 import { type FontColorMark } from './plugins/FontColor';
+import { type HorizontalRuleBlock } from './plugins/HorizontalRule';
 import { type ItalicMark } from './plugins/Italic';
 import { type LinkMark } from './plugins/Link';
 import { type BulletListBlock, type ListItemBlock, type NumberedListBlock } from './plugins/List';
@@ -110,7 +112,9 @@ type OfficialList<TExtraInline extends RteInlineNode> =
  */
 export type RteBlock<TExtraInline extends RteInlineNode = never> =
     | WithOfficialChildren<ParagraphBlock | QuoteBlock | TextStyleBlock, TExtraInline>
+    | CodeBlockBlock
     | ColumnBreakBlock
+    | HorizontalRuleBlock
     | OfficialList<TExtraInline>
     | OfficialTable<TExtraInline>;
 

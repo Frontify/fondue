@@ -1,0 +1,4 @@
+{"rule": "write-list-closest", "description": "write the closest list item paragraph for a same-line type that is a child of a list item",
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "emoji", "children": [{"text": ""}]}]}]}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": ""}]}]}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0, 0, 0]}]}

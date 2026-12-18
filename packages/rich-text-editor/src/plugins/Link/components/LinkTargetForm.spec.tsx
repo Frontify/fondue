@@ -2,7 +2,7 @@
 
 // @vitest-environment happy-dom
 
-import { act } from 'react';
+import { act, createRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -32,14 +32,24 @@ type FormLink = {
     appearances?: readonly LinkAppearance[];
 };
 
-const mountForm = (mode: FormMode = { kind: 'edit' }, { initial = { href: '' }, appearances }: FormLink = {}) => {
+const EDIT_MODE: FormMode = { kind: 'edit' };
+
+const mountForm = (mode: FormMode = EDIT_MODE, { initial = { href: '' }, appearances }: FormLink = {}) => {
     const container = window.document.createElement('div');
     window.document.body.append(container);
     const root = createRoot(container);
     const onSave = vi.fn();
+    const initialFocusRef = createRef<HTMLInputElement>();
     act(() => {
         root.render(
-            <LinkTargetForm initial={initial} appearances={appearances} {...mode} onSave={onSave} onCancel={vi.fn()} />,
+            <LinkTargetForm
+                initial={initial}
+                initialFocusRef={initialFocusRef}
+                appearances={appearances}
+                {...mode}
+                onSave={onSave}
+                onCancel={vi.fn()}
+            />,
         );
     });
     teardown.push(() => {
@@ -84,6 +94,7 @@ const mountForm = (mode: FormMode = { kind: 'edit' }, { initial = { href: '' }, 
     return {
         container,
         field,
+        initialFocusRef,
         save: () => act(() => save.click()),
         type,
         press,
@@ -202,12 +213,12 @@ describe('the link target form', () => {
             });
         });
 
-        it('focuses Text when it is empty, and the address when there is text to keep', () => {
+        it('gives the initial focus to Text when it is empty, and to the address when there is text to keep', () => {
             const empty = mountForm({ kind: 'create', text: '' });
-            expect(window.document.activeElement).toBe(textField(empty.container));
+            expect(empty.initialFocusRef.current).toBe(textField(empty.container));
 
             const filled = mountForm({ kind: 'create', text: 'the docs' });
-            expect(window.document.activeElement).toBe(filled.field);
+            expect(filled.initialFocusRef.current).toBe(filled.field);
         });
     });
 

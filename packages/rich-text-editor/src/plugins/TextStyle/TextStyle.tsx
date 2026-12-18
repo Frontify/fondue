@@ -14,6 +14,7 @@ import {
     type RteHotkey,
     type RteIcon,
     type RtePlugin,
+    type RteSelectionSnapshot,
     type RteToolbarEntry,
     type TextLook,
 } from '#/core';
@@ -28,8 +29,10 @@ import {
     ALL_TEXT_STYLES,
     findPreset,
     FIRST_PRESET,
+    HEADING_LEVEL,
     isTextStyle,
     labelOf,
+    markdownFormFor,
     markdownRuleFor,
     parseRuleFor,
     presetsFor,
@@ -42,16 +45,38 @@ import styles from './textStyle.module.scss';
 // official document union.
 export type { TextStyleBlock, TextStyleName } from './helpers/presets';
 
+/** How block quotes look: a text look, plus the bar and the space at the start of each line. */
+export type QuoteLook = TextLook & {
+    /**
+     * Width of the bar where a line of the quote starts: the left, or the right under a `dir="rtl"` attribute.
+     * `0` draws no bar.
+     * @default var(--border-width-large)
+     */
+    borderInlineStartWidth?: string;
+    /**
+     * Space between the bar and the text.
+     * @default var(--spacing-small)
+     */
+    paddingInlineStart?: string;
+};
+
 /** The look of each kind of text, by name: the 9 text styles, body text and block quotes. */
-export type TextStyleLook = Partial<Record<TextStyleName | 'body' | 'quote', TextLook>>;
+export type TextStyleLook = Partial<Record<TextStyleName | 'body', TextLook>> & { quote?: QuoteLook };
+
+/** The CSS property each field of a quote's look sets. `plugins/Quote/quote.module.scss` reads the two of its own. */
+const QUOTE_LOOK_FIELDS = {
+    ...LOOK_PROPERTIES,
+    borderInlineStartWidth: 'border-inline-start-width',
+    paddingInlineStart: 'padding-inline-start',
+} as const satisfies Record<keyof QuoteLook, string>;
 
 /** How the text-style content looks; what a renderer needs to draw a document the way the editor does. */
 export type TextStyleContentOptions = {
     /**
      * How each kind of text looks, by name: a text style, `body` for plain paragraphs and `quote`.
      * A kind left out, and a field left out of one, keeps Fondue's look.
-     * A value that is empty or can end its CSS declaration early throws an error that names the look and the
-     * field, so a mistake in the host's configuration never passes silently.
+     * A value that `isAllowedLookValue` rejects throws an error that names the look and the field, so a
+     * mistake in the host's configuration never passes silently.
      */
     look?: TextStyleLook;
 };
@@ -91,6 +116,7 @@ const textStyleBlockFor = (options: readonly TextStyleOption[]): BlockDefinition
             return { tag: preset.tag, attrs, children: true };
         },
         parse: offered.map(parseRuleFor),
+        markdown: markdownFormFor(offered),
     });
 };
 
@@ -99,10 +125,16 @@ const ALL_STYLES_BLOCK = textStyleBlockFor(ALL_TEXT_STYLES);
 
 const textStyleContentFor = (options: readonly TextStyleOption[], look: TextStyleLook = {}): RteContent => {
     const contentProperties: Record<string, string> = {};
-    for (const [name, entry] of Object.entries(look)) {
+    const { quote, ...textLooks } = look;
+
+    for (const [name, entry] of Object.entries(textLooks)) {
         if (entry !== undefined) {
             Object.assign(contentProperties, lookProperties(name, entry, LOOK_PROPERTIES));
         }
+    }
+
+    if (quote !== undefined) {
+        Object.assign(contentProperties, lookProperties('quote', quote, QUOTE_LOOK_FIELDS));
     }
 
     let block = ALL_STYLES_BLOCK;
@@ -134,8 +166,6 @@ export const textStyleContent = ({ look }: TextStyleContentOptions = {}): RteCon
     }
     return textStyleContentFor(ALL_TEXT_STYLES, look);
 };
-
-const HEADING_LEVEL: Partial<Record<string, number>> = { h1: 1, h2: 2, h3: 3, h4: 4 };
 
 /** Words the `/` menu also finds a heading by. */
 const HEADING_KEYWORDS: Partial<Record<number, readonly string[]>> = {
@@ -184,14 +214,20 @@ export const textStylePlugin = ({
         if (level !== undefined) {
             icon = HEADING_LEVEL_ICONS[level];
         }
+
+        const styleValue = { style: preset.name };
+        const isActive = (selection: RteSelectionSnapshot): boolean =>
+            isTextStyle(selection.block) && selection.block.style === preset.name;
+
         return {
             id: preset.tag === 'p' ? preset.name : `heading-${level}`,
             label: translatedLabel(preset.label),
             icon,
             keywords: level === undefined ? [] : (HEADING_KEYWORDS[level] ?? []),
             group: 'turnInto',
-            isActive: (selection) => isTextStyle(selection.block) && selection.block.style === preset.name,
-            run: (api) => api.blocks.setType('textStyle', { style: preset.name }),
+            isActive,
+            isAvailable: (selection, api) => isActive(selection) || api.blocks.canSetType('textStyle', styleValue),
+            run: (api) => api.blocks.setType('textStyle', styleValue),
         };
     });
 

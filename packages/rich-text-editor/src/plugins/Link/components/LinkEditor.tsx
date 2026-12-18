@@ -43,8 +43,8 @@ export const LinkEditor = ({
     appearances,
 }: LinkEditorProps): ReactNode => {
     const translate = useTranslate();
-    // A flyout closed by hand stays closed until the caret leaves the link and returns.
-    const [dismissed, setDismissed] = useState(false);
+    // Closed by hand, or built around the caret (a save rebuilds the link): stays closed until the caret leaves and returns, or the link is clicked.
+    const [dismissed, setDismissed] = useState(isFocused);
     const [wasFocused, setWasFocused] = useState(isFocused);
     if (wasFocused !== isFocused) {
         setWasFocused(isFocused);
@@ -52,9 +52,17 @@ export const LinkEditor = ({
     }
     const anchorRef = useRef<HTMLAnchorElement | null>(null);
     const contentRef = useRef<HTMLDivElement | null>(null);
+    const initialFocusRef = useRef<HTMLInputElement>(null);
     // Set by Escape just before the flyout reports itself closed.
     const escapedRef = useRef(false);
     const open = isOpen || (isFocused && !dismissed);
+
+    // Edit from an open preview swaps in the form without opening the flyout again, so its open hook does not run.
+    useEffect(() => {
+        if (isOpen) {
+            initialFocusRef.current?.focus();
+        }
+    }, [isOpen]);
 
     const close = (refocus: boolean): void => {
         setOpen(false);
@@ -140,8 +148,11 @@ export const LinkEditor = ({
                     aria-description={
                         value.openInNewTab === true ? translate('RichTextEditor_linkOpensInNewTab') : undefined
                     }
-                    // A click places the caret; it must neither follow the link nor toggle the flyout.
-                    onClick={(event) => event.preventDefault()}
+                    // A click places the caret and shows the preview; it must neither follow the link nor toggle the flyout.
+                    onClick={(event) => {
+                        event.preventDefault();
+                        setDismissed(false);
+                    }}
                 >
                     {children}
                 </a>
@@ -155,18 +166,25 @@ export const LinkEditor = ({
                 onEscapeKeyDown={() => {
                     escapedRef.current = true;
                 }}
-                // The caret stays in the text; the form focuses its own field.
-                onOpenAutoFocus={(event) => event.preventDefault()}
+                onOpenAutoFocus={(event) => {
+                    // The preview leaves the caret in the text.
+                    event.preventDefault();
+
+                    if (isOpen) {
+                        initialFocusRef.current?.focus();
+                    }
+                }}
             >
                 <Flyout.Body>
                     {isOpen ? (
                         <LinkTargetForm
                             initial={value}
+                            initialFocusRef={initialFocusRef}
                             kind="edit"
                             search={search}
                             appearances={appearances}
                             onSave={(next) => {
-                                // Close first: the link is rebuilt with its new value and would reopen.
+                                // Close first: the rebuilt link would otherwise open its edit form again.
                                 setOpen(false);
                                 setValue(next);
                                 api.focus();

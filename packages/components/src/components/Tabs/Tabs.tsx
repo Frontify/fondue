@@ -15,6 +15,7 @@ import {
 } from 'react';
 
 import { useControllableState } from '#/hooks/useControllableState';
+import { useTranslation } from '#/hooks/useTranslation';
 
 import { Button } from '../Button/Button';
 import { Dropdown } from '../Dropdown/Dropdown';
@@ -102,6 +103,7 @@ export const TabsRoot = (
         onChange: onActiveTabChange,
     });
 
+    const { t } = useTranslation();
     const pendingTabRef = useRef<string | undefined>(undefined);
 
     const handleSetActiveTab = useCallback(
@@ -164,7 +166,7 @@ export const TabsRoot = (
                     <Dropdown.Root>
                         {triggersOutOfView.length > 0 && (
                             <Dropdown.Trigger data-test-id="overflow-items-dropdown-trigger">
-                                <Button emphasis="default" aspect="square" size="small">
+                                <Button emphasis="default" aspect="square" size="small" aria-label={t('Tabs_moreTabs')}>
                                     <IconDotsHorizontal size={16} />
                                 </Button>
                             </Dropdown.Trigger>

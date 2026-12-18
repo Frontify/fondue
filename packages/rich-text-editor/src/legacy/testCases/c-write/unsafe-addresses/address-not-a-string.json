@@ -1,0 +1,4 @@
+{"rule": "write-unsafe-address", "description": "write the text of an unknown inline whose address is not a string",
+"document": [{"type": "paragraph", "children": [{"type": "link", "url": ["javascript:alert(1)"], "children": [{"text": "Lorem"}]}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]}],
+"writeDiagnostics": [{"code": "lost-inline", "path": [0, 0]}]}

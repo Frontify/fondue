@@ -109,6 +109,15 @@ export const Empty: Story = {
     },
 };
 
+export const WithPlaceholder: Story = {
+    args: {
+        placeholder: 'Select start date',
+    },
+    render: (args) => {
+        return <ForwardedRefDatePickerInput {...args} />;
+    },
+};
+
 export const Disabled: Story = {
     args: {},
     render: (args) => {

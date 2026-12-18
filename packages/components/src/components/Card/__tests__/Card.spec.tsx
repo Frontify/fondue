@@ -119,6 +119,47 @@ describe('Card Component', () => {
         expect(handleClick).toHaveBeenCalledOnce();
     });
 
+    it('should keep the overlay and checkbox in the tab order by default', () => {
+        renderWithRouter(
+            <Card.Root href="/page" onSelect={vi.fn()} aria-label="Go to page">
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        expect(screen.getByRole('link', { name: 'Go to page' })).toHaveAttribute('tabindex', '0');
+        expect(screen.getByRole('button', { name: 'Select' })).not.toHaveAttribute('tabindex');
+    });
+
+    it('should apply tabIndex to the link overlay and checkboxTabIndex to the checkbox', () => {
+        renderWithRouter(
+            <Card.Root href="/page" onSelect={vi.fn()} aria-label="Go to page" tabIndex={0} checkboxTabIndex={-1}>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        expect(screen.getByRole('link', { name: 'Go to page' })).toHaveAttribute('tabindex', '0');
+        expect(screen.getByRole('button', { name: 'Select' })).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('should apply tabIndex to the button overlay when the card is selected', () => {
+        renderWithRouter(
+            <Card.Root href="/page" onSelect={vi.fn()} selected aria-label="Card" tabIndex={-1}>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        expect(screen.getByRole('button', { name: 'Card' })).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('should apply checkboxTabIndex to the checkbox inside the banner', () => {
+        renderWithRouter(
+            <Card.Root href="/page" onSelect={vi.fn()} aria-label="Card" checkboxTabIndex={-1}>
+                <Card.Banner>
+                    <Card.BannerImage src="/image.png" />
+                </Card.Banner>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        expect(screen.getByRole('button', { name: 'Select' })).toHaveAttribute('tabindex', '-1');
+    });
+
     it('should not render a checkbox when only href is provided', () => {
         renderWithRouter(
             <Card.Root href="/page" aria-label="Go to page">
@@ -439,30 +480,14 @@ describe('Card Component', () => {
         expect(root.className.split(' ').length).toBeGreaterThan(2);
     });
 
-    it('should not set a data-tone on the banner by default', () => {
-        render(
-            <Card.Root>
-                <Card.Banner data-test-id="banner">
-                    <Card.BannerIcon>
-                        <svg />
-                    </Card.BannerIcon>
-                </Card.Banner>
-            </Card.Root>,
-        );
-        expect(screen.getByTestId('banner').dataset.tone).toBeUndefined();
+    it('should not mark the card as a drop target by default', () => {
+        render(<Card.Root data-test-id="card" />);
+        expect(screen.getByTestId('card').dataset.dropTarget).toBe('false');
     });
 
-    it('should expose the banner tone as a data attribute when set', () => {
-        render(
-            <Card.Root>
-                <Card.Banner data-test-id="banner" tone="inverted">
-                    <Card.BannerIcon>
-                        <svg />
-                    </Card.BannerIcon>
-                </Card.Banner>
-            </Card.Root>,
-        );
-        expect(screen.getByTestId('banner').dataset.tone).toBe('inverted');
+    it('should mark the card as a drop target when set', () => {
+        render(<Card.Root data-test-id="card" dropTarget />);
+        expect(screen.getByTestId('card').dataset.dropTarget).toBe('true');
     });
 
     it('should allow tabbing through interactive elements', async () => {

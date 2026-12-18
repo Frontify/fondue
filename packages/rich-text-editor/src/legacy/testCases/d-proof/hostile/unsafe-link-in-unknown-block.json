@@ -1,0 +1,4 @@
+{"rule": "proof-hostile-inputs", "description": "write an unknown block holding an unsafe link as its text and never the address",
+"document": [{"type": "callout", "children": [{"text": "Lorem", "link": {"href": "javascript:alert(1)"}}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}

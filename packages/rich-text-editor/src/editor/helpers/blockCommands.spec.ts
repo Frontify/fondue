@@ -1,8 +1,8 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { type RteBlockCommand, type RteSelectionSnapshot } from '#/core';
+import { type EditorControlApi, type RteBlockCommand, type RteSelectionSnapshot } from '#/core';
 
 import { activeCommand, availableCommands, matchCommands, TEXT_COMMAND } from './blockCommands';
 
@@ -106,6 +106,8 @@ describe('the active command', () => {
 });
 
 describe('whether a command can run', () => {
+    // Only handed through to the command, never called, so an empty api is enough.
+    const api = {} as unknown as EditorControlApi;
     const selection: RteSelectionSnapshot = {
         kind: 'text',
         grid: null,
@@ -120,7 +122,7 @@ describe('whether a command can run', () => {
     it('keeps a command that says nothing', () => {
         const always = command('Heading 1');
 
-        expect(availableCommands([always], selection)).toEqual([always]);
+        expect(availableCommands([always], selection, api)).toEqual([always]);
     });
 
     it('drops a command that says it cannot run on the selection', () => {
@@ -129,7 +131,15 @@ describe('whether a command can run', () => {
             isAvailable: (current) => current.block?.type !== 'paragraph',
         };
 
-        expect(availableCommands([limited], selection)).toEqual([]);
-        expect(availableCommands([limited], { ...selection, block: { type: 'heading' } })).toEqual([limited]);
+        expect(availableCommands([limited], selection, api)).toEqual([]);
+        expect(availableCommands([limited], { ...selection, block: { type: 'heading' } }, api)).toEqual([limited]);
+    });
+
+    it('hands the api to the command', () => {
+        const isAvailable = vi.fn(() => true);
+
+        availableCommands([{ ...command('Heading 1'), isAvailable }], selection, api);
+
+        expect(isAvailable).toHaveBeenCalledWith(selection, api);
     });
 });

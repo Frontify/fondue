@@ -12,7 +12,7 @@ import {
 } from 'prosemirror-transform';
 import { type EditorView } from 'prosemirror-view';
 
-import { ADD_TO_HISTORY, APPENDED_TRANSACTION } from './transactionMeta';
+import { ADD_TO_HISTORY, APPENDED_TRANSACTION } from './schema/transactionMeta';
 
 type ContentEdit = { kind: 'content'; from: number; to: number };
 

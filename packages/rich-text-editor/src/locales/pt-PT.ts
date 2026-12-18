@@ -1,8 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { ptPTContent } from './content/pt-PT';
 import { type RichTextStrings } from './types';
 
 export const ptPT: RichTextStrings = {
+    ...ptPTContent,
     RichTextEditor_alignCenter: 'Centrar',
     RichTextEditor_alignJustify: 'Justificar',
     RichTextEditor_alignLeft: 'Alinhar à esquerda',
@@ -12,6 +14,7 @@ export const ptPT: RichTextStrings = {
     RichTextEditor_bulletedList: 'Lista com marcadores',
     RichTextEditor_cancel: 'Cancelar',
     RichTextEditor_code: 'Código',
+    RichTextEditor_codeBlock: 'Bloco de código',
     RichTextEditor_colorBlue: 'Azul',
     RichTextEditor_colorGray: 'Cinzento',
     RichTextEditor_colorGreen: 'Verde',
@@ -26,6 +29,7 @@ export const ptPT: RichTextStrings = {
     RichTextEditor_custom1: 'Personalizado 1',
     RichTextEditor_custom2: 'Personalizado 2',
     RichTextEditor_custom3: 'Personalizado 3',
+    RichTextEditor_divider: 'Divisor',
     RichTextEditor_edit: 'Editar',
     RichTextEditor_editor: 'Editor de texto formatado',
     RichTextEditor_editorFailed: 'O editor deixou de funcionar. Tente carregá-lo novamente.',

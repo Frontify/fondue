@@ -1,0 +1,7 @@
+{"rule": "read-own-keys-only", "description": "keep the check list text style a paragraph keeps after its line is toggled back, and write it back unchanged",
+"legacy": [{"type": "p", "textStyle": "checkbox-item", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "textStyle": "checkbox-item", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"written": [{"type": "p", "textStyle": "checkbox-item", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}]}

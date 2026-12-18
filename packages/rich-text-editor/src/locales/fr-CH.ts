@@ -1,8 +1,10 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { frCHContent } from './content/fr-CH';
 import { type RichTextStrings } from './types';
 
 export const frCH: RichTextStrings = {
+    ...frCHContent,
     RichTextEditor_alignCenter: 'Centrer',
     RichTextEditor_alignJustify: 'Justifier',
     RichTextEditor_alignLeft: 'Aligner à gauche',
@@ -12,6 +14,7 @@ export const frCH: RichTextStrings = {
     RichTextEditor_bulletedList: 'Liste à puces',
     RichTextEditor_cancel: 'Annuler',
     RichTextEditor_code: 'Code',
+    RichTextEditor_codeBlock: 'Bloc de code',
     RichTextEditor_colorBlue: 'Bleu',
     RichTextEditor_colorGray: 'Gris',
     RichTextEditor_colorGreen: 'Vert',
@@ -26,6 +29,7 @@ export const frCH: RichTextStrings = {
     RichTextEditor_custom1: 'Personnalisé 1',
     RichTextEditor_custom2: 'Personnalisé 2',
     RichTextEditor_custom3: 'Personnalisé 3',
+    RichTextEditor_divider: 'Séparateur',
     RichTextEditor_edit: 'Modifier',
     RichTextEditor_editor: 'Éditeur de texte enrichi',
     RichTextEditor_editorFailed: 'L’éditeur a cessé de fonctionner. Réessayez de le charger.',

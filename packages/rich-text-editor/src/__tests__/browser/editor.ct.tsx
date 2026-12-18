@@ -187,6 +187,16 @@ const violationsOf = async (page: Page): Promise<Violation[]> => {
     return found;
 };
 
+const TALL_DOCUMENT_PARAGRAPHS = 100;
+
+const tallDocument: RteDocument = {
+    version: 1,
+    blocks: Array.from({ length: TALL_DOCUMENT_PARAGRAPHS }, (_, index) => ({
+        type: 'paragraph' as const,
+        children: [{ text: `Paragraph ${index + 1}` }],
+    })),
+};
+
 test.describe('editor', () => {
     test('mounts editable', async ({ mount }) => {
         const component = await mount(<RichTextEditor />);
@@ -217,6 +227,55 @@ test.describe('editor', () => {
         await expect(editable.locator('strong')).toHaveText('strong');
     });
 
+    test('keeps delimiters inside words literal and formats standalone marks', async ({ mount, page }) => {
+        const component = await mount(<RichTextEditor />);
+        const editable = component.getByRole('textbox');
+
+        await editable.click();
+        await page.keyboard.type('logo_final_v2 3*5=5*3 *aside* _another_ **bold** __strong__');
+
+        await expect(editable).toHaveText('logo_final_v2 3*5=5*3 aside another bold strong');
+        await expect(editable.locator('em').allTextContents()).resolves.toEqual(['aside', 'another']);
+        await expect(editable.locator('strong').allTextContents()).resolves.toEqual(['bold', 'strong']);
+    });
+
+    test('keeps expanded delimiters inside words and formats them after inline code', async ({ mount, page }) => {
+        const component = await mount(<RichTextEditor />);
+        const editable = component.getByRole('textbox');
+
+        await editable.click();
+        await page.keyboard.type(
+            '2**3**2 2+~~x+~~y prefix`date`suffix foo**bar** *aside* _another_ **bold** __strong__ ~~strike~~ `run`**after**',
+        );
+
+        await expect(editable).toHaveText(
+            '2**3**2 2+~~x+~~y prefix`date`suffix foo**bar** aside another bold strong strike runafter',
+        );
+        await expect(editable.locator('code').allTextContents()).resolves.toEqual(['run']);
+        await expect(editable.locator('em').allTextContents()).resolves.toEqual(['aside', 'another']);
+        await expect(editable.locator('strong').allTextContents()).resolves.toEqual(['bold', 'strong', 'after']);
+        await expect(editable.locator('s').allTextContents()).resolves.toEqual(['strike']);
+    });
+
+    test('keeps the text typed after italic when one input closes a mark shortcut', async ({ mount, page }) => {
+        const errors: Error[] = [];
+        page.on('pageerror', (error) => errors.push(error));
+        const component = await mount(<RichTextEditor />);
+        const editable = component.getByRole('textbox');
+
+        await editable.click();
+        await page.keyboard.press('ControlOrMeta+i');
+        await page.keyboard.type('ital');
+        await page.keyboard.press('ControlOrMeta+i');
+        // One input with several characters, as a browser reports batched typing, dictation or autocorrect.
+        await page.keyboard.insertText(' * and *');
+
+        await expect(editable).toHaveText('ital  and ');
+        expect(await editable.textContent()).toBe('ital  and ');
+        expect(await editable.locator('em').allTextContents()).toEqual(['ital', ' and ']);
+        expect(errors).toEqual([]);
+    });
+
     test('links an address when a typed space replaces a selection', async ({ mount, page }) => {
         const component = await mount(<RichTextEditor />);
         const editable = component.getByRole('textbox');
@@ -239,6 +298,34 @@ test.describe('editor', () => {
         await page.keyboard.type('- item');
 
         await expect(editable.locator('ul > li')).toHaveText('item');
+    });
+
+    test('types after the last text when autoFocus is "end"', async ({ mount, page }) => {
+        const component = await mount(<RichTextEditor value={document} autoFocus="end" />);
+        const editable = component.getByRole('textbox');
+
+        await expect(editable).toBeFocused();
+        await page.keyboard.type(' more');
+
+        await expect(editable.locator('li').last()).toHaveText('Second more');
+    });
+
+    test('scrolls the caret into view when autoFocus is "end"', async ({ mount }) => {
+        const component = await mount(<RichTextEditor value={tallDocument} autoFocus="end" />);
+        const editable = component.getByRole('textbox');
+
+        await expect(editable).toBeFocused();
+        await expect(editable.locator('p').last()).toBeInViewport();
+    });
+
+    test('types before the first text when autoFocus is "start"', async ({ mount, page }) => {
+        const component = await mount(<RichTextEditor value={document} autoFocus="start" />);
+        const editable = component.getByRole('textbox');
+
+        await expect(editable).toBeFocused();
+        await page.keyboard.type('More ');
+
+        await expect(editable.locator('p').first()).toHaveText('More Hello bold and a link');
     });
 });
 
@@ -500,10 +587,10 @@ test.describe('accessibility', () => {
         const status = flyout.getByRole('status');
 
         await search.fill('cat');
-        await expect(status).toHaveText('2 results');
+        await expect(status).toHaveText('Results: 2');
 
         await search.fill('zzzzqx');
-        await expect(status).toHaveText('No matches');
+        await expect(status).toHaveText('No results');
 
         await search.fill('');
         await expect(status).toHaveText('');
@@ -516,7 +603,7 @@ test.describe('accessibility', () => {
         await page.getByRole('button', { name: 'Emoji' }).click();
         const flyout = page.getByRole('dialog', { name: 'Emoji' });
         await flyout.getByRole('searchbox', { name: 'Search emoji' }).fill('cat');
-        await expect(flyout.getByRole('status')).toHaveText('2 results');
+        await expect(flyout.getByRole('status')).toHaveText('Results: 2');
 
         expect(await violationsOf(page)).toEqual([]);
     });

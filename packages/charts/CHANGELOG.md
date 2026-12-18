@@ -1,5 +1,23 @@
 # @frontify/fondue-charts
 
+## 10.0.0-rc.3
+
+### Minor Changes
+
+- [#3218](https://github.com/Frontify/fondue/pull/3218) [`d21c8dd`](https://github.com/Frontify/fondue/commit/d21c8ddfb93e492edcb80feb640a0b346efef56b) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat: make the package compatible with React 19, `@frontify/fondue` itself still requires React 18
+
+### Patch Changes
+
+- [#3223](https://github.com/Frontify/fondue/pull/3223) [`aa0b940`](https://github.com/Frontify/fondue/commit/aa0b9404e08b67604a0c1e8c0e4717e805d4026c) Thanks [@noahwaldner](https://github.com/noahwaldner)! - refactor(Charts): use nullish fallbacks and `Number` parsing methods where the result is the same
+
+## 10.0.0-rc.2
+
+### Minor Changes
+
+- [#3138](https://github.com/Frontify/fondue/pull/3138) [`c0a5d94`](https://github.com/Frontify/fondue/commit/c0a5d949d34bed9da8f0f72861f8bf20fb9dd809) Thanks [@joewoodson](https://github.com/joewoodson)! - feat(AreaStackChart, BarChart, LineChart, LinearGauge, PieChart, Treemap): add `aria-label` to name the chart for screen readers, the area stack, bar and line charts were announced as "XYChart" before
+
+- [#3138](https://github.com/Frontify/fondue/pull/3138) [`c0a5d94`](https://github.com/Frontify/fondue/commit/c0a5d949d34bed9da8f0f72861f8bf20fb9dd809) Thanks [@joewoodson](https://github.com/joewoodson)! - feat(AreaStackChart, BarChart, LineChart): add `tooltipValueFormatter` to format the tooltip values differently from the axis ticks, it falls back to `valueFormatter`
+
 ## 10.0.0-rc.1
 
 ### Minor Changes

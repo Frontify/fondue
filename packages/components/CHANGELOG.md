@@ -1,5 +1,97 @@
 # @frontify/fondue-components
 
+## 37.0.0-rc.9
+
+### Major Changes
+
+- [#3156](https://github.com/Frontify/fondue/pull/3156) [`34a9059`](https://github.com/Frontify/fondue/commit/34a9059c5613b17aed10beb5cd81d4b2238a7034) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Table)!: add `sticky` to `Table.HeaderCell` and `Table.RowCell` so several columns can be pinned to the start or end edge; the table measures the offsets
+
+  `firstColumnSticky` and `lastColumnSticky` have been removed from `Table.Body`. Set `sticky="start"` or `sticky="end"` on the header cell and the body cells of that column instead.
+
+### Minor Changes
+
+- [#3215](https://github.com/Frontify/fondue/pull/3215) [`75ff68c`](https://github.com/Frontify/fondue/commit/75ff68c6c35c7a2f7edab74381d3ba301121d4e8) Thanks [@joseazevedo88](https://github.com/joseazevedo88)! - feat(DatePicker): add a `placeholder` prop to `DatePicker.Input`, shown when no date is selected. It defaults to "Select Date", so existing inputs don't change.
+
+- [#3218](https://github.com/Frontify/fondue/pull/3218) [`d21c8dd`](https://github.com/Frontify/fondue/commit/d21c8ddfb93e492edcb80feb640a0b346efef56b) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat: make the package compatible with React 19, `@frontify/fondue` itself still requires React 18
+
+### Patch Changes
+
+- [#3224](https://github.com/Frontify/fondue/pull/3224) [`a9d45c6`](https://github.com/Frontify/fondue/commit/a9d45c6018ca8a10b4dabccf6dda91053a6f53da) Thanks [@noahwaldner](https://github.com/noahwaldner)! - refactor: address the new oxlint warnings in the components package
+
+## 37.0.0-rc.8
+
+### Minor Changes
+
+- [#3213](https://github.com/Frontify/fondue/pull/3213) [`b8ecbd5`](https://github.com/Frontify/fondue/commit/b8ecbd576a6b67c0a8dcc9dfca1a539fbc22339d) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Card)!: move `dropTarget` from `Card.Banner` to `Card.Root`. A drop target card now takes the secondary container color as a whole, the banner drops its background and border, and the banner icon shows in the primary color. Pass `dropTarget` to `Card.Root` instead of `Card.Banner`.
+
+### Patch Changes
+
+- [#3212](https://github.com/Frontify/fondue/pull/3212) [`5663e09`](https://github.com/Frontify/fondue/commit/5663e09213348ae86dd0e2ed055f21910fc376fa) Thanks [@noahwaldner](https://github.com/noahwaldner)! - fix(Label): keep the required asterisk out of the field's accessible name
+
+  Screen readers read the asterisk of a required `Label` as part of the field's name, as in "Name star". The asterisk is still shown, but it has empty alt text now, so the name is just "Name".
+
+## 37.0.0-rc.7
+
+### Patch Changes
+
+- [#3177](https://github.com/Frontify/fondue/pull/3177) [`777411d`](https://github.com/Frontify/fondue/commit/777411df2aa8e6b8bb3fda2f9c419a303db218c9) Thanks [@peter-tudosa](https://github.com/peter-tudosa)! - fix(TextInput): keep the success and error icons at full size in narrow inputs
+
+  The status icon could shrink below 16px when the input was narrow or had slots, because it was the only shrinkable item next to the full-width input.
+
+## 37.0.0-rc.6
+
+### Minor Changes
+
+- [#3174](https://github.com/Frontify/fondue/pull/3174) [`a461c81`](https://github.com/Frontify/fondue/commit/a461c81ddb23fe2b9025d53772e497e2104eb433) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Card): add `backgroundColor` to `Card.BannerImage` and an `overlay` variant to `Card.BannerIcon`. The overlay variant centers a white icon with a shadow on top of the banner image, for example a play icon on a video preview.
+
+  `Card.BannerImage` `padding="small"` is now 16px instead of 12px, to match the design for logo and icon previews.
+
+### Patch Changes
+
+- [#3167](https://github.com/Frontify/fondue/pull/3167) [`f281aec`](https://github.com/Frontify/fondue/commit/f281aeca55516deeda5ff4458571c7687fac7eb5) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Card): draw a 1px `line-subtle` border around `Card.Banner`.
+
+- [#3167](https://github.com/Frontify/fondue/pull/3167) [`f281aec`](https://github.com/Frontify/fondue/commit/f281aeca55516deeda5ff4458571c7687fac7eb5) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Card): add `tabIndex` for the overlay and `checkboxTabIndex` for the selection checkbox to `Card.Root`, so a parent widget such as a grid can manage the tab order.
+
+## 37.0.0-rc.5
+
+### Minor Changes
+
+- [#3151](https://github.com/Frontify/fondue/pull/3151) [`d7d52ae`](https://github.com/Frontify/fondue/commit/d7d52ae1bd8262398c580d3a205dafb67551bc04) Thanks [@jcosta33](https://github.com/jcosta33)! - feat(Select): add `size` with `small` and `medium` to `Select` and `Select.Combobox`. Small is 24px tall and lines up with the small `Button`.
+
+### Patch Changes
+
+- [#3162](https://github.com/Frontify/fondue/pull/3162) [`aced13f`](https://github.com/Frontify/fondue/commit/aced13f9239a98b4ad871d477ee09eba6b674270) Thanks [@noahwaldner](https://github.com/noahwaldner)! - fix(Flyout): keep focus in the flyout on Shift+Tab when its first control is a segmented control or radio list
+
+- [#3161](https://github.com/Frontify/fondue/pull/3161) [`92777ab`](https://github.com/Frontify/fondue/commit/92777ab13e042a90492caf1ff9be9c64aa6016c9) Thanks [@noahwaldner](https://github.com/noahwaldner)! - fix(Select): expose `Select.Group` as a group to screen readers. The group gets `role="group"` and, with a `heading`, is named after it through `aria-labelledby`. The heading is `aria-hidden`, since a group in a listbox may only contain options.
+
+- [#3157](https://github.com/Frontify/fondue/pull/3157) [`7cacec9`](https://github.com/Frontify/fondue/commit/7cacec91506ecc09c215174252ccd941963786ee) Thanks [@mnoleto](https://github.com/mnoleto)! - fix(Table): show the selected and hover row highlight on sticky first and last columns
+
+## 37.0.0-rc.4
+
+### Minor Changes
+
+- [#3142](https://github.com/Frontify/fondue/pull/3142) [`cbfc73b`](https://github.com/Frontify/fondue/commit/cbfc73b12bc77365068edfcc48d091e96edee426) Thanks [@mnoleto](https://github.com/mnoleto)! - feat(Card): update the card to the new design. The card now has 8px inner padding and 12px corners, so the banner, thumbnail and actions line up on the same edge. The banner is 16:9, always keeps its rounded corners and stays dim on hover. The thumbnail is 36px and the title uses the small text size. A selected card has the active surface and a 2px border inside it. The banner description, checkbox and badges follow the new spacing. Banner icons are now 48px and thumbnail icons 20px. For a user-defined color, such as a folder color, pass `color` to the icon inside `Card.BannerIcon` or `Card.ThumbnailIcon`.
+
+- [#3143](https://github.com/Frontify/fondue/pull/3143) [`160c66e`](https://github.com/Frontify/fondue/commit/160c66e77df456627a0f2a9fac13c5847b1ad427) Thanks [@noahwaldner](https://github.com/noahwaldner)! - fix: give screen readers a name for the `Slider` thumb, `Dropdown.Group` and the `Tabs` overflow button.
+
+  - `Slider`: `aria-label`, `aria-labelledby` and `aria-describedby` move from the root to the thumb. A range puts the label on a `role="group"` root, names its thumbs in the current locale and gives every thumb the description. Disabled thumbs get `aria-disabled`. Tests that read `aria-label` from the slider root now find it on the thumb, `getByRole('slider')`.
+  - `Label`: when `htmlFor` points at a `Slider`, a click focuses its first thumb.
+  - `Dropdown.Group`: the group is named after its `heading` through `aria-labelledby`. The heading no longer renders a `span[aria-label]` and is `aria-hidden`.
+  - `Tabs`: the overflow button is named "More tabs".
+  - Locales: new keys `Slider_minimum`, `Slider_maximum`, `Slider_valueOfCount` and `Tabs_moreTabs`. A custom locale built against `TranslationStrings` must add them.
+
+- [#3147](https://github.com/Frontify/fondue/pull/3147) [`63ff159`](https://github.com/Frontify/fondue/commit/63ff15972b4fd4cb671811bbfc12837066606917) Thanks [@noahwaldner](https://github.com/noahwaldner)! - feat(RadioList): rename the `pill` variant to `chip`. Replace `RadioList.Root variant="pill"` with `variant="chip"`.
+
+- [#3133](https://github.com/Frontify/fondue/pull/3133) [`854df6f`](https://github.com/Frontify/fondue/commit/854df6f8ee2febc5ac1d68aeca956146be287a48) Thanks [@SamuelAlev](https://github.com/SamuelAlev)! - feat(Table): add a `focusable` prop to `Table.Row` so rows that hold their own focusable control are no longer an extra Tab stop
+
+- [#3114](https://github.com/Frontify/fondue/pull/3114) [`a5a5a2c`](https://github.com/Frontify/fondue/commit/a5a5a2cacb8c2ffd2a1756485b58d38d05bce09d) Thanks [@SamuelAlev](https://github.com/SamuelAlev)! - feat(Tag): translate the add and dismiss button names and add `addLabel` and `dismissLabel` to name them after the action, for example "Remove link to cotton"
+
+### Patch Changes
+
+- [#3113](https://github.com/Frontify/fondue/pull/3113) [`d9a247d`](https://github.com/Frontify/fondue/commit/d9a247dded33222334b9da1122f0f3e019bb7053) Thanks [@jcosta33](https://github.com/jcosta33)! - Update dependencies to the latest patch and minor versions the current ranges already allow. Scroll area moves to 1.4.0, which includes the thumb-tracking fix, and the local patch is removed.
+
+- [#3146](https://github.com/Frontify/fondue/pull/3146) [`df8823a`](https://github.com/Frontify/fondue/commit/df8823afc8a089da447858554c102489e11e0bed) Thanks [@mnoleto](https://github.com/mnoleto)! - fix(Card): position the checkbox and badges from the banner, restore the white background and drop the minimum width. The card no longer has a minimum width, so set the column width in the layout that holds the cards. The card sets its icon sizes, 48px in the banner and 20px in the thumbnail, so don't pass `size` to those icons. The checkbox now renders inside `Card.Banner`, and the banner description starts below it, so the description no longer needs a fixed space for the checkbox. `Card.Banner`'s `tone` prop is replaced by `dropTarget`: use `dropTarget` instead of `tone="inverted"`, and remove `tone="dim"`, since the banner is always dim.
+
 ## 37.0.0-rc.3
 
 ### Patch Changes

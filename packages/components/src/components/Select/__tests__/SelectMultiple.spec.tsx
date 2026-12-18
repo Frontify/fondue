@@ -25,7 +25,7 @@ const getMenuOption = (name: string): HTMLElement => {
 
 /** Returns only the dismissable selection badges (excludes the overflow "+N" badge). */
 const getDismissableBadges = (): HTMLElement[] => {
-    return screen.getAllByTestId('badge').filter((el) => el.getAttribute('data-dismissable') === 'true');
+    return screen.getAllByTestId('badge').filter((el) => el.dataset.dismissable === 'true');
 };
 
 describe('SelectMultiple', () => {
@@ -53,7 +53,7 @@ describe('SelectMultiple', () => {
             await user.click(getMenuOption('Apple'));
 
             const badges = getDismissableBadges();
-            expect(badges.length).toBe(1);
+            expect(badges).toHaveLength(1);
         });
 
         it('selects multiple items', async () => {
@@ -66,7 +66,7 @@ describe('SelectMultiple', () => {
             await user.click(getMenuOption('Banana'));
 
             const badges = getDismissableBadges();
-            expect(badges.length).toBe(2);
+            expect(badges).toHaveLength(2);
         });
 
         it('keeps menu open after selecting in multiple mode', async () => {
@@ -86,7 +86,7 @@ describe('SelectMultiple', () => {
             renderMultiSelect({ value: ['apple', 'banana'] });
 
             const badges = getDismissableBadges();
-            expect(badges.length).toBe(2);
+            expect(badges).toHaveLength(2);
         });
 
         it('calls onSelect when an item is clicked', async () => {
@@ -107,7 +107,7 @@ describe('SelectMultiple', () => {
             renderMultiSelect({ defaultValue: ['apple', 'cherry'] });
 
             const badges = getDismissableBadges();
-            expect(badges.length).toBe(2);
+            expect(badges).toHaveLength(2);
         });
     });
 

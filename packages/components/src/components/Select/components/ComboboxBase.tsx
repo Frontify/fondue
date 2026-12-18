@@ -27,6 +27,7 @@ import { getIndeterminateItemValues } from '../utils';
 
 import { ClearButton } from './ClearButton';
 import { CollapsibleBadges } from './CollapsibleBadges';
+import { type SelectSize } from './SelectBase';
 import { SelectMenu, type SelectMenuViewportCollisionPadding } from './SelectMenu';
 import { ForwardedRefSelectSlot } from './SelectSlot';
 import { StatusIcons } from './StatusIcons';
@@ -116,6 +117,10 @@ type ComboboxBaseProps = ComboboxSharedProps & {
      * Whether the combobox allows multiple selections
      */
     multiple: boolean;
+    /**
+     * Height and spacing of the trigger.
+     */
+    size: SelectSize;
 };
 
 const ComboboxBaseInput = (
@@ -137,6 +142,7 @@ const ComboboxBaseInput = (
         onEscapeKeyDown,
         onOpenChange,
         multiple,
+        size,
         lang,
         ...props
     }: ComboboxBaseProps,
@@ -317,6 +323,7 @@ const ComboboxBaseInput = (
                     ref={forwardedRef}
                     className={styles.root}
                     data-status={hasError ? 'error' : status}
+                    data-size={size}
                     data-disabled={disabled}
                     data-empty={selectedItemValues.length === 0 && !hasIndeterminateValues}
                 >

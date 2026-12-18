@@ -1,6 +1,12 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { PARAGRAPH, type PluginRegistry, type RteBlockCommand, type RteSelectionSnapshot } from '#/core';
+import {
+    type EditorControlApi,
+    PARAGRAPH,
+    type PluginRegistry,
+    type RteBlockCommand,
+    type RteSelectionSnapshot,
+} from '#/core';
 import { translatedLabel } from '#/ui/translation';
 
 /**
@@ -60,7 +66,8 @@ export const activeCommand = <TCommand extends RteBlockCommand>(
 export const availableCommands = <TCommand extends RteBlockCommand>(
     commands: readonly TCommand[],
     selection: RteSelectionSnapshot,
-): TCommand[] => commands.filter((command) => command.isAvailable?.(selection) ?? true);
+    api: EditorControlApi,
+): TCommand[] => commands.filter((command) => command.isAvailable?.(selection, api) ?? true);
 
 const wordsOf = (text: string): string[] => text.toLowerCase().split(/\s+/).filter(Boolean);
 

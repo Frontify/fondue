@@ -1,0 +1,4 @@
+{"rule": "write-link", "description": "write and read back a link whose address holds a safe character reference with its bytes unchanged",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "https://example.com/?a=1&amp;b=2"}}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "https://example.com/?a=1&amp;b=2", "children": [{"text": "Lorem"}]}, {"text": ""}]}],
+"legacy": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "https://example.com/?a=1&amp;b=2", "children": [{"text": "Lorem"}]}, {"text": ""}]}]}

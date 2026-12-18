@@ -8,4 +8,5 @@ export {
     textStylePlugin,
     type TextStylePluginOptions,
     type TextStyleLook,
+    type QuoteLook,
 } from './TextStyle';

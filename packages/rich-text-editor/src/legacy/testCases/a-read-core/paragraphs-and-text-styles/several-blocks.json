@@ -1,0 +1,7 @@
+{"rule": "read-block-paragraph-quote", "description": "convert a paragraph and a quote and write them back unchanged",
+"legacy": [{"type": "p", "children": [{"text": "Lorem"}]},
+    {"type": "quote", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "quote", "children": [{"text": "ipsum"}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]},
+    {"type": "quote", "children": [{"text": "ipsum"}]}]}

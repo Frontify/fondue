@@ -5,7 +5,7 @@ import { Mark, type Node as PmNode } from 'prosemirror-model';
 import { type Transaction } from 'prosemirror-state';
 
 import { setChangedAttributes } from './attributes';
-import { withoutDrafts } from './documentConversion';
+import { withoutDrafts } from './schema/documentConversion';
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 

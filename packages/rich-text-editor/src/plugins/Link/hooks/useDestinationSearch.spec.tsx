@@ -31,6 +31,7 @@ afterEach(() => {
 });
 
 type ProbeProps = {
+    search: LinkSearch | undefined;
     query: string;
 };
 
@@ -38,11 +39,13 @@ const mountHook = (search: LinkSearch | undefined, initialQuery: string) => {
     const container = window.document.createElement('div');
     const root = createRoot(container);
     let latest: DestinationSearch = { status: 'idle' };
-    const Probe = ({ query }: ProbeProps) => {
-        latest = useDestinationSearch(search, query);
+    let currentQuery = initialQuery;
+    let currentSearch = search;
+    const Probe = ({ search: latestSearch, query }: ProbeProps) => {
+        latest = useDestinationSearch(latestSearch, query);
         return null;
     };
-    act(() => root.render(<Probe query={initialQuery} />));
+    act(() => root.render(<Probe search={currentSearch} query={currentQuery} />));
     const unmount = (): void => act(() => root.unmount());
     teardown.push(() => {
         // Already unmounted by a test that checks that.
@@ -52,7 +55,14 @@ const mountHook = (search: LinkSearch | undefined, initialQuery: string) => {
     });
     return {
         current: () => latest,
-        setQuery: (query: string) => act(() => root.render(<Probe query={query} />)),
+        setQuery: (query: string) => {
+            currentQuery = query;
+            act(() => root.render(<Probe search={currentSearch} query={query} />));
+        },
+        setSearch: (next: LinkSearch) => {
+            currentSearch = next;
+            act(() => root.render(<Probe search={currentSearch} query={currentQuery} />));
+        },
         unmount,
     };
 };
@@ -90,6 +100,26 @@ describe('the destination search', () => {
         expect(search).toHaveBeenCalledTimes(1);
         expect(search.mock.calls[0]?.[0]).toBe('bra');
         expect(hook.current()).toEqual({ status: 'done', results: [PAGE] });
+    });
+
+    it('does not ask again when only the search function changes, and uses the latest one for the next query', async () => {
+        const first = vi.fn<LinkSearch>(() => Promise.resolve([PAGE]));
+        const second = vi.fn<LinkSearch>(() => Promise.resolve([ELSEWHERE]));
+        const hook = mountHook(first, 'a');
+        await advance(200);
+        expect(first).toHaveBeenCalledTimes(1);
+
+        hook.setSearch(second);
+        await advance(1000);
+
+        expect(first).toHaveBeenCalledTimes(1);
+        expect(second).not.toHaveBeenCalled();
+
+        hook.setQuery('ab');
+        await advance(200);
+
+        expect(first).toHaveBeenCalledTimes(1);
+        expect(second).toHaveBeenCalledTimes(1);
     });
 
     it('aborts the request in flight when a new query arrives, and never shows its answer', async () => {

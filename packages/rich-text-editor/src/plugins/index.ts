@@ -17,10 +17,12 @@ export { blurOnBreakPlugin } from './BlurOnBreak';
 export { boldContent, boldPlugin } from './Bold';
 export { checkListContent, checkListPlugin } from './CheckList';
 export { codeContent, codePlugin } from './Code';
+export { codeBlockContent, codeBlockPlugin } from './CodeBlock';
 export { columnBreakContent, columnBreakPlugin } from './ColumnBreak';
 export { defaultEmojis, emojiPlugin } from './Emoji';
 export { fontColorContent, fontColorPlugin } from './FontColor';
 export { historyPlugin } from './History';
+export { horizontalRuleContent, horizontalRulePlugin } from './HorizontalRule';
 export { italicContent, italicPlugin } from './Italic';
 export { linkContent, linkPlugin } from './Link';
 export { bulletListContent, bulletListPlugin, numberedListContent, numberedListPlugin } from './List';
@@ -71,5 +73,6 @@ export {
     type TextStyleName,
     type TextStylePluginOptions,
     type TextStyleLook,
+    type QuoteLook,
 } from './TextStyle';
 export { type TypographyGroup, type TypographyPluginOptions } from './Typography';

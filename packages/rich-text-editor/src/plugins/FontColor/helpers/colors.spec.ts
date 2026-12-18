@@ -68,7 +68,7 @@ describe('toStoredColor', () => {
             'rgb(1, 2, 3); position: fixed',
             'rgb(1, 2, 3) url(x)',
             'expression(alert(1))',
-            '\\72 ed',
+            String.raw`\72 ed`,
             'var(--x)',
             '#abcde',
             '#ab',

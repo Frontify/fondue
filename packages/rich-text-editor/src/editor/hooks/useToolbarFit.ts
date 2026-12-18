@@ -49,7 +49,7 @@ export const useToolbarFit = ({
     const separatorWidthRef = useRef(0);
     // Whether the focus was in the toolbar or its panel when a refit moved slots.
     const refocusRef = useRef(false);
-    const measured = fitted !== null && fitted.itemsKey === itemsKey;
+    const measured = fitted?.itemsKey === itemsKey;
     // Measuring draws every slot in the row, as a fit that shows them all does, so the first fit changes nothing drawn.
     let drawn = keys.flat().length;
     if (measured) {

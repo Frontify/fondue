@@ -19,6 +19,8 @@ import { CollapsibleBadges } from './CollapsibleBadges';
 import { SelectMenu, type SelectMenuViewportCollisionPadding } from './SelectMenu';
 import { StatusIcons } from './StatusIcons';
 
+export type SelectSize = 'small' | 'medium';
+
 export type SelectSharedProps = {
     /**
      * Children of the Select component. This can contain the `Select.Slot` components for the label, decorators, clear action and menu
@@ -99,6 +101,10 @@ type SelectBaseProps = SelectSharedProps & {
      * Whether the select allows multiple selections
      */
     multiple: boolean;
+    /**
+     * Height and spacing of the trigger.
+     */
+    size: SelectSize;
 };
 
 const SelectBaseInput = (
@@ -120,6 +126,7 @@ const SelectBaseInput = (
         onEscapeKeyDown,
         onOpenChange,
         multiple,
+        size,
         ...props
     }: SelectBaseProps,
     forwardedRef: ForwardedRef<HTMLDivElement>,
@@ -233,6 +240,7 @@ const SelectBaseInput = (
     };
 
     const singleSelectValue = useMemo(
+        // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty label shows the placeholder
         (): ReactNode => getDisplayedValue(selectedItemValues[0]) || placeholder,
         [getDisplayedValue, selectedItemValues, placeholder],
     );
@@ -244,6 +252,7 @@ const SelectBaseInput = (
                     ref={triggerRef}
                     className={styles.root}
                     data-status={hasError ? 'error' : status}
+                    data-size={size}
                     data-disabled={disabled}
                     data-empty={selectedItemValues.length === 0 && !hasIndeterminateValues}
                     data-test-id={dataTestId}

@@ -1,0 +1,11 @@
+{"rule": "write-column-break-kept-inactive", "description": "reload a column break written inactive past the column count, and write it back unchanged",
+"legacy": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "p", "breakAfterColumn": "inactive", "children": [{"text": "ipsum"}]},
+    {"type": "p", "children": [{"text": "dolor"}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "breakAfterColumn": "inactive", "children": [{"text": "ipsum"}]},
+    {"type": "paragraph", "children": [{"text": "dolor"}]}],
+"columns": 2, "written": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "p", "breakAfterColumn": "inactive", "children": [{"text": "ipsum"}]},
+    {"type": "p", "children": [{"text": "dolor"}]}]}

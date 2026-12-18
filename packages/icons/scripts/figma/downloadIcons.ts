@@ -19,6 +19,7 @@ export const downloadIcons = async (
     const images: Record<string, string | null> = {};
 
     for (const chunk of chunks) {
+        // oxlint-disable-next-line no-await-in-loop -- Figma rate-limits image renders, so request one batch at a time.
         const imagesResponse = await api.getImages(
             { file_key: FIGMA_ICON_FILE_ID },
             {
@@ -49,6 +50,7 @@ export const downloadIcons = async (
             return;
         }
 
+        // oxlint-disable-next-line no-await-in-loop -- one download at a time: a run can cover every icon, and a missing URL stops it.
         await downloadFile(imageUrl, iconPath);
 
         optimizeSvg(iconPath);

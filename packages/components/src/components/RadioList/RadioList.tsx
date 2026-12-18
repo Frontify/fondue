@@ -22,11 +22,11 @@ export type RadioListRootProps = {
     required?: boolean;
     value?: string;
     /**
-     * The visual style of the radio buttons. With `pill`, each radio button renders its children inside a pill
+     * The visual style of the radio buttons. With `chip`, each radio button renders its children inside a chip
      * and shows a checkmark when selected, so no separate `Label` is needed.
      * @default 'default'
      */
-    variant?: 'default' | 'pill';
+    variant?: 'default' | 'chip';
     'data-test-id'?: string;
 } & OptionalCommonAriaAttrs;
 export const RadioListRoot = ({

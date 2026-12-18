@@ -1,21 +1,24 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { defineContent, defineInline, definePlugin, type RtePlugin } from '#/core';
+import { ENGLISH_CONTENT_TRANSLATE } from '#/ui/contentTranslation';
 
 import { MentionEditor } from './components/MentionEditor';
-import { MentionLink } from './components/MentionLink';
+import { MentionRendered } from './components/MentionRendered';
 import { mentionAttributes, mentionDisplay } from './helpers/display';
 import styles from './mention.module.scss';
-import { type MentionHref, type MentionItem, type MentionItems, type MentionValue } from './types';
+import { type MentionHref, type MentionSource, type MentionValue } from './types';
 
 export type MentionContentOptions = {
     /**
      * Returns where a mention links to, such as the profile of a person or group.
      * Without it, or where it returns `undefined`, the mention is plain text.
+     * Read when the editor is built: change it by remounting the editor with a new `key`.
      */
     href?: MentionHref;
     /**
-     * The single character that starts a mention
+     * The single character that starts a mention.
+     * Read when the editor is built: change it by remounting the editor with a new `key`.
      * @default '@'
      */
     trigger?: string;
@@ -42,7 +45,8 @@ export const mentionContent = ({ href, trigger = '@' }: MentionContentOptions = 
                 // Portable markup for the clipboard: a plain link (or text, with
                 // nowhere to link to), no tooltip.
                 toHtml: (mention) => {
-                    const shown = mentionDisplay(mention, { href, trigger });
+                    // The exports know no language.
+                    const shown = mentionDisplay(mention, { href, trigger, translate: ENGLISH_CONTENT_TRANSLATE });
                     return {
                         tag: shown.href === undefined ? 'span' : 'a',
                         attrs: {
@@ -59,14 +63,17 @@ export const mentionContent = ({ href, trigger = '@' }: MentionContentOptions = 
                 // markup reads as the link or text it is, and only the picker inserts one.
                 parse: [],
 
+                // Markdown text never creates a mention either; a host that has its own syntax overrides this form.
+                markdown: {
+                    read: [],
+                    write: (mention) => ({
+                        kind: 'text',
+                        text: mentionDisplay(mention, { trigger, translate: ENGLISH_CONTENT_TRANSLATE }).label,
+                    }),
+                },
+
                 render: {
-                    component: ({ value }) => (
-                        <MentionLink
-                            value={value}
-                            display={mentionDisplay(value, { href, trigger })}
-                            placesCaret={false}
-                        />
-                    ),
+                    component: ({ value }) => <MentionRendered value={value} href={href} trigger={trigger} />,
                 },
             }),
         },
@@ -78,20 +85,8 @@ export type MentionPluginOptions = MentionContentOptions & {
      * Who can be mentioned. A list is searched by username and name, ignoring case.
      * A function receives the text typed after the trigger and returns the matches, or a promise of them.
      */
-    items: readonly MentionItem[] | MentionItems;
+    items: MentionSource;
 };
-
-/**
- * Returns a search over a fixed list, matching the query in username or name
- */
-export const searchIn =
-    (list: readonly MentionItem[]): MentionItems =>
-    (query) => {
-        const needle = query.toLowerCase();
-        return list.filter(
-            (item) => item.username.toLowerCase().includes(needle) || item.name.toLowerCase().includes(needle),
-        );
-    };
 
 /**
  * Mentions a person or group: typing the trigger (`@` by default) opens a list to choose from
@@ -99,17 +94,11 @@ export const searchIn =
 export const mentionPlugin = (options: MentionPluginOptions): RtePlugin => {
     const { href, trigger = '@' } = options;
     assertMentionTrigger(trigger, 'mentionPlugin');
-    let items: MentionItems;
-    if (typeof options.items === 'function') {
-        items = options.items;
-    } else {
-        items = searchIn(options.items);
-    }
 
     return definePlugin({
         content: mentionContent({ href, trigger }),
         edit: {
-            mention: (props) => <MentionEditor {...props} items={items} trigger={trigger} href={href} />,
+            mention: (props) => <MentionEditor {...props} items={options.items} trigger={trigger} href={href} />,
         },
         hotkeys: {
             // Inserts an empty mention that the `edit` view takes over.

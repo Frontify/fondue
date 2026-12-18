@@ -1,35 +1,20 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { Notice } from '@frontify/fondue-components';
-import {
-    type AriaAttributes,
-    type AriaRole,
-    type CSSProperties,
-    type KeyboardEvent,
-    type MouseEvent,
-    type ReactNode,
-    useCallback,
-    useEffect,
-    useId,
-    useMemo,
-    useReducer,
-    useRef,
-    useState,
-} from 'react';
+import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useId, useMemo, useRef } from 'react';
 
+import documentStyles from '#/codecs/html/document.module.scss';
 import {
     buildPluginRegistry,
-    EDITOR_SHORTCUTS,
-    emptyDocument,
-    matchesHotkey,
     newerVersionOf,
+    type FocusPosition,
     type PluginRegistry,
     type RteBlockNode,
     type RteDocumentOf,
     type RtePlugin,
 } from '#/core';
 import { RegistryRenderer } from '#/renderer';
-import documentStyles from '#/renderer/document.module.scss';
+import { contentTranslatorFor, ContentTranslationContext } from '#/ui/contentTranslation';
 import {
     type EditorLabelContext,
     labelContextOf,
@@ -39,8 +24,15 @@ import {
     useTranslate,
 } from '#/ui/translation';
 
+import {
+    editableAttributesOf,
+    type EditorAriaProps,
+    type EditorStatus,
+    type GroupAttributes,
+    groupAttributesOf,
+} from './aria';
 import { EditorErrorBoundary } from './components/EditorErrorBoundary';
-import { EditorFallback, type GroupAttributes } from './components/EditorFallback';
+import { EditorFallback } from './components/EditorFallback';
 import { FloatingToolbar } from './components/FloatingToolbar';
 import { SlashMenu } from './components/SlashMenu';
 import { Toolbar, type ToolbarPlacement } from './components/Toolbar';
@@ -49,16 +41,12 @@ import { useEditorHandle } from './hooks/useEditorHandle';
 import { useEditorStrings } from './hooks/useEditorStrings';
 import { useFocusWithin } from './hooks/useFocusWithin';
 import { useKeyboardFocus } from './hooks/useKeyboardFocus';
+import { useMountFocus } from './hooks/useMountFocus';
 import { useMouseDrag } from './hooks/useMouseDrag';
+import { type RetryFocus, useRetryRecovery } from './hooks/useRetryRecovery';
+import { useToolbarFocus } from './hooks/useToolbarFocus';
 import styles from './richTextEditor.module.scss';
 import { warnNewerVersion } from './warnings';
-
-type EditorStatus = 'neutral' | 'error';
-
-type EditorAriaProps = Pick<
-    AriaAttributes,
-    'aria-label' | 'aria-labelledby' | 'aria-describedby' | 'aria-errormessage'
->;
 
 /**
  * `TBlock` is the document's block union. It defaults to the structural
@@ -95,12 +83,15 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      * Every plugin needs a unique `id`: ids key the toolbar and identify the
      * editor (duplicates are warned about in development).
      *
-     * The editor is built when the set of ids changes, reading the schema,
-     * hotkeys, typing rules and node rendering then. A new list with the same
-     * ids (plugins rebuilt inline each render, or a changed option such as the
-     * mention picker's `items`) only updates the toolbar items and the
-     * content's class and custom properties. To apply any other changed
-     * option, remount the editor with a new `key`.
+     * A new list with the same ids updates the toolbar items, the content's
+     * class and custom properties, and the plugins' `edit` and `drafts` views
+     * (such as the mention picker and its `items`). Each new list redraws those
+     * views, so build it once with `useMemo` when the host re-renders often.
+     *
+     * Only a new set of ids makes the editor read the schema, node rendering,
+     * hotkeys, typing rules and paste. A later list that drops an `edit` or
+     * `drafts` view for a type the editor already shows makes the editor show
+     * its error message. Remount the editor with a new `key` to change any of these.
      */
     plugins?: readonly RtePlugin[];
     /**
@@ -136,6 +127,13 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      * @default true
      */
     showEditor?: boolean;
+    /**
+     * Puts the caret before the first text or after the last when the editor first mounts, and scrolls to it.
+     * Use it only when the person opened the editor (a Reply or Edit button), never on page load.
+     * Left out, the editor takes no focus. Ignored while `readonly` and when editing turns on later.
+     * A later `value` with other content moves the selection to the document's end.
+     */
+    autoFocus?: FocusPosition;
     /**
      * The most lines of body text the content shows before it scrolls inside
      * the editor. The toolbar stays above the content, not scrolled. Unset, the
@@ -184,12 +182,6 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
     'data-test-id'?: string;
 } & EditorAriaProps;
 
-/** Whether the editor was brought back by Try again, and whether the pressed button had focus. */
-type RetryFocus = 'fresh' | 'focused' | 'unfocused';
-
-/** What a freshly mounted shell focuses: nothing, the text to edit, or the readonly view. */
-type MountFocusTarget = 'none' | 'text' | 'view';
-
 export const RichTextEditor = <TBlock extends RteBlockNode = RteBlockNode>({
     value,
     plugins = [],
@@ -197,110 +189,65 @@ export const RichTextEditor = <TBlock extends RteBlockNode = RteBlockNode>({
     'data-test-id': dataTestId = 'fondue-rich-text-editor',
     ...shellProps
 }: EditorShellProps<TBlock>): ReactNode => {
-    // What the editor last showed: its own edits and the host documents it
-    // applied, so an uncontrolled editor keeps its content across readonly
-    // toggles and remounts, and a crash can show it. A `value` always wins.
-    // A ref, not state: keeping it must not re-render on every keystroke.
-    // It lives out here so it outlasts a crashed shell.
-    const ownDocumentRef = useRef<RteDocumentOf>(value ?? emptyDocument());
-    const document = value ?? ownDocumentRef.current;
+    const {
+        attempt,
+        shellDocument,
+        retryFocus,
+        shownDocument,
+        onShown,
+        onRetry,
+        focusWasWithin,
+        onFocusWithinChange,
+        onFallbackCatch,
+    } = useRetryRecovery({ value, readonly: shellProps.readonly, onError });
 
     // The language comes with the components' strings, in the `ThemeProvider`'s `locale`.
     const { lang, strings } = useEditorStrings();
     const translate = useMemo(() => translatorFor(strings), [strings]);
+    const contentTranslate = useMemo(() => contentTranslatorFor(strings), [strings]);
     const labelContext = useMemo(() => labelContextOf(lang, translate), [lang, translate]);
     const registry = useMemo(() => buildPluginRegistry(plugins), [plugins]);
 
-    // A new key mounts the boundary and the shell afresh.
-    const [attempt, retry] = useReducer((count: number) => count + 1, 0);
-    // The host's `value` when Try again was pressed: until it passes another, the editor mounts what the fallback showed.
-    const [retriedValue, setRetriedValue] = useState<{ value: RteDocumentOf | undefined } | null>(null);
-    let keepsOwnDocument = retriedValue !== null;
-    if (retriedValue !== null && retriedValue.value !== value) {
-        setRetriedValue(null);
-        keepsOwnDocument = false;
-    }
-
-    // The fallback retries its view on every new document, which a host may pass on every render.
-    const fallbackReportedRef = useRef(false);
-    const onFallbackCatch = (error: Error): void => {
-        // A readonly editor's view is the one that crashed, already reported.
-        if (shellProps.readonly === true || newerVersionOf(document) !== null || fallbackReportedRef.current) {
-            return;
-        }
-        fallbackReportedRef.current = true;
-        onError?.(error);
-    };
-
-    // Whether focus is in the editor's UI, so a fallback takes it only when the crash took it away.
-    const focusWithinRef = useRef(false);
-    // Stable, so the fallback's and the shell's effects do not rerun on every render.
-    const shownDocument = useCallback(() => ownDocumentRef.current, []);
-    const onShown = useCallback((shown: RteDocumentOf): void => {
-        ownDocumentRef.current = shown;
-    }, []);
-    const focusWasWithin = useCallback(() => focusWithinRef.current, []);
-    const onFocusWithinChange = useCallback((focusWithin: boolean): void => {
-        focusWithinRef.current = focusWithin;
-    }, []);
-
-    // The pressed Retry goes with the fallback, so the editor it brings back takes its focus.
-    const [retryFocus, setRetryFocus] = useState<RetryFocus>('fresh');
-    const onRetry = (hadFocus: boolean): void => {
-        // What replaces the fallback inherits the focus the pressed Retry held.
-        focusWithinRef.current = hadFocus;
-        if (hadFocus) {
-            setRetryFocus('focused');
-        } else {
-            setRetryFocus('unfocused');
-        }
-        fallbackReportedRef.current = false;
-        setRetriedValue({ value });
-        retry();
-    };
     // The fallback keeps the host's name, as the readonly view does.
-    const { hostLabels, isNamed } = hostLabelsOf({
-        ariaLabel: shellProps['aria-label'],
-        ariaLabelledBy: shellProps['aria-labelledby'],
-        ariaDescribedBy: shellProps['aria-describedby'],
+    const fallbackGroupAttributes = groupAttributesOf({
+        'aria-label': shellProps['aria-label'],
+        'aria-labelledby': shellProps['aria-labelledby'],
+        'aria-describedby': shellProps['aria-describedby'],
     });
-    const fallbackGroupAttributes = groupAttributesOf(hostLabels, isNamed);
-    let shellDocument = document;
-    if (keepsOwnDocument) {
-        shellDocument = ownDocumentRef.current;
-    }
 
     return (
         <TranslationContext.Provider value={translate}>
-            <EditorErrorBoundary
-                key={attempt}
-                onCatch={onError}
-                fallback={
-                    <EditorFallback
-                        value={value}
-                        shownDocument={shownDocument}
+            <ContentTranslationContext.Provider value={contentTranslate}>
+                <EditorErrorBoundary
+                    key={attempt}
+                    onCatch={onError}
+                    fallback={
+                        <EditorFallback
+                            value={value}
+                            shownDocument={shownDocument}
+                            onShown={onShown}
+                            registry={registry}
+                            onRetry={onRetry}
+                            focusWasWithin={focusWasWithin}
+                            groupAttributes={fallbackGroupAttributes}
+                            id={shellProps.id}
+                            dataTestId={dataTestId}
+                            onCatch={onFallbackCatch}
+                        />
+                    }
+                >
+                    <Shell
+                        {...shellProps}
+                        retryFocus={retryFocus}
+                        onFocusWithinChange={onFocusWithinChange}
+                        document={shellDocument}
                         onShown={onShown}
                         registry={registry}
-                        onRetry={onRetry}
-                        focusWasWithin={focusWasWithin}
-                        groupAttributes={fallbackGroupAttributes}
-                        id={shellProps.id}
+                        labelContext={labelContext}
                         dataTestId={dataTestId}
-                        onCatch={onFallbackCatch}
                     />
-                }
-            >
-                <Shell
-                    {...shellProps}
-                    retryFocus={retryFocus}
-                    onFocusWithinChange={onFocusWithinChange}
-                    document={shellDocument}
-                    onShown={onShown}
-                    registry={registry}
-                    labelContext={labelContext}
-                    dataTestId={dataTestId}
-                />
-            </EditorErrorBoundary>
+                </EditorErrorBoundary>
+            </ContentTranslationContext.Provider>
         </TranslationContext.Provider>
     );
 };
@@ -336,6 +283,7 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
     toolbarPlacement = 'top',
     readonly: readonlyProp = false,
     showEditor = true,
+    autoFocus,
     maxRows,
     placeholder = '',
     required = false,
@@ -370,19 +318,17 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
 
     const generatedId = useId();
     const editableId = id ?? generatedId;
-    const { hostLabels, isNamed } = hostLabelsOf({ ariaLabel, ariaLabelledBy, ariaDescribedBy });
     // Read-only renders without the engine, so this editor always takes edits.
     const className = [documentStyles.document, styles.content, styles.editable, ...registry.contentClassNames].join(
         ' ',
     );
     const attributes = useMemo(
         () =>
-            editableAttributes({
+            editableAttributesOf({
                 id: editableId,
                 className,
                 placeholder,
                 defaultLabel: editorName,
-                isNamed,
                 required,
                 status,
                 ariaLabel,
@@ -395,7 +341,6 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
             className,
             placeholder,
             editorName,
-            isNamed,
             required,
             status,
             ariaLabel,
@@ -425,22 +370,7 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
         }
     }, [readOnly, document, onShown]);
 
-    // A pending focus request is spent once, never claiming focus when editing is turned on later.
-    // A readonly retry has no text to focus, so the view takes the focus the pressed Retry held.
-    const [mountFocus] = useState(() => mountFocusTarget(retryFocus, readOnly));
-    const focusPendingRef = useRef(mountFocus === 'text');
-    const readonlyViewRef = useRef<HTMLDivElement | null>(null);
-    useEffect(() => {
-        if (mountFocus === 'view') {
-            readonlyViewRef.current?.focus();
-        }
-    }, [mountFocus]);
-    useEffect(() => {
-        if (focusPendingRef.current && handle !== null) {
-            focusPendingRef.current = false;
-            handle.focusAtEnd();
-        }
-    }, [handle]);
+    const { readonlyViewRef, readonlyViewTabIndex } = useMountFocus({ retryFocus, readOnly, autoFocus, handle });
 
     const { focusWithin, focusProps } = useFocusWithin();
     useKeyboardFocus({ elementRef: containerRef, isMounted: !readOnly });
@@ -470,10 +400,6 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
         // Only the switch is the event; focus is read when it happens.
         // eslint-disable-next-line @eslint-react/exhaustive-deps
     }, [newerVersion]);
-    // Alt+F10 asks the toolbar to take focus; the toolbar clears the request once
-    // it has taken focus, which for a floating bar may be on its first render.
-    const [toolbarFocusPending, setToolbarFocusPending] = useState(false);
-    const onToolbarFocusTaken = useCallback((): void => setToolbarFocusPending(false), []);
     // A selection being dragged out with the mouse is not finished yet; the
     // floating bar waits for the button to come up rather than chasing the pointer.
     const { isDragging, startDragging } = useMouseDrag();
@@ -485,31 +411,12 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
         ? turnIntoCommands(commands).length > 1 || toolbarItems.some((item) => item.floating === 'inline')
         : toolbarItems.length > 0;
     const hasToolbar = handle !== null && !readOnly && showEditor && hasToolbarContent;
-
-    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-        if (handle === null) {
-            return;
-        }
-        // Escape in the text gives the keyboard a way out that Tab is not —
-        // Tab indents in a list. ProseMirror prevents Escape's default itself,
-        // so `defaultPrevented` says nothing here: the UI that takes an Escape
-        // (the `/` menu, a mention draft) stops it from reaching this handler,
-        // and the toolbar and its menus sit outside the editable element.
-        const editable = containerRef.current;
-        if (event.key === 'Escape' && editable !== null && editable.contains(event.target as Node)) {
-            event.preventDefault();
-            handle.api.blur();
-            return;
-        }
-        if (event.defaultPrevented) {
-            return;
-        }
-        // The floating bar only exists over selected text.
-        if (isToolbarHotkey(event) && hasToolbar && !(toolbarFloats && handle.api.selection.get().isCollapsed)) {
-            event.preventDefault();
-            setToolbarFocusPending(true);
-        }
-    };
+    const { focusPending, onFocusTaken, onKeyDown } = useToolbarFocus({
+        handle,
+        editableRef: containerRef,
+        hasToolbar,
+        toolbarFloats,
+    });
 
     const onFrameMouseDown = (event: MouseEvent<HTMLDivElement>): void => {
         if (event.button !== 0 || handle === null) {
@@ -535,8 +442,8 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
             editorState={editorState}
             placement={toolbarPlacement}
             controls={editableId}
-            focusPending={toolbarFocusPending}
-            onFocusTaken={onToolbarFocusTaken}
+            focusPending={focusPending}
+            onFocusTaken={onFocusTaken}
         />
     ) : null;
 
@@ -545,18 +452,24 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
     let readonlyViewAttributes: GroupAttributes = {};
     let readonlyViewId: string | undefined;
     if (readOnly) {
-        readonlyViewAttributes = groupAttributesOf(hostLabels, isNamed);
+        readonlyViewAttributes = groupAttributesOf({
+            'aria-label': ariaLabel,
+            'aria-labelledby': ariaLabelledBy,
+            'aria-describedby': ariaDescribedBy,
+        });
         readonlyViewId = editableId;
-    }
-    let readonlyViewTabIndex: number | undefined;
-    if (mountFocus === 'view') {
-        readonlyViewTabIndex = FOCUSABLE_BY_SCRIPT_ONLY;
     }
 
     let bodyStyle: MaxRowsStyle | undefined;
     if (maxRows !== undefined) {
         bodyStyle = { [MAX_ROWS_PROPERTY]: String(maxRows) };
     }
+
+    // A host that shows it read-only anyway offered no editing to explain.
+    const showsNewerVersionNotice = newerVersion !== null && !readonlyProp;
+    const showsFloatingToolbar = toolbarFloats && toolbar !== null && handle !== null && focusWithin && !isDragging;
+    // Only worth having when a plugin offers something beyond the built-in Text.
+    const hasSlashMenu = !readOnly && showEditor && handle !== null && commands.length >= 2;
 
     return (
         // Not a control: it hears the keys, clicks and focus moving among the
@@ -584,14 +497,13 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
                 style={bodyStyle}
             >
                 {toolbarFloats ? null : toolbar}
-                {/* A host that shows it read-only anyway offered no editing to explain. */}
-                {newerVersion === null || readonlyProp ? null : (
+                {showsNewerVersionNotice ? (
                     <div ref={noticeRef} tabIndex={-1} className={styles.notice}>
                         <Notice variant="warning" emphasis="weak">
                             {translate('RichTextEditor_newerVersion')}
                         </Notice>
                     </div>
-                )}
+                ) : null}
                 {readOnly ? (
                     // The renderer adds the document and plugin classes itself.
                     <RegistryRenderer value={document} registry={registry} className={styles.content} />
@@ -599,7 +511,7 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
                     <div ref={containerRef} className={styles.mount} />
                 )}
             </div>
-            {toolbarFloats && toolbar !== null && handle !== null && focusWithin && !isDragging ? (
+            {showsFloatingToolbar ? (
                 <FloatingToolbar
                     handle={handle}
                     editorState={editorState}
@@ -611,152 +523,15 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
             ) : null}
             {/* The plugins' editing UI, portalled into the text but part of this tree, so it shares the host's context. */}
             {viewPortals}
-            {/* Only worth having when a plugin offers something beyond the built-in Text. */}
-            {readOnly || !showEditor || handle === null || commands.length < 2 ? null : (
+            {hasSlashMenu ? (
                 <SlashMenu handle={handle} editorState={editorState} editableRef={containerRef} commands={commands} />
-            )}
+            ) : null}
         </div>
     );
 };
-
-// Helpers
-
-/** The key that moves focus from the text to the toolbar, the usual one for rich text editors. */
-const isToolbarHotkey = (event: KeyboardEvent): boolean => matchesHotkey(EDITOR_SHORTCUTS.focusToolbar.key, event);
-
-/** The tabindex that makes an element focusable by script but not by Tab. */
-const FOCUSABLE_BY_SCRIPT_ONLY = -1;
-
-const GROUP_ROLE = 'group';
 
 /** The custom property the stylesheet turns into the content's maximum height. */
 const MAX_ROWS_PROPERTY = '--max-rows';
 
 /** The body's style: `CSSProperties` has no custom properties, so the one key is added. */
 type MaxRowsStyle = CSSProperties & Record<typeof MAX_ROWS_PROPERTY, string>;
-
-/**
- * What a named editor shows where it is not a field (the readonly view, the
- * crash fallback): a group carrying the host's labels. Nothing when unnamed.
- */
-const groupAttributesOf = (hostLabels: HostLabels, isNamed: boolean): GroupAttributes => {
-    if (!isNamed) {
-        return {};
-    }
-    return { role: GROUP_ROLE, ...hostLabels };
-};
-
-/** What the first render of a shell focuses, given how the editor came to be mounted. */
-const mountFocusTarget = (retryFocus: RetryFocus, readOnly: boolean): MountFocusTarget => {
-    switch (retryFocus) {
-        case 'fresh':
-            return 'none';
-        case 'focused':
-            if (readOnly) {
-                return 'view';
-            }
-            return 'text';
-        case 'unfocused':
-            if (readOnly) {
-                return 'none';
-            }
-            return 'text';
-    }
-};
-
-/** The names and description the host gave the editor. */
-type HostLabels = Omit<GroupAttributes, 'role'>;
-
-type HostLabelsOfOptions = {
-    ariaLabel: string | undefined;
-    ariaLabelledBy: string | undefined;
-    ariaDescribedBy: string | undefined;
-};
-
-type HostNaming = {
-    hostLabels: HostLabels;
-    /** Whether the host gave a name, by `aria-label` or `aria-labelledby`. */
-    isNamed: boolean;
-};
-
-/** What the host named and described the editor with, and whether it gave a name. */
-const hostLabelsOf = ({ ariaLabel, ariaLabelledBy, ariaDescribedBy }: HostLabelsOfOptions): HostNaming => {
-    const hostLabels: HostLabels = {};
-
-    if (ariaLabel !== undefined) {
-        hostLabels['aria-label'] = ariaLabel;
-    }
-    if (ariaLabelledBy !== undefined) {
-        hostLabels['aria-labelledby'] = ariaLabelledBy;
-    }
-    if (ariaDescribedBy !== undefined) {
-        hostLabels['aria-describedby'] = ariaDescribedBy;
-    }
-
-    return { hostLabels, isNamed: ariaLabel !== undefined || ariaLabelledBy !== undefined };
-};
-
-const TEXTBOX_ROLE: AriaRole = 'textbox';
-
-type EditableAriaAttributes = Pick<
-    AriaAttributes,
-    keyof EditorAriaProps | 'aria-multiline' | 'aria-placeholder' | 'aria-required' | 'aria-invalid'
->;
-
-type EditableElementAttributes = { id: string; class: string; role: AriaRole } & {
-    [Name in keyof EditableAriaAttributes]?: Extract<EditableAriaAttributes[Name], string>;
-};
-
-type EditableElementAttributesOptions = {
-    id: string;
-    className: string;
-    placeholder: string;
-    defaultLabel: string;
-    isNamed: boolean;
-    required: boolean;
-    status: EditorStatus;
-    ariaLabel: string | undefined;
-    ariaLabelledBy: string | undefined;
-    ariaDescribedBy: string | undefined;
-    ariaErrorMessage: string | undefined;
-};
-
-const isInvalidStatus = (status: EditorStatus): boolean => {
-    switch (status) {
-        case 'neutral':
-            return false;
-        case 'error':
-            return true;
-    }
-};
-
-/** The attributes of the editable element: a textbox, named by the host or else by `defaultLabel`. */
-const editableAttributes = ({
-    id,
-    className,
-    placeholder,
-    defaultLabel,
-    isNamed,
-    required,
-    status,
-    ariaLabel,
-    ariaLabelledBy,
-    ariaDescribedBy,
-    ariaErrorMessage,
-}: EditableElementAttributesOptions): EditableElementAttributes => {
-    const isInvalid = isInvalidStatus(status);
-
-    return {
-        id,
-        class: className,
-        role: TEXTBOX_ROLE,
-        'aria-multiline': 'true',
-        'aria-placeholder': placeholder === '' ? undefined : placeholder,
-        'aria-required': required ? 'true' : undefined,
-        'aria-invalid': isInvalid ? 'true' : undefined,
-        'aria-label': isNamed ? ariaLabel : defaultLabel,
-        'aria-labelledby': ariaLabelledBy,
-        'aria-describedby': ariaDescribedBy,
-        'aria-errormessage': isInvalid ? ariaErrorMessage : undefined,
-    };
-};

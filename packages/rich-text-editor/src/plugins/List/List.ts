@@ -8,6 +8,7 @@ import {
     defineContent,
     definePlugin,
     lookProperties,
+    MAX_ORDINAL_DIGITS,
     PARAGRAPH,
     type RteBlockNode,
     type RteContent,
@@ -49,6 +50,7 @@ const listItem = defineBlock({
     content: { blocks: [PARAGRAPH, ANY_LIST] },
     toHtml: () => ({ tag: 'li', attrs: { class: styles.item }, children: true }),
     parse: [{ tag: 'li' }],
+    markdown: { read: [{ token: 'list_item_open' }], write: () => ({ first: '', rest: '' }) },
 });
 
 /**
@@ -58,6 +60,15 @@ const bulletList = defineBlock({
     content: { items: 'listItem' },
     toHtml: () => ({ tag: 'ul', attrs: { class: styles.bulletList }, children: true }),
     parse: [{ tag: 'ul' }],
+    markdown: {
+        read: [{ token: 'bullet_list_open' }],
+        write: (_value, { alternate }) => {
+            if (alternate) {
+                return { first: '+ ', rest: '  ' };
+            }
+            return { first: '- ', rest: '  ' };
+        },
+    },
 });
 
 /**
@@ -97,6 +108,12 @@ const storedStart = (value: unknown): number | null => {
 };
 
 /**
+ * The numbers Markdown can start an ordered list item with: at most nine digits, never negative
+ */
+const MIN_MARKDOWN_NUMBER = 0;
+const MAX_MARKDOWN_NUMBER = 10 ** MAX_ORDINAL_DIGITS - 1;
+
+/**
  * The numbered list, which stores where its numbering starts only when that is not 1
  */
 const numberedList = defineBlock<NumberedListValue>({
@@ -127,11 +144,38 @@ const numberedList = defineBlock<NumberedListValue>({
             },
         },
     ],
+    markdown: {
+        read: [
+            {
+                token: 'ordered_list_open',
+                value: ({ attrs }) => {
+                    const start = storedStart(Number.parseInt(attrs.start ?? '', 10));
+                    if (start === null) {
+                        return {};
+                    }
+                    return { start };
+                },
+            },
+        ],
+        write: ({ start }, { index, alternate }) => {
+            const number = (storedStart(start) ?? 1) + index;
+            if (number < MIN_MARKDOWN_NUMBER || number > MAX_MARKDOWN_NUMBER) {
+                return null;
+            }
+            let terminator = '.';
+            if (alternate) {
+                terminator = ')';
+            }
+            const marker = `${number}${terminator} `;
+            return { first: marker, rest: ' '.repeat(marker.length) };
+        },
+    },
 });
 
 /**
  * How a bulleted list looks at one nesting level. Each value is any CSS value, a guideline variable
  * (`var(--f-theme-settings-list-bullet1-color)`) included. A field left out keeps Fondue's look.
+ * A look throws if `isAllowedLookValue` rejects a value. Use the check before passing values from external sources.
  */
 export type BulletLevelLook = {
     /**
@@ -179,7 +223,7 @@ export type BulletListLook = ListLook<BulletLevelLook>;
 export type NumberedListLook = ListLook<NumberedLevelLook>;
 
 /**
- * The name each field's variable ends in. `list.module.scss` reads the same names.
+ * The name each field's variable ends in, which the list stylesheets read.
  */
 const NUMBERED_LOOK_FIELDS = {
     marker: 'marker',
@@ -215,7 +259,7 @@ const listLookProperties = <TLevel extends Partial<Record<string, string>>>(
 export type BulletListPluginOptions = {
     /**
      * How the list looks at its first three nesting levels, outermost first. A level or a field left out keeps
-     * Fondue's look. A value that is empty or can end its CSS declaration early throws an error naming the level.
+     * Fondue's look. A value that `isAllowedLookValue` rejects throws an error naming the level.
      * @default []
      */
     look?: BulletListLook;
@@ -224,7 +268,7 @@ export type BulletListPluginOptions = {
 export type NumberedListPluginOptions = {
     /**
      * How the list looks at its first three nesting levels, outermost first. A level or a field left out keeps
-     * Fondue's look. A value that is empty or can end its CSS declaration early throws an error naming the level.
+     * Fondue's look. A value that `isAllowedLookValue` rejects throws an error naming the level.
      * @default []
      */
     look?: NumberedListLook;
@@ -280,7 +324,7 @@ const listPlugin = ({ id, content, type, icon, label, keywords, markdown, shortc
         // Active anywhere inside the list (the caret sits in a paragraph inside an
         // item); toggling wraps or unwraps.
         toolbarGroup: 'lists',
-        toolbar: [{ toggles: type, label, icon, shortcut, menu: { keywords } }],
+        toolbar: [{ toggles: type, label, icon, shortcut, menu: { keywords }, floating: 'inline' }],
         inputRules: markdown.map((match) => ({ kind: 'list' as const, match, list: type })),
     });
 

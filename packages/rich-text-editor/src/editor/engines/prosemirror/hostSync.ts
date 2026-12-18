@@ -6,10 +6,10 @@ import { type EditorView } from 'prosemirror-view';
 import { type RteDocumentOf } from '#/core';
 import { type MountOptions } from '#/editor/port';
 
-import { rootExtrasOf, toEngineDocument, toRteDocument } from './documentConversion';
 import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOver, recordReport } from './hostRecord';
+import { rootExtrasOf, toEngineDocument, toRteDocument } from './schema/documentConversion';
+import { HOST_DOC } from './schema/transactionMeta';
 import { syncDocument } from './syncDocument';
-import { HOST_DOC } from './transactionMeta';
 import { dispatchOutsideHistory } from './userEdits';
 
 /** Schedules the next try of a host document held while text is composed. */

@@ -33,6 +33,7 @@ export const boldContent = defineContent({
                 { style: 'font-weight', value: markWhen(isBoldWeight) },
                 { style: 'font-weight', clears: isNormalWeight },
             ],
+            markdown: { read: [{ token: 'strong_open' }], write: () => ({ open: '**', close: '**' }) },
         }),
     },
 });
@@ -46,5 +47,5 @@ export const boldPlugin = () =>
         toolbarGroup: 'marks',
         toolbar: [{ label: translatedLabel('RichTextEditor_bold'), icon: IconTextFormatBold, shortcut: 'Mod-b' }],
         // Bounded by words, so `foo__bar__` and `self.__dict__` stay as typed.
-        inputRules: [{ delimiter: '**' }, { delimiter: '__', wordBounded: true }],
+        inputRules: [{ delimiter: '**', wordBounded: true }, { delimiter: '__', wordBounded: true }],
     });

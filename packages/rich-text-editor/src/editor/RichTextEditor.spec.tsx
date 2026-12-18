@@ -4,12 +4,19 @@
 
 import { Dialog, ThemeProvider } from '@frontify/fondue-components';
 import { deDE as fondueDeDE } from '@frontify/fondue-components/locales/de-DE';
-import { act, Profiler, type ReactNode, useState } from 'react';
+import { act, Profiler, type ReactNode, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type RteToolbarGroup } from '#/core';
+import {
+    documentWith,
+    UNKNOWN_AROUND_MENTION,
+    UNKNOWN_INLINE_CASES,
+    UNKNOWN_WITH_EXTRA_KEYS,
+    UNKNOWN_WITH_NULL_CHILD,
+} from '#/__tests__/fixtures/unknownInlines';
+import { type RteDocumentOf, type RteToolbarGroup } from '#/core';
 import { deDE } from '#/locales/de-DE';
 
 // Driven through the package's public API, the way a host does: the props are
@@ -29,6 +36,7 @@ import {
     boldPlugin,
     checkListPlugin,
     defaultPlugins,
+    horizontalRulePlugin,
     linkPlugin,
     mentionPlugin,
     textStylePlugin,
@@ -236,6 +244,59 @@ describe('an editable editor', () => {
         const editable = editableIn(container);
         expect(editable.querySelectorAll('p')).toHaveLength(1);
         expect(editable.textContent).toBe('already here');
+    });
+});
+
+describe('an inline no plugin defines', () => {
+    const plugins = [...defaultPlugins, mentionPlugin({ items: [] })];
+    const EDIT_TEXT = 'x';
+    const ROUND_TRIP_CASES = [
+        ['text in its children', UNKNOWN_WITH_EXTRA_KEYS],
+        ['a known inline in its children', UNKNOWN_AROUND_MENTION],
+    ] as const;
+
+    beforeEach(() => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it.each(UNKNOWN_INLINE_CASES)('shows %s in the editor', (_name, inline, expected) => {
+        const { container, ready } = mount((onChange) => (
+            <RichTextEditor value={documentWith(inline)} onChange={onChange} plugins={plugins} />
+        ));
+
+        ready();
+
+        expect(editableIn(container).textContent).toContain(`Before ${expected} after`);
+    });
+
+    it('shows the text run beside a child that is not an object', () => {
+        const { container, ready } = mount((onChange) => (
+            <RichTextEditor value={documentWith(UNKNOWN_WITH_NULL_CHILD)} onChange={onChange} plugins={plugins} />
+        ));
+
+        ready();
+
+        expect(editableIn(container).textContent).toContain('Before Read more after');
+    });
+
+    it.each(ROUND_TRIP_CASES)('keeps %s unchanged in the value reported after an edit elsewhere', (_name, inline) => {
+        const untouched = documentWith(inline).blocks[0];
+        const value: RteDocument = {
+            version: 1,
+            blocks: [...paragraph('Start').blocks, ...documentWith(inline).blocks],
+        };
+        const { container, ready, stored } = mount((onChange) => (
+            <RichTextEditor value={value} onChange={onChange} plugins={plugins} />
+        ));
+        ready();
+
+        paste(container, EDIT_TEXT);
+
+        expect(stored()?.blocks[1]).toEqual(untouched);
     });
 });
 
@@ -579,6 +640,20 @@ describe('the editable element', () => {
         expect(editable.classList.contains('two')).toBe(false);
     });
 
+    it("takes each paragraph's direction from its own text, without storing it", () => {
+        const { container, stored, ready } = mount((onChange) => (
+            <RichTextEditor value={paragraph('')} onChange={onChange} plugins={defaultPlugins} />
+        ));
+        ready();
+
+        paste(container, '<p dir="rtl">typed</p>');
+
+        const editable = editableIn(container);
+        expect(editable.querySelector('p')?.getAttribute('dir')).toBe('auto');
+        expect(stored()).not.toBeNull();
+        expect(JSON.stringify(stored())).not.toContain('"dir"');
+    });
+
     it('is a multi-line text box, named by the host', () => {
         const { container, ready } = mount(() => (
             <RichTextEditor
@@ -891,6 +966,24 @@ describe('the toolbar', () => {
             expect(island?.getAttribute('contenteditable')).toBe('false');
             expect(isMousedownAllowed(island as Element)).toBe(false);
         });
+    });
+
+    it('inserts a horizontal rule when the Divider button is clicked', () => {
+        const { container, ready, stored } = mount((onChange) => (
+            <RichTextEditor
+                value={paragraph('a')}
+                plugins={[...defaultPlugins, horizontalRulePlugin()]}
+                toolbarPlacement="top"
+                onChange={onChange}
+            />
+        ));
+        ready();
+        const divider = container.querySelector<HTMLButtonElement>('[aria-label="Divider"]');
+        expect(divider).not.toBeNull();
+
+        act(() => divider?.click());
+
+        expect(stored()?.blocks).toContainEqual({ type: 'horizontalRule' });
     });
 
     it('keeps Undo and Redo current as edits are made and taken back', () => {
@@ -1264,8 +1357,9 @@ describe('the toolbar from the keyboard', () => {
                 act(() => editable.focus());
                 selectAll(editable);
                 press(editable, 'k', mod);
+                // oxlint-disable-next-line no-await-in-loop -- the second round starts from what the first left behind
                 await act(async () => {});
-                expect(linkForm()).not.toBeUndefined();
+                expect(linkForm()).toBeDefined();
                 expect(linkForm()?.contains(window.document.activeElement)).toBe(true);
                 if (round === 1) {
                     act(() => {
@@ -1274,10 +1368,12 @@ describe('the toolbar from the keyboard', () => {
                             ?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
                     });
                     // Past the tooltip's delay.
+                    // oxlint-disable-next-line no-await-in-loop -- a step of the round, as above
                     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 800)));
                 }
 
                 press(window.document.activeElement as Element, 'Escape');
+                // oxlint-disable-next-line no-await-in-loop -- a step of the round, as above
                 await settle();
                 expect(linkForm()).toBeUndefined();
                 expect(window.document.activeElement).toBe(editable);
@@ -1395,7 +1491,7 @@ describe('the toolbar from the keyboard', () => {
             act(() => (window.document.activeElement as HTMLElement).click());
             await settle();
 
-            expect(linkForm()).not.toBeUndefined();
+            expect(linkForm()).toBeDefined();
             expect(linkForm()?.contains(window.document.activeElement)).toBe(true);
             expect(more(container)?.getAttribute('aria-expanded')).toBe('true');
             return editable;
@@ -1448,7 +1544,7 @@ describe('the toolbar from the keyboard', () => {
             pressOn(input as Element);
             await settle();
 
-            expect(linkForm()).not.toBeUndefined();
+            expect(linkForm()).toBeDefined();
             expect(more(container)?.getAttribute('aria-expanded')).toBe('true');
         });
 
@@ -1604,6 +1700,216 @@ describe('the toolbar from the keyboard', () => {
 
         act(() => bold?.focus());
         expect(window.document.querySelector('[role="tooltip"]')?.textContent).toMatch(/^Bold(⌘B|Ctrl\+B)$/);
+    });
+});
+
+const FIRST_FIXTURE_PLUGIN = definePlugin({ id: 'first' });
+const SECOND_FIXTURE_PLUGIN = definePlugin({ id: 'second' });
+const FIXTURE_PLUGINS = [FIRST_FIXTURE_PLUGIN];
+
+/** A host that changes its plugins on mount, so the engine is replaced before it takes the focus. */
+const PluginsChangeOnMount = (): ReactNode => {
+    const [plugins, setPlugins] = useState<readonly RtePlugin[]>(() => [FIRST_FIXTURE_PLUGIN]);
+
+    useEffect(() => {
+        // Intentional: only a mount effect lands in the editor's first commit.
+        // eslint-disable-next-line @eslint-react/set-state-in-effect
+        setPlugins([FIRST_FIXTURE_PLUGIN, SECOND_FIXTURE_PLUGIN]);
+    }, []);
+
+    return <RichTextEditor value={paragraph('current')} plugins={plugins} autoFocus="end" />;
+};
+
+type ReadonlyOnMountProps = {
+    editable: boolean;
+};
+
+/** A host that turns on `readonly` on mount, so the engine is destroyed before it takes the focus. */
+const ReadonlyOnMount = ({ editable }: ReadonlyOnMountProps): ReactNode => {
+    const [readonlyOnMount, setReadonlyOnMount] = useState(false);
+
+    useEffect(() => {
+        // Intentional: only a mount effect lands in the editor's first commit.
+        // eslint-disable-next-line @eslint-react/set-state-in-effect
+        setReadonlyOnMount(true);
+    }, []);
+
+    return (
+        <RichTextEditor
+            value={paragraph('current')}
+            plugins={FIXTURE_PLUGINS}
+            autoFocus="end"
+            readonly={readonlyOnMount && !editable}
+        />
+    );
+};
+
+describe('the text style dropdown', () => {
+    const TEXT_STYLE_TRIGGER = '[aria-label="Text style"]';
+    // A consumer's own text block, which is neither a paragraph nor a text style.
+    const noteBlockPlugin = (): RtePlugin =>
+        definePlugin({
+            id: 'note',
+            content: defineContent({
+                blocks: {
+                    note: defineBlock({
+                        content: 'text',
+                        toHtml: () => ({ tag: 'p', attrs: { 'data-note': '' }, children: true }),
+                        parse: [{ tag: 'p[data-note]' }],
+                    }),
+                },
+            }),
+        });
+    const note = (text: string): RteDocumentOf => ({ version: 1, blocks: [{ type: 'note', children: [{ text }] }] });
+
+    it('shows Paragraph with the caret in a paragraph', () => {
+        const plugins = [textStylePlugin()];
+        const { container, ready } = mount(() => (
+            <RichTextEditor value={paragraph('text')} plugins={plugins} toolbarPlacement="top" />
+        ));
+        ready();
+        act(() => editableIn(container).focus());
+
+        expect(container.querySelector(TEXT_STYLE_TRIGGER)?.textContent).toBe('Paragraph');
+    });
+
+    it('shows its own name with the caret in a block of another text type', () => {
+        const plugins = [textStylePlugin(), noteBlockPlugin()];
+        const { container, ready } = mount(() => (
+            <RichTextEditor value={note('text')} plugins={plugins} toolbarPlacement="top" />
+        ));
+        ready();
+        act(() => editableIn(container).focus());
+
+        expect(container.querySelector(TEXT_STYLE_TRIGGER)?.textContent).toBe('Text style');
+    });
+});
+
+describe('a stored alignment', () => {
+    it('keeps a stored alignment outside the six and gives it no style, while a stored left and end are styled', () => {
+        // Values outside the type, as an older document can hold them.
+        const value = {
+            version: 1,
+            blocks: [
+                { type: 'paragraph', children: [{ text: 'edit' }] },
+                { type: 'paragraph', align: 'inherit', children: [{ text: 'inherits' }] },
+                { type: 'paragraph', align: 'left', children: [{ text: 'left' }] },
+                { type: 'paragraph', align: 'end', children: [{ text: 'end' }] },
+            ],
+        } as unknown as RteDocument;
+        const { container, ready, stored } = mount((onChange) => (
+            <RichTextEditor value={value} onChange={onChange} plugins={[alignPlugin()]} />
+        ));
+        ready();
+
+        paste(container, '<p>pasted</p>');
+
+        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'inherit' }));
+        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'left' }));
+        expect(stored()?.blocks).toContainEqual(expect.objectContaining({ align: 'end' }));
+        const paragraphs = [...container.querySelectorAll<HTMLElement>('[contenteditable] p')];
+        const inherits = paragraphs.find((element) => element.textContent === 'inherits');
+        const left = paragraphs.find((element) => element.textContent === 'left');
+        const end = paragraphs.find((element) => element.textContent === 'end');
+        expect(inherits?.style.textAlign).toBe('');
+        expect(left?.style.textAlign).toBe('left');
+        expect(end?.style.textAlign).toBe('end');
+    });
+});
+
+describe('autoFocus', () => {
+    it('focuses the text with the caret at its end when it mounts', () => {
+        const { container, ready } = mount(() => (
+            <RichTextEditor value={paragraph('current')} plugins={FIXTURE_PLUGINS} autoFocus="end" />
+        ));
+        ready();
+
+        const selection = window.getSelection();
+        expect(window.document.activeElement).toBe(editableIn(container));
+        expect(selection?.isCollapsed).toBe(true);
+        expect(selection?.anchorNode?.textContent).toBe('current');
+        expect(selection?.anchorOffset).toBe('current'.length);
+    });
+
+    it('focuses the text with the caret at its end when the host changes the plugins on mount', () => {
+        const { container, ready } = mount(() => <PluginsChangeOnMount />);
+        ready();
+
+        const selection = window.getSelection();
+        expect(window.document.activeElement).toBe(editableIn(container));
+        expect(selection?.isCollapsed).toBe(true);
+        expect(selection?.anchorNode?.textContent).toBe('current');
+        expect(selection?.anchorOffset).toBe('current'.length);
+    });
+
+    it('takes no focus when editing is turned off on mount and back on later', () => {
+        const { container, rerender, ready } = mount(() => <ReadonlyOnMount editable={false} />);
+
+        rerender(<ReadonlyOnMount editable />);
+        ready();
+
+        expect(window.document.activeElement).not.toBe(editableIn(container));
+    });
+
+    it('puts the caret before the first character at start', () => {
+        const { container, ready } = mount(() => (
+            <RichTextEditor value={paragraph('current')} plugins={FIXTURE_PLUGINS} autoFocus="start" />
+        ));
+        ready();
+
+        const selection = window.getSelection();
+        expect(window.document.activeElement).toBe(editableIn(container));
+        expect(selection?.anchorNode?.textContent).toBe('current');
+        expect(selection?.anchorOffset).toBe(0);
+    });
+
+    it('takes no focus when left out', () => {
+        const { container, ready } = mount(() => (
+            <RichTextEditor value={paragraph('current')} plugins={FIXTURE_PLUGINS} />
+        ));
+        ready();
+
+        expect(container.contains(window.document.activeElement)).toBe(false);
+    });
+
+    it('takes no focus while readonly', () => {
+        const { container } = mount(() => (
+            <RichTextEditor value={paragraph('current')} plugins={FIXTURE_PLUGINS} autoFocus="end" readonly />
+        ));
+
+        expect(container.contains(window.document.activeElement)).toBe(false);
+    });
+
+    it('does not claim focus when editing is turned on later', () => {
+        const { container, rerender, ready } = mount(() => (
+            <RichTextEditor value={paragraph('current')} plugins={FIXTURE_PLUGINS} autoFocus="end" readonly />
+        ));
+
+        rerender(<RichTextEditor value={paragraph('current')} plugins={FIXTURE_PLUGINS} autoFocus="end" />);
+        ready();
+
+        expect(container.contains(window.document.activeElement)).toBe(false);
+    });
+
+    it('spends the focus on the first mount, so a remounted engine leaves it where it went', () => {
+        const outside = window.document.createElement('input');
+        window.document.body.append(outside);
+        teardown.push(() => outside.remove());
+        const { rerender, ready } = mount(() => (
+            <RichTextEditor value={paragraph('current')} plugins={FIXTURE_PLUGINS} autoFocus="end" />
+        ));
+        ready();
+        act(() => outside.focus());
+
+        rerender(
+            <RichTextEditor
+                value={paragraph('current')}
+                plugins={[FIRST_FIXTURE_PLUGIN, SECOND_FIXTURE_PLUGIN]}
+                autoFocus="end"
+            />,
+        );
+
+        expect(window.document.activeElement).toBe(outside);
     });
 });
 
@@ -2083,6 +2389,25 @@ describe('an editor that crashes', () => {
         expect(editableIn(container).parentElement?.closest('[tabindex]')).toBeNull();
         // Typing goes on after the text, not before it.
         const caret = window.getSelection();
+        expect(caret?.isCollapsed).toBe(true);
+        expect(caret?.anchorNode?.textContent).toBe('text');
+        expect(caret?.anchorOffset).toBe('text'.length);
+    });
+
+    it('puts the caret after the text when Retry was pressed without taking focus', () => {
+        silenceReact();
+        const state = { broken: true };
+        const flaky = flakyPlugin(state);
+        const { container, ready } = mount(() => <RichTextEditor value={paragraph('text')} plugins={[flaky]} />);
+
+        state.broken = false;
+        act(() => {
+            retryButton(container).click();
+        });
+        ready();
+
+        const caret = window.getSelection();
+        expect(window.document.activeElement).toBe(editableIn(container));
         expect(caret?.isCollapsed).toBe(true);
         expect(caret?.anchorNode?.textContent).toBe('text');
         expect(caret?.anchorOffset).toBe('text'.length);
@@ -2864,11 +3189,17 @@ describe('pasting', () => {
             expect(childrenOf(doc)).toEqual([{ text: 'red', fontColor: { color: '#ff0000' } }, { text: 'black' }]);
         });
 
-        it('reads only the alignments it offers', () => {
+        it('keeps a pasted start alignment as start', () => {
             const doc = pasted('<p style="text-align: start">start</p><p style="text-align: center">centre</p>');
 
-            expect(doc?.blocks[0]).not.toHaveProperty('align');
+            expect(doc?.blocks[0]).toHaveProperty('align', 'start');
             expect(doc?.blocks[1]).toHaveProperty('align', 'center');
+        });
+
+        it('keeps a pasted right alignment as right', () => {
+            const doc = pasted('<p style="text-align: right">right</p>');
+
+            expect(doc?.blocks[0]).toHaveProperty('align', 'right');
         });
     });
 });

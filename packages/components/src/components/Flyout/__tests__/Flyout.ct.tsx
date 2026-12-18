@@ -4,6 +4,9 @@ import { expect, test } from '@playwright/experimental-ct-react';
 import sinon from 'sinon';
 
 import { Button } from '#/components/Button/Button';
+import { RadioList } from '#/components/RadioList/RadioList';
+import { SegmentedControl } from '#/components/SegmentedControl/SegmentedControl';
+import { Switch } from '#/components/Switch/Switch';
 import { TextInput } from '#/components/TextInput/TextInput';
 import { FOCUS_BORDER_CSS, FOCUS_OUTLINE_CSS } from '#/helpers/constants';
 
@@ -640,4 +643,180 @@ test('should set aria-label on the flyout content', async ({ mount, page }) => {
 
     await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).click();
     await expect(page.getByTestId(FLYOUT_CONTENT_TEST_ID)).toHaveAttribute('aria-label', FLYOUT_ARIA_LABEL);
+});
+
+const AFTER_BUTTON_TEST_ID = 'after-flyout';
+
+test('should wrap Shift+Tab from a SegmentedControl item to the last control and keep the flyout open', async ({
+    mount,
+    page,
+}) => {
+    await mount(
+        <div>
+            <Flyout.Root>
+                <Flyout.Trigger>
+                    <Button>{FLYOUT_TRIGGER_TEXT}</Button>
+                </Flyout.Trigger>
+                <Flyout.Content>
+                    <Flyout.Body>
+                        <SegmentedControl.Root defaultValue="M" aria-label="Size">
+                            <SegmentedControl.Item value="S">S</SegmentedControl.Item>
+                            <SegmentedControl.Item value="M">M</SegmentedControl.Item>
+                            <SegmentedControl.Item value="L">L</SegmentedControl.Item>
+                        </SegmentedControl.Root>
+                        <Switch aria-label="Labels" data-test-id="flyout-switch" />
+                    </Flyout.Body>
+                </Flyout.Content>
+            </Flyout.Root>
+            <button type="button" data-test-id={AFTER_BUTTON_TEST_ID}>
+                After
+            </button>
+        </div>,
+    );
+
+    await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('radio', { name: 'M' })).toBeFocused();
+
+    await page.keyboard.press('Shift+Tab');
+
+    await expect(page.getByTestId('flyout-switch')).toBeFocused();
+    await expect(page.getByTestId(FLYOUT_CONTENT_TEST_ID)).toBeVisible();
+});
+
+test('should wrap Tab from the last control to the SegmentedControl item', async ({ mount, page }) => {
+    await mount(
+        <div>
+            <Flyout.Root>
+                <Flyout.Trigger>
+                    <Button>{FLYOUT_TRIGGER_TEXT}</Button>
+                </Flyout.Trigger>
+                <Flyout.Content>
+                    <Flyout.Body>
+                        <SegmentedControl.Root defaultValue="M" aria-label="Size">
+                            <SegmentedControl.Item value="S">S</SegmentedControl.Item>
+                            <SegmentedControl.Item value="M">M</SegmentedControl.Item>
+                            <SegmentedControl.Item value="L">L</SegmentedControl.Item>
+                        </SegmentedControl.Root>
+                        <Switch aria-label="Labels" data-test-id="flyout-switch" />
+                    </Flyout.Body>
+                </Flyout.Content>
+            </Flyout.Root>
+            <button type="button" data-test-id={AFTER_BUTTON_TEST_ID}>
+                After
+            </button>
+        </div>,
+    );
+
+    await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('radio', { name: 'M' })).toBeFocused();
+    await page.getByTestId('flyout-switch').focus();
+
+    await page.keyboard.press('Tab');
+
+    await expect(page.getByRole('radio', { name: 'M' })).toBeFocused();
+    await expect(page.getByTestId(FLYOUT_CONTENT_TEST_ID)).toBeVisible();
+});
+
+test('should wrap Shift+Tab from a RadioList radio to the last control and keep the flyout open', async ({
+    mount,
+    page,
+}) => {
+    await mount(
+        <div>
+            <Flyout.Root>
+                <Flyout.Trigger>
+                    <Button>{FLYOUT_TRIGGER_TEXT}</Button>
+                </Flyout.Trigger>
+                <Flyout.Content>
+                    <Flyout.Body>
+                        <RadioList.Root value="a" aria-label="Options">
+                            <RadioList.RadioButton id="radio-a" value="a" aria-label="Option A" />
+                            <RadioList.RadioButton id="radio-b" value="b" aria-label="Option B" />
+                        </RadioList.Root>
+                        <Button data-test-id="flyout-last-button">Last</Button>
+                    </Flyout.Body>
+                </Flyout.Content>
+            </Flyout.Root>
+            <button type="button" data-test-id={AFTER_BUTTON_TEST_ID}>
+                After
+            </button>
+        </div>,
+    );
+
+    await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('radio', { name: 'Option A' })).toBeFocused();
+
+    await page.keyboard.press('Shift+Tab');
+
+    await expect(page.getByTestId('flyout-last-button')).toBeFocused();
+    await expect(page.getByTestId(FLYOUT_CONTENT_TEST_ID)).toBeVisible();
+});
+
+test('should keep Shift+Tab and Tab wrapping between plain buttons', async ({ mount, page }) => {
+    await mount(
+        <div>
+            <Flyout.Root>
+                <Flyout.Trigger>
+                    <Button>{FLYOUT_TRIGGER_TEXT}</Button>
+                </Flyout.Trigger>
+                <Flyout.Content>
+                    <Flyout.Body>
+                        <Button data-test-id="flyout-button-a">A</Button>
+                        <Button data-test-id="flyout-button-b">B</Button>
+                    </Flyout.Body>
+                </Flyout.Content>
+            </Flyout.Root>
+            <button type="button" data-test-id={AFTER_BUTTON_TEST_ID}>
+                After
+            </button>
+        </div>,
+    );
+
+    await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('flyout-button-a')).toBeFocused();
+    await page.getByTestId('flyout-button-b').focus();
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByTestId('flyout-button-a')).toBeFocused();
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByTestId('flyout-button-b')).toBeFocused();
+    await expect(page.getByTestId(FLYOUT_CONTENT_TEST_ID)).toBeVisible();
+});
+
+test('should keep focus on the selected item when a SegmentedControl is the only control', async ({ mount, page }) => {
+    await mount(
+        <div>
+            <Flyout.Root>
+                <Flyout.Trigger>
+                    <Button>{FLYOUT_TRIGGER_TEXT}</Button>
+                </Flyout.Trigger>
+                <Flyout.Content>
+                    <Flyout.Body>
+                        <SegmentedControl.Root defaultValue="M" aria-label="Size">
+                            <SegmentedControl.Item value="S">S</SegmentedControl.Item>
+                            <SegmentedControl.Item value="M">M</SegmentedControl.Item>
+                            <SegmentedControl.Item value="L">L</SegmentedControl.Item>
+                        </SegmentedControl.Root>
+                    </Flyout.Body>
+                </Flyout.Content>
+            </Flyout.Root>
+            <button type="button" data-test-id={AFTER_BUTTON_TEST_ID}>
+                After
+            </button>
+        </div>,
+    );
+
+    await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('radio', { name: 'M' })).toBeFocused();
+
+    await page.keyboard.press('Shift+Tab');
+
+    await expect(page.getByRole('radio', { name: 'M' })).toBeFocused();
+    await expect(page.getByTestId(FLYOUT_CONTENT_TEST_ID)).toBeVisible();
 });

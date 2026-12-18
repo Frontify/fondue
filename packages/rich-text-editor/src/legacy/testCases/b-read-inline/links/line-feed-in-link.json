@@ -1,0 +1,4 @@
+{"rule": "read-link-line-feed", "description": "read a line feed inside a link as a break between linked text",
+"legacy": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "children": [{"text": "Lorem\nipsum"}]}, {"text": ""}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page"}}, {"type": "break"}, {"text": "ipsum", "link": {"href": "/page"}}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "children": [{"text": "Lorem\nipsum"}]}, {"text": ""}]}]}
