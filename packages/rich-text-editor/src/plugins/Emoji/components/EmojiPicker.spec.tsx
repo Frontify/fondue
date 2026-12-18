@@ -124,9 +124,7 @@ describe('the emoji picker', () => {
 
         act(() => {
             const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
-            if (event.keyCode === 0) {
-                Object.defineProperty(event, 'keyCode', { value: 229 });
-            }
+            Object.defineProperty(event, 'keyCode', { value: 229 });
             search.dispatchEvent(event);
         });
         expect(onPick).not.toHaveBeenCalled();
