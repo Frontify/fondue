@@ -65,6 +65,8 @@ const getWrappedProps = (direction: 'rtl' | 'ltr', chevron?: ChevronBox) => {
 const getDetachedWrappedProps = () => wrapHandlers(() => undefined);
 
 const getLastEvent = (handler: Mock<DragHandler>): DragEvent<HTMLElement> => {
+    expect(handler).toHaveBeenCalledTimes(1);
+
     const received = handler.mock.lastCall?.[0];
     if (!received) {
         throw new Error('The handler was not called');
@@ -122,7 +124,7 @@ describe('dropLevelFeature', () => {
     it('measures from the inline start and subtracts the leading space in RTL on drop', () => {
         const { props, onDrop } = getWrappedProps('rtl', rtlChevron);
         props.onDrop(makeEvent(440));
-        expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ clientX: 468 }));
+        expect(getLastEvent(onDrop).clientX).toBe(468);
     });
 
     it('forwards stopPropagation and preventDefault to the original event', () => {
@@ -141,14 +143,16 @@ describe('dropLevelFeature', () => {
         const { props, onDragOver } = getWrappedProps('ltr');
         const event = makeEvent(480);
         props.onDragOver(event);
-        expect(onDragOver.mock.lastCall?.[0]).toBe(event);
+        expect(getLastEvent(onDragOver)).toBe(event);
     });
 
     it('passes the same event object through when the row element is not attached', () => {
-        const { props, onDragOver } = getDetachedWrappedProps();
+        const { props, onDragOver, onDrop } = getDetachedWrappedProps();
         const event = makeEvent(200);
         props.onDragOver(event);
-        expect(onDragOver.mock.lastCall?.[0]).toBe(event);
+        props.onDrop(event);
+        expect(getLastEvent(onDragOver)).toBe(event);
+        expect(getLastEvent(onDrop)).toBe(event);
     });
 
     it('keeps the other props from the wrapped feature', () => {
