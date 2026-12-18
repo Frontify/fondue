@@ -2,16 +2,47 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { type EditorControlApi, type RteBlockCommand, type RteSelectionSnapshot } from '#/core';
+import {
+    buildPluginRegistry,
+    defineBlock,
+    defineContent,
+    definePlugin,
+    type EditorControlApi,
+    type RteBlockCommand,
+    type RteSelectionSnapshot,
+} from '#/core';
 
-import { activeCommand, availableCommands, matchCommands, textCommandOf } from './blockCommands';
+import { activeCommand, availableCommands, commandsOf, matchCommands } from './blockCommands';
 
-const textCommand = textCommandOf({
-    itemTypeByList: new Map([
-        ['bulletList', 'listItem'],
-        ['numberedList', 'listItem'],
-    ]),
-});
+const listBlock = (items: string) =>
+    defineBlock({ content: { items }, toHtml: () => ({ tag: 'ul', children: true }), parse: [] });
+
+const itemBlock = () =>
+    defineBlock({ content: { blocks: ['paragraph'] }, toHtml: () => ({ tag: 'li', children: true }), parse: [] });
+
+const registry = buildPluginRegistry([
+    definePlugin({
+        id: 'lists',
+        content: defineContent({
+            blocks: {
+                bulletList: listBlock('listItem'),
+                listItem: itemBlock(),
+                taskList: listBlock('taskItem'),
+                taskItem: itemBlock(),
+            },
+        }),
+    }),
+]);
+
+const builtInText = (): RteBlockCommand => {
+    const [first] = commandsOf(registry);
+    if (first === undefined) {
+        throw new Error('The built-in Text command is missing.');
+    }
+    return first;
+};
+
+const textCommand = builtInText();
 
 const command = (label: string, keywords: string[] = [], group: RteBlockCommand['group'] = 'turnInto') => ({
     id: label,
@@ -121,6 +152,12 @@ describe('the active command', () => {
 
     it('is nothing on a paragraph inside a list item of a list with no command', () => {
         const selection = selectionIn(['paragraph', 'listItem', 'bulletList']);
+
+        expect(activeCommand([text], selection)).toBeUndefined();
+    });
+
+    it('is nothing on a paragraph in a list whose items have their own type', () => {
+        const selection = selectionIn(['paragraph', 'taskItem', 'taskList']);
 
         expect(activeCommand([text], selection)).toBeUndefined();
     });

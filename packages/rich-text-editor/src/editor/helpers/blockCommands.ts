@@ -15,7 +15,7 @@ import { translatedLabel } from '#/ui/translation';
  * into. Text is current on a paragraph outside every list, since inside one the
  * paragraph is the list item's (whatever plugin's list it is).
  */
-export const textCommandOf = ({ itemTypeByList }: Pick<PluginRegistry, 'itemTypeByList'>): RteBlockCommand => ({
+const textCommandOf = ({ itemTypeByList }: Pick<PluginRegistry, 'itemTypeByList'>): RteBlockCommand => ({
     id: 'paragraph',
     label: translatedLabel('RichTextEditor_text'),
     keywords: ['paragraph', 'plain'],
