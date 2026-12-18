@@ -358,15 +358,16 @@ const keepSelection = ({ transaction, original, range, moved, itemTypeByList }: 
 type ToggleListParams = { listType: PmNodeType; itemType: PmNodeType; registry: PluginRegistry };
 
 /**
- * Lifts the items the range touches one level out of each outermost list it touches, as one transaction, or changes
- * nothing.
+ * Lifts the items the range touches one level out of each outermost list of `listType` it touches, as one transaction,
+ * or changes nothing. Other blocks and lists of other types stay.
  */
 const liftFromTouchedLists =
-    ({ itemType, registry }: ToggleListParams, range: TextRange): Command =>
+    ({ listType, itemType, registry }: ToggleListParams, range: TextRange): Command =>
     (state, dispatch) => {
         const transaction = state.tr;
         const moved = new Mapping();
-        const parts = touchedLists(state.doc, { from: range.$from.pos, to: range.$to.pos }, registry.itemTypeByList);
+        const toggledLists = new Map([[listType.name, itemType.name]]);
+        const parts = touchedLists(state.doc, { from: range.$from.pos, to: range.$to.pos }, toggledLists);
 
         // Each lift is made against the original document: the lists after it are lifted first and never move it.
         for (const part of parts) {
@@ -496,7 +497,8 @@ const convertInPlace = ({ listType, itemType, registry }: ToggleListParams, list
 
 /**
  * Toggles `listType` over the text the selection covers. The range's blocks are read, not the selection's own ends,
- * so a selection that starts above a list or spans the whole document never wraps a list in another.
+ * so a selection that starts above a list or spans the whole document never wraps a list in another. A selection
+ * that starts in a list of `listType` takes the items of the lists of that type out, as the pressed button shows.
  */
 const toggleList =
     (params: ToggleListParams): Command =>
@@ -525,7 +527,10 @@ const toggleList =
                 return false;
             }
 
-            if (textHoldingBlocks.every(({ node }) => node.type === listType)) {
+            const startList = findList(range.$from, itemTypeByList, range.$from.depth);
+            const onlyToggledLists = textHoldingBlocks.every(({ node }) => node.type === listType);
+
+            if (onlyToggledLists || startList?.node.type === listType) {
                 return liftFromTouchedLists(params, range)(state, dispatch);
             }
 

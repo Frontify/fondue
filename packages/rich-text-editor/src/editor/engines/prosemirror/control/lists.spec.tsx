@@ -587,6 +587,53 @@ describe('toggling a list', () => {
             expect(selection.$from.parentOffset).toBe(0);
         });
 
+        it('unwraps a list and leaves the paragraph after it when a range runs from the list into the paragraph', () => {
+            const editor = editorWith(plugins, [bullets('one'), paragraph(text('after'))]);
+            editor.selectBetween('one', 'after');
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([paragraph(text('one')), paragraph(text('after'))]);
+        });
+
+        it('unwraps a list and leaves the paragraph after it when Select All covers both', () => {
+            const editor = editorWith(plugins, [bullets('one'), paragraph(text('after'))]);
+            editor.selectAll();
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([paragraph(text('one')), paragraph(text('after'))]);
+            expect(editor.view.state.selection).toBeInstanceOf(AllSelection);
+        });
+
+        it('unwraps every list of that type and leaves the paragraph between them when Select All covers them', () => {
+            const editor = editorWith(plugins, [bullets('a'), paragraph(text('p')), bullets('b')]);
+            editor.selectAll();
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([paragraph(text('a')), paragraph(text('p')), paragraph(text('b'))]);
+            expect(editor.view.state.selection).toBeInstanceOf(AllSelection);
+        });
+
+        it('leaves a list of another type as it is when Select All unwraps the lists of the toggled type', () => {
+            const editor = editorWith(plugins, [bullets('a'), paragraph(text('p')), numbered(1, 'n')]);
+            editor.selectAll();
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([paragraph(text('a')), paragraph(text('p')), numbered(1, 'n')]);
+        });
+
+        it('wraps a paragraph above a list into one list with it when Select All covers both', () => {
+            const editor = editorWith(plugins, [paragraph(text('before')), bullets('one')]);
+            editor.selectAll();
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([bullets('before', 'one')]);
+        });
+
         it('lifts the items of a selected nested list out of the item around it', () => {
             const editor = editorWith(plugins, [list('bulletList', item(paragraph(text('a')), bullets('a1')))]);
             editor.selectEnclosing('a1', 'bulletList');
