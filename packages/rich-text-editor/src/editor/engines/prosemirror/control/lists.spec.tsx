@@ -371,6 +371,61 @@ describe('toggling a list', () => {
             expect(editor.stored()).toEqual([bullets('a'), bullets('b')]);
         });
 
+        it('keeps a range over the text it covered when a paragraph and a list of another type join', () => {
+            const editor = editorWith(plugins, [paragraph(text('a')), numbered(1, 'b')]);
+            editor.selectBetween('a', 'b');
+
+            editor.api.lists.toggle('bulletList');
+
+            const { doc, selection } = editor.view.state;
+            expect(editor.stored()).toEqual([bullets('a', 'b')]);
+            expect(doc.textBetween(selection.from, selection.to, ' ')).toBe('a b');
+        });
+
+        it('keeps the text of a selected list selected when the list is unwrapped', () => {
+            const editor = editorWith(plugins, [bullets('one', 'two')]);
+            editor.view.dispatch(editor.view.state.tr.setSelection(NodeSelection.create(editor.view.state.doc, 0)));
+
+            editor.api.lists.toggle('bulletList');
+
+            const { doc, selection } = editor.view.state;
+            expect(doc.textBetween(selection.from, selection.to, ' ')).toBe('one two');
+        });
+
+        it('keeps Select All as Select All when the lists in it are unwrapped', () => {
+            const editor = editorWith(
+                [...shipped('horizontal-rule'), ...plugins],
+                [bullets('a', 'b'), { type: 'divider' }],
+            );
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.view.state.selection).toBeInstanceOf(AllSelection);
+        });
+
+        it('reports one change when it unwraps two adjacent lists', () => {
+            const editor = editorWith(plugins, [bullets('a'), bullets('b')]);
+            selectAll(editor);
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.onDocChange).toHaveBeenCalledTimes(1);
+        });
+
+        it('converts the innermost list at the start of a range that ends in the list around it', () => {
+            const editor = editorWith(plugins, [
+                list('bulletList', item(paragraph(text('a')), numbered(1, 'a1')), item(paragraph(text('b')))),
+            ]);
+            editor.selectBetween('a1', 'b');
+
+            editor.api.lists.toggle('bulletList');
+
+            expect(editor.stored()).toEqual([
+                list('bulletList', item(paragraph(text('a')), bullets('a1')), item(paragraph(text('b')))),
+            ]);
+        });
+
         it('is one undo step', () => {
             const editor = editorWith([...shipped('history'), ...plugins], [paragraph(text('before')), bullets('one')]);
             selectAll(editor);

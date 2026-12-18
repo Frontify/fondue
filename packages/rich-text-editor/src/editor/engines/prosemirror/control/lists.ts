@@ -10,7 +10,14 @@ import {
     type Schema,
 } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem as pmSplitListItem, wrapRangeInList } from 'prosemirror-schema-list';
-import { type Command, type EditorState, Selection, TextSelection, type Transaction } from 'prosemirror-state';
+import {
+    AllSelection,
+    type Command,
+    type EditorState,
+    Selection,
+    TextSelection,
+    type Transaction,
+} from 'prosemirror-state';
 import { findWrapping, Mapping, Transform } from 'prosemirror-transform';
 import { type EditorView } from 'prosemirror-view';
 
@@ -34,9 +41,8 @@ import { type TextRange, textRangeOf } from './textRange';
 
 type NodeAt = { node: PmNode; pos: number };
 
-/** The innermost ancestor that is a list of items, with the position it sits at. */
-const findList = (state: EditorState, itemTypeByList: Map<string, string>): { node: PmNode; pos: number } | null => {
-    const { $from } = state.selection;
+/** The innermost ancestor of `$from` that is a list of items, with the position it sits at. */
+const findList = ($from: ResolvedPos, itemTypeByList: Map<string, string>): { node: PmNode; pos: number } | null => {
     for (let depth = $from.depth; depth > 0; depth--) {
         const node = $from.node(depth);
         if (itemTypeByList.has(node.type.name)) {
@@ -48,7 +54,7 @@ const findList = (state: EditorState, itemTypeByList: Map<string, string>): { no
 
 /** The item type of the innermost list the selection sits in — what the list commands need. */
 const findItemType = (state: EditorState, itemTypeByList: Map<string, string>, schema: Schema): PmNodeType | null => {
-    const list = findList(state, itemTypeByList);
+    const list = findList(state.selection.$from, itemTypeByList);
     const itemName = list ? itemTypeByList.get(list.node.type.name) : undefined;
     return (itemName ? schema.nodes[itemName] : undefined) ?? null;
 };
@@ -257,15 +263,14 @@ const holdsTextblock = (node: PmNode): boolean => {
     return found;
 };
 
-/** The innermost list the blocks of the range sit in, with the position it sits at. */
-const findListAround = (range: NodeRange, itemTypeByList: Map<string, string>): NodeAt | null => {
+/** Whether the blocks of the range sit inside a list, rather than beside one. */
+const sitsInList = (range: NodeRange, itemTypeByList: Map<string, string>): boolean => {
     for (let depth = range.depth; depth > 0; depth--) {
-        const node = range.$from.node(depth);
-        if (itemTypeByList.has(node.type.name)) {
-            return { node, pos: range.$from.before(depth) };
+        if (itemTypeByList.has(range.$from.node(depth).type.name)) {
+            return true;
         }
     }
-    return null;
+    return false;
 };
 
 type ToggleListParams = {
@@ -285,37 +290,59 @@ const liftWithin = ({ view, itemType }: ToggleListParams, selection: Selection):
 };
 
 /**
- * Takes the items the range touches out of every list in it, the last list first so the earlier positions stay valid,
- * and keeps the selection the user had over the same text.
+ * Puts the selection back over the text it covered: Select All stays Select All, any other selection spans the
+ * range's ends. `moved` holds the steps that move text; replacing a whole list keeps every position, so it is left out.
  */
+const keepSelection = (transaction: Transaction, original: Selection, range: TextRange, moved: Mapping): void => {
+    const { doc } = transaction;
+    if (original instanceof AllSelection) {
+        transaction.setSelection(new AllSelection(doc));
+        return;
+    }
+
+    transaction.setSelection(
+        TextSelection.between(doc.resolve(moved.map(range.$from.pos)), doc.resolve(moved.map(range.$to.pos))),
+    );
+};
+
+/** Takes the items the range touches out of every list in it, as one transaction. */
 const liftFromLists = (params: ToggleListParams, range: TextRange): void => {
     const { view, registry, dispatch } = params;
-    const original = view.state.selection;
-    const lifted = new Mapping();
-    const parts = touchedLists(view.state.doc, TextSelection.between(range.$from, range.$to), registry.itemTypeByList);
+    const { state } = view;
+    const transaction = state.tr;
+    const moved = new Mapping();
+    const parts = touchedLists(state.doc, TextSelection.between(range.$from, range.$to), registry.itemTypeByList);
+    // Each lift is made against the original document: the lists after it are lifted first and never move it.
     for (const part of parts) {
-        const { doc } = view.state;
-        const lift = liftWithin(params, TextSelection.between(doc.resolve(part.from), doc.resolve(part.to)));
+        const lift = liftWithin(
+            params,
+            TextSelection.between(state.doc.resolve(part.from), state.doc.resolve(part.to)),
+        );
         if (lift) {
-            dispatch(lift);
-            lifted.appendMapping(lift.mapping);
+            for (const step of lift.steps) {
+                transaction.step(step);
+            }
+            moved.appendMapping(lift.mapping);
         }
     }
-    if (lifted.maps.length > 0) {
-        const { state } = view;
-        dispatch(state.tr.setSelection(original.map(state.doc, lifted)));
+    if (!transaction.docChanged) {
+        return;
     }
+
+    keepSelection(transaction, state.selection, range, moved);
+    dispatch(transaction.scrollIntoView());
 };
 
 /**
  * Turns the text-holding blocks of `blocks` into one run of lists of `listType`: its lists stay, the lists of another
  * type convert in place, any other block is wrapped. Never wraps a list. Changes nothing unless every block fits.
  */
-const gatherInList = (params: ToggleListParams, blocks: NodeAt[]): void => {
+const gatherInList = (params: ToggleListParams, blocks: NodeAt[], range: TextRange): void => {
     const { view, listType, itemType, registry, dispatch } = params;
     const { itemTypeByList } = registry;
     const gather: Command = (state, dispatchTransaction) => {
         const transaction = state.tr;
+        const moved = new Mapping();
         // From the last block back, so the earlier positions stay valid.
         for (const block of [...blocks].reverse()) {
             // Scratch, so a block that does not fit leaves nothing half done.
@@ -323,6 +350,7 @@ const gatherInList = (params: ToggleListParams, blocks: NodeAt[]): void => {
             let fits = true;
             if (!itemTypeByList.has(block.node.type.name)) {
                 fits = wrapBlockInList(transform, block, listType, registry);
+                moved.appendMapping(transform.mapping);
             } else if (block.node.type !== listType) {
                 fits = convertList({ transform, list: block, listType, itemType });
             }
@@ -338,6 +366,7 @@ const gatherInList = (params: ToggleListParams, blocks: NodeAt[]): void => {
             return false;
         }
 
+        keepSelection(transaction, state.selection, range, moved);
         dispatchTransaction?.(transaction.scrollIntoView());
         return true;
     };
@@ -358,13 +387,14 @@ const toggleList = (params: ToggleListParams): void => {
         return;
     }
 
-    const current = findListAround(blocks, itemTypeByList);
+    // Only whether the range is in a list decides; the list acted on is the innermost one at its start.
+    const current = sitsInList(blocks, itemTypeByList) ? findList(range.$from, itemTypeByList) : null;
     if (current === null) {
         const textBlocks = blocksOf(blocks).filter(({ node }) => holdsTextblock(node));
         if (textBlocks.every(({ node }) => node.type === listType)) {
             liftFromLists(params, range);
         } else {
-            gatherInList(params, textBlocks);
+            gatherInList(params, textBlocks, range);
         }
         return;
     }
@@ -372,6 +402,7 @@ const toggleList = (params: ToggleListParams): void => {
     if (current.node.type === listType) {
         const lift = liftWithin(params, TextSelection.between(range.$from, range.$to));
         if (lift) {
+            keepSelection(lift, view.state.selection, range, lift.mapping);
             dispatch(lift);
         }
         return;
@@ -633,7 +664,7 @@ export const deleteEmptyBlockBesideList = (itemTypeByList: Map<string, string>, 
 const keepingFocusInList =
     (command: () => boolean, itemTypeByList: Map<string, string>): Command =>
     (state) => {
-        if (findList(state, itemTypeByList) === null) {
+        if (findList(state.selection.$from, itemTypeByList) === null) {
             return false;
         }
 
