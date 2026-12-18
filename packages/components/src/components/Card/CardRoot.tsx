@@ -113,6 +113,9 @@ type CardRootButtonProps = CardRootSurfaceLabelProps & {
      *
      * When the card is selected and `onSelect` is provided, clicking the
      * surface fires `onSelect` instead (e.g. to deselect).
+     *
+     * With `onSelect` the surface is a toggle button (`aria-pressed`), so `onClick`
+     * should select the card.
      */
     onClick: MouseEventHandler<HTMLButtonElement>;
     href?: never;
