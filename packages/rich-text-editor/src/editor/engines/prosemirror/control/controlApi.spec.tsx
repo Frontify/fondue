@@ -898,6 +898,11 @@ describe('blocks.count', () => {
     });
 });
 
+/** The position of the divider in a document of one paragraph holding `a`, then the divider. */
+const DIVIDER_SELECTION_START = 3;
+
+const boxOf = (...children: RteBlockNode[]): RteBlockNode => ({ type: 'box', children }) as RteBlockNode;
+
 describe('blocks.insertAfter', () => {
     it('puts the block after the block the caret is in, without splitting it', () => {
         const editor = editorWith(plugins, [paragraph(text('ab')), paragraph(text('cd'))]);
@@ -945,6 +950,37 @@ describe('blocks.insertAfter', () => {
             paragraph(text('b')),
         ]);
         expect(editor.view.state.selection).toBeInstanceOf(NodeSelection);
+        expect(editor.view.state.selection.from).toBe(DIVIDER_SELECTION_START);
+    });
+
+    it('puts it after a selected last block and keeps that block selected', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }]);
+        const { view } = editor;
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, DIVIDER_SELECTION_START)));
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([paragraph(text('a')), { type: 'divider' }, { type: 'divider' }]);
+        expect(editor.view.state.selection).toBeInstanceOf(NodeSelection);
+        expect(editor.view.state.selection.from).toBe(DIVIDER_SELECTION_START);
+    });
+
+    it('puts it after the top-level block that holds a nested block with the caret', () => {
+        const editor = editorWith(fixtures, [
+            paragraph(text('a')),
+            boxOf(paragraph(text('in')), paragraph(text('too'))),
+            paragraph(text('b')),
+        ]);
+        editor.caretAfter('in');
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('a')),
+            boxOf(paragraph(text('in')), paragraph(text('too'))),
+            { type: 'divider' },
+            paragraph(text('b')),
+        ]);
     });
 
     it('keeps the caret where it was', () => {
@@ -1000,6 +1036,7 @@ describe('blocks.insertAfter', () => {
 
         expect(editor.view.state.doc.eq(doc)).toBe(true);
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('blocks.insertAfter("break")'));
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('is not a block type'));
         warn.mockRestore();
     });
 
@@ -1013,6 +1050,7 @@ describe('blocks.insertAfter', () => {
 
         expect(editor.view.state.doc.eq(doc)).toBe(true);
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('blocks.insertAfter("listItem")'));
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('cannot stand at the top level'));
         warn.mockRestore();
     });
 });
@@ -1045,6 +1083,13 @@ describe('blocks.neighbors', () => {
         view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 3)));
 
         expect(editor.api.blocks.neighbors()).toEqual({ before: 'divider', after: 'paragraph' });
+    });
+
+    it('has the top-level block that holds a nested block with the caret as before', () => {
+        const editor = editorWith(fixtures, [paragraph(text('a')), boxOf(paragraph(text('in'))), paragraph(text('b'))]);
+        editor.caretAfter('in');
+
+        expect(editor.api.blocks.neighbors()).toEqual({ before: 'box', after: 'paragraph' });
     });
 
     it('has no before with the selection at the document start, before any block', () => {

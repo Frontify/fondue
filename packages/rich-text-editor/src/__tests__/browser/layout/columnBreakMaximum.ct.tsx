@@ -27,6 +27,7 @@ const FIRST_PARAGRAPH = 'p';
 
 const DOCUMENT_ID = 'document';
 const COLUMN_BREAK_TYPE = 'columnBreak';
+const ENTER_KEY = 'Enter';
 const LEFT_KEY = 'ArrowLeft';
 const RIGHT_KEY = 'ArrowRight';
 const CARET_OFFSET_IN_FIRST = 2;
@@ -35,6 +36,7 @@ const BREAK_AFTER_COLUMN = 'breakAfterColumn';
 const FIRST = 'First';
 const SECOND = 'Second';
 const TYPED_CHARACTER = 'x';
+const FIRST_WITH_TYPED_CHARACTER = `${FIRST.slice(0, CARET_OFFSET_IN_FIRST)}${TYPED_CHARACTER}${FIRST.slice(CARET_OFFSET_IN_FIRST)}`;
 
 const paragraph = (text: string): RteBlock => ({ type: 'paragraph', children: [{ text }] });
 
@@ -56,6 +58,11 @@ const EMPTY_THEN_PARAGRAPH: ColumnBreakMaximumDocument = {
 const BREAK_AFTER_FIRST: ColumnBreakMaximumDocument = {
     version: 1,
     blocks: [paragraph(FIRST), { type: COLUMN_BREAK_TYPE }, paragraph(SECOND)],
+};
+
+const BREAK_AFTER_EMPTY: ColumnBreakMaximumDocument = {
+    version: 1,
+    blocks: [paragraph(''), { type: COLUMN_BREAK_TYPE }, paragraph(SECOND)],
 };
 
 type CaretPosition = { paragraph: string | null; offset: number };
@@ -95,6 +102,14 @@ const readDocument = async (page: Page): Promise<ColumnBreakMaximumDocument> => 
     const json = await page.getByTestId(DOCUMENT_ID).textContent();
 
     return JSON.parse(json ?? '') as ColumnBreakMaximumDocument;
+};
+
+const expectKeyLeavesDocument = async (page: Page, key: string): Promise<void> => {
+    const documentBefore = await readDocument(page);
+
+    await page.keyboard.press(key);
+
+    expect(await readDocument(page)).toEqual(documentBefore);
 };
 
 const blockTypesOf = (document: ColumnBreakMaximumDocument): string[] => document.blocks.map((block) => block.type);
@@ -138,7 +153,7 @@ test.describe('with one column', () => {
     test('the shortcut inserts nothing', async ({ mount, page }) => {
         await mount(<ColumnBreakMaximumFrame columns={1} />);
         await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
-        await page.keyboard.press(INSERT_HOTKEY);
+        await expectKeyLeavesDocument(page, INSERT_HOTKEY);
 
         await expect(page.locator(COLUMN_BREAK)).toHaveCount(0);
     });
@@ -278,6 +293,30 @@ test('the slash entry in an empty first paragraph puts the break after it', asyn
     await expectBreakDirectlyAfterFirst(page);
 });
 
+test('a button pressed from the keyboard inserts the break and returns the caret to the paragraph', async ({
+    mount,
+    page,
+}) => {
+    await mount(<ColumnBreakMaximumFrame columns={2} value={TWO_PARAGRAPHS} />);
+    await placeCaretInFirst(page, CARET_OFFSET_IN_FIRST);
+    await page.getByRole('button', { name: BUTTON_NAME }).focus();
+    await page.keyboard.press(ENTER_KEY);
+    await page.keyboard.type(TYPED_CHARACTER);
+
+    const document = await readDocument(page);
+
+    expect(blockTypesOf(document)).toEqual(['paragraph', COLUMN_BREAK_TYPE, 'paragraph']);
+    expect(document.blocks[0]).toEqual(paragraph(FIRST_WITH_TYPED_CHARACTER));
+});
+
+test('with a break already after the block, the slash menu has no column break entry', async ({ mount, page }) => {
+    await mount(<ColumnBreakMaximumFrame columns={3} value={BREAK_AFTER_EMPTY} />);
+    await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
+    await page.keyboard.type(COMMAND_QUERY);
+
+    await expect(page.getByRole('option', { name: BUTTON_NAME })).toHaveCount(0);
+});
+
 test('a caret in the middle of a paragraph does not split it', async ({ mount, page }) => {
     await mount(<ColumnBreakMaximumFrame columns={2} value={TWO_PARAGRAPHS} />);
     await placeCaretInFirst(page, CARET_OFFSET_IN_FIRST);
@@ -300,7 +339,7 @@ test('with a break already after the block, the button is disabled and the short
 
     await expect(button).toBeDisabled();
 
-    await page.keyboard.press(INSERT_HOTKEY);
+    await expectKeyLeavesDocument(page, INSERT_HOTKEY);
 
     await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
 });
@@ -316,7 +355,7 @@ test('with the break itself selected, the button is disabled and the shortcut ad
     await expect(page.locator(COLUMN_BREAK)).toHaveClass(SELECTED_NODE_CLASS);
     await expect(button).toBeDisabled();
 
-    await page.keyboard.press(INSERT_HOTKEY);
+    await expectKeyLeavesDocument(page, INSERT_HOTKEY);
 
     await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
 });
@@ -325,7 +364,7 @@ test('with everything selected after a break, the shortcut adds no second break'
     await mount(<ColumnBreakMaximumFrame columns={3} value={BREAK_AT_END} />);
     await page.getByRole('textbox').getByText(SECOND).click();
     await page.keyboard.press(SELECT_ALL_HOTKEY);
-    await page.keyboard.press(INSERT_HOTKEY);
+    await expectKeyLeavesDocument(page, INSERT_HOTKEY);
 
     await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
 
