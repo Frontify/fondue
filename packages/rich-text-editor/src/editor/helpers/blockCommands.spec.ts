@@ -70,12 +70,12 @@ describe('the active command', () => {
     });
 
     // Innermost block first, as the editor reports them.
-    const selectionIn = (types: string[]): RteSelectionSnapshot => ({
+    const selectionIn = (types: [string, ...string[]]): RteSelectionSnapshot => ({
         kind: 'text',
         grid: null,
         isCollapsed: true,
         text: '',
-        block: types[0] === undefined ? null : { type: types[0] },
+        block: { type: types[0] },
         blocks: types.map((type) => ({ type })),
         marks: {},
         history: { canUndo: false, canRedo: false },

@@ -55,10 +55,6 @@ export const activeCommand = <TCommand extends RteBlockCommand>(
         return active[0];
     }
 
-    if (pluginActive.length === 1) {
-        return pluginActive[0];
-    }
-
     // How deep a command's block sits: the first block, innermost first, that
     // alone makes it active.
     const depthOf = (command: RteBlockCommand): number => {
