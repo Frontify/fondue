@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { AllSelection, Selection } from 'prosemirror-state';
+import { AllSelection, Selection, TextSelection } from 'prosemirror-state';
 
 export type TextRange = Pick<Selection, '$from' | '$to'>;
 
@@ -21,4 +21,15 @@ export const textRangeOf = (selection: Selection): TextRange => {
     }
 
     return { $from: first.$from, $to: last.$to };
+};
+
+/** The selection itself, except Select All, which becomes a text selection over the text it covers. */
+export const textSelectionOf = (selection: Selection): Selection => {
+    if (!(selection instanceof AllSelection)) {
+        return selection;
+    }
+
+    const { $from, $to } = textRangeOf(selection);
+
+    return TextSelection.between($from, $to);
 };

@@ -366,7 +366,7 @@ describe('toggling a list', () => {
             expect(editor.stored()).toEqual([bullets('a'), { type: 'divider' }, bullets('b')]);
         });
 
-        it('keeps the selection over the text when it unwraps two adjacent lists', () => {
+        it('joins two adjacent lists again when toggled back on', () => {
             const editor = editorWith(plugins, [bullets('a'), bullets('b')]);
             selectAll(editor);
 
