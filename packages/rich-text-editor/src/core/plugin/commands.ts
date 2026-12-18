@@ -85,6 +85,9 @@ export type ClearMarksOptions = {
     keepSurviving?: boolean;
 };
 
+/** The types of the top-level blocks on either side of a place in the document; null at the document's edge. */
+export type BlockNeighbors = { before: string | null; after: string | null };
+
 /**
  * The API plugins are handed in their toolbar controls, hotkeys and `edit` views,
  * to drive the editor whatever the engine. Read with `selection.get()`; act with
@@ -143,10 +146,8 @@ export type EditorControlApi = {
         count(type: string): number;
         /** Insert a block after the top-level block that holds the selection's end. The selection stays where it was. */
         insertAfter(type: string, value?: Record<string, unknown>): void;
-        /** The type of the top-level block after the one holding the selection's end; null at the document's end. */
-        typeAfter(): string | null;
-        /** The type of the top-level block before the insert position of `insertAfter`, which is the one holding the selection's end; null at the document's start. */
-        typeBefore(): string | null;
+        /** The types of the top-level blocks right before and after the place `insertAfter` puts a block; null at the document's edge. */
+        neighbors(): BlockNeighbors;
         /** Set attributes on every block the selection touches — how alignment is applied. */
         updateAttributes(attributes: Record<string, unknown>): void;
         /** Reset every `blockAttributes` attribute (alignment) to its default across the selection. */

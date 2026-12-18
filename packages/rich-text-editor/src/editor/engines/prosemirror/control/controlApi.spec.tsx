@@ -979,53 +979,57 @@ describe('blocks.insertAfter', () => {
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('blocks.insertAfter("nonexistent")'));
         warn.mockRestore();
     });
+
+    it('warns and changes nothing for an inline type', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const editor = editorWith(plugins, [paragraph(text('a'))]);
+        editor.caretAfter('a');
+        const { doc } = editor.view.state;
+
+        editor.api.blocks.insertAfter('break');
+
+        expect(editor.view.state.doc.eq(doc)).toBe(true);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('blocks.insertAfter("break")'));
+        warn.mockRestore();
+    });
 });
 
-describe('blocks.typeAfter', () => {
-    it('is the type of the block after the one the caret is in', () => {
+describe('blocks.neighbors', () => {
+    it('gives the block the caret is in as before and the block after it as after', () => {
         const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
         editor.caretAfter('a');
 
-        expect(editor.api.blocks.typeAfter()).toBe('divider');
+        expect(editor.api.blocks.neighbors()).toEqual({ before: 'paragraph', after: 'divider' });
     });
 
     it('reads from the block the selection ends in', () => {
         const editor = editorWith(plugins, [paragraph(text('a')), paragraph(text('b')), { type: 'divider' }]);
         editor.selectBetween('a', 'b');
 
-        expect(editor.api.blocks.typeAfter()).toBe('divider');
+        expect(editor.api.blocks.neighbors()).toEqual({ before: 'paragraph', after: 'divider' });
     });
 
-    it('is null in the last block', () => {
+    it('has no after in the last block', () => {
         const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
         editor.caretAfter('b');
 
-        expect(editor.api.blocks.typeAfter()).toBeNull();
-    });
-});
-
-describe('blocks.typeBefore', () => {
-    it('is the type of the block the caret is in', () => {
-        const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
-        editor.caretAfter('b');
-
-        expect(editor.api.blocks.typeBefore()).toBe('paragraph');
+        expect(editor.api.blocks.neighbors()).toEqual({ before: 'paragraph', after: null });
     });
 
-    it('is the divider when it is selected as a node', () => {
+    it('has the divider as before when it is selected as a node', () => {
         const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
         const { view } = editor;
         view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 3)));
 
-        expect(editor.api.blocks.typeBefore()).toBe('divider');
+        expect(editor.api.blocks.neighbors()).toEqual({ before: 'divider', after: 'paragraph' });
     });
 
-    it('is null with the selection at the document start, before any block', () => {
+    it('has no before with the selection at the document start, before any block', () => {
         const editor = editorWith(plugins, [paragraph(text('a'))]);
         const { view } = editor;
         view.dispatch(view.state.tr.setSelection(new TextSelection(view.state.doc.resolve(0))));
 
-        expect(editor.api.blocks.typeBefore()).toBeNull();
+        expect(editor.api.blocks.neighbors()).toEqual({ before: null, after: 'paragraph' });
     });
 });
 

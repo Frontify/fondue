@@ -48,16 +48,14 @@ const TWO_COLUMNS = 2;
 
 type ContentClassNameOptions = Required<Pick<ColumnBreakPluginOptions, 'columns' | 'collapse'>>;
 
-/** The most columns whose inactive column breaks the stylesheet has a class for. */
-const MAX_COLUMNS_WITH_INACTIVE_BREAKS = 6;
-
 /** The class that hides the column breaks past `columns - 1`, or `undefined` for more columns than the stylesheet covers. */
 const inactiveBreaksClassNameFor = (columns: number): string | undefined => {
-    if (columns > MAX_COLUMNS_WITH_INACTIVE_BREAKS) {
+    const name = `inactiveBreaksFrom${Math.max(columns, 1)}`;
+    if (!(name in styles)) {
         return undefined;
     }
 
-    return styles[`inactiveBreaksFrom${Math.max(columns, 1)}`];
+    return styles[name];
 };
 
 /** The layout classes: the gap, and with collapse the layout that shows the columns once the container has room for all of them. */
@@ -132,11 +130,8 @@ const DEFAULT_MAXIMUM_REACHED_DESCRIPTION = 'Already at the maximum number of co
 
 // A break next to the insert position, before or after, would be a second in a row: it would start an empty column, and legacy keeps a break only on the block before it.
 const canInsertIn = (columns: number, api: EditorControlApi): boolean => {
-    if (api.blocks.typeBefore() === COLUMN_BREAK) {
-        return false;
-    }
-
-    if (api.blocks.typeAfter() === COLUMN_BREAK) {
+    const { before, after } = api.blocks.neighbors();
+    if (before === COLUMN_BREAK || after === COLUMN_BREAK) {
         return false;
     }
 

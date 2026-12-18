@@ -1,6 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 export {
+    type BlockNeighbors,
     type ClearMarksOptions,
     type ClearMarksScope,
     EDITOR_SHORTCUTS,

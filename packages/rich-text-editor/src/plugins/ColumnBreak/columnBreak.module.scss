@@ -56,7 +56,7 @@ $many-column-min-width: 740px;
     break-after: column;
 }
 
-// The most columns that get a class hiding their inactive breaks; `MAX_COLUMNS_WITH_INACTIVE_BREAKS` in the plugin matches it.
+// The most columns that get a class hiding their inactive breaks; the plugin finds the class by name, and with more columns finds none.
 $max-columns: 6;
 
 // A break past the columns' count starts no column, so published output draws nothing for it, as legacy does.

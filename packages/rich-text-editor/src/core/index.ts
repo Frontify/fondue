@@ -22,6 +22,7 @@ export {
     type StoredMarkValue,
 } from './model';
 export {
+    type BlockNeighbors,
     buildPluginRegistry,
     type ClearMarksOptions,
     type ClearMarksScope,

@@ -16,7 +16,7 @@ import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/co
 
 import { inlineFromEngine } from '../schema/documentConversion';
 import { isCodeType } from '../schema/nodeKinds';
-import { warnUnknownType } from '../schema/warnings';
+import { warnNotBlockType, warnUnknownType } from '../schema/warnings';
 
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
@@ -277,6 +277,10 @@ export const createBlockApi = (
                 warnUnknownType('blocks.insertAfter', type);
                 return;
             }
+            if (!nodeType.isBlock) {
+                warnNotBlockType('blocks.insertAfter', type);
+                return;
+            }
             const view = getView();
             const transaction = view.state.tr;
             const position = endOfTopLevelBlock(view.state);
@@ -287,23 +291,11 @@ export const createBlockApi = (
             dispatch(transaction.scrollIntoView());
             view.focus();
         },
-        typeAfter() {
+        neighbors() {
             const { state } = getView();
-            const nodeAfter = state.doc.resolve(endOfTopLevelBlock(state)).nodeAfter;
-            if (nodeAfter === null) {
-                return null;
-            }
+            const $position = state.doc.resolve(endOfTopLevelBlock(state));
 
-            return nodeAfter.type.name;
-        },
-        typeBefore() {
-            const { state } = getView();
-            const nodeBefore = state.doc.resolve(endOfTopLevelBlock(state)).nodeBefore;
-            if (nodeBefore === null) {
-                return null;
-            }
-
-            return nodeBefore.type.name;
+            return { before: $position.nodeBefore?.type.name ?? null, after: $position.nodeAfter?.type.name ?? null };
         },
         updateAttributes(attributes) {
             applyToTextBlocks(getView(), dispatch, attributes);
