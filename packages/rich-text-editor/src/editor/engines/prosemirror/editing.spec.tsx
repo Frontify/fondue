@@ -539,6 +539,25 @@ describe('a document set by the host while text is being composed', () => {
         expect(view.state.doc.textContent).toBe('atyping');
     });
 
+    it('treats what the editor reports while one waits as an echo when the host hands it back', () => {
+        const frames = manualFrames();
+        const { handle, view, stored, onDocApplied } = mount(paragraph('typing'), { frames: frames.scheduler });
+        onDocApplied.mockClear();
+        composing(view, true);
+
+        handle.setDoc(paragraph('reset'));
+        handle.api.insertText('!');
+        const reported = stored();
+        frames.runFrame();
+        handle.setDoc(reported);
+        composing(view, false);
+        frames.runFrame();
+
+        expect(frames.pending()).toBe(0);
+        expect(onDocApplied).not.toHaveBeenCalled();
+        expect(view.state.doc.textContent).toBe('!typing');
+    });
+
     it('drops a waiting one once the editor is destroyed', () => {
         const frames = manualFrames();
         const { handle, view, live } = mount(paragraph('typing'), { frames: frames.scheduler });

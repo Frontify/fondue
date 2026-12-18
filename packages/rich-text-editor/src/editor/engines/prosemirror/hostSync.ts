@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { history } from 'prosemirror-history';
+import { history, undoDepth } from 'prosemirror-history';
 import { type Node as PmNode, type Schema } from 'prosemirror-model';
 import { type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
@@ -70,6 +70,10 @@ const replaceChangedRange = (view: EditorView, next: PmNode): void => {
     transaction.setMeta(HOST_DOC, true);
     forgetHistory(view, transaction);
     view.dispatch(transaction);
+
+    if (undoDepth(view.state) !== 0) {
+        throw new Error('prosemirror-history no longer accepts the cleared history.');
+    }
 };
 
 /** The value protocol between the host and the view: what was reported, what the host handed back, and when to apply it. */
@@ -111,7 +115,7 @@ export const createHostSync = ({
         }
     };
 
-    const setDoc = (doc: RteDocumentOf): void => {
+    const decideDoc = (doc: RteDocumentOf, retry: boolean): void => {
         // The newest document the host hands over wins, so one still held is dropped whatever this one is.
         dropHeldDoc();
 
@@ -120,6 +124,7 @@ export const createHostSync = ({
             doc,
             reportOrder: reportOrders.get(doc),
             composing: getView().composing,
+            retry,
         });
 
         switch (action.kind) {
@@ -131,15 +136,26 @@ export const createHostSync = ({
             case 'wait':
                 // Held or not, the host now holds a document of its own, so what it hands back after this is a reset.
                 record = recordHandOver(record);
-                heldDocFrame = frames.request(() => {
-                    heldDocFrame = null;
-                    setDoc(doc);
-                });
+                holdDoc(doc);
+                return;
+            case 'keepWaiting':
+                holdDoc(doc);
                 return;
             case 'apply':
                 applyDoc(doc);
                 break;
         }
+    };
+
+    const holdDoc = (doc: RteDocumentOf): void => {
+        heldDocFrame = frames.request(() => {
+            heldDocFrame = null;
+            decideDoc(doc, true);
+        });
+    };
+
+    const setDoc = (doc: RteDocumentOf): void => {
+        decideDoc(doc, false);
     };
 
     const report = (): void => {

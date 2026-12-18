@@ -19,6 +19,7 @@ export type HostDocAction =
     | { kind: 'unchanged' }
     | { kind: 'echo'; order: number }
     | { kind: 'wait' }
+    | { kind: 'keepWaiting' }
     | { kind: 'apply' };
 
 export const createHostRecord = (initialDoc: RteDocumentOf): HostRecord => ({
@@ -33,9 +34,11 @@ export type HostDocActionParams = {
     /** The order `doc` was reported in, when the editor reported it. */
     reportOrder: number | undefined;
     composing: boolean;
+    /** Whether `doc` was already held and is being tried again. */
+    retry: boolean;
 };
 
-export const hostDocAction = ({ record, doc, reportOrder, composing }: HostDocActionParams): HostDocAction => {
+export const hostDocAction = ({ record, doc, reportOrder, composing, retry }: HostDocActionParams): HostDocAction => {
     if (doc === record.agreed) {
         return { kind: 'unchanged' };
     }
@@ -45,6 +48,10 @@ export const hostDocAction = ({ record, doc, reportOrder, composing }: HostDocAc
     }
 
     // Replacing text mid-composition breaks the word being composed, so the change waits for it to end.
+    if (composing && retry) {
+        return { kind: 'keepWaiting' };
+    }
+
     if (composing) {
         return { kind: 'wait' };
     }
