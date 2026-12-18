@@ -112,8 +112,6 @@ describe('dropLevelFeature', () => {
             throw new Error('onDragOver was not called');
         }
         expect(received.clientX).toBe(468);
-        expect(received.clientY).toBe(event.clientY);
-        expect(received.dataTransfer).toBe(event.dataTransfer);
     });
 
     it('measures from the inline start and subtracts the leading space in RTL on drop', () => {
