@@ -1,5 +1,13 @@
 # @frontify/fondue-sdk
 
+## 1.0.0-rc.11
+
+### Patch Changes
+
+- Updated dependencies [[`df4af2a`](https://github.com/Frontify/fondue/commit/df4af2a07e4b8ce095b3219d754892ae8573b78e)]:
+    - @frontify/fondue-components@37.0.0-rc.11
+    - @frontify/fondue-tokens@6.0.0-rc.2
+
 ## 1.0.0-rc.10
 
 ### Patch Changes

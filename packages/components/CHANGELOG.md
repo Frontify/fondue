@@ -1,5 +1,11 @@
 # @frontify/fondue-components
 
+## 37.0.0-rc.11
+
+### Patch Changes
+
+- [#3088](https://github.com/Frontify/fondue/pull/3088) [`df4af2a`](https://github.com/Frontify/fondue/commit/df4af2a07e4b8ce095b3219d754892ae8573b78e) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(EditableText, Textarea): ignore the Enter that confirms an input-method composition: EditableText no longer commits and Textarea no longer calls `onEnterPressed`
+
 ## 37.0.0-rc.10
 
 ### Minor Changes
