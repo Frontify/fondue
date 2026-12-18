@@ -16,14 +16,19 @@ type Span = { left: number; right: number };
 type InlineDirection = 'ltr' | 'rtl';
 
 type RowGeometry =
-    | { kind: 'detached' }
-    | { kind: 'measured'; direction: InlineDirection; row: Span; chevron: Span | null; level: number };
+    | { kind: 'unmeasured' }
+    | { kind: 'measured'; direction: InlineDirection; row: Span; chevron: Span; level: number };
 
 type MeasuredGeometry = Extract<RowGeometry, { kind: 'measured' }>;
 
 const readRowGeometry = (row: HTMLElement | null | undefined, level: number): RowGeometry => {
     if (!row) {
-        return { kind: 'detached' };
+        return { kind: 'unmeasured' };
+    }
+
+    const chevronElement = row.querySelector(`.${styles.chevron}`);
+    if (!chevronElement) {
+        return { kind: 'unmeasured' };
     }
 
     const { left, right } = row.getBoundingClientRect();
@@ -32,14 +37,15 @@ const readRowGeometry = (row: HTMLElement | null | undefined, level: number): Ro
         direction = 'rtl';
     }
 
-    let chevron: Span | null = null;
-    const chevronElement = row.querySelector(`.${styles.chevron}`);
-    if (chevronElement) {
-        const chevronBox = chevronElement.getBoundingClientRect();
-        chevron = { left: chevronBox.left, right: chevronBox.right };
-    }
+    const chevronBox = chevronElement.getBoundingClientRect();
 
-    return { kind: 'measured', direction, row: { left, right }, chevron, level };
+    return {
+        kind: 'measured',
+        direction,
+        row: { left, right },
+        chevron: { left: chevronBox.left, right: chevronBox.right },
+        level,
+    };
 };
 
 const inlineStartOffset = (box: Span, row: Span, direction: InlineDirection): number => {
@@ -65,10 +71,6 @@ const clientXFromInlineStart = (offset: number, row: Span, direction: InlineDire
 };
 
 const getLeadingSpace = ({ chevron, row, direction, level }: MeasuredGeometry): number => {
-    if (!chevron) {
-        return 0;
-    }
-
     return inlineStartOffset(chevron, row, direction) - level * INDENT_STEP_PX;
 };
 
@@ -89,7 +91,7 @@ const withClientX = (event: DragEvent<HTMLElement>, clientX: number): DragEvent<
 
 const toIndentClientX = (event: DragEvent<HTMLElement>, geometry: RowGeometry): DragEvent<HTMLElement> => {
     switch (geometry.kind) {
-        case 'detached': {
+        case 'unmeasured': {
             return event;
         }
         case 'measured': {
