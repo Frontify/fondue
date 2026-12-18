@@ -219,7 +219,7 @@ export type EditorControlApi = {
     };
 
     /**
-     * Insert a node at the selection — how void blocks (a column break) and
+     * Insert a node at the selection — how void blocks (a divider) and
      * inline elements (mentions) get added, with `value` as what it stores.
      * The caret ends up after what was inserted.
      *

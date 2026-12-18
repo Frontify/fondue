@@ -980,6 +980,16 @@ describe('blocks.insertAfter', () => {
         warn.mockRestore();
     });
 
+    it('fills the content a block needs, so the document stays valid', () => {
+        const editor = editorWith(fixtures, [paragraph(text('ab'))]);
+        editor.caretAfter('a');
+
+        editor.api.blocks.insertAfter('box');
+
+        expect(() => editor.view.state.doc.check()).not.toThrow();
+        expect(editor.api.blocks.count('box')).toBe(1);
+    });
+
     it('warns and changes nothing for an inline type', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const editor = editorWith(plugins, [paragraph(text('a'))]);

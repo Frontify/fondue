@@ -128,15 +128,34 @@ const COLUMN_BREAK = 'columnBreak';
 const COLUMN_BREAK_HOTKEY = 'Ctrl-Shift-Enter';
 const DEFAULT_MAXIMUM_REACHED_DESCRIPTION = 'Already at the maximum number of columns';
 
+/** Whether a column break can go in now, or why not: the document holds as many as start a column, or one sits right next to the insert place. */
+type ColumnBreakInsertion = 'allowed' | 'maximumReached' | 'nextToBreak';
+
 // A break next to the insert position, before or after, would be a second in a row: it would start an empty column, and legacy keeps a break only on the block before it.
-const canInsertIn = (columns: number, api: EditorControlApi): boolean => {
-    const { before, after } = api.blocks.neighbors();
-    if (before === COLUMN_BREAK || after === COLUMN_BREAK) {
-        return false;
+const insertionOf = (columns: number, api: EditorControlApi): ColumnBreakInsertion => {
+    if (!canInsertColumnBreak(columns, api.blocks.count(COLUMN_BREAK))) {
+        return 'maximumReached';
     }
 
-    return canInsertColumnBreak(columns, api.blocks.count(COLUMN_BREAK));
+    const { before, after } = api.blocks.neighbors();
+    if (before === COLUMN_BREAK || after === COLUMN_BREAK) {
+        return 'nextToBreak';
+    }
+
+    return 'allowed';
 };
+
+const isInsertionAllowed = (insertion: ColumnBreakInsertion): boolean => {
+    switch (insertion) {
+        case 'allowed':
+            return true;
+        case 'maximumReached':
+        case 'nextToBreak':
+            return false;
+    }
+};
+
+const canInsertIn = (columns: number, api: EditorControlApi): boolean => isInsertionAllowed(insertionOf(columns, api));
 
 type ColumnBreakButtonProps = Pick<ToolbarItemProps, 'api' | 'label'> & {
     columns: number;
@@ -144,17 +163,22 @@ type ColumnBreakButtonProps = Pick<ToolbarItemProps, 'api' | 'label'> & {
 };
 
 const ColumnBreakButton = ({ api, label, columns, description }: ColumnBreakButtonProps) => {
-    const canInsert = canInsertIn(columns, api);
+    const insertion = insertionOf(columns, api);
     let reason: string | undefined;
-    if (!canInsert) {
-        reason = description;
+    switch (insertion) {
+        case 'maximumReached':
+            reason = description;
+            break;
+        case 'allowed':
+        case 'nextToBreak':
+            break;
     }
 
     return (
         <ToolbarButton
             title={label}
             shortcut={COLUMN_BREAK_HOTKEY}
-            disabled={!canInsert}
+            disabled={!isInsertionAllowed(insertion)}
             aria-description={reason}
             onClick={() => api.blocks.insertAfter(COLUMN_BREAK)}
         >
@@ -165,7 +189,8 @@ const ColumnBreakButton = ({ api, label, columns, description }: ColumnBreakButt
 
 /**
  * Lays the content out in columns, with a toolbar button, a `/` entry and `Ctrl-Shift-Enter` that insert a column break.
- * Once the document holds `columns - 1` of them the three do nothing, and the button is disabled and says why.
+ * Once the document holds `columns - 1` of them, or one sits right before or after the insert place, the three do nothing.
+ * The button is disabled, and says why only for the maximum.
  */
 export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) => {
     const { columns = DEFAULT_COLUMNS, maximumReachedDescription = DEFAULT_MAXIMUM_REACHED_DESCRIPTION } = options;

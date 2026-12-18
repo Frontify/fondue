@@ -4,13 +4,14 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { type RteDocument, serializeToHtml } from '../../index';
+import { serializeToHtml } from '#/codecs';
+import { emptyDocument } from '#/core';
 import { columnBreakPlugin } from './ColumnBreak';
 import styles from './columnBreak.module.scss';
 
 const INACTIVE_BREAKS_CLASS = /^inactiveBreaksFrom\d+$/;
 const STYLED_COLUMNS = Object.keys(styles).filter((name) => INACTIVE_BREAKS_CLASS.test(name)).length;
-const DOCUMENT: RteDocument = { version: 1, blocks: [] };
+const DOCUMENT = emptyDocument();
 
 const rootClassesFor = (columns: number): string[] => {
     const html = serializeToHtml(DOCUMENT, { plugins: [columnBreakPlugin({ columns })] });

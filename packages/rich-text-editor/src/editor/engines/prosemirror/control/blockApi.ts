@@ -16,7 +16,7 @@ import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/co
 
 import { inlineFromEngine } from '../schema/documentConversion';
 import { isCodeType } from '../schema/nodeKinds';
-import { warnNotBlockType, warnUnknownType } from '../schema/warnings';
+import { warnBlockNotCreatable, warnNotBlockType, warnUnknownType } from '../schema/warnings';
 
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
@@ -202,7 +202,7 @@ export const splitKeepingCarriedAttrs =
         return chainCommands(createParagraphNear, liftEmptyBlock, split)(state, dispatch);
     };
 
-/** The position after the top-level block that holds the selection's end, or the document's end when the selection holds none. */
+/** The position after the top-level block that holds the selection's end, or the selection's end itself when it sits between top-level blocks (depth 0). */
 const endOfTopLevelBlock = ({ selection }: EditorState): number => {
     const { $to } = selection;
     if ($to.depth === 0) {
@@ -262,12 +262,13 @@ export const createBlockApi = (
             return split;
         },
         count(type) {
+            const { doc } = getView().state;
             let count = 0;
-            getView().state.doc.forEach((node) => {
-                if (node.type.name === type) {
+            for (let index = 0; index < doc.childCount; index++) {
+                if (doc.child(index).type.name === type) {
                     count++;
                 }
-            });
+            }
 
             return count;
         },
@@ -284,7 +285,11 @@ export const createBlockApi = (
             const view = getView();
             const transaction = view.state.tr;
             const position = endOfTopLevelBlock(view.state);
-            const node = nodeType.create(value);
+            const node = nodeType.createAndFill(value);
+            if (!node) {
+                warnBlockNotCreatable('blocks.insertAfter', type);
+                return;
+            }
 
             // The insert lies after the selection, so the selection needs no mapping.
             transaction.insert(position, node);

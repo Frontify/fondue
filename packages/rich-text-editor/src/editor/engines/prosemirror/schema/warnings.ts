@@ -16,6 +16,14 @@ export const warnNotBlockType = (command: string, type: string): void => {
     console.warn(`[RichTextEditor] ${command}("${type}") does nothing: "${type}" is not a block type.`);
 };
 
+/** Dev-only warning for a block command naming a type that cannot be created empty (its content is required); the command itself does nothing. */
+export const warnBlockNotCreatable = (command: string, type: string): void => {
+    if (process.env.NODE_ENV === 'production') {
+        return;
+    }
+    console.warn(`[RichTextEditor] ${command}("${type}") does nothing: "${type}" cannot be created empty.`);
+};
+
 const warnedUnknown = new Set<string>();
 
 /** Dev-only warning, once per type, for content in a document that no mounted plugin provides; it is kept as it is. */

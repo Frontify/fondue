@@ -12,6 +12,7 @@ import { ColumnBreakMaximumFrame, type ColumnBreakMaximumDocument } from './Colu
 
 const BUTTON_NAME = 'Column break';
 const MAXIMUM_REACHED = 'Already at the maximum number of columns';
+const NO_DESCRIPTION = '';
 const INSERT_HOTKEY = 'Control+Shift+Enter';
 const COLUMN_BREAK = '[data-column-break]';
 const UNDO_HOTKEY = 'ControlOrMeta+z';
@@ -370,4 +371,16 @@ test('with a break already after the block, the button stays disabled after the 
 
     await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
     await expect(button).toBeDisabled();
+});
+
+test('with a break right after the block, the button is disabled without the maximum description', async ({
+    mount,
+    page,
+}) => {
+    const component = await mount(<ColumnBreakMaximumFrame columns={3} value={BREAK_AFTER_FIRST} />);
+    const button = component.getByRole('button', { name: BUTTON_NAME });
+    await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
+
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAccessibleDescription(NO_DESCRIPTION);
 });
