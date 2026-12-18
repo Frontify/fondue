@@ -336,6 +336,15 @@ describe('Card Component', () => {
         expect(handleSelect).toHaveBeenCalledOnce();
     });
 
+    it('should mark the button surface of an unselected selectable card as not pressed', () => {
+        render(
+            <Card.Root onClick={() => {}} onSelect={() => {}}>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        expect(screen.getByRole('button', { name: CARD_TITLE_TEXT })).toHaveAttribute('aria-pressed', 'false');
+    });
+
     it('should call onSelect, not onClick, on the surface of a selected card with onClick', async () => {
         const handleClick = vi.fn();
         const handleSelect = vi.fn();
@@ -370,7 +379,7 @@ describe('Card Component', () => {
         expect(surface).toHaveFocus();
 
         await userEvent.keyboard('{Enter}');
-        expect(surface).not.toHaveAttribute('aria-pressed');
+        expect(surface).toHaveAttribute('aria-pressed', 'false');
         expect(surface).toHaveFocus();
     });
 

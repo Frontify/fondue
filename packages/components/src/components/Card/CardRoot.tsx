@@ -321,7 +321,7 @@ export const CardRoot = (
                         aria-label={ariaLabel}
                         aria-labelledby={labelledby}
                         aria-describedby={describedby}
-                        aria-pressed={isSelectedSurface || undefined}
+                        aria-pressed={isSelectable ? selected : undefined}
                         onClick={isSelectedSurface ? onSelect : onClick}
                     />
                 )}
