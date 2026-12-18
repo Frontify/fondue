@@ -1916,6 +1916,7 @@ test.describe('TreeRoot drop level by text direction', () => {
             if (edge === 'start') {
                 expected = ['a[a1,a2]', 'x'];
             }
+
             test(`${dir}: dropping near the inline ${edge} of the last child gives ${expected.join(' ')}`, async ({
                 mount,
             }) => {
@@ -1995,6 +1996,7 @@ test.describe('TreeRoot drop level follows the indent columns', () => {
                 if (multiSelect) {
                     mode = 'multi-select';
                 }
+
                 test(`${dir} ${mode}: dropping over the chevron of ${over} gives ${expected.join(' ')}`, async ({
                     mount,
                 }) => {
