@@ -58,6 +58,11 @@ type FormMode = {
     onSave: (value: LinkValue, text: string) => void;
 };
 
+// React 18 and React 19 give `RefObject` different type arguments, so the field refs meet here.
+type InputRef = {
+    current: HTMLInputElement | null;
+};
+
 const resolveMode = (props: LinkTargetFormProps): FormMode => {
     switch (props.kind) {
         case 'create':
@@ -113,8 +118,8 @@ export const LinkTargetForm = (props: LinkTargetFormProps): ReactNode => {
     const ownUrlFieldRef = useRef<HTMLInputElement>(null);
 
     // Selected text is already there to keep, so the address is what is left to type.
-    let textFieldRef = ownTextFieldRef;
-    let urlFieldRef = initialFocusRef;
+    let textFieldRef: InputRef = ownTextFieldRef;
+    let urlFieldRef: InputRef = initialFocusRef;
 
     if (startsOnText) {
         textFieldRef = initialFocusRef;
