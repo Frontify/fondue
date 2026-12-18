@@ -18,7 +18,7 @@ import {
     TextSelection,
     type Transaction,
 } from 'prosemirror-state';
-import { findWrapping, Mapping, Transform } from 'prosemirror-transform';
+import { findWrapping, Mapping, type Transform } from 'prosemirror-transform';
 import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, PARAGRAPH, type PluginRegistry } from '#/core';
@@ -229,7 +229,7 @@ const convertList = ({ transform, list, listType, itemType }: ConvertListParams)
     return true;
 };
 
-type WrapBlockInListParams = { transform: Transform; block: NodeAt; listType: PmNodeType; registry: PluginRegistry };
+type WrapBlockInListParams = { transform: Transaction; block: NodeAt; listType: PmNodeType; registry: PluginRegistry };
 
 /**
  * Wraps one block in `listType`, turning it into a paragraph first when it cannot be an item. False when nothing fits;
@@ -415,7 +415,7 @@ const gatherInList = (params: ToggleListParams, blocks: NodeAt[], range: TextRan
         // From the last block back, so the earlier positions stay valid.
         for (const block of [...blocks].reverse()) {
             // Scratch, so a block that does not fit leaves nothing half done.
-            const transform = new Transform(transaction.doc);
+            const transform = EditorState.create({ doc: transaction.doc }).tr;
             let fits = true;
 
             if (!itemTypeByList.has(block.node.type.name)) {
