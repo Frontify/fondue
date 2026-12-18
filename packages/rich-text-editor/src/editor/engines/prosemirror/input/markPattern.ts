@@ -149,7 +149,7 @@ type TokenSearch = {
     excludedMarks: readonly PmMarkType[];
 };
 
-const markPatternKey = new PluginKey<boolean>('markPatternOnEnter');
+const markPatternOnEnterKey = new PluginKey<boolean>('markPatternOnEnter');
 
 const pendingMarkBeforeCaret = (
     state: EditorState,
@@ -183,12 +183,18 @@ const pendingMarkBeforeCaret = (
 };
 
 /** The mark as its own history step, so the first undo takes back the mark and keeps the new line. */
-const markTransaction = (state: EditorState, found: PendingMark, focused: boolean): Transaction | null => {
-    if (found.to > state.doc.content.size || state.doc.textBetween(found.from, found.to) !== found.text) {
+const markTransaction = (state: EditorState, pendingMark: PendingMark, focused: boolean): Transaction | null => {
+    if (
+        pendingMark.to > state.doc.content.size ||
+        state.doc.textBetween(pendingMark.from, pendingMark.to) !== pendingMark.text
+    ) {
         return null;
     }
     // Backspace takes the mark back only while the author is still in the editor.
-    return closeHistory(state.tr.addMark(found.from, found.to, found.mark)).setMeta(markPatternKey, focused);
+    return closeHistory(state.tr.addMark(pendingMark.from, pendingMark.to, pendingMark.mark)).setMeta(
+        markPatternOnEnterKey,
+        focused,
+    );
 };
 
 /**
@@ -211,15 +217,15 @@ export const markPatternOnEnter = (registry: PluginRegistry, schema: Schema): Pm
     const search: TokenSearch = { matchers, excludedMarks: context.excludedMarks };
 
     // Set only by the key handler and its fallback: a state can be applied and thrown away (`blocks.setType`).
-    let pending: { found: PendingMark; doc: PmNode } | null = null;
+    let pending: { pendingMark: PendingMark; doc: PmNode } | null = null;
 
     const plugin = new Plugin<boolean>({
-        key: markPatternKey,
+        key: markPatternOnEnterKey,
         state: {
             init: () => false,
             // True while nothing has happened since the mark was added.
             apply: (transaction, justMarked) => {
-                const meta: unknown = transaction.getMeta(markPatternKey);
+                const meta: unknown = transaction.getMeta(markPatternOnEnterKey);
                 if (typeof meta === 'boolean') {
                     return meta;
                 }
@@ -232,8 +238,8 @@ export const markPatternOnEnter = (registry: PluginRegistry, schema: Schema): Pm
         props: {
             handleDOMEvents: {
                 blur: (view) => {
-                    if (markPatternKey.getState(view.state) === true) {
-                        view.dispatch(view.state.tr.setMeta(markPatternKey, false));
+                    if (markPatternOnEnterKey.getState(view.state) === true) {
+                        view.dispatch(view.state.tr.setMeta(markPatternOnEnterKey, false));
                     }
                     return false;
                 },
@@ -244,29 +250,29 @@ export const markPatternOnEnter = (registry: PluginRegistry, schema: Schema): Pm
                     event.key === 'Backspace' &&
                     !modified &&
                     !event.shiftKey &&
-                    markPatternKey.getState(view.state) === true
+                    markPatternOnEnterKey.getState(view.state) === true
                 ) {
                     return undo(view.state, view.dispatch);
                 }
                 if (event.key !== 'Enter' || modified) {
                     return false;
                 }
-                const found = pendingMarkBeforeCaret(view.state, search, view.composing);
-                if (!found) {
+                const pendingMark = pendingMarkBeforeCaret(view.state, search, view.composing);
+                if (!pendingMark) {
                     return false;
                 }
                 const { doc } = view.state;
-                pending = { found, doc };
+                pending = { pendingMark, doc };
                 // A key that changes nothing (Enter that blurs a single-line editor) still marks.
                 queueMicrotask(() => {
-                    if (pending?.found !== found) {
+                    if (pending?.pendingMark !== pendingMark) {
                         return;
                     }
                     pending = null;
                     if (view.isDestroyed || view.state.doc !== doc) {
                         return;
                     }
-                    const transaction = markTransaction(view.state, found, view.hasFocus());
+                    const transaction = markTransaction(view.state, pendingMark, view.hasFocus());
                     if (transaction) {
                         view.dispatch(transaction);
                     }
@@ -282,13 +288,13 @@ export const markPatternOnEnter = (registry: PluginRegistry, schema: Schema): Pm
             if (!transactions.some((transaction) => transaction.docChanged)) {
                 return null;
             }
-            const { found } = pending;
-            let { from, to } = found;
+            const { pendingMark } = pending;
+            let { from, to } = pendingMark;
             for (const transaction of transactions) {
                 from = transaction.mapping.map(from, 1);
                 to = transaction.mapping.map(to, -1);
             }
-            return markTransaction(newState, { ...found, from, to }, true);
+            return markTransaction(newState, { ...pendingMark, from, to }, true);
         },
     });
     return [plugin];

@@ -14,7 +14,7 @@ export type RteMarkState = { coverage: 'all'; value: Record<string, unknown> } |
 
 /**
  * How `insertText` is undone. `'together'`: the text and its marks in one step. `'marksFirst'`: the marks in a step
- * of their own, so the first undo keeps the text, as undoing a mark added after typing does.
+ * of their own, so the first undo keeps the text, as undoing the mark a typed token gets does.
  */
 export type InsertTextUndo = 'together' | 'marksFirst';
 

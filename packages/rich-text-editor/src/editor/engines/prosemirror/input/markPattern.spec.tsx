@@ -513,17 +513,15 @@ describe('a web address next to a line break', () => {
     });
 });
 
-// A second `markPattern` rule gets Enter marking and Backspace undo with no change to the engine.
-
 const TAG_PATTERN = /#\w+/;
 
 const tagPlugin = definePlugin({
     id: 'tags',
     content: defineContent({
         marks: {
-            tag: defineMark<{ tag: string }>({
-                toHtml: ({ tag }) => ({ tag: 'a', attrs: { href: `#${tag}` }, children: true }),
-                parse: [{ tag: 'a' }],
+            tag: defineMark<{ name: string }>({
+                toHtml: ({ name }) => ({ tag: 'span', attrs: { 'data-tag': name }, children: true }),
+                parse: [{ tag: 'span[data-tag]' }],
             }),
         },
     }),
@@ -532,12 +530,12 @@ const tagPlugin = definePlugin({
             kind: 'markPattern',
             pattern: TAG_PATTERN,
             mark: 'tag',
-            value: (tagToken) => ({ tag: tagToken.slice(1) }),
+            value: (tagToken) => ({ name: tagToken.slice(1) }),
         },
     ],
 });
 
-const tag = (value: string) => text(`#${value}`, { tag: { tag: value } });
+const tag = (value: string) => text(`#${value}`, { tag: { name: value } });
 
 describe('a token of another markPattern rule', () => {
     it('is marked by Enter, which then splits the block', () => {
