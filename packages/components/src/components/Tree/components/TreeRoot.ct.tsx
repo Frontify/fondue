@@ -1,6 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { expect, test } from '@playwright/experimental-ct-react';
+import { type Locator, type Page } from '@playwright/test';
 
 import { Dropdown } from '#/index';
 
@@ -2071,44 +2072,72 @@ test.describe('TreeRoot drop level clamp', () => {
     }
 });
 
+type DragOverA2Params = {
+    component: Locator;
+    page: Page;
+};
+
+const dragOverA2AtChevronOfA = async ({ component, page }: DragOverA2Params) => {
+    const source = await component.getByRole('treeitem', { name: 'X' }).boundingBox();
+    const target = await component.getByRole('treeitem', { name: 'a2', exact: true }).boundingBox();
+    const chevronA = await component
+        .getByRole('treeitem', { name: 'A', exact: true })
+        .locator(CHEVRON_SELECTOR)
+        .first()
+        .boundingBox();
+    const chevronA2 = await component
+        .getByRole('treeitem', { name: 'a2', exact: true })
+        .locator(CHEVRON_SELECTOR)
+        .first()
+        .boundingBox();
+    if (!source || !target || !chevronA || !chevronA2) {
+        throw new Error('missing row or chevron box');
+    }
+    const y = target.y + target.height * LOWER_HALF_Y_RATIO;
+
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height, { steps: 4 });
+    await page.mouse.move(chevronA.x + chevronA.width / 2, y, { steps: 8 });
+    // The browser reports the last move of a native drag late, so a second move settles the dragover.
+    await page.mouse.move(chevronA.x + chevronA.width / 2, y);
+
+    return async () => {
+        await page.mouse.move(chevronA2.x + chevronA2.width / 2, y, { steps: 4 });
+    };
+};
+
 test.describe('TreeRoot drag line follows the indent columns', () => {
     // The line reads the drop level while the cursor is still dragging, before any drop.
-    const dragLineCases = [
-        { over: 'A', indent: 0 },
-        { over: 'a2', indent: INDENT_STEP_PX },
-    ];
     for (const dir of ['ltr', 'rtl'] as const) {
-        for (const { over, indent } of dragLineCases) {
-            test(`${dir}: dragging over the chevron of ${over} shows the drag line at indent ${indent}px`, async ({
-                mount,
-                page,
-            }) => {
-                const component = await mount(
-                    <div dir={dir} style={{ width: HARNESS_WIDTH_PX }}>
-                        <TestHarness reorderable initial={dropTree} />
-                    </div>,
-                );
-                const source = await component.getByRole('treeitem', { name: 'X' }).boundingBox();
-                const target = await component.getByRole('treeitem', { name: 'a2', exact: true }).boundingBox();
-                const chevron = await component
-                    .getByRole('treeitem', { name: over, exact: true })
-                    .locator(CHEVRON_SELECTOR)
-                    .first()
-                    .boundingBox();
-                if (!source || !target || !chevron) {
-                    throw new Error('missing row or chevron box');
-                }
-                await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
-                await page.mouse.down();
-                await page.mouse.move(source.x + source.width / 2, source.y + source.height, { steps: 4 });
-                await page.mouse.move(chevron.x + chevron.width / 2, target.y + target.height * LOWER_HALF_Y_RATIO, {
-                    steps: 8,
-                });
-                // The browser reports the last move of a native drag late, so a second move settles the dragover.
-                await page.mouse.move(chevron.x + chevron.width / 2, target.y + target.height * LOWER_HALF_Y_RATIO);
+        test(`${dir}: dragging over the chevron of A shows the drag line at indent 0px`, async ({ mount, page }) => {
+            const component = await mount(
+                <div dir={dir} style={{ width: HARNESS_WIDTH_PX }}>
+                    <TestHarness reorderable initial={dropTree} />
+                </div>,
+            );
 
-                await expect(component.locator('[data-root-drop]')).toHaveCSS('--tree-drag-line-indent', `${indent}px`);
-            });
-        }
+            await dragOverA2AtChevronOfA({ component, page });
+
+            await expect(component.locator('[data-root-drop]')).toHaveCSS('--tree-drag-line-indent', '0px');
+        });
+
+        test(`${dir}: dragging from the chevron of A to the chevron of a2 moves the drag line from 0px to ${INDENT_STEP_PX}px`, async ({
+            mount,
+            page,
+        }) => {
+            const component = await mount(
+                <div dir={dir} style={{ width: HARNESS_WIDTH_PX }}>
+                    <TestHarness reorderable initial={dropTree} />
+                </div>,
+            );
+            const dragLine = component.locator('[data-root-drop]');
+            const moveToChevronOfA2 = await dragOverA2AtChevronOfA({ component, page });
+            await expect(dragLine).toHaveCSS('--tree-drag-line-indent', '0px');
+
+            await moveToChevronOfA2();
+
+            await expect(dragLine).toHaveCSS('--tree-drag-line-indent', `${INDENT_STEP_PX}px`);
+        });
     }
 });
