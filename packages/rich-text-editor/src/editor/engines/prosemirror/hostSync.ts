@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { history, undoDepth } from 'prosemirror-history';
+import { history } from 'prosemirror-history';
 import { type Node as PmNode, type Schema } from 'prosemirror-model';
 import { type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
@@ -18,7 +18,7 @@ export type FrameScheduler = {
     cancel: (frame: number) => void;
 };
 
-export type HostSyncOptions = {
+type HostSyncOptions = {
     getView: () => EditorView;
     schema: Schema;
     initialDoc: RteDocumentOf;
@@ -27,7 +27,7 @@ export type HostSyncOptions = {
     onDocApplied: MountOptions['onDocApplied'];
 };
 
-export type HostSync = {
+type HostSync = {
     /** Takes a document the host hands over: applies it, holds it while text is composed, or ignores an echo. */
     setDoc: (doc: RteDocumentOf) => void;
     /** Builds the document for an edit the user made, records it as reported and hands it to the host. */
@@ -40,7 +40,7 @@ export type HostSync = {
 const forgetHistory = (view: EditorView, transaction: Transaction): void => {
     // prosemirror-history does not export its plugin key or its empty state, so both are read from a fresh plugin.
     const { key, state } = history().spec;
-    if (key === undefined || state === undefined || key.getState(view.state) === undefined) {
+    if (key === undefined || state === undefined) {
         throw new Error('The editor has no history plugin to clear.');
     }
 
@@ -70,10 +70,6 @@ const replaceChangedRange = (view: EditorView, next: PmNode): void => {
     transaction.setMeta(HOST_DOC, true);
     forgetHistory(view, transaction);
     view.dispatch(transaction);
-
-    if (undoDepth(view.state) !== 0) {
-        throw new Error('prosemirror-history no longer accepts the cleared history.');
-    }
 };
 
 /** The value protocol between the host and the view: what was reported, what the host handed back, and when to apply it. */
