@@ -102,10 +102,6 @@ $radius-without-border: calc(var(--border-radius-medium) - var(--border-width-de
             .triggerListWrapper {
                 border-bottom: 1px solid var(--color-line-subtle);
             }
-
-            .triggerList {
-                padding: 0 sizeToken.get(3);
-            }
         }
 
         .triggerList {

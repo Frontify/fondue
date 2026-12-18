@@ -27,7 +27,7 @@ test.describe('Accordion Component', () => {
 
     test('open item keeps the active color while hovered', async ({ mount }) => {
         const component = await mount(
-            <Accordion.Root defaultValue="1">
+            <Accordion.Root defaultValue={['1']}>
                 <Accordion.Item value="1">
                     <Accordion.Header>Section</Accordion.Header>
                     <Accordion.Content>Body</Accordion.Content>

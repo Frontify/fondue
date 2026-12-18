@@ -94,6 +94,21 @@ test('disabled tag keeps its disabled color on hover', async ({ mount }) => {
     await expect(tag).toHaveCSS('color', await resolveToken(tag, '--color-container-disabled-on-disabled-container'));
 });
 
+test('disabled clickable tag keeps its resting background on hover', async ({ mount, page }) => {
+    await page.addStyleTag({ content: '*{transition:none!important}' });
+    const wrapper = await mount(
+        <Tag disabled onClick={() => {}} data-test-id="tag-root">
+            {TAG_TEXT}
+        </Tag>,
+    );
+    const clickable = wrapper.getByTestId('tag-root');
+    const restingBackground = await clickable.evaluate((element) => getComputedStyle(element).backgroundColor);
+
+    await clickable.hover();
+
+    await expect(clickable).toHaveCSS('background-color', restingBackground);
+});
+
 test('should render icon with text', async ({ mount }) => {
     const wrapper = await mount(
         <Tag data-test-id="tag-root">
