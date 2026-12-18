@@ -54,7 +54,7 @@ const replaceChangedRange = (view: EditorView, next: PmNode): void => {
     const start = current.content.findDiffStart(next.content);
     const ends = current.content.findDiffEnd(next.content);
     if (start === null || ends === null) {
-        return;
+        throw new Error("A host document that differs from the editor's must have a changed range.");
     }
 
     let { a: endA, b: endB } = ends;
