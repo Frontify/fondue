@@ -6,7 +6,7 @@ import { undo as pmUndo } from 'prosemirror-history';
 import { type EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { defineContent, defineMark, definePlugin } from '#/core';
+import { definePlugin } from '#/core';
 import { defaultPlugins } from '#/plugins';
 
 import {
@@ -513,48 +513,24 @@ describe('a web address next to a line break', () => {
     });
 });
 
-const TAG_PATTERN = /#\w+/;
-
-const tagPlugin = definePlugin({
-    id: 'tags',
-    content: defineContent({
-        marks: {
-            tag: defineMark<{ name: string }>({
-                toHtml: ({ name }) => ({ tag: 'span', attrs: { 'data-tag': name }, children: true }),
-                parse: [{ tag: 'span[data-tag]' }],
-            }),
-        },
-    }),
-    inputRules: [
-        {
-            kind: 'markPattern',
-            pattern: TAG_PATTERN,
-            mark: 'tag',
-            value: (tagToken) => ({ name: tagToken.slice(1) }),
-        },
-    ],
-});
-
-const tag = (value: string) => text(`#${value}`, { tag: { name: value } });
-
 describe('a token of another markPattern rule', () => {
     it('is marked by Enter, which then splits the block', () => {
-        const editor = editorWith([...shipped('paragraph'), tagPlugin], [paragraph(text('see #news'))]);
-        editor.caretAfter('#news');
+        const editor = editorWith([...shipped('paragraph'), tokenPlugin()], [paragraph(text('see tok:news'))]);
+        editor.caretAfter('tok:news');
 
         press(editor.view, 'Enter');
 
-        expect(editor.stored()).toEqual([paragraph(text('see '), tag('news')), paragraph()]);
+        expect(editor.stored()).toEqual([paragraph(text('see '), token('tok:news')), paragraph()]);
     });
 
     it('is taken back by Backspace right after, keeping the new line', () => {
-        const editor = editorWith([...shipped('paragraph'), tagPlugin], [paragraph(text('#news'))]);
-        editor.caretAfter('#news');
+        const editor = editorWith([...shipped('paragraph'), tokenPlugin()], [paragraph(text('tok:news'))]);
+        editor.caretAfter('tok:news');
         press(editor.view, 'Enter');
 
         const handled = press(editor.view, 'Backspace');
 
         expect(handled).toBe(true);
-        expect(editor.stored()).toEqual([paragraph(text('#news')), paragraph()]);
+        expect(editor.stored()).toEqual([paragraph(text('tok:news')), paragraph()]);
     });
 });
