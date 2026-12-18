@@ -5,6 +5,7 @@ import { type ReactNode, type Ref, useEffect, useMemo, useState } from 'react';
 
 import { type Translate, useTranslate } from '#/ui/translation';
 
+import { isCompositionKey } from '../../shared/helpers/keys';
 import styles from '../emoji.module.scss';
 import { byCategory, searchEmojis } from '../helpers/search';
 import { type EmojiItem } from '../types';
@@ -78,6 +79,10 @@ export const EmojiPicker = ({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={(event) => {
+                    if (isCompositionKey(event)) {
+                        return;
+                    }
+
                     const first = matches[0];
                     if (event.key === 'Enter' && first) {
                         event.preventDefault();

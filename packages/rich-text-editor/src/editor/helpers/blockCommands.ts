@@ -9,27 +9,30 @@ import {
 } from '#/core';
 import { translatedLabel } from '#/ui/translation';
 
+type TextCommandOptions = Pick<PluginRegistry, 'itemTypeByList'>;
+
 /**
  * The paragraph is the editor's own block rather than a plugin's, so its
  * command is built in. Always first: it is what every other block turns back
- * into.
+ * into. Text is current on a paragraph outside every list, since inside one the
+ * paragraph is the list item's (whatever plugin's list it is).
  */
-export const TEXT_COMMAND: RteBlockCommand = {
+const textCommandOf = ({ itemTypeByList }: TextCommandOptions): RteBlockCommand => ({
     id: 'paragraph',
     label: translatedLabel('RichTextEditor_text'),
     keywords: ['paragraph', 'plain'],
     group: 'turnInto',
-    // A paragraph inside a list item is the list's, not plain text.
-    isActive: (selection) => selection.blocks.length === 1 && selection.block?.type === PARAGRAPH,
+    isActive: (selection) =>
+        selection.block?.type === PARAGRAPH && !selection.blocks.some((block) => itemTypeByList.has(block.type)),
     run: (api) => api.blocks.setType(PARAGRAPH),
-};
+});
 
 /** A command as the menus show it: its label already resolved for the shown language. */
 export type ShownCommand = RteBlockCommand & { label: string };
 
 /** Every command the menus offer: the built-in Text, then the plugins' in mount order. */
 export const commandsOf = (registry: PluginRegistry): readonly RteBlockCommand[] => [
-    TEXT_COMMAND,
+    textCommandOf(registry),
     ...registry.commands,
 ];
 
