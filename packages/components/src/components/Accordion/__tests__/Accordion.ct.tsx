@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 
 import { TextInput } from '#/components/TextInput/TextInput';
+import { resolveToken } from '#/testutils/resolveToken';
 
 import { Accordion } from '../Accordion';
 
@@ -22,6 +23,22 @@ test.describe('Accordion Component', () => {
         );
 
         await expect(component.locator(ACCORDION_ITEM_TRIGGER_ID)).toHaveCSS('color', 'rgb(191, 191, 184)');
+    });
+
+    test('open item keeps the active color while hovered', async ({ mount }) => {
+        const component = await mount(
+            <Accordion.Root defaultValue="1">
+                <Accordion.Item value="1">
+                    <Accordion.Header>Section</Accordion.Header>
+                    <Accordion.Content>Body</Accordion.Content>
+                </Accordion.Item>
+            </Accordion.Root>,
+        );
+        const trigger = component.locator(ACCORDION_ITEM_TRIGGER_ID);
+
+        await trigger.hover();
+
+        await expect(trigger).toHaveCSS('color', await resolveToken(trigger, '--color-secondary-active'));
     });
 
     test('caret icon is 12px', async ({ mount }) => {

@@ -3,6 +3,8 @@
 import { IconIcon } from '@frontify/fondue-icons';
 import { expect, test } from '@playwright/experimental-ct-react';
 
+import { resolveToken } from '#/testutils/resolveToken';
+
 import { Badge } from '../Badge';
 
 const BADGE_TEXT = 'Frontify';
@@ -20,6 +22,28 @@ test('should render as button when clickable', async ({ mount }) => {
     );
     const component = wrapper.getByTestId('badge-root');
     await expect(component).toHaveRole('button');
+});
+
+test('static badge keeps its background on hover', async ({ mount }) => {
+    const wrapper = await mount(<Badge data-test-id="badge-root">{BADGE_TEXT}</Badge>);
+    const component = wrapper.getByTestId('badge-root');
+
+    await component.hover();
+
+    await expect(component).toHaveCSS('background-color', await resolveToken(component, '--color-primary-default'));
+});
+
+test('button badge changes its background on hover', async ({ mount }) => {
+    const wrapper = await mount(
+        <Badge data-test-id="badge-root" onClick={() => {}}>
+            {BADGE_TEXT}
+        </Badge>,
+    );
+    const component = wrapper.getByTestId('badge-root');
+
+    await component.hover();
+
+    await expect(component).toHaveCSS('background-color', await resolveToken(component, '--color-primary-hover'));
 });
 
 test('disabled status keeps its status and marks the dot disabled', async ({ mount }) => {

@@ -13,7 +13,7 @@
             @include focusStyle.focus-outline;
         }
 
-        &:hover,
+        &:is(button):hover,
         &:has(.inner:hover) {
             background-color: var(--color-#{$color}-hover);
             color: var(--color-#{$color}-on-#{$color});
@@ -23,7 +23,7 @@
             background-color: var(--color-container-#{$weakColor}-default);
             color: var(--color-container-#{$weakColor}-on-#{$weakColor}-container);
 
-            &:hover,
+            &:is(button):hover,
             &:has(.inner:hover) {
                 background-color: var(--color-container-#{$weakColor}-hover);
                 color: var(--color-container-#{$weakColor}-on-#{$weakColor}-container);
@@ -140,7 +140,7 @@
             border-color: CanvasText;
         }
 
-        &:hover,
+        &:is(button):hover,
         &:has(.inner:hover) {
             background-color: Highlight !important;
             color: HighlightText !important;

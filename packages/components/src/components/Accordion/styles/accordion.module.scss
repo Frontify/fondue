@@ -157,12 +157,12 @@
         color: var(--color-secondary-hover);
     }
 
-    &[data-state='open'] {
+    &[data-state='open']:not([data-disabled]) {
         color: var(--color-secondary-active);
+    }
 
-        & > .accordionCaret {
-            transform: rotate(180deg);
-        }
+    &[data-state='open'] > .accordionCaret {
+        transform: rotate(180deg);
     }
 
     & .accordionCaret {
