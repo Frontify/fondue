@@ -57,6 +57,7 @@ export const LinkEditor = ({
     const escapedRef = useRef(false);
     const open = isOpen || (isFocused && !dismissed);
 
+    // Edit from an open preview swaps in the form without opening the flyout again, so its open hook does not run.
     useEffect(() => {
         if (isOpen) {
             initialFocusRef.current?.focus();
@@ -166,6 +167,7 @@ export const LinkEditor = ({
                     escapedRef.current = true;
                 }}
                 onOpenAutoFocus={(event) => {
+                    // The preview leaves the caret in the text.
                     event.preventDefault();
 
                     if (isOpen) {

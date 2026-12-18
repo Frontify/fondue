@@ -2,7 +2,7 @@
 
 // @vitest-environment happy-dom
 
-import { act } from 'react';
+import { act, createRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -44,7 +44,14 @@ const mountSearchForm = (search: LinkSearch | undefined, { mode = { kind: 'edit'
     const onSave = vi.fn();
     act(() => {
         root.render(
-            <LinkTargetForm initial={{ href: '' }} {...mode} search={search} onSave={onSave} onCancel={vi.fn()} />,
+            <LinkTargetForm
+                initial={{ href: '' }}
+                initialFocusRef={createRef()}
+                {...mode}
+                search={search}
+                onSave={onSave}
+                onCancel={vi.fn()}
+            />,
         );
     });
     teardown.push(() => {
