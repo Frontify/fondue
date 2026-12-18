@@ -82,6 +82,7 @@ export const EmojiPicker = ({
                     if (isCompositionKey(event)) {
                         return;
                     }
+
                     const first = matches[0];
                     if (event.key === 'Enter' && first) {
                         event.preventDefault();

@@ -10,7 +10,9 @@ describe('EditableText', () => {
         render(<EditableText>Edit me</EditableText>);
         const text = screen.getByText('Edit me');
         text.focus();
+
         expect(document.activeElement).toBe(text);
+
         expect(fireEvent.keyDown(text, { key: 'Enter', code: 'Enter' })).toBe(false);
         expect(document.activeElement).not.toBe(text);
     });
@@ -19,6 +21,7 @@ describe('EditableText', () => {
         render(<EditableText>Edit me</EditableText>);
         const text = screen.getByText('Edit me');
         text.focus();
+
         expect(fireEvent.keyDown(text, { key: 'Enter', code: 'Enter', isComposing: true })).toBe(true);
         expect(document.activeElement).toBe(text);
     });
@@ -27,6 +30,7 @@ describe('EditableText', () => {
         render(<EditableText>Edit me</EditableText>);
         const text = screen.getByText('Edit me');
         text.focus();
+
         expect(fireEvent.keyDown(text, { key: 'Enter', code: 'Enter', keyCode: 229 })).toBe(true);
         expect(document.activeElement).toBe(text);
     });

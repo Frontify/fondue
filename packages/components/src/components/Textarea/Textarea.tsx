@@ -194,11 +194,10 @@ export const TextareaRoot = (
     };
 
     const handleKeyDown: KeyboardEventHandler<HTMLTextAreaElement> = (event) => {
-        if (event.key === 'Enter') {
-            if (!isCompositionKey(event)) {
-                onEnterPressed?.(event);
-            }
+        if (event.key === 'Enter' && !isCompositionKey(event)) {
+            onEnterPressed?.(event);
         }
+
         props.onKeyDown?.(event);
     };
 

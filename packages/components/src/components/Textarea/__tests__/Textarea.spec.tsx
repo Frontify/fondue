@@ -11,6 +11,7 @@ describe('Textarea', () => {
         const onKeyDown = vi.fn();
         render(<Textarea onEnterPressed={onEnterPressed} onKeyDown={onKeyDown} />);
         const field = screen.getByRole('textbox');
+
         fireEvent.keyDown(field, { key: 'Enter', code: 'Enter' });
         expect(onEnterPressed).toHaveBeenCalledTimes(1);
         expect(onKeyDown).toHaveBeenCalledTimes(1);
@@ -21,6 +22,7 @@ describe('Textarea', () => {
         const onKeyDown = vi.fn();
         render(<Textarea onEnterPressed={onEnterPressed} onKeyDown={onKeyDown} />);
         const field = screen.getByRole('textbox');
+
         fireEvent.keyDown(field, { key: 'Enter', code: 'Enter', isComposing: true });
         expect(onEnterPressed).not.toHaveBeenCalled();
         expect(onKeyDown).toHaveBeenCalledTimes(1);
@@ -31,6 +33,7 @@ describe('Textarea', () => {
         const onKeyDown = vi.fn();
         render(<Textarea onEnterPressed={onEnterPressed} onKeyDown={onKeyDown} />);
         const field = screen.getByRole('textbox');
+
         fireEvent.keyDown(field, { key: 'Enter', code: 'Enter', keyCode: 229 });
         expect(onEnterPressed).not.toHaveBeenCalled();
         expect(onKeyDown).toHaveBeenCalledTimes(1);
