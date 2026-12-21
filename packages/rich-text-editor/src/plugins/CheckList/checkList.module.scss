@@ -14,7 +14,9 @@
 
 // The readonly item holds its label directly; the editor wraps the checkbox and label in an element of its own,
 // and the text in two more (the content's place in the label, and the content itself).
-$first-text-blocks: '> .label > p:first-child', '> * > .label > * > * > p:first-child';
+// An item's text block: a paragraph, or a heading when the item holds a text style.
+$text-blocks: ':is(p, h1, h2, h3, h4)';
+$first-text-blocks: '> .label > #{$text-blocks}:first-child', '> * > .label > * > * > #{$text-blocks}:first-child';
 
 // An alignment's `justify-content`: physical values follow the box, and `direction` flips `flex-end` for a right to left item.
 $alignments: (
@@ -59,7 +61,7 @@ $alignments: (
  * check items carry it.
  */
 @scope ([data-checked='true']) to (ul, ol) {
-    .label p {
+    .label #{$text-blocks} {
         color: var(--color-secondary-default);
         text-decoration: line-through;
     }
@@ -82,7 +84,7 @@ $alignments: (
 
 .label {
     // The editor wraps an item's blocks in elements of its own, so they are selected by tag.
-    @include stack.stack(0, ':is(p, ul, ol)');
+    @include stack.stack(0, ':is(p, h1, h2, h3, h4, ul, ol)');
 
     flex: 1;
     min-width: 0;
