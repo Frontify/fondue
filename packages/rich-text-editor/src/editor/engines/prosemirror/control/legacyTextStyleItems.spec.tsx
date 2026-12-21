@@ -7,7 +7,6 @@ import { type EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { PARAGRAPH, type RteBlockNode, type RteInlineNode } from '#/core';
-import { type TextStyleBlock } from '#/plugins/TextStyle';
 import { withLegacyRichTextLimits } from '#/withLegacyRichTextLimits';
 
 import { destroyEditors, editorWith, paragraph, shipped, text } from '../testing/testEditor';
@@ -20,13 +19,10 @@ import { destroyEditors, editorWith, paragraph, shipped, text } from '../testing
 const LIST_PLUGINS = ['bullet-list', 'numbered-list', 'check-list'];
 const legacy = withLegacyRichTextLimits(shipped(...LIST_PLUGINS, 'text-style', 'history', 'align'));
 
-const styledWith = (style: TextStyleBlock['style'], children: RteInlineNode[]): TextStyleBlock => ({
-    type: 'textStyle',
-    style,
-    children,
-});
+const styledWith = (style: string, children: RteInlineNode[]): RteBlockNode =>
+    ({ type: 'textStyle', style, children }) as RteBlockNode;
 
-const styled = (style: TextStyleBlock['style'], label: string): TextStyleBlock => styledWith(style, [{ text: label }]);
+const styled = (style: string, label: string): RteBlockNode => styledWith(style, [{ text: label }]);
 
 const itemWith = (...children: RteBlockNode[]): RteBlockNode => ({ type: 'listItem', children }) as RteBlockNode;
 
@@ -282,7 +278,7 @@ describe('a styled item across list kinds and keys', () => {
 
 describe('Enter in a styled item, more cases', () => {
     it('keeps the style and align of the empty item above on Enter at the start of an aligned item', () => {
-        const aligned = { ...styled('heading3', 'Head'), align: 'center' as const };
+        const aligned = { ...styled('heading3', 'Head'), align: 'center' };
         const editor = editorWith(legacy, [bulletsOf(itemWith(aligned))]);
         editor.caretBefore('Head');
 
