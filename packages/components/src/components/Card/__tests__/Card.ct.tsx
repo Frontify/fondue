@@ -341,16 +341,21 @@ test('should reveal the checkbox on hover on a card that is selectable without a
 });
 
 test.describe('on a device without hover', () => {
-    test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium emulates a device without hover');
-    test.use({ hasTouch: true, isMobile: true });
+    test.use({ hasTouch: true });
 
-    test('should show the checkbox at rest on a card that is selectable without a link', async ({ mount, page }) => {
+    test('should show the checkbox at rest on a card that is selectable without a link', async ({
+        mount,
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== 'chromium', 'The device without hover is only emulated in Chromium');
         await mount(selectableCardWithoutLink(false));
 
         await expect(page.getByTestId(CARD_TEST_ID).getByRole('button', { name: 'Select' })).toHaveCSS('opacity', '1');
     });
 
-    test('should keep the checkbox hidden at rest on a card with a link', async ({ mount, page }) => {
+    test('should keep the checkbox hidden at rest on a card with a link', async ({ mount, page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'The device without hover is only emulated in Chromium');
         await mount(
             <RouterProvider navigate={() => {}} useHref={(path) => path}>
                 <Card.Root data-test-id={CARD_TEST_ID} href="/page" onSelect={() => {}}>
