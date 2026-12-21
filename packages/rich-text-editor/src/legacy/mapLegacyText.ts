@@ -367,14 +367,25 @@ export const readUniformItemStyle = (nodes: readonly LegacyNode[]): TextStyleNam
             if (node.text !== '') {
                 styles.add(node[LEGACY_TEXT_STYLE_KEY]);
             }
-        } else if (isLegacyElement(node) && node.type === LEGACY_MENTION_TYPE) {
-            // A mention reads from its own value, so the text inside it does not decide the style.
             continue;
-        } else if (isLegacyElement(node) && !isDrawnAsBlock(node)) {
-            pending.push(...node.children);
-        } else {
+        }
+
+        if (!isLegacyElement(node)) {
             return undefined;
         }
+
+        if (node.type === LEGACY_MENTION_TYPE) {
+            // A mention reads from its own value, so the text inside it does not decide the style.
+            continue;
+        }
+
+        // Read before the guard: its false branch narrows `node` to never.
+        const { children } = node;
+        if (isDrawnAsBlock(node)) {
+            return undefined;
+        }
+
+        pending.push(...children);
     }
 
     const [style] = styles;

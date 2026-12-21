@@ -103,10 +103,12 @@ const carryIntoFirstBlock = (
     }
     const carried = withCarriedAttrs(registry, block, source);
     if (continuesStyle) {
+        const style: unknown = source.attrs.style;
+
         return {
             pos: item.pos + 1,
             type: source.type,
-            attrs: { ...(carried ?? block.attrs), style: source.attrs.style },
+            attrs: { ...(carried ?? block.attrs), style },
         };
     }
     if (!carried) {

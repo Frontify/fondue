@@ -123,7 +123,7 @@ export const withInlinesAsText = (state: EditorState, registry: PluginRegistry, 
 type SetsInPlaceOptions = { state: EditorState; registry: PluginRegistry; schema: Schema; nodeType: PmNodeType };
 
 /** The types a text block may take inside a list or check item once its item can hold a text style. */
-const TYPES_KEPT_IN_ITEM: readonly string[] = [TEXT_STYLE, PARAGRAPH];
+const TYPES_KEPT_IN_ITEM: ReadonlySet<string> = new Set([TEXT_STYLE, PARAGRAPH]);
 
 /**
  * Whether every text block the selection touches already sits in a list or check item that can hold a text style,
@@ -134,7 +134,7 @@ const setsInPlaceInItems = ({ state, registry, schema, nodeType }: SetsInPlaceOp
     if (textStyleType === undefined) {
         return false;
     }
-    if (!TYPES_KEPT_IN_ITEM.includes(nodeType.name)) {
+    if (!TYPES_KEPT_IN_ITEM.has(nodeType.name)) {
         return false;
     }
 

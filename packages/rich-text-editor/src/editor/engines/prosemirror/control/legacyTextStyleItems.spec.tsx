@@ -6,7 +6,8 @@ import { TextSelection } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { PARAGRAPH, type RteBlockNode } from '#/core';
+import { PARAGRAPH, type RteBlockNode, type RteInlineNode } from '#/core';
+import { type TextStyleBlock } from '#/plugins/TextStyle';
 import { withLegacyRichTextLimits } from '#/withLegacyRichTextLimits';
 
 import { destroyEditors, editorWith, paragraph, shipped, text } from '../testing/testEditor';
@@ -19,8 +20,13 @@ import { destroyEditors, editorWith, paragraph, shipped, text } from '../testing
 const LIST_PLUGINS = ['bullet-list', 'numbered-list', 'check-list'];
 const legacy = withLegacyRichTextLimits(shipped(...LIST_PLUGINS, 'text-style', 'history', 'align'));
 
-const styled = (style: string, label: string): RteBlockNode =>
-    ({ type: 'textStyle', style, children: [text(label)] }) as RteBlockNode;
+const styledWith = (style: TextStyleBlock['style'], children: RteInlineNode[]): TextStyleBlock => ({
+    type: 'textStyle',
+    style,
+    children,
+});
+
+const styled = (style: TextStyleBlock['style'], label: string): TextStyleBlock => styledWith(style, [{ text: label }]);
 
 const itemWith = (...children: RteBlockNode[]): RteBlockNode => ({ type: 'listItem', children }) as RteBlockNode;
 
@@ -85,10 +91,7 @@ describe('a text style in a list item under the legacy limits', () => {
         editor.api.lists.split();
 
         expect(editor.stored()).toEqual([
-            bulletsOf(
-                itemWith(styled('heading3', 'Head')),
-                itemWith({ type: 'textStyle', style: 'heading3', children: [] } as RteBlockNode),
-            ),
+            bulletsOf(itemWith(styled('heading3', 'Head')), itemWith(styledWith('heading3', []))),
         ]);
     });
 
@@ -113,9 +116,7 @@ describe('a text style in a list item under the legacy limits', () => {
     });
 
     it('leaves the list on Enter in an empty styled item', () => {
-        const editor = editorWith(legacy, [
-            bulletsOf(itemWith({ type: 'textStyle', style: 'heading3', children: [] } as RteBlockNode)),
-        ]);
+        const editor = editorWith(legacy, [bulletsOf(itemWith(styledWith('heading3', [])))]);
         // Document start, the list, the item, then the empty block's content start.
         editor.view.dispatch(editor.view.state.tr.setSelection(TextSelection.create(editor.view.state.doc, 3)));
 
@@ -162,6 +163,10 @@ describe('the default editor', () => {
 
 const press = (view: EditorView, key: string, init: KeyboardEventInit = {}): boolean => {
     const event = new KeyboardEvent('keydown', { key, ...init });
+    // happy-dom answers `getModifierState('AltGraph')` with `altKey`; browsers answer with `modifierAltGraph`.
+    const getModifierState = event.getModifierState.bind(event);
+    event.getModifierState = (modifier) =>
+        modifier === 'AltGraph' ? init.modifierAltGraph === true : getModifierState(modifier);
     return view.someProp('handleKeyDown', (handle) => handle(view, event)) === true;
 };
 
@@ -253,16 +258,31 @@ describe('a styled item across list kinds and keys', () => {
             checksOf({ type: 'checkItem', checked: true, children: [styled('heading2', 'done')] } as RteBlockNode),
         ]);
     });
+
+    it('keeps a plain item in its list when the heading hotkey styles it in place', () => {
+        const editor = editorWith(legacy, [bulletsOf(itemWith(paragraph(text('item'))))]);
+        editor.caretAfter('item');
+
+        expect(press(editor.view, '2', { ...mod, altKey: true })).toBe(true);
+
+        expect(editor.stored()).toEqual([bulletsOf(itemWith(styled('heading2', 'item')))]);
+    });
+
+    it('lifts a plain item out of its list on the heading hotkey without the legacy limits', () => {
+        const editor = editorWith(shipped(...LIST_PLUGINS, 'text-style'), [
+            bulletsOf(itemWith(paragraph(text('item')))),
+        ]);
+        editor.caretAfter('item');
+
+        expect(press(editor.view, '2', { ...mod, altKey: true })).toBe(true);
+
+        expect(editor.stored()).toEqual([styled('heading2', 'item')]);
+    });
 });
 
 describe('Enter in a styled item, more cases', () => {
     it('keeps the style and align of the empty item above on Enter at the start of an aligned item', () => {
-        const aligned = {
-            type: 'textStyle',
-            style: 'heading3',
-            align: 'center',
-            children: [text('Head')],
-        } as RteBlockNode;
+        const aligned = { ...styled('heading3', 'Head'), align: 'center' as const };
         const editor = editorWith(legacy, [bulletsOf(itemWith(aligned))]);
         editor.caretBefore('Head');
 
@@ -282,12 +302,7 @@ describe('Enter in a styled item, more cases', () => {
 
         editor.api.lists.split();
 
-        expect(editor.stored()).toEqual([
-            bulletsOf(
-                itemWith(headed('He')),
-                itemWith({ type: 'textStyle', style: 'heading3', children: [] } as RteBlockNode),
-            ),
-        ]);
+        expect(editor.stored()).toEqual([bulletsOf(itemWith(headed('He')), itemWith(styledWith('heading3', [])))]);
     });
 
     it('leaves a plain empty paragraph above when a styled block after a paragraph is split at its start', () => {
