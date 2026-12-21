@@ -361,6 +361,51 @@ export const ToolbarPlacement: Story = {
 };
 
 /**
+ * `toolbarPlacement="bottom"` draws the row below the text, as a message box that is sent with Enter does.
+ * With `maxRows` the text scrolls and the row stays in view.
+ */
+export const BottomToolbar: Story = {
+    render: () => {
+        const [doc, setDoc] = useState<RteDocument>({
+            version: 1,
+            blocks: [
+                {
+                    type: 'paragraph',
+                    children: [
+                        {
+                            text: 'The formatting row sits below the text.',
+                        },
+                    ],
+                },
+            ],
+        });
+
+        return (
+            <div className={LAYOUT}>
+                <div className={FRAME}>
+                    <RichTextEditor
+                        value={doc}
+                        onChange={setDoc}
+                        plugins={[
+                            boldPlugin(),
+                            italicPlugin(),
+                            linkPlugin(),
+                            mentionPlugin({
+                                items: MENTIONABLE,
+                                href: profileHref,
+                            }),
+                        ]}
+                        toolbarPlacement="bottom"
+                        maxRows={4}
+                    />
+                </div>
+                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
+            </div>
+        );
+    },
+};
+
+/**
  * The floating bar, Notion-style. Select text and it appears over it: a "Turn
  * into" menu naming the block (text, headings, lists, quote), the inline marks
  * (bold, italic, link, colour…), alignment, subscript, superscript and reset

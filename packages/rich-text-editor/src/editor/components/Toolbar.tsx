@@ -35,8 +35,20 @@ import { TurnInto } from './TurnInto';
  *
  * - `'floating'` — a detached bar hovering over the selection.
  * - `'top'` — a row above the text.
+ * - `'bottom'` — a row below the text.
  */
-export type ToolbarPlacement = 'floating' | 'top';
+export type ToolbarPlacement = 'floating' | 'top' | 'bottom';
+
+/** Whether the placement is the detached bar over the selection, not a row beside the text. */
+export const isFloatingPlacement = (placement: ToolbarPlacement): boolean => {
+    switch (placement) {
+        case 'floating':
+            return true;
+        case 'top':
+        case 'bottom':
+            return false;
+    }
+};
 
 type ToolbarProps = {
     /** The registry's toolbar entries, in mount order. The floating bar keeps the inline ones. */
@@ -48,7 +60,7 @@ type ToolbarProps = {
     commands?: readonly ShownCommand[];
     api: EditorControlApi;
     editorState: EditorStateStore;
-    /** The row above the text sits flush with it; a floating bar is a surface of its own, inset. */
+    /** A row above or below the text sits flush with it; a floating bar is a surface of its own, inset. */
     placement: ToolbarPlacement;
     /** The id of the editable element the controls act on. */
     controls: string;
@@ -68,8 +80,8 @@ type ToolbarProps = {
  * Keyboard use follows the toolbar pattern (`useToolbarRoving`): Escape
  * returns to the text with the selection intact.
  *
- * The top row is one line: the plugins' controls that do not fit move behind a
- * More button at its end.
+ * The row above or below the text is one line: the plugins' controls that do
+ * not fit move behind a More button at its end.
  */
 const ToolbarView = ({
     items: allItems,
@@ -89,7 +101,7 @@ const ToolbarView = ({
     // Read and cleared by the roving focus after every render: set by the editor's request or by a refit.
     const focusRequestRef = useRef(false);
 
-    const floating = placement === 'floating';
+    const floating = isFloatingPlacement(placement);
     const items = floating ? allItems.filter((item) => item.floating === 'inline') : allItems;
     const turnInto = floating ? turnIntoCommands(commands) : [];
     // The built-in Text alone is nothing to turn into.

@@ -17,7 +17,6 @@ What the old editor (`packages/rte`) does that this package does not yet do. Eac
 
 | Old | Plan |
 | --- | --- |
-| `position: Position.BOTTOM` | `toolbarPlacement: 'bottom'` |
 | `padding: PaddingSizes`, `border` | Drop: the editor draws no frame (border, background, inset); the host wraps it in its own box. `showEditor` only hides the toolbar and `/` menu |
 | `placeholderOpacity` | Drop unless a consumer uses `'high'` |
 | `toolbarWidth`, `hideExternalFloatingModals`, `id`, `onValueChanged` | Drop |
