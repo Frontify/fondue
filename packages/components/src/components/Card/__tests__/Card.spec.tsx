@@ -263,7 +263,7 @@ describe('Card Component', () => {
                 <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
             </Card.Root>,
         );
-        expect(screen.getByRole('button', { name: 'Select' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: `Select ${CARD_TITLE_TEXT}` })).toBeInTheDocument();
         expect(screen.getAllByRole('button')).toHaveLength(1);
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
@@ -275,7 +275,7 @@ describe('Card Component', () => {
                 <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
             </Card.Root>,
         );
-        await userEvent.click(screen.getByRole('button', { name: 'Select' }));
+        await userEvent.click(screen.getByRole('button', { name: `Select ${CARD_TITLE_TEXT}` }));
         expect(handleSelect).toHaveBeenCalledOnce();
     });
 
@@ -300,7 +300,7 @@ describe('Card Component', () => {
         expect(card.dataset.selected).toBe('true');
         expect(screen.getAllByRole('button')).toHaveLength(1);
 
-        await userEvent.click(screen.getByRole('button', { name: 'Deselect' }));
+        await userEvent.click(screen.getByRole('button', { name: `Deselect ${CARD_TITLE_TEXT}` }));
         expect(handleSelect).toHaveBeenCalledOnce();
     });
 
@@ -383,16 +383,30 @@ describe('Card Component', () => {
         expect(surface).toHaveFocus();
     });
 
-    it('should describe the checkbox with the card title when no overlay names the card', () => {
+    it('should name the checkbox with its label and the card title when no overlay names the card', () => {
         render(
             <Card.Root onSelect={() => {}}>
                 <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
             </Card.Root>,
         );
-        expect(screen.getByRole('button', { name: 'Select' })).toHaveAccessibleDescription(CARD_TITLE_TEXT);
+        expect(screen.getByRole('button', { name: `Select ${CARD_TITLE_TEXT}` })).not.toHaveAccessibleDescription();
     });
 
-    it('should not describe the checkbox with the card title when an overlay names the card', () => {
+    it('should name the selected checkbox with its label and the card title when no overlay names the card', () => {
+        render(
+            <Card.Root selected onSelect={() => {}}>
+                <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
+            </Card.Root>,
+        );
+        expect(screen.getByRole('button', { name: `Deselect ${CARD_TITLE_TEXT}` })).toBeInTheDocument();
+    });
+
+    it('should name the checkbox with its label alone when the card has no title', () => {
+        render(<Card.Root onSelect={() => {}} />);
+        expect(screen.getByRole('button', { name: 'Select' })).toBeInTheDocument();
+    });
+
+    it('should name the checkbox with its label alone when an overlay names the card', () => {
         renderWithRouter(
             <Card.Root href="/page" onSelect={() => {}}>
                 <Card.Title>{CARD_TITLE_TEXT}</Card.Title>
