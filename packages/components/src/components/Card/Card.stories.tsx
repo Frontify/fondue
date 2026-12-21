@@ -61,6 +61,44 @@ const meta = {
         'Card.Action': CardAction,
         'Card.ActionButton': CardActionButton,
     },
+    argTypes: {
+        href: {
+            control: false,
+            description: 'Navigation URL. The surface renders as a link.',
+            table: { type: { summary: 'string' } },
+        },
+        target: {
+            control: false,
+            description: 'The target attribute of the link surface.',
+            table: { type: { summary: 'string' } },
+        },
+        rel: {
+            control: false,
+            description: 'The rel attribute of the link surface.',
+            table: { type: { summary: 'string' } },
+        },
+        onNavigate: {
+            control: false,
+            description: 'Called when the link surface is activated, before navigation.',
+            table: { type: { summary: 'MouseEventHandler<HTMLAnchorElement>' } },
+        },
+        onClick: {
+            control: false,
+            description:
+                'Action of a card that does not navigate. The surface renders as a button. With `onSelect` it should select the card.',
+            table: { type: { summary: 'MouseEventHandler<HTMLButtonElement>' } },
+        },
+        onSelect: {
+            control: false,
+            description: 'Selection callback. Shows the checkbox, with or without a surface.',
+            table: { type: { summary: 'MouseEventHandler<HTMLElement>' } },
+        },
+        checkboxTabIndex: {
+            control: false,
+            description: 'Tab index of the selection checkbox.',
+            table: { type: { summary: 'number' } },
+        },
+    },
     parameters: {
         status: {
             type: 'released',
