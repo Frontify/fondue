@@ -162,8 +162,17 @@ for (const surface of PUBLISHED_SURFACES) {
         const breaks = component.getByTestId(surface).getByRole('separator', { includeHidden: true });
 
         await expect(breaks).toHaveCount(3);
-        await expect(breaks.nth(0)).toBeVisible();
+        await expect(breaks.nth(0)).toHaveCSS('display', 'block');
         await expect(breaks.nth(1)).toBeHidden();
         await expect(breaks.nth(2)).toBeHidden();
+    });
+}
+
+for (const surface of PUBLISHED_SURFACES) {
+    test(`an active column break draws no line in the ${surface}`, async ({ mount }) => {
+        const component = await mount(<ColumnBreakCountFrame columns={2} collapse={false} width={HOST_WIDTH} />);
+        const breaks = component.getByTestId(surface).getByRole('separator', { includeHidden: true });
+
+        await expect(breaks.nth(0)).toHaveCSS('border-top-style', 'none');
     });
 }

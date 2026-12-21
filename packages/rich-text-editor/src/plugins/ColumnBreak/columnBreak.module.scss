@@ -45,15 +45,18 @@ $many-column-min-width: 740px;
     @include columns-from($many-column-min-width);
 }
 
-/** The break itself: a hairline the author can see, taking up no space. */
+/** The break itself: in published output it takes no space and draws nothing; the editor adds its line below. */
 .break {
     --rte-own-margin-top: var(--spacing-xx-small);
     --rte-own-margin-bottom: var(--spacing-xx-small);
 
     height: 0;
     margin-inline: 0;
-    border-top: var(--border-width-default) dashed var(--color-line-mid);
     break-after: column;
+}
+
+[data-rte-editable] > .break {
+    border-top: var(--border-width-default) dashed var(--color-line-mid);
 }
 
 // The most columns that get a class hiding their inactive breaks; the plugin finds the class by name, and with more columns finds none.
