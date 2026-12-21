@@ -32,6 +32,17 @@ const boxOf = async (locator: Locator): Promise<Box> => {
     return box;
 };
 
+const topOf = async (locator: Locator): Promise<number> => {
+    const box = await boxOf(locator);
+    return box.y;
+};
+
+/** The y of the element's bottom edge on the page. */
+const bottomOf = async (locator: Locator): Promise<number> => {
+    const box = await boxOf(locator);
+    return box.y + box.height;
+};
+
 /** Focuses the editable with the caret at the end of its last paragraph, whatever the platform's end-of-document key is. */
 const putCaretAtEnd = async (editable: Locator): Promise<void> => {
     await editable.focus();
@@ -96,6 +107,28 @@ test.describe('maxRows', () => {
         await expect(editable.getByText('Paragraph 30')).toBeInViewport();
         await expect(toolbar).toBeInViewport();
         await expect(editable.getByText('Paragraph 1', { exact: true })).not.toBeInViewport();
+    });
+
+    test('keeps a bottom toolbar in view below the content scrolled to either end', async ({ mount, page }) => {
+        await mount(<MaxRowsFrame toolbarPlacement="bottom" />);
+        const editable = page.getByRole('textbox');
+        const toolbar = page.getByRole('toolbar');
+
+        await editable.evaluate((node) => {
+            node.scrollTop = node.scrollHeight;
+        });
+
+        await expect(editable.getByText('Paragraph 30')).toBeInViewport();
+        await expect(toolbar).toBeInViewport();
+        expect(await topOf(toolbar)).toBeGreaterThanOrEqual((await bottomOf(editable)) - ROUNDING_TOLERANCE);
+
+        await editable.evaluate((node) => {
+            node.scrollTop = 0;
+        });
+
+        await expect(editable.getByText('Paragraph 1', { exact: true })).toBeInViewport();
+        await expect(toolbar).toBeInViewport();
+        expect(await topOf(toolbar)).toBeGreaterThanOrEqual((await bottomOf(editable)) - ROUNDING_TOLERANCE);
     });
 
     test('keeps the caret in view while typing new lines at the end', async ({ mount, page }) => {
@@ -255,11 +288,6 @@ const scrollContentBy = async (editable: Locator, amount: number): Promise<void>
         node.scrollTop += by;
         await new Promise((resolve) => requestAnimationFrame(resolve));
     }, amount);
-};
-
-const topOf = async (locator: Locator): Promise<number> => {
-    const box = await boxOf(locator);
-    return box.y;
 };
 
 /** The top of a floating element once it has stopped moving: it is placed a frame or two after it appears. */

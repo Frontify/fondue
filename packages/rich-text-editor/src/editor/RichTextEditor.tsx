@@ -134,9 +134,9 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      */
     autoFocus?: FocusPosition;
     /**
-     * The most lines of body text the content shows before it scrolls inside
-     * the editor. The toolbar row stays outside the scrolled content, above or below it. Unset, the
-     * content grows with the text.
+     * The most lines of body text the content shows before it scrolls inside the editor.
+     * The toolbar row stays outside the scrolled content, above or below it.
+     * Unset, the content grows with the text.
      */
     maxRows?: number;
     /** Shown while the document is empty, and given to assistive technology as the field's placeholder. */

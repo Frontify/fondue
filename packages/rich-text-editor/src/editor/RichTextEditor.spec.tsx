@@ -1198,7 +1198,12 @@ describe('the toolbar from the keyboard', () => {
             const editable = editableIn(container);
             const toolbar = toolbarIn(container);
 
+            const body = editable.parentElement?.parentElement;
+
             expect(toolbar.getAttribute('data-placement')).toBe('bottom');
+            expect(toolbar.parentElement).toBe(body);
+            expect(toolbar.getAttribute('aria-controls')).toBe(editable.id);
+            expect(tabStops(toolbar)).toEqual(['Bold']);
             expect(editable.contains(toolbar)).toBe(false);
             expect(editable.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         });
@@ -1216,10 +1221,14 @@ describe('the toolbar from the keyboard', () => {
             expect(focusedLabel()).toBe('Bold');
         });
 
-        it('is not drawn while readonly', () => {
-            const { container } = mount(() => (
-                <RichTextEditor value={paragraph('text')} plugins={plugins} toolbarPlacement="bottom" readonly />
+        it('goes away when the editor turns readonly', () => {
+            const { container, rerender, ready } = mount(() => (
+                <RichTextEditor value={paragraph('text')} plugins={plugins} toolbarPlacement="bottom" />
             ));
+            ready();
+            expect(container.querySelector('[role="toolbar"]')).not.toBeNull();
+
+            rerender(<RichTextEditor value={paragraph('text')} plugins={plugins} toolbarPlacement="bottom" readonly />);
 
             expect(container.querySelector('[role="toolbar"]')).toBeNull();
         });
