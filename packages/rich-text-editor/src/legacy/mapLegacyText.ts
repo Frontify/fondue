@@ -2,10 +2,12 @@
 
 import { parseLegacyColor } from './color';
 import { type CopyBudget, chargeCopyBudget, copyValue, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
+import { isDrawnAsBlock, isLegacyElement, isLegacyText } from './legacyNode';
 import { LINK_KEY } from './link';
 import {
     type ConvertLegacyRichTextOptions,
     type LegacyElement,
+    type LegacyNode,
     type LegacyRichTextPath,
     type LegacyRichTextReaderCode,
     type LegacyRichTextReaderDiagnostic,
@@ -13,6 +15,7 @@ import {
     type LinkValue,
     type OpenBlock,
     type OpenInline,
+    type TextStyleName,
 } from './types';
 import {
     LEGACY_CHECKBOX_ITEM_TYPE,
@@ -26,6 +29,7 @@ import {
     isCheckListTextStyle,
     isReservedType,
     isSuperscriptBesideSubscript,
+    isTextStyleName,
 } from './vocabulary';
 
 export type OpenNode = OpenBlock & { [property: string]: unknown };
@@ -43,7 +47,11 @@ export type MappingContext = {
  * `item` when legacy draws the line in its text's style (list item and check item), `block` when the block's type decides
  * and a leaf style is not drawn, and `impliedItem` for an item line whose leaf without a style takes `style`, from a heading that reads as the paragraph of a list item.
  */
-export type TextStyleSource = { kind: 'block' } | { kind: 'item' } | { kind: 'impliedItem'; style: string };
+export type TextStyleSource =
+    | { kind: 'block' }
+    | { kind: 'item' }
+    | { kind: 'impliedItem'; style: string }
+    | { kind: 'styledItem'; style: TextStyleName };
 export type TextLeafOptions = {
     path: LegacyRichTextPath;
     blockStyle: string;
@@ -220,6 +228,7 @@ const readUndeclaredLeafKey = (key: string, styleSource: TextStyleSource): Undec
             return 'kept';
         case 'item':
         case 'impliedItem':
+        case 'styledItem':
             return 'kept-for-review';
     }
 };
@@ -259,6 +268,13 @@ const readTextStyleEntries = (leaf: LegacyText, options: TextLeafOptions, accept
     const { blockStyle, styleSource } = options;
     const textStyle = leaf[LEGACY_TEXT_STYLE_KEY];
 
+    // The item's block carries the style, so its leaves hold no copy of it.
+    if (styleSource.kind === 'styledItem' && textStyle === styleSource.style) {
+        acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
+
+        return [];
+    }
+
     if (textStyle === blockStyle) {
         acceptedKeys.push(LEGACY_TEXT_STYLE_KEY);
 
@@ -290,6 +306,7 @@ const readTextStyleEntries = (leaf: LegacyText, options: TextLeafOptions, accept
 
             return [];
         case 'item':
+        case 'styledItem':
             return [];
     }
 };
@@ -336,6 +353,32 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
     entries.push(...readTextStyleEntries(leaf, options, acceptedKeys));
 
     return [...entries, ...readUnknownProperties(leaf, new Set(acceptedKeys), options)];
+};
+
+/** The text style every non-empty text leaf of an item run shares, when it is a text style name; undefined for mixed, unknown or unreadable leaves. */
+export const readUniformItemStyle = (nodes: readonly LegacyNode[]): TextStyleName | undefined => {
+    const styles = new Set<unknown>();
+    const pending: LegacyNode[] = [...nodes];
+
+    while (pending.length > 0) {
+        const node = pending.pop()!;
+        if (isLegacyText(node)) {
+            if (node.text !== '') {
+                styles.add(node[LEGACY_TEXT_STYLE_KEY]);
+            }
+        } else if (isLegacyElement(node) && !isDrawnAsBlock(node)) {
+            pending.push(...node.children);
+        } else {
+            return undefined;
+        }
+    }
+
+    const [style] = styles;
+    if (styles.size !== 1 || typeof style !== 'string' || !isTextStyleName(style)) {
+        return undefined;
+    }
+
+    return style;
 };
 
 export const appendTextLeaf = (output: OpenInline[], leaf: LegacyText, options: TextLeafOptions): void => {

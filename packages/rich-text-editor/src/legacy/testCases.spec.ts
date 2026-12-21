@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { findUncoveredContent } from '../codecs/findUncoveredContent';
 import { columnBreakPlugin, defaultPlugins, mentionPlugin } from '../plugins';
+import { withLegacyRichTextLimits } from '../withLegacyRichTextLimits';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isDeepEqual } from './copyValue';
@@ -38,7 +39,7 @@ const EDITABLE_ROW_IDS = [
     'b-read-inline/inline-elements/list-in-check-item',
 ];
 
-const EDITOR_PLUGINS = [...defaultPlugins, columnBreakPlugin(), mentionPlugin({ items: [] })];
+const EDITOR_PLUGINS = withLegacyRichTextLimits([...defaultPlugins, columnBreakPlugin(), mentionPlugin({ items: [] })]);
 
 const mentionText: MentionText = (kind, id) => `${kind ?? PERSON_KIND}:${id}`;
 

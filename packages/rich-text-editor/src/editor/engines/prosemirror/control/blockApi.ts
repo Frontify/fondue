@@ -12,7 +12,7 @@ import { type Node as PmNode, type NodeType as PmNodeType, type Schema } from 'p
 import { type Command, type EditorState, type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
-import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/core';
+import { type EditorControlApi, inlineNodeText, PARAGRAPH, type PluginRegistry } from '#/core';
 
 import { inlineFromEngine } from '../schema/documentConversion';
 import { isCodeType } from '../schema/nodeKinds';
@@ -43,6 +43,8 @@ const applyToTextBlocks = (view: EditorView, dispatch: Dispatch, attributes: Rec
     }
     view.focus();
 };
+
+const TEXT_STYLE = 'textStyle';
 
 type TextReplacement = { from: number; to: number; text: string };
 
@@ -118,6 +120,51 @@ export const withInlinesAsText = (state: EditorState, registry: PluginRegistry, 
     return transaction;
 };
 
+type SetsInPlaceOptions = { state: EditorState; registry: PluginRegistry; schema: Schema; nodeType: PmNodeType };
+
+/** The types a text block may take inside a list or check item once its item can hold a text style. */
+const TYPES_KEPT_IN_ITEM: readonly string[] = [TEXT_STYLE, PARAGRAPH];
+
+/**
+ * Whether every text block the selection touches already sits in a list or check item that can hold a text style,
+ * so a text style or a paragraph can be set there without leaving the list.
+ */
+const setsInPlaceInItems = ({ state, registry, schema, nodeType }: SetsInPlaceOptions): boolean => {
+    const textStyleType = schema.nodes[TEXT_STYLE];
+    if (textStyleType === undefined) {
+        return false;
+    }
+    if (!TYPES_KEPT_IN_ITEM.includes(nodeType.name)) {
+        return false;
+    }
+
+    const itemNames = new Set(registry.itemTypeByList.values());
+    let touchesBlock = false;
+    let everyInStyledItem = true;
+    const { from, to } = state.selection;
+    state.doc.nodesBetween(from, to, (node, _pos, parent) => {
+        if (!node.isTextblock) {
+            return true;
+        }
+
+        touchesBlock = true;
+        if (parent === null || !itemNames.has(parent.type.name)) {
+            everyInStyledItem = false;
+            return false;
+        }
+        if (parent.type.contentMatch.matchType(textStyleType) === null) {
+            everyInStyledItem = false;
+        }
+        return false;
+    });
+
+    if (!touchesBlock) {
+        return false;
+    }
+
+    return everyInStyledItem;
+};
+
 /** The one transaction `setType` would dispatch, or null when it would change nothing. */
 const setTypeTransaction = (
     state: EditorState,
@@ -130,7 +177,10 @@ const setTypeTransaction = (
     // first. Everything is one transaction: one undo restores the list.
     const combined = state.tr;
     let current = state;
-    const lifts = liftOutOfLists(current, registry, schema);
+    let lifts: Transaction[] = [];
+    if (!setsInPlaceInItems({ state, registry, schema, nodeType })) {
+        lifts = liftOutOfLists(current, registry, schema);
+    }
 
     for (const lift of lifts) {
         for (const step of lift.steps) {

@@ -21,9 +21,11 @@ import {
     type TextStyleSource,
     copyUndeclaredProperties,
     mergeAdjacentText,
+    readUniformItemStyle,
     report,
 } from './mapLegacyText';
 import {
+    type Alignment,
     type ConvertLegacyRichTextOptions,
     type LegacyElement,
     type LegacyNode,
@@ -33,6 +35,7 @@ import {
     type LegacyText,
     type OpenBlock,
     type OpenInline,
+    type TextStyleName,
 } from './types';
 import {
     ACTIVE_COLUMN_BREAK,
@@ -143,7 +146,9 @@ const endsInParagraph = (items: readonly OpenBlock[]): boolean => {
         return false;
     }
 
-    return content[content.length - 1]?.type === 'paragraph';
+    const lastType = content[content.length - 1]?.type;
+
+    return lastType === 'paragraph' || lastType === 'textStyle';
 };
 
 // A list that ends in a paragraph keeps an active break on the list itself, so the writer puts it back there and not on the paragraph.
@@ -201,12 +206,33 @@ const readStyleSource = (position: BlockPosition): TextStyleSource => {
     }
 };
 
+const readItemStyleSource = (style: TextStyleName | undefined): TextStyleSource => {
+    if (style === undefined) {
+        return { kind: 'item' };
+    }
+
+    return { kind: 'styledItem', style };
+};
+
 const mapInline = (nodes: LegacyNode[], options: InlineChildrenOptions): OpenInline[] => {
     const inlines: OpenInline[] = [];
 
     appendInlineChildren(inlines, nodes, options);
 
     return mergeAdjacentText(inlines);
+};
+
+// A list item paragraph whose text is one text style is a block of that style, as the run of a list item is.
+const readParagraphItemStyle = (
+    element: LegacyElement,
+    spec: TextBlockSpec,
+    styleSource: TextStyleSource,
+): TextStyleName | undefined => {
+    if (spec.type !== 'paragraph' || styleSource.kind !== 'item') {
+        return undefined;
+    }
+
+    return readUniformItemStyle(element.children);
 };
 
 const mapTextBlock = (
@@ -234,6 +260,14 @@ const mapTextBlock = (
 
     acceptElementTextStyle(element, node, acceptedKeys);
 
+    const itemStyle = readParagraphItemStyle(element, spec, styleSource);
+    let childStyleSource = styleSource;
+    if (itemStyle !== undefined) {
+        node.type = 'textStyle';
+        node.style = itemStyle;
+        childStyleSource = readItemStyleSource(itemStyle);
+    }
+
     const align = readAlignment(element[LEGACY_ALIGN_KEY]);
     if (align !== undefined) {
         node.align = align;
@@ -250,7 +284,46 @@ const mapTextBlock = (
         path,
         context,
     });
-    node.children = mapInline(element.children, { path, firstIndex: 0, blockStyle, styleSource, context });
+    node.children = mapInline(element.children, {
+        path,
+        firstIndex: 0,
+        blockStyle,
+        styleSource: childStyleSource,
+        context,
+    });
+
+    return node;
+};
+
+type ItemParagraphOptions = {
+    path: LegacyRichTextPath;
+    firstIndex: number;
+    align: Alignment | undefined;
+    context: MappingContext;
+};
+
+/** The paragraph of a list or check item. When every text leaf of the run shares one text style, the paragraph is a text style block and its leaves do not carry the style. */
+const mapItemParagraph = (nodes: LegacyNode[], options: ItemParagraphOptions): OpenNode => {
+    const { path, firstIndex, align, context } = options;
+    const style = readUniformItemStyle(nodes);
+    const node: OpenNode = { type: 'paragraph' };
+
+    if (style !== undefined) {
+        node.type = 'textStyle';
+        node.style = style;
+    }
+
+    if (align !== undefined) {
+        node.align = align;
+    }
+
+    node.children = mapInline(nodes, {
+        path,
+        firstIndex,
+        blockStyle: DEFAULT_BLOCK_STYLE,
+        styleSource: readItemStyleSource(style),
+        context,
+    });
 
     return node;
 };
@@ -259,6 +332,17 @@ const mapStrayText = (text: LegacyText, options: InlineChildrenOptions): OpenNod
     report(options.context, 'unknown-element', [...options.path, options.firstIndex]);
 
     return { type: 'paragraph', children: mapInline([text], options) };
+};
+
+const mapStrayItemText = (text: LegacyText, options: InlineChildrenOptions): OpenNode => {
+    report(options.context, 'unknown-element', [...options.path, options.firstIndex]);
+
+    return mapItemParagraph([text], {
+        path: options.path,
+        firstIndex: options.firstIndex,
+        align: undefined,
+        context: options.context,
+    });
 };
 
 const readListItemChild = (node: LegacyNode): ListItemChild => {
@@ -386,17 +470,23 @@ const mapBlockContent = (
         switch (child.kind) {
             case 'inline': {
                 const end = findInlineRunEnd(element.children, index);
+                const run = element.children.slice(index, end);
 
-                blocks.push({
-                    type: 'paragraph',
-                    children: mapInline(element.children.slice(index, end), {
-                        path,
-                        firstIndex: index,
-                        blockStyle: DEFAULT_BLOCK_STYLE,
-                        styleSource: readStyleSource(position),
-                        context,
-                    }),
-                });
+                if (position === 'nested') {
+                    blocks.push(mapItemParagraph(run, { path, firstIndex: index, align: undefined, context }));
+                } else {
+                    blocks.push({
+                        type: 'paragraph',
+                        children: mapInline(run, {
+                            path,
+                            firstIndex: index,
+                            blockStyle: DEFAULT_BLOCK_STYLE,
+                            styleSource: readStyleSource(position),
+                            context,
+                        }),
+                    });
+                }
+
                 index = end;
                 break;
             }
@@ -588,7 +678,7 @@ const mapList = (
         const child = element.children[index]!;
 
         if (isLegacyText(child)) {
-            const paragraph = mapStrayText(child, {
+            const paragraph = mapStrayItemText(child, {
                 path,
                 firstIndex: index,
                 blockStyle: DEFAULT_BLOCK_STYLE,
@@ -642,20 +732,12 @@ const buildCheckItem = (element: LegacyElement, options: BlockOptions): CheckIte
 
     acceptColumnBreak(columnBreak, node, acceptedKeys);
 
-    const paragraph: OpenNode = { type: 'paragraph' };
     const align = readAlignment(element[LEGACY_ALIGN_KEY]);
     if (align !== undefined) {
-        paragraph.align = align;
         acceptedKeys.push(LEGACY_ALIGN_KEY);
     }
 
-    paragraph.children = mapInline(element.children, {
-        path,
-        firstIndex: 0,
-        blockStyle: DEFAULT_BLOCK_STYLE,
-        styleSource: { kind: 'item' },
-        context,
-    });
+    const paragraph = mapItemParagraph(element.children, { path, firstIndex: 0, align, context });
 
     copyUndeclaredProperties({
         element,

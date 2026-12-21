@@ -54,7 +54,9 @@ const findItemType = (state: EditorState, itemTypeByList: Map<string, string>, s
 
 // Splitting
 
-type MarkupChange = { pos: number; attrs: Attrs };
+type MarkupChange = { pos: number; type?: PmNodeType; attrs: Attrs };
+
+const TEXT_STYLE = 'textStyle';
 
 const findItem = ($pos: ResolvedPos, itemType: PmNodeType): NodeAt | null => {
     for (let depth = $pos.depth; depth > 0; depth--) {
@@ -88,16 +90,40 @@ const resetToDefaults = (doc: PmNode, pos: number): MarkupChange | null => {
     return { pos, attrs: defaults };
 };
 
-const carryIntoFirstBlock = (registry: PluginRegistry, item: NodeAt, source: PmNode): MarkupChange | null => {
+/** The new item's first block keeps the carried attributes; Enter at the end of a text style keeps the style too. */
+const carryIntoFirstBlock = (
+    registry: PluginRegistry,
+    item: NodeAt,
+    source: PmNode,
+    continuesStyle: boolean,
+): MarkupChange | null => {
     const block = item.node.firstChild;
     if (!block?.isTextblock) {
         return null;
     }
-    const attrs = withCarriedAttrs(registry, block, source);
-    if (!attrs) {
+    const carried = withCarriedAttrs(registry, block, source);
+    if (continuesStyle) {
+        return {
+            pos: item.pos + 1,
+            type: source.type,
+            attrs: { ...(carried ?? block.attrs), style: source.attrs.style },
+        };
+    }
+    if (!carried) {
         return null;
     }
-    return { pos: item.pos + 1, attrs };
+    return { pos: item.pos + 1, attrs: carried };
+};
+
+/** The empty item above a split at the item's start is a plain paragraph, not the style the split came from. */
+const plainFirstBlockAbove = (registry: PluginRegistry, doc: PmNode, itemPos: number): MarkupChange | null => {
+    const block = doc.nodeAt(itemPos)?.firstChild;
+    const paragraphType = doc.type.schema.nodes[PARAGRAPH];
+    if (!block?.isTextblock || paragraphType === undefined) {
+        return null;
+    }
+
+    return { pos: itemPos + 1, type: paragraphType, attrs: keepCarriedAttrs(registry, paragraphType, undefined) };
 };
 
 /** Like `splitListItem`, but the new item gets default attributes (an unchecked to-do) and its first block keeps alignment. */
@@ -112,17 +138,20 @@ const splitListItem =
         const { $from: caret } = state.selection;
         // The first child only: at a later child's start the item above still holds earlier content.
         const splitAtItemStart = caret.depth >= 2 && caret.parentOffset === 0 && caret.index(-1) === 0;
+        const continuesStyle = source.type.name === TEXT_STYLE && caret.parentOffset === source.content.size;
         return split(state, (transaction) => {
             const item = findItem(transaction.selection.$from, itemType);
             if (item) {
                 const newPos = newItemPos(transaction.doc, item, splitAtItemStart);
                 const changes = [resetToDefaults(transaction.doc, newPos)];
                 if (newPos === item.pos) {
-                    changes.push(carryIntoFirstBlock(registry, item, source));
+                    changes.push(carryIntoFirstBlock(registry, item, source, continuesStyle));
+                } else if (source.type.name === TEXT_STYLE) {
+                    changes.push(plainFirstBlockAbove(registry, transaction.doc, newPos));
                 }
                 for (const change of changes) {
                     if (change) {
-                        transaction.setNodeMarkup(change.pos, undefined, change.attrs);
+                        transaction.setNodeMarkup(change.pos, change.type, change.attrs);
                     }
                 }
             }
