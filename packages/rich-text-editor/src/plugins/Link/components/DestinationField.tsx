@@ -6,6 +6,7 @@ import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'rea
 import { type Translate, useTranslate } from '#/ui/translation';
 
 import { isCompositionKey } from '../../shared/helpers/keys';
+import { OWN_FOCUS_LOOK } from '../../shared/helpers/ownFocusLook';
 import { type LinkDestination, type LinkSearch } from '../helpers/destination';
 import { type DestinationSearch, useDestinationSearch } from '../hooks/useDestinationSearch';
 import linkStyles from '../link.module.scss';
@@ -83,6 +84,7 @@ const PageButton = ({ destination, onPick, onKeyDown }: PageButtonProps): ReactN
             aria-describedby={hrefId}
             onClick={() => onPick(destination)}
             onKeyDown={onKeyDown}
+            {...OWN_FOCUS_LOOK}
         >
             <span id={labelId}>{destination.label}</span>
             <span id={hrefId} className={styles.optionHref}>

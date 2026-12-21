@@ -6,6 +6,7 @@ import { type ReactNode, type Ref, useEffect, useMemo, useState } from 'react';
 import { type Translate, useTranslate } from '#/ui/translation';
 
 import { isCompositionKey } from '../../shared/helpers/keys';
+import { OWN_FOCUS_LOOK } from '../../shared/helpers/ownFocusLook';
 import styles from '../emoji.module.scss';
 import { byCategory, searchEmojis } from '../helpers/search';
 import { type EmojiItem } from '../types';
@@ -42,6 +43,7 @@ const EmojiButton = ({ item, onPick }: { item: EmojiItem; onPick: (item: EmojiIt
         title={item.shortcodes[0] === undefined ? item.name : `${item.name} (:${item.shortcodes[0]}:)`}
         className={styles.cell}
         onClick={() => onPick(item)}
+        {...OWN_FOCUS_LOOK}
     >
         {item.emoji}
     </button>
