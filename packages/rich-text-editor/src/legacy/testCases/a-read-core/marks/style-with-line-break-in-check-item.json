@@ -1,0 +1,4 @@
+{"rule": "read-leaf-text-style", "description": "read a check item whose text is one text style and starts with a line feed as a block of that style, and write it back unchanged",
+"legacy": [{"type": "checkbox-item", "children": [{"text": "\nb", "textStyle": "custom1"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "textStyle", "style": "custom1", "children": [{"type": "break"}, {"text": "b"}]}]}]}],
+"written": [{"type": "checkbox-item", "children": [{"text": "\nb", "textStyle": "custom1"}]}]}

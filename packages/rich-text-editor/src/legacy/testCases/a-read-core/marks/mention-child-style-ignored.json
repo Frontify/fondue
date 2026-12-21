@@ -1,0 +1,4 @@
+{"rule": "read-leaf-text-style", "description": "read a bullet item whose text is one text style beside a mention, with the style of the mention's own text ignored, as a block of that style",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "A", "textStyle": "heading3"}, {"type": "mention", "value": "Bob", "category": "user", "id": "u1", "children": [{"text": "Bob", "textStyle": "custom1"}]}, {"text": ""}]}]}]}],
+"mentions": {"u1": {"status": "resolved", "username": "Bob", "name": "Bob"}},
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "textStyle", "style": "heading3", "children": [{"text": "A"}, {"type": "mention", "id": "u1", "username": "Bob", "name": "Bob"}]}]}]}]}

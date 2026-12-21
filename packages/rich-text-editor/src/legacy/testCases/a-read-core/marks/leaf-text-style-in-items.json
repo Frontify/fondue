@@ -2,4 +2,6 @@
 "legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem", "textStyle": "heading1"}]}]}]},
     {"type": "checkbox-item", "children": [{"text": "ipsum", "textStyle": "heading1"}]}],
 "document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "textStyle", "style": "heading1", "children": [{"text": "Lorem"}]}]}]},
-    {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "textStyle", "style": "heading1", "children": [{"text": "ipsum"}]}]}]}]}
+    {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "textStyle", "style": "heading1", "children": [{"text": "ipsum"}]}]}]}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem", "textStyle": "heading1"}]}]}]},
+    {"type": "checkbox-item", "children": [{"text": "ipsum", "textStyle": "heading1"}]}]}

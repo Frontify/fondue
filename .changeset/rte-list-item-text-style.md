@@ -8,3 +8,5 @@ feat(RichTextEditor): a list or check item can carry a text style. `withLegacyRi
 - Enter at the end of a styled item starts the next item in the same style. Enter at the start puts a plain empty item above.
 - The legacy reader draws an item's text style as a text style block. It returns `exact` when all of an item's text shares one text style name, and `requires-review` (code `list-item-style`) only for mixed styles, `quote`, or other names the format does not have. Write-back is unchanged.
 - The `RteDocument` type allows a text style block in list and check items.
+
+Hosts that read legacy data should pass their plugins through `withLegacyRichTextLimits`: the reader can now return a text style block inside a list or check item, which editors built from the default plugins do not hold.

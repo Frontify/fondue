@@ -733,12 +733,20 @@ const readColorEntries = (fontColor: unknown, options: NestedOptions): PropertyE
 };
 
 // Legacy keeps the style of a list or check item's text on each leaf, so the leaf takes the style of its item's block.
-const readItemStyleEntries = (leaf: StoredNode, itemStyle: TextStyleName | undefined): PropertyEntry[] => {
-    if (itemStyle === undefined || leaf.text === '' || Reflect.get(leaf, LEGACY_TEXT_STYLE_KEY) !== undefined) {
+const readItemStyleMarks = (itemStyle: TextStyleName | undefined): PropertyEntry[] => {
+    if (itemStyle === undefined) {
         return [];
     }
 
     return [{ key: LEGACY_TEXT_STYLE_KEY, value: itemStyle }];
+};
+
+const readItemStyleEntries = (leaf: StoredNode, itemStyle: TextStyleName | undefined): PropertyEntry[] => {
+    if (leaf.text === '' || Reflect.get(leaf, LEGACY_TEXT_STYLE_KEY) !== undefined) {
+        return [];
+    }
+
+    return readItemStyleMarks(itemStyle);
 };
 
 const readMarkEntries = (
@@ -878,7 +886,7 @@ const readUnknownInline = (node: StoredNode, options: NestedOptions, inlineDepth
     return { kind: 'node', node: whole };
 };
 
-const appendBreak = (items: InlineItem[], path: LegacyRichTextPath): void => {
+const appendBreak = (items: InlineItem[], path: LegacyRichTextPath, itemStyle: TextStyleName | undefined): void => {
     const previous: InlineItem | undefined = items[items.length - 1];
     // A break inside a link would draw inside its box, so a linked leaf is never extended.
     if (previous?.kind === 'text' && previous.link === undefined) {
@@ -887,7 +895,7 @@ const appendBreak = (items: InlineItem[], path: LegacyRichTextPath): void => {
         return;
     }
 
-    items.push({ kind: 'text', text: LINE_BREAK, marks: [], link: undefined, path });
+    items.push({ kind: 'text', text: LINE_BREAK, marks: readItemStyleMarks(itemStyle), link: undefined, path });
 };
 
 const readInlineItems = (children: StoredChild[], context: ToLegacyContext, block: InlineBlock): InlineItem[] => {
@@ -906,7 +914,7 @@ const readInlineItems = (children: StoredChild[], context: ToLegacyContext, bloc
         if (node.type === 'break') {
             reportUndeclaredKeys(node, VOID_BLOCK_KEYS, options);
 
-            appendBreak(items, child.path);
+            appendBreak(items, child.path, block.textStyle);
             continue;
         }
 
@@ -937,7 +945,12 @@ const haveSameFormatting = (first: TextItem, second: TextItem): boolean => {
 };
 
 const isLineBreakOnly = (item: InlineItem | undefined): item is TextItem => {
-    if (item?.kind !== 'text' || item.marks.length > 0 || item.link !== undefined || item.text === '') {
+    if (item?.kind !== 'text' || item.link !== undefined || item.text === '') {
+        return false;
+    }
+
+    // A break in a styled item carries the item's style, which the leaves on both sides carry too.
+    if (item.marks.some((mark) => mark.key !== LEGACY_TEXT_STYLE_KEY)) {
         return false;
     }
 

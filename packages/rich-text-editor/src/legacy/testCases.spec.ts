@@ -34,6 +34,7 @@ const PERSON_KIND = 'person';
 const SOURCE_TEXT_KEYS = new Set(['text', 'href', 'color']);
 const DIAGNOSTIC_KEYS = ['code', 'path'];
 const EDIT_MARKER = '∆';
+const LEADING_LINE_BREAKS = /^\n*/;
 const EDITABLE_ROW_IDS = [
     'a-read-core/unknown-elements/check-item-in-list-item',
     'b-read-inline/inline-elements/list-in-check-item',
@@ -127,7 +128,9 @@ const withMarkedFirstText = <Nodes extends readonly unknown[]>(nodes: Nodes): No
     const copy = structuredClone(nodes);
     const first = findFirstText(copy);
     if (first !== undefined) {
-        first.text = `${EDIT_MARKER}${first.text}`;
+        // A line feed is a break node in the document, so an edit of its text lands after the feeds.
+        const leadingFeeds = LEADING_LINE_BREAKS.exec(first.text)?.[0] ?? '';
+        first.text = `${leadingFeeds}${EDIT_MARKER}${first.text.slice(leadingFeeds.length)}`;
     }
 
     return copy;

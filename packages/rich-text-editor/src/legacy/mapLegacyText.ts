@@ -22,6 +22,7 @@ import {
     LEGACY_CHILDREN_KEY,
     LEGACY_COLOR_KEY,
     LEGACY_PARAGRAPH_TYPE,
+    LEGACY_MENTION_TYPE,
     LEGACY_TEXT_STYLE_KEY,
     LEGACY_TYPE_KEY,
     LINE_BREAK,
@@ -366,6 +367,9 @@ export const readUniformItemStyle = (nodes: readonly LegacyNode[]): TextStyleNam
             if (node.text !== '') {
                 styles.add(node[LEGACY_TEXT_STYLE_KEY]);
             }
+        } else if (isLegacyElement(node) && node.type === LEGACY_MENTION_TYPE) {
+            // A mention reads from its own value, so the text inside it does not decide the style.
+            continue;
         } else if (isLegacyElement(node) && !isDrawnAsBlock(node)) {
             pending.push(...node.children);
         } else {

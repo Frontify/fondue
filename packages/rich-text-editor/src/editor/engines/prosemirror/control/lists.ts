@@ -123,7 +123,23 @@ const plainFirstBlockAbove = (registry: PluginRegistry, doc: PmNode, itemPos: nu
         return null;
     }
 
-    return { pos: itemPos + 1, type: paragraphType, attrs: keepCarriedAttrs(registry, paragraphType, undefined) };
+    return {
+        pos: itemPos + 1,
+        type: paragraphType,
+        attrs: keepCarriedAttrs(registry, paragraphType, undefined)(block),
+    };
+};
+
+/** The empty block a split at a later block's start leaves at the end of the item above, as a plain paragraph. */
+const plainLastBlockAbove = (registry: PluginRegistry, doc: PmNode, itemPos: number): MarkupChange | null => {
+    const block = doc.resolve(itemPos).nodeBefore?.lastChild;
+    const paragraphType = doc.type.schema.nodes[PARAGRAPH];
+    if (!block?.isTextblock || block.content.size > 0 || paragraphType === undefined) {
+        return null;
+    }
+
+    const pos = itemPos - 1 - block.nodeSize;
+    return { pos, type: paragraphType, attrs: keepCarriedAttrs(registry, paragraphType, undefined)(block) };
 };
 
 /** Like `splitListItem`, but the new item gets default attributes (an unchecked to-do) and its first block keeps alignment. */
@@ -134,11 +150,12 @@ const splitListItem =
         if (!dispatch) {
             return split(state);
         }
-        const source = state.selection.$from.parent;
-        const { $from: caret } = state.selection;
+        const { $from: caret, $to: end } = state.selection;
+        const source = end.parent;
         // The first child only: at a later child's start the item above still holds earlier content.
         const splitAtItemStart = caret.depth >= 2 && caret.parentOffset === 0 && caret.index(-1) === 0;
-        const continuesStyle = source.type.name === TEXT_STYLE && caret.parentOffset === source.content.size;
+        const splitsBlockAtStart = source.type.name === TEXT_STYLE && caret.parentOffset === 0 && caret.index(-1) > 0;
+        const continuesStyle = source.type.name === TEXT_STYLE && end.parentOffset === source.content.size;
         return split(state, (transaction) => {
             const item = findItem(transaction.selection.$from, itemType);
             if (item) {
@@ -146,6 +163,9 @@ const splitListItem =
                 const changes = [resetToDefaults(transaction.doc, newPos)];
                 if (newPos === item.pos) {
                     changes.push(carryIntoFirstBlock(registry, item, source, continuesStyle));
+                    if (splitsBlockAtStart) {
+                        changes.push(plainLastBlockAbove(registry, transaction.doc, item.pos));
+                    }
                 } else if (source.type.name === TEXT_STYLE) {
                     changes.push(plainFirstBlockAbove(registry, transaction.doc, newPos));
                 }

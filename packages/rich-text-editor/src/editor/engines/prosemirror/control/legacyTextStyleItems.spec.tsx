@@ -3,6 +3,7 @@
 // @vitest-environment happy-dom
 
 import { TextSelection } from 'prosemirror-state';
+import { type EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { PARAGRAPH, type RteBlockNode } from '#/core';
@@ -16,7 +17,7 @@ import { destroyEditors, editorWith, paragraph, shipped, text } from '../testing
  */
 
 const LIST_PLUGINS = ['bullet-list', 'numbered-list', 'check-list'];
-const legacy = withLegacyRichTextLimits(shipped(...LIST_PLUGINS, 'text-style'));
+const legacy = withLegacyRichTextLimits(shipped(...LIST_PLUGINS, 'text-style', 'history', 'align'));
 
 const styled = (style: string, label: string): RteBlockNode =>
     ({ type: 'textStyle', style, children: [text(label)] }) as RteBlockNode;
@@ -120,7 +121,7 @@ describe('a text style in a list item under the legacy limits', () => {
 
         editor.api.lists.split();
 
-        expect(editor.stored()?.[0]?.type).not.toBe('bulletList');
+        expect(editor.stored()).toEqual([{ type: 'textStyle', style: 'heading3', children: [] }]);
     });
 });
 
@@ -156,5 +157,147 @@ describe('the default editor', () => {
 
         expect(editor.stored()).toEqual([bulletsOf(itemWith(paragraph(text('Head'))))]);
         expect(JSON.stringify(editor.stored())).not.toContain('textStyle');
+    });
+});
+
+const press = (view: EditorView, key: string, init: KeyboardEventInit = {}): boolean => {
+    const event = new KeyboardEvent('keydown', { key, ...init });
+    return view.someProp('handleKeyDown', (handle) => handle(view, event)) === true;
+};
+
+const mod: KeyboardEventInit = /Mac|iP(hone|[oa]d)/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
+
+const headed = (label: string): RteBlockNode => styled('heading3', label);
+
+describe('a styled item across list kinds and keys', () => {
+    it('keeps the style when the list becomes a check list', () => {
+        const editor = editorWith(legacy, [bulletsOf(itemWith(headed('Head')))]);
+        editor.caretAfter('Head');
+
+        editor.api.lists.toggle('checkList');
+
+        expect(editor.stored()).toEqual([checksOf(checkItemWith(headed('Head')))]);
+    });
+
+    it('keeps the style when the list becomes a numbered list', () => {
+        const editor = editorWith(legacy, [bulletsOf(itemWith(headed('Head')))]);
+        editor.caretAfter('Head');
+
+        editor.api.lists.toggle('numberedList');
+
+        expect(editor.stored()).toEqual([
+            { type: 'numberedList', children: [itemWith(headed('Head'))] } as RteBlockNode,
+        ]);
+    });
+
+    it('leaves the styled text at the top level when the list is toggled off', () => {
+        const editor = editorWith(legacy, [bulletsOf(itemWith(headed('Head')))]);
+        editor.caretAfter('Head');
+
+        editor.api.lists.toggle('bulletList');
+
+        expect(editor.stored()).toEqual([headed('Head')]);
+    });
+
+    it('leaves the styled text at the top level on unwrapAll', () => {
+        const editor = editorWith(legacy, [bulletsOf(itemWith(headed('Head')))]);
+        editor.caretAfter('Head');
+
+        editor.api.lists.unwrapAll();
+
+        expect(editor.stored()).toEqual([headed('Head')]);
+    });
+
+    it('outdents a styled item on Backspace at its start and keeps the style', () => {
+        const editor = editorWith(legacy, [bulletsOf(itemWith(paragraph(text('item'))), itemWith(headed('Head')))]);
+        editor.caretBefore('Head');
+
+        expect(press(editor.view, 'Backspace')).toBe(true);
+
+        expect(editor.stored()).toEqual([bulletsOf(itemWith(paragraph(text('item')))), headed('Head')]);
+    });
+
+    it('nests a styled item on Tab and lifts it back on Shift-Tab', () => {
+        const original = [bulletsOf(itemWith(paragraph(text('item'))), itemWith(headed('Head')))];
+        const editor = editorWith(legacy, original);
+        editor.caretAfter('Head');
+
+        press(editor.view, 'Tab');
+        expect(editor.stored()).toEqual([
+            bulletsOf(itemWith(paragraph(text('item')), bulletsOf(itemWith(headed('Head'))))),
+        ]);
+
+        press(editor.view, 'Tab', { shiftKey: true });
+        expect(editor.stored()).toEqual(original);
+    });
+
+    it('restores the document in one undo step after a turn-into', () => {
+        const original = [bulletsOf(itemWith(paragraph(text('item'))))];
+        const editor = editorWith(legacy, original);
+        editor.caretAfter('item');
+
+        editor.api.blocks.setType('textStyle', { style: 'heading2' });
+        editor.api.history.undo();
+
+        expect(editor.editor.handle.document().blocks).toEqual(original);
+    });
+
+    it('keeps the checked value when a checked check item is turned into a heading in place', () => {
+        const checked = { type: 'checkItem', checked: true, children: [paragraph(text('done'))] } as RteBlockNode;
+        const editor = editorWith(legacy, [checksOf(checked)]);
+        editor.caretAfter('done');
+
+        editor.api.blocks.setType('textStyle', { style: 'heading2' });
+
+        expect(editor.stored()).toEqual([
+            checksOf({ type: 'checkItem', checked: true, children: [styled('heading2', 'done')] } as RteBlockNode),
+        ]);
+    });
+});
+
+describe('Enter in a styled item, more cases', () => {
+    it('keeps the style and align of the empty item above on Enter at the start of an aligned item', () => {
+        const aligned = {
+            type: 'textStyle',
+            style: 'heading3',
+            align: 'center',
+            children: [text('Head')],
+        } as RteBlockNode;
+        const editor = editorWith(legacy, [bulletsOf(itemWith(aligned))]);
+        editor.caretBefore('Head');
+
+        editor.api.lists.split();
+
+        expect(editor.stored()).toEqual([
+            bulletsOf(
+                itemWith({ type: 'paragraph', align: 'center', children: [] } as RteBlockNode),
+                itemWith(aligned),
+            ),
+        ]);
+    });
+
+    it('keeps the style on Enter from mid-text to the end of a styled item', () => {
+        const editor = editorWith(legacy, [bulletsOf(itemWith(headed('Head')))]);
+        editor.select('ad');
+
+        editor.api.lists.split();
+
+        expect(editor.stored()).toEqual([
+            bulletsOf(
+                itemWith(headed('He')),
+                itemWith({ type: 'textStyle', style: 'heading3', children: [] } as RteBlockNode),
+            ),
+        ]);
+    });
+
+    it('leaves a plain empty paragraph above when a styled block after a paragraph is split at its start', () => {
+        const editor = editorWith(legacy, [bulletsOf(itemWith(paragraph(text('x')), headed('Head')))]);
+        editor.caretBefore('Head');
+
+        editor.api.lists.split();
+
+        expect(editor.stored()).toEqual([
+            bulletsOf(itemWith(paragraph(text('x')), paragraph()), itemWith(headed('Head'))),
+        ]);
     });
 });
