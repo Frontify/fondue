@@ -340,6 +340,30 @@ test('should reveal the checkbox on hover on a card that is selectable without a
     await expect(checkbox).toHaveCSS('opacity', '1');
 });
 
+test.describe('on a device without hover', () => {
+    test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium emulates a device without hover');
+    test.use({ hasTouch: true, isMobile: true });
+
+    test('should show the checkbox at rest on a card that is selectable without a link', async ({ mount, page }) => {
+        await mount(selectableCardWithoutLink(false));
+
+        await expect(page.getByTestId(CARD_TEST_ID).getByRole('button', { name: 'Select' })).toHaveCSS('opacity', '1');
+    });
+
+    test('should keep the checkbox hidden at rest on a card with a link', async ({ mount, page }) => {
+        await mount(
+            <RouterProvider navigate={() => {}} useHref={(path) => path}>
+                <Card.Root data-test-id={CARD_TEST_ID} href="/page" onSelect={() => {}}>
+                    <Card.Title>Card title</Card.Title>
+                </Card.Root>
+            </RouterProvider>,
+        );
+        expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
+
+        await expect(page.getByTestId(CARD_TEST_ID).getByRole('button', { name: 'Select' })).toHaveCSS('opacity', '0');
+    });
+});
+
 test('should show no hover tint and no pointer cursor on an unselected card that is selectable without a link', async ({
     mount,
     page,

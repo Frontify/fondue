@@ -143,6 +143,12 @@ $thumbnail-gap: var(--spacing-small);
         opacity: 1;
     }
 
+    @media (hover: none) {
+        .root[data-selectable='true']:not([data-interactive='true']) & {
+            opacity: 1;
+        }
+    }
+
     .root[data-selectable='true'][data-selected='true'] & {
         @include selection-mark-selected;
         opacity: 1;
