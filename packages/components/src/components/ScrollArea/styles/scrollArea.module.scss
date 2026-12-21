@@ -3,6 +3,8 @@
 @use '../../../utilities/transitions.module.scss';
 @use '../../../utilities/sizeToken.module.scss';
 
+$fade-size: sizeToken.get(8);
+
 @property --scroll-area-top-fade {
     syntax: '<length>';
     inherits: false;
@@ -46,7 +48,7 @@
 
     // Fades the content itself, so it works on any background.
     &[data-show-shadow='true'] {
-        --scroll-area-fade-size: #{sizeToken.get(8)};
+        --scroll-area-fade-size: #{$fade-size};
         // The first layer fades the top edge, the second one the bottom edge. Each fade grows from its edge.
         // Keep the shorthand: WebKit crashes when a script reads the computed `mask` of layers with uneven value lists.
         mask:
@@ -77,9 +79,10 @@
     }
 }
 
+// Firefox animates `var()` keyframe values discretely, so the keyframes use the length itself.
 @keyframes shrink-bottom-fade-at-end {
     from {
-        --scroll-area-bottom-fade: var(--scroll-area-fade-size);
+        --scroll-area-bottom-fade: #{$fade-size};
     }
 
     to {
@@ -93,7 +96,7 @@
     }
 
     to {
-        --scroll-area-top-fade: var(--scroll-area-fade-size);
+        --scroll-area-top-fade: #{$fade-size};
     }
 }
 
