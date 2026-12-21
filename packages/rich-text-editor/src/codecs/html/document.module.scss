@@ -37,7 +37,6 @@
     // and every typing rule that ends in a space (`## `, `- `) silently never
     // fires. The readonly view keeps the same spaces the editor shows.
     white-space: pre-wrap;
-    white-space: break-spaces;
     // `anywhere` rather than `break-word`: only it lets a long word shrink the
     // content's minimum width, so a URL breaks instead of widening a grid or
     // flex parent that the document sits in.
