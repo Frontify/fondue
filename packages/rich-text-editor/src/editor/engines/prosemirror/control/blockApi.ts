@@ -20,7 +20,7 @@ import { warnUnknownType } from '../schema/warnings';
 
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
-import { liftOutOfLists } from './lists';
+import { liftOutOfLists, TEXT_STYLE } from './lists';
 
 /** Every text block the selection touches, with the given attributes applied. */
 const applyToTextBlocks = (view: EditorView, dispatch: Dispatch, attributes: Record<string, unknown>): void => {
@@ -43,8 +43,6 @@ const applyToTextBlocks = (view: EditorView, dispatch: Dispatch, attributes: Rec
     }
     view.focus();
 };
-
-const TEXT_STYLE = 'textStyle';
 
 type TextReplacement = { from: number; to: number; text: string };
 

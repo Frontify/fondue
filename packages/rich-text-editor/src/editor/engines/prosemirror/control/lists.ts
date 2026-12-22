@@ -56,7 +56,7 @@ const findItemType = (state: EditorState, itemTypeByList: Map<string, string>, s
 
 type MarkupChange = { pos: number; type?: PmNodeType; attrs: Attrs };
 
-const TEXT_STYLE = 'textStyle';
+export const TEXT_STYLE = 'textStyle';
 
 const findItem = ($pos: ResolvedPos, itemType: PmNodeType): NodeAt | null => {
     for (let depth = $pos.depth; depth > 0; depth--) {

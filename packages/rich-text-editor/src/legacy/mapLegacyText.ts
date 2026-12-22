@@ -356,9 +356,13 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
     return [...entries, ...readUnknownProperties(leaf, new Set(acceptedKeys), options)];
 };
 
-/** The text style every non-empty text leaf of an item run shares, when it is a text style name; undefined for mixed, unknown or unreadable leaves. */
+/**
+ * The text style every non-empty text leaf of an item run shares, when it is a text style name; an item run with no text
+ * takes the style its empty leaves share. Undefined for mixed, unknown or unreadable leaves.
+ */
 export const readUniformItemStyle = (nodes: readonly LegacyNode[]): TextStyleName | undefined => {
     const styles = new Set<unknown>();
+    const emptyStyles = new Set<unknown>();
     const pending: LegacyNode[] = [...nodes];
 
     while (pending.length > 0) {
@@ -366,6 +370,8 @@ export const readUniformItemStyle = (nodes: readonly LegacyNode[]): TextStyleNam
         if (isLegacyText(node)) {
             if (node.text !== '') {
                 styles.add(node[LEGACY_TEXT_STYLE_KEY]);
+            } else {
+                emptyStyles.add(node[LEGACY_TEXT_STYLE_KEY]);
             }
             continue;
         }
@@ -388,8 +394,13 @@ export const readUniformItemStyle = (nodes: readonly LegacyNode[]): TextStyleNam
         pending.push(...children);
     }
 
-    const [style] = styles;
-    if (styles.size !== 1 || typeof style !== 'string' || !isTextStyleName(style)) {
+    let textStyles = styles;
+    if (styles.size === 0) {
+        textStyles = emptyStyles;
+    }
+
+    const [style] = textStyles;
+    if (textStyles.size !== 1 || typeof style !== 'string' || !isTextStyleName(style)) {
         return undefined;
     }
 

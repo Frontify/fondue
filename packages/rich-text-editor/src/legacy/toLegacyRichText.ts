@@ -742,11 +742,20 @@ const readItemStyleMarks = (itemStyle: TextStyleName | undefined): PropertyEntry
 };
 
 const readItemStyleEntries = (leaf: StoredNode, itemStyle: TextStyleName | undefined): PropertyEntry[] => {
-    if (leaf.text === '' || Reflect.get(leaf, LEGACY_TEXT_STYLE_KEY) !== undefined) {
+    if (leaf.text === '') {
         return [];
     }
 
     return readItemStyleMarks(itemStyle);
+};
+
+// An item's style replaces the text style a leaf kept, so under a style the leaf declares that key and does not copy it.
+const readLeafDeclaredKeys = (itemStyle: TextStyleName | undefined): string[] => {
+    if (itemStyle === undefined) {
+        return LEAF_KEYS;
+    }
+
+    return [...LEAF_KEYS, LEGACY_TEXT_STYLE_KEY];
 };
 
 const readMarkEntries = (
@@ -777,7 +786,7 @@ const readMarkEntries = (
 
     const color = readColorEntries(leaf.fontColor, options);
     const itemStyleEntries = readItemStyleEntries(leaf, itemStyle);
-    const undeclaredEntries = readUndeclaredEntries(leaf, LEAF_KEYS, options.context.copyBudget);
+    const undeclaredEntries = readUndeclaredEntries(leaf, readLeafDeclaredKeys(itemStyle), options.context.copyBudget);
     const undeclared = keepWritableEntries(LEAF_LEGACY_KEYS, undeclaredEntries, [], options);
 
     return [...entries, ...color, ...itemStyleEntries, ...undeclared];
@@ -1084,16 +1093,25 @@ const isLegacyInline = (node: LegacyNode): boolean => {
     return isLegacyElement(node) && LEGACY_SAME_LINE_TYPES.includes(node.type);
 };
 
-const createEmptyLeaf = (): LegacyText => ({ text: '' });
+/** An empty leaf of a styled item carries the item's style, so the reader reads an item with no text as that style. */
+const createEmptyLeaf = (textStyle: TextStyleName | undefined): LegacyText => {
+    const leaf: LegacyText = { text: '' };
+
+    for (const mark of readItemStyleMarks(textStyle)) {
+        setOwn(leaf, mark.key, mark.value);
+    }
+
+    return leaf;
+};
 
 // Slate keeps a text node before, after and between inline elements, so the legacy editor would add them on load.
-const surroundInlinesWithText = (nodes: LegacyNode[]): LegacyNode[] => {
+const surroundInlinesWithText = (nodes: LegacyNode[], textStyle: TextStyleName | undefined): LegacyNode[] => {
     const surrounded: LegacyNode[] = [];
 
     for (const node of nodes) {
         const previous: LegacyNode | undefined = surrounded[surrounded.length - 1];
         if (isLegacyInline(node) && (previous === undefined || isLegacyInline(previous))) {
-            surrounded.push(createEmptyLeaf());
+            surrounded.push(createEmptyLeaf(textStyle));
         }
 
         surrounded.push(node);
@@ -1101,23 +1119,33 @@ const surroundInlinesWithText = (nodes: LegacyNode[]): LegacyNode[] => {
 
     const last: LegacyNode | undefined = surrounded[surrounded.length - 1];
     if (last !== undefined && isLegacyInline(last)) {
-        surrounded.push(createEmptyLeaf());
+        surrounded.push(createEmptyLeaf(textStyle));
     }
 
     return surrounded;
+};
+
+// Only an item without any text takes its style on the empty leaves, since the empty leaves beside text are kept as they are.
+const readEmptyLeafStyle = (items: InlineItem[], textStyle: TextStyleName | undefined): TextStyleName | undefined => {
+    if (items.some((item) => item.kind === 'text' && item.text !== '')) {
+        return undefined;
+    }
+
+    return textStyle;
 };
 
 const mapInline = (block: StoredNode, options: NestedOptions, inlineBlock: InlineBlock): LegacyNode[] => {
     const { path, context } = options;
     const children = readChildren(block.children, { path, code: 'lost-inline', context });
     const items = readInlineItems(children, context, inlineBlock);
+    const emptyLeafStyle = readEmptyLeafStyle(items, inlineBlock.textStyle);
 
     const nodes = wrapLinks(dropEmptyText(mergeAdjacentText(items), context));
     if (nodes.length === 0) {
-        return [createEmptyLeaf()];
+        return [createEmptyLeaf(emptyLeafStyle)];
     }
 
-    return surroundInlinesWithText(nodes);
+    return surroundInlinesWithText(nodes, emptyLeafStyle);
 };
 
 /** The text style of a text style block that holds a known style name, which a list or check item writes on its leaves. */
