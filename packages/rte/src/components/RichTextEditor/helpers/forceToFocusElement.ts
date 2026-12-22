@@ -26,15 +26,21 @@ export const forceToFocusNextElement = (event: KeyboardEvent, forwards: boolean)
         return;
     }
     event.preventDefault();
-    const focusableElements = Array.from(document.querySelectorAll(TABBABLE_ELEMENTS)).filter((focusableElement) =>
-        isElementVisible(focusableElement as HTMLElement),
+    const focusableElements = Array.from(document.querySelectorAll<HTMLElement>(TABBABLE_ELEMENTS)).filter(
+        isElementVisible,
     );
-    const currentIndex = focusableElements.indexOf(document.activeElement);
-    const indexOfNextFocus =
-        (forwards ? currentIndex + 1 : currentIndex - 1 + focusableElements.length) % focusableElements.length;
-    const nextFocusable = focusableElements[indexOfNextFocus] as HTMLElement;
-    if (nextFocusable) {
-        nextFocusable.focus();
+    const currentElement = document.activeElement;
+    const currentIndex = focusableElements.findIndex((element) => element === currentElement);
+    const step = forwards ? 1 : -1;
+    const count = focusableElements.length;
+
+    for (let offset = 1; offset <= count; offset++) {
+        const index = (((currentIndex + step * offset) % count) + count) % count;
+        const candidate = focusableElements[index];
+        candidate.focus();
+        if (candidate !== currentElement && candidate.contains(document.activeElement)) {
+            return;
+        }
     }
 };
 

@@ -1,5 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { ELEMENT_LINK } from '@udecode/plate-link';
 import { ELEMENT_PARAGRAPH } from '@udecode/plate-paragraph';
 
 import { Position } from '../components/EditorPositioningWrapper';
@@ -9,6 +10,7 @@ import {
     CheckboxListPlugin,
     EmojiPlugin,
     FontColorPlugin,
+    LinkPlugin,
     PluginComposer,
     ResetFormattingPlugin,
     UnorderedListPlugin,
@@ -36,6 +38,17 @@ const twoParagraphs = JSON.stringify([
 const plainAndBoldParagraphs = JSON.stringify([
     { type: ELEMENT_PARAGRAPH, children: [{ text: 'plain' }] },
     { type: ELEMENT_PARAGRAPH, children: [{ text: 'strong', bold: true }] },
+]);
+
+const paragraphWithLink = JSON.stringify([
+    {
+        type: ELEMENT_PARAGRAPH,
+        children: [
+            { text: 'before ' },
+            { type: ELEMENT_LINK, url: 'https://example.com', children: [{ text: 'link' }] },
+            { text: ' after' },
+        ],
+    },
 ]);
 
 const paragraph = (text: string) => cy.contains('[contenteditable=true] [data-slate-node=element]', text);
@@ -174,5 +187,16 @@ describe('Toolbar accessibility', () => {
         cy.get(TEXT_STYLE_TRIGGER).should('have.focus').and('have.attr', 'tabindex', '0');
         cy.realPress('ArrowRight');
         cy.get(`${TOOLBAR} ${TOOLBAR_BUTTON}`).first().should('have.focus');
+    });
+
+    it('tabs from the editor into the toolbar past links in the content', () => {
+        const plugins = new PluginComposer().setPlugin([new BoldPlugin(), new LinkPlugin()]);
+        cy.mount(<RichTextEditor position={Position.TOP} plugins={plugins} value={paragraphWithLink} />);
+
+        paragraph('before').click();
+        cy.realPress('Tab');
+
+        cy.focused().closest(TOOLBAR).should('exist');
+        cy.get(`${TOOLBAR} [tabindex="0"]`).should('have.length', 1);
     });
 });
