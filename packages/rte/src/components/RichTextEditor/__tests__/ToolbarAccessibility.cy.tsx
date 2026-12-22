@@ -25,6 +25,7 @@ const EMOJI_BUTTON = `[data-plugin-id=emoji-plugin] ${TOOLBAR_BUTTON}`;
 const FONT_COLOR_BUTTON = `[data-plugin-id=font-color-plugin] ${TOOLBAR_BUTTON}`;
 const CHECKBOX_LIST_BUTTON = `[data-plugin-id=checkbox-item] ${TOOLBAR_BUTTON}`;
 const RESET_FORMATTING_BUTTON = `[data-plugin-id=reset-formatting-plugin] ${TOOLBAR_BUTTON}`;
+const TEXT_STYLE_TRIGGER = '[data-test-id=textstyle-dropdown-trigger]';
 const COLUMN_BREAK_BUTTON = `[data-plugin-id=break-after-plugin] ${TOOLBAR_BUTTON}`;
 
 const twoParagraphs = JSON.stringify([
@@ -162,5 +163,16 @@ describe('Toolbar accessibility', () => {
         cy.realPress('Enter');
 
         cy.get(BOLD_BUTTON).should('have.attr', 'aria-pressed', 'false');
+    });
+
+    it('reaches the text style dropdown with the arrow keys', () => {
+        cy.mount(<RichTextEditor position={Position.TOP} toolbarWidth={800} />);
+
+        cy.get(`${TOOLBAR} ${TOOLBAR_BUTTON}`).first().focus();
+        cy.realPress('ArrowLeft');
+
+        cy.get(TEXT_STYLE_TRIGGER).should('have.focus').and('have.attr', 'tabindex', '0');
+        cy.realPress('ArrowRight');
+        cy.get(`${TOOLBAR} ${TOOLBAR_BUTTON}`).first().should('have.focus');
     });
 });
