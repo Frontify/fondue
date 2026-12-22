@@ -17,7 +17,9 @@ const TABBABLE_ELEMENTS = [
     'video[controls]',
     '[contenteditable="true"]',
     '[tabindex]',
-].join(':not([hidden]):not([tabindex="-1"]):not([disabled]),');
+]
+    .map((selector) => `${selector}:not([hidden]):not([tabindex="-1"]):not([disabled])`)
+    .join(',');
 
 export const forceToFocusNextElement = (event: KeyboardEvent, forwards: boolean) => {
     if (!document.activeElement) {

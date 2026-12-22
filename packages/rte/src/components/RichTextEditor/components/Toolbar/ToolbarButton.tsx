@@ -9,20 +9,17 @@ import { merge } from '@utilities/merge';
 import { withTooltip } from './Tooltip';
 
 const ToolbarButtonComponent = forwardRef<
-    ElementRef<typeof ToolbarPrimitive.ToggleItem>,
-    Omit<ToolbarPrimitive.ToolbarToggleItemProps, 'asChild' | 'value'> & {
+    ElementRef<typeof ToolbarPrimitive.Button>,
+    Omit<ToolbarPrimitive.ToolbarButtonProps, 'asChild'> & {
         pressed?: boolean;
         isDropdown?: boolean;
     }
 >(({ isDropdown, children, pressed, ...props }, ref) => {
-    return typeof pressed === 'boolean' ? (
-        <ToolbarPrimitive.ToolbarToggleGroup
-            className="tw-flex tw-items-center"
-            type="single"
-            value="single"
-            disabled={props.disabled}
-        >
-            <ToolbarPrimitive.ToggleItem
+    const isToggle = typeof pressed === 'boolean' && !props['aria-haspopup'];
+
+    return (
+        <div className="tw-flex tw-items-center">
+            <ToolbarPrimitive.Button
                 ref={ref}
                 data-testid="ToolbarButton"
                 className={merge([
@@ -30,9 +27,8 @@ const ToolbarButtonComponent = forwardRef<
                     pressed && !props.disabled ? '!tw-bg-box-selected' : '',
                     !props.disabled ? 'hover:!tw-bg-box-selected hover:!tw-text-box-selected-inverse' : '',
                 ])}
-                value={pressed ? 'single' : ''}
+                aria-pressed={isToggle ? pressed : undefined}
                 {...props}
-                tabIndex={0}
             >
                 {isDropdown ? (
                     <>
@@ -44,22 +40,6 @@ const ToolbarButtonComponent = forwardRef<
                 ) : (
                     children
                 )}
-            </ToolbarPrimitive.ToggleItem>
-        </ToolbarPrimitive.ToolbarToggleGroup>
-    ) : (
-        <div className="tw-flex tw-items-center">
-            <ToolbarPrimitive.Button
-                ref={ref}
-                data-testid="ToolbarButton"
-                className={merge([
-                    '!tw-w-6 !tw-h-6 !tw-items-center !tw-px-2 tw-ml-0.5 !tw-text-text-weak !tw-rounded-md !tw-flex !tw-justify-center  disabled:!tw-cursor-not-allowed disabled:!tw-opacity-50 disabled:!tw-pointer-events-auto',
-                    pressed && !props.disabled ? '!tw-bg-box-selected' : '',
-                    !props.disabled ? 'hover:!tw-bg-box-selected hover:!tw-text-box-selected-inverse' : '',
-                ])}
-                {...props}
-                tabIndex={0}
-            >
-                {children}
             </ToolbarPrimitive.Button>
         </div>
     );

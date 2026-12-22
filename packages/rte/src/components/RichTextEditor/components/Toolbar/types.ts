@@ -23,7 +23,7 @@ export type ButtonGroupProps = {
     children?: ReactNode;
 };
 
-export type ToolbarButtonProps = Omit<ToolbarPrimitive.ToolbarToggleItemProps, 'asChild' | 'value'> & {
+export type ToolbarButtonProps = Omit<ToolbarPrimitive.ToolbarButtonProps, 'asChild'> & {
     pressed?: boolean;
     isDropdown?: boolean;
 };
