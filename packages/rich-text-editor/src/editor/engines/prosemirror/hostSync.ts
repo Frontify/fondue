@@ -30,6 +30,8 @@ type HostSyncOptions = {
 type HostSync = {
     /** Takes a document the host hands over: applies it, holds it while text is composed, or ignores an echo. */
     setDoc: (doc: RteDocumentOf) => void;
+    /** Notes what the document says before the text being composed goes in. */
+    compositionStarted: () => void;
     /** Builds the document for an edit the user made, records it as reported and hands it to the host. */
     report: () => void;
     document: () => RteDocumentOf;
@@ -89,12 +91,28 @@ export const createHostSync = ({
     // The document's own undeclared keys: only the host changes them, so they live here, not in the engine document.
     let rootExtras = rootExtrasOf(initialDoc);
     let heldDocFrame: number | null = null;
+    let composedFrom = toEngineDocument(initialDoc, schema);
 
-    const applyDoc = (doc: RteDocumentOf): void => {
+    /** Whether `next` only repeats what the document said before the text composed since. */
+    const isOutdatedByComposition = (next: PmNode, current: PmNode): boolean => {
+        const before = withoutDrafts(composedFrom);
+
+        return withoutDrafts(next).eq(before) && !withoutDrafts(current).eq(before);
+    };
+
+    const applyDoc = (doc: RteDocumentOf, arrival: HostDocArrival): void => {
         rootExtras = rootExtrasOf(doc);
 
         const view = getView();
         const next = toEngineDocument(doc, schema);
+
+        // A held value that brings no change must not cost the composed text, and the host is told what it missed.
+        if (arrival === 'retried' && isOutdatedByComposition(next, view.state.doc)) {
+            onDocApplied(doc);
+            report();
+
+            return;
+        }
 
         // Drafts (an inline still being made) are in no document the host holds; an echo of what is there leaves them alone.
         if (!withoutDrafts(next).eq(withoutDrafts(view.state.doc))) {
@@ -134,7 +152,7 @@ export const createHostSync = ({
                 holdDoc(doc);
                 break;
             case 'apply':
-                applyDoc(doc);
+                applyDoc(doc, arrival);
                 break;
         }
     };
@@ -150,6 +168,13 @@ export const createHostSync = ({
         decideDoc(doc, 'handedOver');
     };
 
+    const compositionStarted = (): void => {
+        // A held value was handed over against the document from before the earlier composition.
+        if (heldDocFrame === null) {
+            composedFrom = getView().state.doc;
+        }
+    };
+
     const report = (): void => {
         const emitted = toRteDocument(getView().state.doc, rootExtras);
         record = recordReport(record);
@@ -159,6 +184,7 @@ export const createHostSync = ({
 
     return {
         setDoc,
+        compositionStarted,
         report,
         document: () => toRteDocument(getView().state.doc, rootExtras),
         destroy: dropHeldDoc,
