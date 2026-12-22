@@ -1530,7 +1530,7 @@ const mapTopLevel = (blocks: StoredChild[], context: ToLegacyContext): LegacyRic
     while (index < blocks.length) {
         const { node: block, path } = blocks[index]!;
 
-        // Legacy stores a column break on the block before it, so one without such a block is dropped.
+        // Legacy stores one break on a block, so a break with no block before it or right after another is left out.
         if (block.type === 'columnBreak') {
             reportUndeclaredKeys(block, VOID_BLOCK_KEYS, { path, context });
             report(context, 'dropped-column-break', path);
@@ -1564,7 +1564,7 @@ const mapTopLevel = (blocks: StoredChild[], context: ToLegacyContext): LegacyRic
     return nodes;
 };
 
-/** Whether the diagnostic names a change legacy makes too, which leaves the written tree exact. */
+/** Whether the diagnostic names a change that loses nothing legacy can hold, which leaves the written tree exact. */
 const isParityDiagnostic = (
     diagnostic: LegacyRichTextWriteDiagnostic,
 ): diagnostic is LegacyRichTextParityDiagnostic => {
@@ -1601,9 +1601,9 @@ const createNotReversibleResult = (code: LegacyRichTextNotReversibleCode): ToLeg
 /**
  * Writes a document of the new format as the legacy Slate tree the legacy editor stores, in its closest legacy form.
  *
- * @returns `exact` with a parity diagnostic per change legacy makes too, `lossy` with one diagnostic per code and path,
- * or `not-reversible` with no tree: `lost-document` for a value that is not a document, `limit-exceeded` for a tree the
- * reader would refuse.
+ * @returns `exact` with a parity diagnostic per column break written inactive or left out, `lossy` with one diagnostic
+ * per code and path, or `not-reversible` with no tree: `lost-document` for a value that is not a document,
+ * `limit-exceeded` for a tree the reader would refuse.
  * @example
  * const result = toLegacyRichText(document, { columns: 2 });
  * if (result.outcome === 'not-reversible') {

@@ -42,7 +42,7 @@ type WriteSide = {
     document?: unknown[];
     storedDocument?: unknown;
     written: unknown[] | null;
-    /** Left out unless a tree with diagnostics stays exact, because each of them names a change legacy makes too. */
+    /** Left out unless a tree with diagnostics stays exact, because none of them names a loss of what legacy can hold. */
     writeOutcome?: 'exact';
     writeDiagnostics?: LegacyRichTextDiagnostic<string>[];
 };

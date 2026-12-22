@@ -122,9 +122,10 @@ export type LegacyRichTextLostCode =
     | 'lost-alignment';
 
 /**
- * What a write changed in the same way legacy saves it, so the tree loses nothing legacy would keep:
+ * What a write changed though the tree still keeps everything legacy can hold:
  * - `inactive-column-break`: a column break past the column count, written as an inactive break.
- * - `dropped-column-break`: a column break with no block right before it, which legacy has no place for, so it is left out.
+ * - `dropped-column-break`: a column break with no block before it or right after another column break, left out
+ *   because legacy stores a break on the block before it and only one per block.
  */
 export type LegacyRichTextParityCode = 'inactive-column-break' | 'dropped-column-break';
 
@@ -197,7 +198,8 @@ export type ToLegacyRichTextOptions = {
 
 /**
  * The result of writing a document. Each outcome tells a host what to do:
- * - `exact`: `value` keeps everything legacy can keep, with a parity diagnostic for each change legacy makes too. Save it.
+ * - `exact`: `value` keeps everything legacy can keep, with a parity diagnostic for each column break that was written
+ *   inactive or left out. Save it.
  * - `lossy`: `value` lost what at least one lost diagnostic names.
  * - `not-reversible`: no tree.
  */
