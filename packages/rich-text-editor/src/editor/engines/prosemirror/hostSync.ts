@@ -2,7 +2,8 @@
 
 import { history } from 'prosemirror-history';
 import { type Node as PmNode, type Schema } from 'prosemirror-model';
-import { type Transaction } from 'prosemirror-state';
+import { type EditorState, type Transaction } from 'prosemirror-state';
+import { ReplaceStep, StepMap } from 'prosemirror-transform';
 import { type EditorView } from 'prosemirror-view';
 
 import { type RteDocumentOf } from '#/core';
@@ -32,6 +33,8 @@ type HostSync = {
     setDoc: (doc: RteDocumentOf) => void;
     /** Builds the document for an edit the user made, records it as reported and hands it to the host. */
     report: () => void;
+    /** Remembers the document a composition starts from, to tell its text from the host's change. */
+    compositionStarted: () => void;
     document: () => RteDocumentOf;
     destroy: () => void;
 };
@@ -49,30 +52,118 @@ const forgetHistory = (view: EditorView, transaction: Transaction): void => {
     transaction.setMeta(key, { historyState });
 };
 
-/** Replaces only what differs from `next`, so a selection outside the change keeps its place. */
-const replaceChangedRange = (view: EditorView, next: PmNode): void => {
-    const current = view.state.doc;
-    const start = current.content.findDiffStart(next.content);
-    const ends = current.content.findDiffEnd(next.content);
+/** What one document replaced of another: `start` to `oldEnd` in the old one, `start` to `newEnd` in the new one. */
+type ChangedRange = { start: number; oldEnd: number; newEnd: number };
+
+/** Where `to` differs from `from`, or null when their content is equal. */
+const changedRange = (from: PmNode, to: PmNode): ChangedRange | null => {
+    const start = from.content.findDiffStart(to.content);
+    const ends = from.content.findDiffEnd(to.content);
 
     if (start === null || ends === null) {
+        return null;
+    }
+
+    let { a: oldEnd, b: newEnd } = ends;
+
+    // Neighbouring repeats can make the end fall before the start; ProseMirror's own diff moves both ends the same way.
+    const overlap = start - Math.min(oldEnd, newEnd);
+
+    if (overlap > 0) {
+        oldEnd += overlap;
+        newEnd += overlap;
+    }
+
+    return { start, oldEnd, newEnd };
+};
+
+/** Ranges that only touch collide when the host adds text there, which could otherwise land twice. */
+const changesCollide = (hostChange: ChangedRange, composedChange: ChangedRange): boolean => {
+    if (hostChange.newEnd > hostChange.oldEnd) {
+        return hostChange.start <= composedChange.oldEnd && composedChange.start <= hostChange.oldEnd;
+    }
+
+    return hostChange.start < composedChange.oldEnd && composedChange.start < hostChange.oldEnd;
+};
+
+/** Replaces only what differs from `next`, so a selection outside the change keeps its place. */
+const replaceChangedRange = (state: EditorState, next: PmNode): Transaction => {
+    const range = changedRange(state.doc, next);
+
+    if (range === null) {
         throw new Error("A host document that differs from the editor's must have a changed range.");
     }
 
-    let { a: endA, b: endB } = ends;
+    return state.tr.replace(range.start, range.oldEnd, next.slice(range.start, range.newEnd));
+};
 
-    // Neighbouring repeats can make the end fall before the start; ProseMirror's own diff moves both ends the same way.
-    const overlap = start - Math.min(endA, endB);
+type RebaseHostChangeParams = {
+    state: EditorState;
+    next: PmNode;
+    hostChange: ChangedRange;
+    composedChange: ChangedRange;
+};
 
-    if (overlap > 0) {
-        endA += overlap;
-        endB += overlap;
+/** The host's change moved past the composed one, or null when it no longer fits there. */
+const rebaseHostChange = ({ state, next, hostChange, composedChange }: RebaseHostChangeParams): Transaction | null => {
+    const { start, oldEnd, newEnd } = hostChange;
+    const composedMap = new StepMap([
+        composedChange.start,
+        composedChange.oldEnd - composedChange.start,
+        composedChange.newEnd - composedChange.start,
+    ]);
+    const step = new ReplaceStep(start, oldEnd, next.slice(start, newEnd)).map(composedMap);
+    const transaction = state.tr;
+
+    if (step === null || transaction.maybeStep(step).failed !== null) {
+        return null;
     }
 
-    const transaction = view.state.tr.replace(start, endA, next.slice(start, endB));
-    transaction.setMeta(HOST_DOC, true);
-    forgetHistory(view, transaction);
-    view.dispatch(transaction);
+    return transaction;
+};
+
+type LayerHostChangeParams = {
+    state: EditorState;
+    /** The document the host's change is measured from. */
+    base: PmNode;
+    next: PmNode;
+};
+
+type HostLayering = {
+    /** Null when the editor's document needs no change. */
+    transaction: Transaction | null;
+    /** Whether what the editor changed since `base` is still there. */
+    keepsComposed: boolean;
+};
+
+/** Lays what the host changed since `base` over the editor's document; where the two changes collide, the host wins. */
+const layerHostChange = ({ state, base, next }: LayerHostChangeParams): HostLayering => {
+    // Drafts (an inline still being made) are in no document the host holds; an echo of what is there leaves them alone.
+    if (withoutDrafts(next).eq(withoutDrafts(state.doc))) {
+        return { transaction: null, keepsComposed: false };
+    }
+
+    const composedChange = changedRange(base, state.doc);
+
+    if (composedChange === null) {
+        return { transaction: replaceChangedRange(state, next), keepsComposed: false };
+    }
+
+    const hostChange = changedRange(base, next);
+
+    if (hostChange === null || withoutDrafts(next).eq(withoutDrafts(base))) {
+        return { transaction: null, keepsComposed: true };
+    }
+
+    if (!changesCollide(hostChange, composedChange)) {
+        const transaction = rebaseHostChange({ state, next, hostChange, composedChange });
+
+        if (transaction !== null) {
+            return { transaction, keepsComposed: true };
+        }
+    }
+
+    return { transaction: replaceChangedRange(state, next), keepsComposed: false };
 };
 
 /** The value protocol between the host and the view: what was reported, what the host handed back, and when to apply it. */
@@ -89,16 +180,37 @@ export const createHostSync = ({
     // The document's own undeclared keys: only the host changes them, so they live here, not in the engine document.
     let rootExtras = rootExtrasOf(initialDoc);
     let heldDocFrame: number | null = null;
+    // The editor's document before the composition a held document waits for.
+    let composedFrom = toEngineDocument(initialDoc, schema);
 
-    const applyDoc = (doc: RteDocumentOf): void => {
+    const baseFor = (arrival: HostDocArrival): PmNode => {
+        switch (arrival) {
+            case 'handedOver':
+                return getView().state.doc;
+            case 'retried':
+                return composedFrom;
+        }
+    };
+
+    const applyDoc = (doc: RteDocumentOf, arrival: HostDocArrival): void => {
         rootExtras = rootExtrasOf(doc);
 
         const view = getView();
         const next = toEngineDocument(doc, schema);
+        const { transaction, keepsComposed } = layerHostChange({ state: view.state, base: baseFor(arrival), next });
 
-        // Drafts (an inline still being made) are in no document the host holds; an echo of what is there leaves them alone.
-        if (!withoutDrafts(next).eq(withoutDrafts(view.state.doc))) {
-            replaceChangedRange(view, next);
+        if (transaction !== null) {
+            transaction.setMeta(HOST_DOC, true);
+            forgetHistory(view, transaction);
+            view.dispatch(transaction);
+        }
+
+        // The host does not hold a document with the composed text in it, so it is reported instead of agreed.
+        if (keepsComposed && !withoutDrafts(view.state.doc).eq(withoutDrafts(next))) {
+            onDocApplied(doc);
+            report();
+
+            return;
         }
 
         record = recordAgreed(record, doc);
@@ -134,7 +246,7 @@ export const createHostSync = ({
                 holdDoc(doc);
                 break;
             case 'apply':
-                applyDoc(doc);
+                applyDoc(doc, arrival);
                 break;
         }
     };
@@ -157,9 +269,17 @@ export const createHostSync = ({
         onDocChange(emitted);
     };
 
+    const compositionStarted = (): void => {
+        // A held document is measured from before the first composition it waited through.
+        if (heldDocFrame === null) {
+            composedFrom = getView().state.doc;
+        }
+    };
+
     return {
         setDoc,
         report,
+        compositionStarted,
         document: () => toRteDocument(getView().state.doc, rootExtras),
         destroy: dropHeldDoc,
     };

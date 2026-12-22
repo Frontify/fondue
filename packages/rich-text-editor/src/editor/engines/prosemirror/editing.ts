@@ -144,6 +144,13 @@ const mount = ({
             return handlePasteIntoEmptyBlock(pasteView, event, slice);
         },
         handleDrop: (dropView, _event, slice) => parser.insertImportedItems(dropView, slice, 'drop'),
+        handleDOMEvents: {
+            compositionstart: () => {
+                hostSync.compositionStarted();
+
+                return false;
+            },
+        },
         state: EditorState.create({
             doc: toEngineDocument(initialDoc, schema),
             plugins: [
