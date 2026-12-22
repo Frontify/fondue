@@ -1532,8 +1532,8 @@ const mapTopLevel = (blocks: StoredChild[], context: ToLegacyContext): LegacyRic
 
         // Legacy stores a column break on the block before it, so one without such a block is dropped.
         if (block.type === 'columnBreak') {
-            report(context, 'lost-block', path);
-            endsInCheckList = false;
+            reportUndeclaredKeys(block, VOID_BLOCK_KEYS, { path, context });
+            report(context, 'dropped-column-break', path);
             index += 1;
             continue;
         }
@@ -1556,6 +1556,11 @@ const mapTopLevel = (blocks: StoredChild[], context: ToLegacyContext): LegacyRic
         }
     }
 
+    // The legacy editor draws no line to type in for an empty tree.
+    if (nodes.length === 0 && blocks.length > 0) {
+        nodes.push(createClosestBlock('topLevel', '', []));
+    }
+
     return nodes;
 };
 
@@ -1565,6 +1570,7 @@ const isParityDiagnostic = (
 ): diagnostic is LegacyRichTextParityDiagnostic => {
     switch (diagnostic.code) {
         case 'inactive-column-break':
+        case 'dropped-column-break':
             return true;
         case 'lost-block':
         case 'lost-inline':

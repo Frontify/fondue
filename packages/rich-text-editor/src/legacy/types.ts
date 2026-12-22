@@ -124,8 +124,9 @@ export type LegacyRichTextLostCode =
 /**
  * What a write changed in the same way legacy saves it, so the tree loses nothing legacy would keep:
  * - `inactive-column-break`: a column break past the column count, written as an inactive break.
+ * - `dropped-column-break`: a column break with no block right before it, which legacy has no place for, so it is left out.
  */
-export type LegacyRichTextParityCode = 'inactive-column-break';
+export type LegacyRichTextParityCode = 'inactive-column-break' | 'dropped-column-break';
 
 /** Why a write gave no tree: the value is not a document, or the tree would exceed a limit of the reader. */
 export type LegacyRichTextNotReversibleCode =

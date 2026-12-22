@@ -1,0 +1,5 @@
+{"rule": "write-column-break-orphan", "description": "write one empty paragraph for a document of column breaks only",
+"document": [{"type": "columnBreak"},
+    {"type": "columnBreak"}],
+"columns": 3, "written": [{"type": "p", "children": [{"text": ""}]}],
+"writeOutcome": "exact", "writeDiagnostics": [{"code": "dropped-column-break", "path": [0]}, {"code": "dropped-column-break", "path": [1]}]}

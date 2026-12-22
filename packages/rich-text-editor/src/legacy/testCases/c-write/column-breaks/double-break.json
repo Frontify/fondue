@@ -1,0 +1,8 @@
+{"rule": "write-column-break-orphan", "description": "drop the second of two column breaks in a row",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "columnBreak"},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"columns": 3, "written": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}],
+"writeOutcome": "exact", "writeDiagnostics": [{"code": "dropped-column-break", "path": [2]}]}
