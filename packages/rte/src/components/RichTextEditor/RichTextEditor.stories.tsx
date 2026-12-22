@@ -5,6 +5,21 @@ import { type ComponentProps } from 'react';
 
 import { SubscriptPlugin, SuperscriptPlugin } from '@components/RichTextEditor/Plugins/MarkPlugin';
 
+import { Position } from './components/EditorPositioningWrapper';
+import {
+    IPSUM,
+    checkboxValue,
+    customControlValues,
+    defaultValue,
+    htmlValue,
+    markdownText,
+    mentionValue,
+    mentionable,
+    nodesToSerialize,
+    orderedListValue,
+    unorderedListValue,
+    value,
+} from './helpers/exampleValues';
 import {
     AlignCenterPlugin,
     AlignJustifyPlugin,
@@ -42,21 +57,6 @@ import {
     UnorderedListPlugin,
 } from './Plugins';
 import { RichTextEditor as RichTextEditorComponent, type RichTextEditorProps } from './RichTextEditor';
-import { Position } from './components/EditorPositioningWrapper';
-import {
-    IPSUM,
-    checkboxValue,
-    customControlValues,
-    defaultValue,
-    htmlValue,
-    markdownText,
-    mentionValue,
-    mentionable,
-    nodesToSerialize,
-    orderedListValue,
-    unorderedListValue,
-    value,
-} from './helpers/exampleValues';
 import {
     MarkdownToSlate,
     type SerializeNodesToHtmlOptions,
@@ -172,6 +172,12 @@ FullyFledged.args = {
 export const EmptyEditor = RichTextEditorTemplate.bind({});
 EmptyEditor.args = {
     value: undefined,
+    plugins: allPlugins,
+};
+
+export const WithAccessibleName = RichTextEditorTemplate.bind({});
+WithAccessibleName.args = {
+    'aria-label': 'Description',
     plugins: allPlugins,
 };
 
