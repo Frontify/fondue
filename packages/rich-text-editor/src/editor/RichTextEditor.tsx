@@ -70,8 +70,8 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      * and clears the undo history when its content differs.
      * A host that changes the content on save, such as by normalizing it, clears the undo history on each save.
      * While text is being composed, it waits until the composition ends.
-     * The composed text survives only when the held document says what the document said before the composition;
-     * any other document wins. So a host that normalizes on save loses a word being composed,
+     * The composed text survives only when the held document says what the document said before the composition
+     * it arrived in; any other document wins. So a host that normalizes on save loses a word being composed,
      * and a normalized save that arrives after later keystrokes drops them.
      * Never mutate a document once passed.
      */

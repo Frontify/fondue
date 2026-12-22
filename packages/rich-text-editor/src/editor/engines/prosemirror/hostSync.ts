@@ -92,10 +92,12 @@ export const createHostSync = ({
     let rootExtras = rootExtrasOf(initialDoc);
     let heldDocFrame: number | null = null;
     let composedFrom = toEngineDocument(initialDoc, schema);
+    // What the document said before the composition the held value was handed over in.
+    let heldFrom = composedFrom;
 
     /** Whether `next` only repeats what the document said before the text composed since. */
     const isOutdatedByComposition = (next: PmNode, current: PmNode): boolean => {
-        const before = withoutDrafts(composedFrom);
+        const before = withoutDrafts(heldFrom);
 
         return withoutDrafts(next).eq(before) && !withoutDrafts(current).eq(before);
     };
@@ -148,6 +150,9 @@ export const createHostSync = ({
             case 'echo':
                 break;
             case 'wait':
+                heldFrom = composedFrom;
+                holdDoc(doc);
+                break;
             case 'keepWaiting':
                 holdDoc(doc);
                 break;
@@ -169,10 +174,7 @@ export const createHostSync = ({
     };
 
     const compositionStarted = (): void => {
-        // A held value was handed over against the document from before the earlier composition.
-        if (heldDocFrame === null) {
-            composedFrom = getView().state.doc;
-        }
+        composedFrom = getView().state.doc;
     };
 
     const report = (): void => {
