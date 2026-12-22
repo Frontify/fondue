@@ -3,6 +3,20 @@
 @use '../../../utilities/transitions.module.scss';
 @use '../../../utilities/sizeToken.module.scss';
 
+$fade-size: sizeToken.get(8);
+
+@property --scroll-area-top-fade {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --scroll-area-bottom-fade {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
 .root {
     height: 100%;
     width: 100%;
@@ -34,19 +48,15 @@
 
     // Fades the content itself, so it works on any background.
     &[data-show-shadow='true'] {
-        --scroll-area-fade-size: #{sizeToken.get(8)};
-        // The first layer fades the bottom edge, the second one the top edge.
-        // Both fades sit outside the visible area until the scroll animations move them in.
+        --scroll-area-fade-size: #{$fade-size};
+        // The first layer fades the top edge, the second one the bottom edge. Each fade grows from its edge.
         // Keep the shorthand: WebKit crashes when a script reads the computed `mask` of layers with uneven value lists.
         mask:
-            linear-gradient(to top, transparent, #000 var(--scroll-area-fade-size)) 0 0 / 100%
-                calc(100% + var(--scroll-area-fade-size)) no-repeat intersect,
-            linear-gradient(to bottom, transparent, #000 var(--scroll-area-fade-size)) 0
-                calc(-1 * var(--scroll-area-fade-size)) / 100% calc(100% + var(--scroll-area-fade-size)) no-repeat
-                intersect;
+            linear-gradient(to bottom, transparent, #000 var(--scroll-area-top-fade)) intersect,
+            linear-gradient(to top, transparent, #000 var(--scroll-area-bottom-fade)) intersect;
         animation:
-            hide-bottom-fade-at-end 1ms linear both,
-            show-top-fade-after-start 1ms linear both;
+            shrink-bottom-fade-at-end 1ms linear both,
+            grow-top-fade-after-start 1ms linear both;
         // These must follow the `animation` shorthand, which resets them.
         animation-timeline: scroll(self y);
         animation-range:
@@ -69,31 +79,24 @@
     }
 }
 
-@keyframes hide-bottom-fade-at-end {
+// Firefox animates `var()` keyframe values discretely, so the keyframes use the length itself.
+@keyframes shrink-bottom-fade-at-end {
     from {
-        mask-size:
-            100% 100%,
-            100% calc(100% + var(--scroll-area-fade-size));
+        --scroll-area-bottom-fade: #{$fade-size};
     }
 
     to {
-        mask-size:
-            100% calc(100% + var(--scroll-area-fade-size)),
-            100% calc(100% + var(--scroll-area-fade-size));
+        --scroll-area-bottom-fade: 0px;
     }
 }
 
-@keyframes show-top-fade-after-start {
+@keyframes grow-top-fade-after-start {
     from {
-        mask-position:
-            0 0,
-            0 calc(-1 * var(--scroll-area-fade-size));
+        --scroll-area-top-fade: 0px;
     }
 
     to {
-        mask-position:
-            0 0,
-            0 0;
+        --scroll-area-top-fade: #{$fade-size};
     }
 }
 

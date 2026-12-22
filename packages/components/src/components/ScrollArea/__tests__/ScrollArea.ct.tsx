@@ -10,11 +10,19 @@ const SCROLLAREA_CONTENT_TEST_ID = 'fondue-scroll-area-content';
 const SCROLLAREA_SCROLLBAR_VERTICAL_TEST_ID = 'fondue-scroll-area-vertical-scrollbar';
 const SCROLLAREA_SCROLLBAR_HORIZONTAL_TEST_ID = 'fondue-scroll-area-horizontal-scrollbar';
 
-// The top and bottom offsets of the fades, in pixels. A hidden fade sits 32px outside the viewport.
-const readFadeOffsets = (element: HTMLElement) => {
-    const { maskPosition, maskSize } = getComputedStyle(element);
-    const readPixels = (value = '') => Math.abs(Number(/(-?[\d.]+)px\)?$/.exec(value.trim())?.[1] ?? 0));
-    return { top: readPixels(maskPosition.split(',')[1]), bottom: readPixels(maskSize.split(',')[0]) };
+// Matches the length of the opaque stop in each gradient layer of the computed mask.
+const FADE_LENGTH_PATTERN = /rgb\(0, 0, 0\) (-?[\d.]+)px/g;
+const TRANSPARENT_EDGE_GRADIENT_PATTERN =
+    /linear-gradient\((to (top|bottom), )?rgba\(0, 0, 0, 0\), rgb\(0, 0, 0\) [\d.]+px\)/g;
+const UNOFFSET_MASK_POSITION = '0% 0%, 0% 0%';
+
+const readMaskImage = (element: HTMLElement) => getComputedStyle(element).maskImage;
+
+// The length in pixels of the top fade (first layer) and the bottom fade (second layer).
+const parseFadeLengths = (maskImage: string) => {
+    const lengths = [...maskImage.matchAll(FADE_LENGTH_PATTERN)];
+    const [top, bottom] = lengths.map(([, length]) => Number(length));
+    return { top, bottom };
 };
 
 test('renders with default props', async ({ mount }) => {
@@ -415,20 +423,41 @@ test('should fade each edge only while there is more content in that direction',
     );
     const viewport = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
 
-    for (const { scrollTop, offsets } of [
-        { scrollTop: 0, offsets: { top: 32, bottom: 0 } },
-        { scrollTop: 16, offsets: { top: 16, bottom: 0 } },
-        { scrollTop: 300, offsets: { top: 0, bottom: 0 } },
-        { scrollTop: 700, offsets: { top: 0, bottom: 32 } },
-        { scrollTop: 0, offsets: { top: 32, bottom: 0 } },
+    for (const { scrollTop, lengths } of [
+        { scrollTop: 0, lengths: { top: 0, bottom: 32 } },
+        { scrollTop: 16, lengths: { top: 16, bottom: 32 } },
+        { scrollTop: 300, lengths: { top: 32, bottom: 32 } },
+        { scrollTop: 684, lengths: { top: 32, bottom: 16 } },
+        { scrollTop: 700, lengths: { top: 32, bottom: 0 } },
+        { scrollTop: 0, lengths: { top: 0, bottom: 32 } },
     ]) {
         await viewport.evaluate((element, top) => {
             element.scrollTop = top;
         }, scrollTop);
         await expect(async () => {
-            expect(await viewport.evaluate(readFadeOffsets)).toEqual(offsets);
+            expect(parseFadeLengths(await viewport.evaluate(readMaskImage))).toEqual(lengths);
         }).toPass({ timeout: 5000 });
     }
+});
+
+test('should keep each fade fully transparent at its edge', async ({ mount }) => {
+    const wrapper = await mount(
+        <ScrollArea maxHeight="300px" showShadow data-test-id={SCROLLAREA_ROOT_TEST_ID}>
+            <div style={{ height: '1000px' }}>Scrollable content</div>
+        </ScrollArea>,
+    );
+    const viewport = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
+
+    await viewport.evaluate((element) => {
+        element.scrollTop = 16;
+    });
+
+    await expect(async () => {
+        const maskImage = await viewport.evaluate(readMaskImage);
+        const maskPosition = await viewport.evaluate((element) => getComputedStyle(element).maskPosition);
+        expect(maskImage.match(TRANSPARENT_EDGE_GRADIENT_PATTERN)).toHaveLength(2);
+        expect(maskPosition).toBe(UNOFFSET_MASK_POSITION);
+    }).toPass({ timeout: 5000 });
 });
 
 test('should fade the content only once it overflows', async ({ mount }) => {
@@ -442,14 +471,14 @@ test('should fade the content only once it overflows', async ({ mount }) => {
     const viewport = wrapper.getByTestId(SCROLLAREA_VIEWPORT_TEST_ID);
 
     await expect(async () => {
-        expect(await viewport.evaluate(readFadeOffsets)).toEqual({ top: 32, bottom: 32 });
+        expect(parseFadeLengths(await viewport.evaluate(readMaskImage))).toEqual({ top: 0, bottom: 0 });
     }).toPass({ timeout: 5000 });
 
     await wrapper.getByTestId(SCROLLAREA_CONTENT_TEST_ID).evaluate((element) => {
         element.style.height = '1000px';
     });
     await expect(async () => {
-        expect(await viewport.evaluate(readFadeOffsets)).toEqual({ top: 32, bottom: 0 });
+        expect(parseFadeLengths(await viewport.evaluate(readMaskImage))).toEqual({ top: 0, bottom: 32 });
     }).toPass({ timeout: 5000 });
 });
 
