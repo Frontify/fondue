@@ -7,7 +7,6 @@ import { type Translate, useTranslate } from '#/ui/translation';
 
 import { AnchoredPopup } from '../../shared/components/AnchoredPopup';
 import { isCompositionKey } from '../../shared/helpers/keys';
-import { OWN_FOCUS_LOOK } from '../../shared/helpers/ownFocusLook';
 import { storedKind } from '../helpers/display';
 import { isSafeImageSrc } from '../helpers/image';
 import { withoutControlCharacters } from '../helpers/text';
@@ -403,7 +402,7 @@ export const MentionDraft = ({
                 onKeyDown={onKeyDown}
                 onBlur={() => finish(() => onCancel(`${trigger}${query}`))}
                 className={styles.input}
-                {...OWN_FOCUS_LOOK}
+                data-show-focus-ring="false"
             />
             <span role="status" className={styles.visuallyHidden}>
                 {statusOf(phase, people, translate)}

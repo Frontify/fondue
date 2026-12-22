@@ -14,7 +14,6 @@ import {
 import { useTranslate } from '#/ui/translation';
 
 import { AnchoredPopup } from '../../shared/components/AnchoredPopup';
-import { OWN_FOCUS_LOOK } from '../../shared/helpers/ownFocusLook';
 import styles from '../emoji.module.scss';
 import { findByShortcode, searchEmojis, SHORTCODE_CHARACTERS } from '../helpers/search';
 import { type EmojiItem } from '../types';
@@ -165,7 +164,7 @@ export const EmojiDraft = ({
                 onKeyDown={onKeyDown}
                 onBlur={() => finish(() => onCancel(`${TRIGGER}${query}`))}
                 className={styles.input}
-                {...OWN_FOCUS_LOOK}
+                data-show-focus-ring="false"
             />
             <span role="status" className={styles.visuallyHidden}>
                 {status}

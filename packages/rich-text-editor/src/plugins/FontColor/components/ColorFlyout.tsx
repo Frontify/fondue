@@ -10,7 +10,6 @@ import { ToolbarButton } from '#/ui/ToolbarButton/ToolbarButton';
 import { TOOLBAR_ICON_SIZE } from '#/ui/toolbarIconSize';
 import { useTranslate } from '#/ui/translation';
 
-import { OWN_FOCUS_LOOK } from '../../shared/helpers/ownFocusLook';
 import { PREVENT_CLOSE_AUTO_FOCUS } from '../../shared/helpers/preventCloseAutoFocus';
 import {
     decodeStoredColor,
@@ -173,7 +172,7 @@ export const ColorFlyout = ({ selection, api, label, isActive }: ColorFlyoutProp
                                 className={styles.preset}
                                 style={{ background: color }}
                                 onClick={() => apply(decodeStoredColor(color))}
-                                {...OWN_FOCUS_LOOK}
+                                data-show-focus-ring="false"
                             />
                         ))}
                     </fieldset>
