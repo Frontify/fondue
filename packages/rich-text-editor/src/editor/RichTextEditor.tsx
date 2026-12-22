@@ -35,7 +35,7 @@ import { EditorErrorBoundary } from './components/EditorErrorBoundary';
 import { EditorFallback } from './components/EditorFallback';
 import { FloatingToolbar } from './components/FloatingToolbar';
 import { SlashMenu } from './components/SlashMenu';
-import { Toolbar, type ToolbarPlacement } from './components/Toolbar';
+import { isFloatingPlacement, Toolbar, type ToolbarPlacement } from './components/Toolbar';
 import { commandsOf, turnIntoCommands } from './helpers/blockCommands';
 import { useEditorHandle } from './hooks/useEditorHandle';
 import { useEditorStrings } from './hooks/useEditorStrings';
@@ -100,6 +100,9 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      *
      * `'top'` puts it in an always-visible row above the content.
      *
+     * `'bottom'` puts it in an always-visible row below the content, as in a
+     * comment box sent with Enter.
+     *
      * Either way it is one tab stop, moved through with the arrow keys,
      * reached from the text with Alt+F10 (the floating bar while text is
      * selected); Escape goes back to the text.
@@ -133,9 +136,9 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      */
     autoFocus?: FocusPosition;
     /**
-     * The most lines of body text the content shows before it scrolls inside
-     * the editor. The toolbar stays above the content, not scrolled. Unset, the
-     * content grows with the text.
+     * The most lines of body text the content shows before it scrolls inside the editor.
+     * The toolbar row stays outside the scrolled content, above or below it.
+     * Unset, the content grows with the text.
      */
     maxRows?: number;
     /** Shown while the document is empty, and given to assistive technology as the field's placeholder. */
@@ -401,7 +404,7 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
     // floating bar waits for the button to come up rather than chasing the pointer.
     const { isDragging, startDragging } = useMouseDrag();
 
-    const toolbarFloats = toolbarPlacement === 'floating';
+    const toolbarFloats = isFloatingPlacement(toolbarPlacement);
     // The floating bar holds Turn into (more than the built-in Text) and the
     // inline items; with neither there is no bar to draw.
     const hasToolbarContent = toolbarFloats
@@ -457,6 +460,20 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
         readonlyViewId = editableId;
     }
 
+    // The row sits where it is drawn in the DOM, so Tab reaches it in reading order.
+    let rowBeforeContent: ReactNode = null;
+    let rowAfterContent: ReactNode = null;
+    switch (toolbarPlacement) {
+        case 'top':
+            rowBeforeContent = toolbar;
+            break;
+        case 'bottom':
+            rowAfterContent = toolbar;
+            break;
+        case 'floating':
+            break;
+    }
+
     let bodyStyle: MaxRowsStyle | undefined;
     if (maxRows !== undefined) {
         bodyStyle = { [MAX_ROWS_PROPERTY]: String(maxRows) };
@@ -493,7 +510,7 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
                 data-max-rows={maxRows !== undefined}
                 style={bodyStyle}
             >
-                {toolbarFloats ? null : toolbar}
+                {rowBeforeContent}
                 {showsNewerVersionNotice ? (
                     <div ref={noticeRef} tabIndex={-1} className={styles.notice}>
                         <Notice variant="warning" emphasis="weak">
@@ -507,6 +524,7 @@ const Shell = <TBlock extends RteBlockNode = RteBlockNode>({
                 ) : (
                     <div ref={containerRef} className={styles.mount} />
                 )}
+                {rowAfterContent}
             </div>
             {showsFloatingToolbar ? (
                 <FloatingToolbar
