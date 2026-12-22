@@ -22,8 +22,8 @@ const CHECKBOX = 'input[type="checkbox"]';
 
 const PARAGRAPH = 'p';
 
-/** The checkbox's 4px margin and the gap token between it and the label, with room for rounding. */
-const GAP_TOLERANCE_PX = 16;
+/** The checkbox's 4px margin and the gap token, plus the half of a wrapped line's leftover room that centring puts before it, with room for rounding. */
+const GAP_TOLERANCE_PX = 18;
 
 /** The checkbox's 4px margin at the edge the group is aligned to, with room for rounding. */
 const EDGE_TOLERANCE_PX = 5;

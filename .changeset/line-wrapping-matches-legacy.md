@@ -4,4 +4,4 @@
 
 fix(RichTextEditor): wrap lines like the legacy editor
 
-Line wrapping in the editor and the renderer now matches the legacy editor on every host. The 1.0 view used to wrap one word earlier. Comments, themes, Markdown and settings already ship this style.
+A space at the end of a line no longer pushes the last word to the next line, so text in the editor and the renderer breaks as it does in the legacy editor. Spaces typed past the end of a full line now leave the caret at the edge of the line until the next character.
