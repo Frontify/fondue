@@ -1,0 +1,5 @@
+{"rule": "write-break-node-keys", "description": "report the keys of a column break that is left out",
+"document": [{"type": "columnBreak", "note": "x"},
+    {"type": "paragraph", "children": []}],
+"columns": 2, "written": [{"type": "p", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0]}, {"code": "dropped-column-break", "path": [0]}]}

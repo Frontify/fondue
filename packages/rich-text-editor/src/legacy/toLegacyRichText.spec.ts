@@ -5,10 +5,22 @@ import { describe, expect, it } from 'vitest';
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { MAX_COPIED_VALUES, MAX_DEPTH, MAX_DOCUMENT_BYTES, MAX_NODES, MAX_TEXT_LENGTH } from './limits';
 import { toLegacyRichText } from './toLegacyRichText';
-import { type ToLegacyRichTextResult } from './types';
+import {
+    type LegacyRichTextParityDiagnostic,
+    type LegacyRichTextTree,
+    type ToLegacyRichTextOptions,
+    type ToLegacyRichTextResult,
+} from './types';
 
 type StoredBlock = { type: string; [property: string]: unknown };
 type WrittenResult = Exclude<ToLegacyRichTextResult, { outcome: 'not-reversible' }>;
+type DroppedBreakCase = {
+    name: string;
+    blocks: StoredBlock[];
+    value: LegacyRichTextTree;
+    diagnostics: LegacyRichTextParityDiagnostic[];
+    rereadBlocks: StoredBlock[];
+};
 
 const VALID_DOCUMENT_REFUSED = 'A document with version 1 and a list of blocks was not reversible.';
 const LIST_ITEM_CONTENT_DEPTH = 3;
@@ -27,8 +39,8 @@ const ASCII_PADDING = 'a';
 const UTF8 = new TextEncoder();
 
 /** Writes the blocks as a valid document, which always gives a tree. */
-const toLegacy = (blocks: StoredBlock[]): WrittenResult => {
-    const result = toLegacyRichText({ version: 1, blocks });
+const toLegacy = (blocks: StoredBlock[], options?: ToLegacyRichTextOptions): WrittenResult => {
+    const result = toLegacyRichText({ version: 1, blocks }, options);
     if (result.outcome === 'not-reversible') {
         throw new Error(VALID_DOCUMENT_REFUSED);
     }
@@ -264,6 +276,99 @@ describe('toLegacyRichText kept column break', () => {
                 outcome: 'lossy',
                 value: [{ type: 'p', breakAfterColumn: 'active', children: [{ text: 'Lorem' }] }],
                 diagnostics: [{ code: 'lost-property', path: [0] }],
+            });
+        },
+    );
+});
+
+const DROPPED_BREAK_OPTIONS: ToLegacyRichTextOptions = { columns: 3 };
+const COLUMN_BREAK: StoredBlock = { type: 'columnBreak' };
+const LOREM = paragraph({ text: 'Lorem' });
+const IPSUM = paragraph({ text: 'ipsum' });
+const DOLOR = paragraph({ text: 'dolor' });
+const WRITTEN_IPSUM = { type: 'p', children: [{ text: 'ipsum' }] };
+const WRITTEN_DOLOR = { type: 'p', children: [{ text: 'dolor' }] };
+const WRITTEN_LOREM_WITH_BREAK = { type: 'p', breakAfterColumn: 'active', children: [{ text: 'Lorem' }] };
+const WRITTEN_IPSUM_WITH_BREAK = { type: 'p', breakAfterColumn: 'active', children: [{ text: 'ipsum' }] };
+
+const droppedBreaksAt = (...indexes: number[]): LegacyRichTextParityDiagnostic[] => {
+    return indexes.map((index) => ({ code: 'dropped-column-break', path: [index] }));
+};
+
+const DROPPED_BREAK_CASES: DroppedBreakCase[] = [
+    {
+        name: 'a leading break',
+        blocks: [COLUMN_BREAK, IPSUM],
+        value: [WRITTEN_IPSUM],
+        diagnostics: droppedBreaksAt(0),
+        rereadBlocks: [IPSUM],
+    },
+    {
+        name: 'two breaks in a row between blocks',
+        blocks: [LOREM, COLUMN_BREAK, COLUMN_BREAK, DOLOR],
+        value: [WRITTEN_LOREM_WITH_BREAK, WRITTEN_DOLOR],
+        diagnostics: droppedBreaksAt(2),
+        rereadBlocks: [LOREM, COLUMN_BREAK, DOLOR],
+    },
+    {
+        name: 'several breaks in a row between blocks',
+        blocks: [LOREM, COLUMN_BREAK, COLUMN_BREAK, COLUMN_BREAK, DOLOR],
+        value: [WRITTEN_LOREM_WITH_BREAK, WRITTEN_DOLOR],
+        diagnostics: droppedBreaksAt(2, 3),
+        rereadBlocks: [LOREM, COLUMN_BREAK, DOLOR],
+    },
+    {
+        name: 'several breaks at the start',
+        blocks: [COLUMN_BREAK, COLUMN_BREAK, IPSUM],
+        value: [WRITTEN_IPSUM],
+        diagnostics: droppedBreaksAt(0, 1),
+        rereadBlocks: [IPSUM],
+    },
+    {
+        name: 'two breaks at the end',
+        blocks: [LOREM, COLUMN_BREAK, COLUMN_BREAK],
+        value: [WRITTEN_LOREM_WITH_BREAK],
+        diagnostics: droppedBreaksAt(2),
+        rereadBlocks: [LOREM, COLUMN_BREAK],
+    },
+    {
+        name: 'dropped breaks that do not count toward the maximum',
+        blocks: [COLUMN_BREAK, LOREM, COLUMN_BREAK, COLUMN_BREAK, IPSUM, COLUMN_BREAK, DOLOR],
+        value: [WRITTEN_LOREM_WITH_BREAK, WRITTEN_IPSUM_WITH_BREAK, WRITTEN_DOLOR],
+        diagnostics: droppedBreaksAt(0, 3),
+        rereadBlocks: [LOREM, COLUMN_BREAK, IPSUM, COLUMN_BREAK, DOLOR],
+    },
+    {
+        name: 'only a break',
+        blocks: [COLUMN_BREAK],
+        value: [],
+        diagnostics: droppedBreaksAt(0),
+        rereadBlocks: [],
+    },
+];
+
+describe('toLegacyRichText dropped column break', () => {
+    it.each(DROPPED_BREAK_CASES)('should leave out $name and stay exact', ({ blocks, value, diagnostics }) => {
+        const result = toLegacy(blocks, DROPPED_BREAK_OPTIONS);
+
+        expect(result).toStrictEqual({ outcome: 'exact', value, diagnostics });
+    });
+
+    it.each(DROPPED_BREAK_CASES)(
+        'should write a value for $name that reads and saves back cleanly',
+        ({ blocks, value, rereadBlocks }) => {
+            const written = toLegacy(blocks, DROPPED_BREAK_OPTIONS);
+            const reread = convertLegacyRichText(JSON.stringify(written.value), DROPPED_BREAK_OPTIONS);
+
+            expect(reread).toStrictEqual({
+                outcome: 'exact',
+                document: { version: 1, blocks: rereadBlocks },
+                diagnostics: [],
+            });
+            expect(toLegacy(rereadBlocks, DROPPED_BREAK_OPTIONS)).toStrictEqual({
+                outcome: 'exact',
+                value,
+                diagnostics: [],
             });
         },
     );
