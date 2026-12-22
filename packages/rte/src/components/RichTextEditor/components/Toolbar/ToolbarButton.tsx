@@ -15,7 +15,8 @@ const ToolbarButtonComponent = forwardRef<
         isDropdown?: boolean;
     }
 >(({ isDropdown, children, pressed, ...props }, ref) => {
-    const isToggle = typeof pressed === 'boolean' && !props['aria-haspopup'];
+    const hasPopup = props['aria-haspopup'] !== undefined && String(props['aria-haspopup']) !== 'false';
+    const isToggle = typeof pressed === 'boolean' && !hasPopup;
 
     return (
         <div className="tw-flex tw-items-center">

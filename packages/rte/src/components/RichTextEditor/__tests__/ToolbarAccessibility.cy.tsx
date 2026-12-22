@@ -6,9 +6,11 @@ import { Position } from '../components/EditorPositioningWrapper';
 import {
     BoldPlugin,
     BreakAfterPlugin,
+    CheckboxListPlugin,
     EmojiPlugin,
     FontColorPlugin,
     PluginComposer,
+    ResetFormattingPlugin,
     UnorderedListPlugin,
 } from '../Plugins';
 import { RichTextEditor } from '../RichTextEditor';
@@ -21,6 +23,8 @@ const BOLD_BUTTON = `[data-plugin-id=bold] ${TOOLBAR_BUTTON}`;
 const UNORDERED_LIST_BUTTON = `[data-plugin-id=ul] ${TOOLBAR_BUTTON}`;
 const EMOJI_BUTTON = `[data-plugin-id=emoji-plugin] ${TOOLBAR_BUTTON}`;
 const FONT_COLOR_BUTTON = `[data-plugin-id=font-color-plugin] ${TOOLBAR_BUTTON}`;
+const CHECKBOX_LIST_BUTTON = `[data-plugin-id=checkbox-item] ${TOOLBAR_BUTTON}`;
+const RESET_FORMATTING_BUTTON = `[data-plugin-id=reset-formatting-plugin] ${TOOLBAR_BUTTON}`;
 const COLUMN_BREAK_BUTTON = `[data-plugin-id=break-after-plugin] ${TOOLBAR_BUTTON}`;
 
 const twoParagraphs = JSON.stringify([
@@ -135,5 +139,28 @@ describe('Toolbar accessibility', () => {
 
         cy.get(`${TOOLBAR} ${TOOLBAR_BUTTON}`).eq(1).should('have.focus').and('have.attr', 'tabindex', '0');
         cy.get(`${TOOLBAR} ${TOOLBAR_BUTTON}[tabindex="0"]`).should('have.length', 1);
+    });
+
+    it('toggles the checkbox list from the keyboard', () => {
+        const plugins = new PluginComposer().setPlugin([new CheckboxListPlugin()]);
+        cy.mount(<RichTextEditor position={Position.TOP} plugins={plugins} value={twoParagraphs} />);
+
+        paragraph('first').click();
+        cy.get(CHECKBOX_LIST_BUTTON).should('have.attr', 'aria-pressed', 'false').focus();
+        cy.realPress('Enter');
+
+        cy.get(CHECKBOX_LIST_BUTTON).should('have.attr', 'aria-pressed', 'true');
+    });
+
+    it('clears formatting from the keyboard', () => {
+        const plugins = new PluginComposer().setPlugin([new BoldPlugin(), new ResetFormattingPlugin()]);
+        cy.mount(<RichTextEditor position={Position.TOP} plugins={plugins} value={plainAndBoldParagraphs} />);
+
+        paragraph('strong').dblclick();
+        cy.get(BOLD_BUTTON).should('have.attr', 'aria-pressed', 'true');
+        cy.get(RESET_FORMATTING_BUTTON).focus();
+        cy.realPress('Enter');
+
+        cy.get(BOLD_BUTTON).should('have.attr', 'aria-pressed', 'false');
     });
 });
