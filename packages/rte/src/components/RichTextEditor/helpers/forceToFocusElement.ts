@@ -27,21 +27,13 @@ export const forceToFocusNextElement = (event: KeyboardEvent, forwards: boolean)
     }
     event.preventDefault();
     const focusableElements = Array.from(document.querySelectorAll<HTMLElement>(TABBABLE_ELEMENTS)).filter(
-        isElementVisible,
+        (element) => isElementVisible(element) && !isEditableContent(element),
     );
     const currentElement = document.activeElement;
     const currentIndex = focusableElements.findIndex((element) => element === currentElement);
-    const step = forwards ? 1 : -1;
-    const count = focusableElements.length;
-
-    for (let offset = 1; offset <= count; offset++) {
-        const index = (((currentIndex + step * offset) % count) + count) % count;
-        const candidate = focusableElements[index];
-        candidate.focus();
-        if (candidate !== currentElement && candidate.contains(document.activeElement)) {
-            return;
-        }
-    }
+    const indexOfNextFocus =
+        (forwards ? currentIndex + 1 : currentIndex - 1 + focusableElements.length) % focusableElements.length;
+    focusableElements[indexOfNextFocus]?.focus();
 };
 
 const isElementVisible = (element: HTMLElement) => {
@@ -55,3 +47,6 @@ const isElementVisible = (element: HTMLElement) => {
     }
     return true;
 };
+
+const isEditableContent = (element: HTMLElement) =>
+    element.parentElement?.closest('[contenteditable]')?.getAttribute('contenteditable') === 'true';
