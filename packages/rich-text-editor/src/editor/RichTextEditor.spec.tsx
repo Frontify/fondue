@@ -1144,7 +1144,7 @@ describe('the toolbar from the keyboard', () => {
         press(window.document.activeElement as Element, 'Escape');
     };
 
-    describe.each(['top', 'floating'] as const)('with the %s toolbar, asked for again', (placement) => {
+    describe.each(['top', 'bottom', 'floating'] as const)('with the %s toolbar, asked for again', (placement) => {
         const start = (): { editable: HTMLElement; rerender: () => void } => {
             const element = (label: string): ReactNode => (
                 <RichTextEditor
@@ -1186,6 +1186,79 @@ describe('the toolbar from the keyboard', () => {
             rerender();
 
             expect(window.document.activeElement).toBe(editable);
+        });
+    });
+
+    describe('the bottom toolbar row', () => {
+        it('is drawn after the content, outside the editable', () => {
+            const { container, ready } = mount(() => (
+                <RichTextEditor value={paragraph('text')} plugins={plugins} toolbarPlacement="bottom" />
+            ));
+            ready();
+            const editable = editableIn(container);
+            const toolbar = toolbarIn(container);
+
+            const body = editable.parentElement?.parentElement;
+
+            expect(toolbar.getAttribute('data-placement')).toBe('bottom');
+            expect(toolbar.parentElement).toBe(body);
+            expect(toolbar.getAttribute('aria-controls')).toBe(editable.id);
+            expect(tabStops(toolbar)).toEqual(['Bold']);
+            expect(editable.contains(toolbar)).toBe(false);
+            expect(editable.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        });
+
+        it('takes focus on its first control from the text with Alt+F10', () => {
+            const { container, ready } = mount(() => (
+                <RichTextEditor value={paragraph('text')} plugins={plugins} toolbarPlacement="bottom" />
+            ));
+            ready();
+            const editable = editableIn(container);
+            act(() => editable.focus());
+
+            press(editable, 'F10', { altKey: true });
+
+            expect(focusedLabel()).toBe('Bold');
+        });
+
+        it('goes away when the editor turns readonly', () => {
+            const { container, rerender, ready } = mount(() => (
+                <RichTextEditor value={paragraph('text')} plugins={plugins} toolbarPlacement="bottom" />
+            ));
+            ready();
+            expect(container.querySelector('[role="toolbar"]')).not.toBeNull();
+
+            rerender(<RichTextEditor value={paragraph('text')} plugins={plugins} toolbarPlacement="bottom" readonly />);
+
+            expect(container.querySelector('[role="toolbar"]')).toBeNull();
+        });
+
+        it('is not drawn without the editor UI', () => {
+            const { container, ready } = mount(() => (
+                <RichTextEditor
+                    value={paragraph('text')}
+                    plugins={plugins}
+                    toolbarPlacement="bottom"
+                    showEditor={false}
+                />
+            ));
+            ready();
+
+            expect(container.querySelector('[role="toolbar"]')).toBeNull();
+        });
+
+        it('stays outside the scrolled content with maxRows, after it', () => {
+            const { container, ready } = mount(() => (
+                <RichTextEditor value={paragraph('text')} plugins={plugins} toolbarPlacement="bottom" maxRows={3} />
+            ));
+            ready();
+            const body = container.querySelector<HTMLElement>('[data-max-rows="true"]');
+            const toolbar = toolbarIn(container);
+            const mountElement = editableIn(container).parentElement;
+
+            expect(toolbar.parentElement).toBe(body);
+            expect(mountElement?.contains(toolbar)).toBe(false);
+            expect(body?.lastElementChild).toBe(toolbar);
         });
     });
 

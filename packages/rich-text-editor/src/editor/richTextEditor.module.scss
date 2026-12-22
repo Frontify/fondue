@@ -5,7 +5,7 @@
 //
 // No frame: no border, background, shadow or inset around the editor. The
 // editor is its content; a host that wants a field draws the box around it.
-// One exception: the sticky top toolbar paints the surface colour, so text scrolled under it stays hidden.
+// One exception: the sticky top and bottom toolbar rows paint the surface colour, so text scrolled under them stays hidden.
 
 // 4px shorter than the toolbar's small Button, as the design draws it.
 $separator-size: 1.25rem;
@@ -22,7 +22,7 @@ $focus-outline-reach: calc(2px + var(--border-width-default));
 }
 
 /**
- * The top toolbar, the notice and the content. Its own stacking context keeps
+ * The toolbar row above or below, the notice and the content. Its own stacking context keeps
  * the toolbar's z-index inside the editor: it lifts the toolbar over the text
  * scrolling under it, but not over the page's menus and flyouts, which leave
  * `z-index` unset and rely on coming later in the page.
@@ -31,7 +31,7 @@ $focus-outline-reach: calc(2px + var(--border-width-default));
     isolation: isolate;
 }
 
-/** With `maxRows`, the content scrolls below the toolbar; `lh` here is the document's line height. */
+/** With `maxRows`, the content scrolls apart from the toolbar row; `lh` here is the document's line height. */
 .body[data-max-rows='true'] .content {
     // Room for a focus outline at the edge, taken back by the margin.
     box-sizing: content-box;
@@ -41,7 +41,7 @@ $focus-outline-reach: calc(2px + var(--border-width-default));
     overflow-y: auto;
 }
 
-/** Why the content cannot be edited, kept off its first line like the toolbar. */
+/** Why the content cannot be edited, kept off its first line like the top toolbar. */
 .notice {
     margin-bottom: var(--spacing-x-small);
 }
@@ -56,20 +56,28 @@ $focus-outline-reach: calc(2px + var(--border-width-default));
     padding: var(--spacing-xx-small);
 
     /**
-     * One row above the content that stays in view while the content scrolls,
-     * lined up with the text's left edge rather than inset into a strip; the
-     * space below keeps it off the first line.
+     * One row above or below the content that stays in view while the content
+     * scrolls, lined up with the text's left edge rather than inset into a
+     * strip; the space between it and the content keeps it off the nearest line.
      */
-    &[data-placement='top'] {
+    &:is([data-placement='top'], [data-placement='bottom']) {
         position: sticky;
-        inset-block-start: 0;
         z-index: 1;
         flex-wrap: nowrap;
         // Its slots must not widen a grid or flex parent; the fit moves what does not fit behind More.
         contain: inline-size;
         padding: 0;
-        margin-bottom: var(--spacing-x-small);
         background-color: var(--color-surface-default);
+    }
+
+    &[data-placement='top'] {
+        inset-block-start: 0;
+        margin-bottom: var(--spacing-x-small);
+    }
+
+    &[data-placement='bottom'] {
+        inset-block-end: 0;
+        margin-top: var(--spacing-x-small);
     }
 
     /** A divider shows only between two sections that draw: one before it and one right after it. */
