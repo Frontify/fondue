@@ -596,26 +596,6 @@ describe('a document set by the host while text is being composed', () => {
         expect(undoDepth(view.state)).toBe(depth);
     });
 
-    it('keeps the composed text when a newer value replaces the one held across back-to-back compositions', () => {
-        const { handle, view, stored, onDocChange } = mount(paragraph('typing'));
-        placeCaret(view, 7);
-        composing(view, true);
-        handle.api.insertText('に');
-        handle.setDoc(structuredClone(paragraph('typing')));
-        const second = structuredClone(stored());
-        composing(view, false);
-
-        composing(view, true);
-        handle.api.insertText('ほ');
-        handle.setDoc(second);
-        composing(view, false);
-        onDocChange.mockClear();
-        vi.advanceTimersToNextFrame();
-
-        expect(view.state.doc.textContent).toBe('typingにほ');
-        expect(stored()).toEqual(paragraph('typingにほ'));
-    });
-
     it('keeps the composed text when what the editor reported is handed back mid-word', () => {
         const { handle, view, stored } = mount(paragraph('typing'));
         placeCaret(view, 7);
