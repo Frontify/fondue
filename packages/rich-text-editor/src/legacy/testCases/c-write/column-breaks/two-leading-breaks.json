@@ -1,0 +1,6 @@
+{"rule": "write-column-break-orphan", "description": "drop two column breaks before the first block",
+"document": [{"type": "columnBreak"},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"columns": 3, "written": [{"type": "p", "children": [{"text": "ipsum"}]}],
+"writeOutcome": "exact", "writeDiagnostics": [{"code": "dropped-column-break", "path": [0]}, {"code": "dropped-column-break", "path": [1]}]}
