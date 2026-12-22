@@ -2,7 +2,7 @@
 
 import { isHistoryTransaction } from 'prosemirror-history';
 import { type Node as PmNode } from 'prosemirror-model';
-import { Plugin } from 'prosemirror-state';
+import { Plugin, type Transaction } from 'prosemirror-state';
 
 import { EXTRA_ATTR } from './documentConversion';
 
@@ -22,6 +22,15 @@ const holdersByExtras = (doc: PmNode): Map<unknown, Holder[]> => {
         return !node.isTextblock;
     });
     return holders;
+};
+
+/** Gives every block its own extras object: a host repeating or moving blocks shares one that no edit copied. */
+export const unshareExtras = (transaction: Transaction): void => {
+    for (const [, ...others] of holdersByExtras(transaction.doc).values()) {
+        for (const { node, pos } of others) {
+            transaction.setNodeAttribute(pos, EXTRA_ATTR, { ...node.attrs[EXTRA_ATTR] });
+        }
+    }
 };
 
 /** No text and no void content: the block Enter opens next to the one it cuts. Text nodes count as atoms. */

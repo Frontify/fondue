@@ -174,6 +174,20 @@ describe('the selection snapshot over a grid', () => {
     });
 });
 
+describe('a document set by the host over selected slots', () => {
+    it('leaves a caret when any selected slot changes, so typing keeps what the host sent', () => {
+        const editor = editorWith(plugins, [grid(band(slot('a1'), slot('b1')))]);
+        const { view } = editor;
+        const { doc } = view.state;
+        view.dispatch(view.state.tr.setSelection(slotSelection(doc, slotAt(doc, 'a1'), slotAt(doc, 'b1'))));
+
+        editor.editor.setDoc({ version: 1, blocks: [grid(band(slot('host'), slot('b1')))] });
+        editor.api.insertText('x');
+
+        expect(view.state.doc.textContent).toBe('hostb1x');
+    });
+});
+
 /** A slot holding a list of two items, the second reading `a1`. */
 const listSlot = () => ({
     type: 'slot',

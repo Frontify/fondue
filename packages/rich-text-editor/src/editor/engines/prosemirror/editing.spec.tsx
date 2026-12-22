@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 
 import { redo, undo, undoDepth } from 'prosemirror-history';
-import { TextSelection } from 'prosemirror-state';
+import { AllSelection, NodeSelection, TextSelection } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -280,6 +280,100 @@ describe('a document set by the host', () => {
             handle.setDoc(paragraphs('aaa'));
 
             expect(view.state.doc.textContent).toBe('aaa');
+        });
+    });
+
+    describe('that replaces what is selected', () => {
+        it('leaves a caret after it, so typing adds to what the host sent', () => {
+            const { handle, view } = mount(paragraph('mine'));
+            view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 5)));
+
+            handle.setDoc(paragraph('from the host'));
+            handle.api.insertText('x');
+
+            expect(view.state.doc.textContent).toBe('from the hostx');
+        });
+
+        it('leaves a caret after text added where the selection ends', () => {
+            const { handle, view } = mount(paragraph('mine'));
+            view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)));
+
+            handle.setDoc(paragraph('mine more'));
+            handle.api.insertText('x');
+
+            expect(view.state.doc.textContent).toBe('mine morex');
+        });
+
+        it('leaves a caret in text, not on a changed block that holds none', () => {
+            const widget = (size: number) => ({ type: 'widget', size });
+            const withWidget = (size: number): RteDocumentOf => ({
+                version: 1,
+                blocks: [...paragraphs('mine').blocks, widget(size)],
+            });
+            const { handle, view } = mount(withWidget(1));
+            view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 6)));
+
+            handle.setDoc(withWidget(2));
+            handle.api.insertText('x');
+
+            expect(handle.document().blocks).toEqual([...paragraphs('minex').blocks, widget(2)]);
+        });
+
+        it('keeps a selection the change does not touch', () => {
+            const { handle, view } = mount(paragraphs('one', 'two'));
+            view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 4)));
+
+            handle.setDoc(paragraphs('one', 'TWO!'));
+
+            expect(view.state.selection).toMatchObject({ from: 1, to: 4 });
+        });
+    });
+
+    describe('that repeats or moves blocks with keys no plugin declares', () => {
+        type NotedBlock = RteDocumentOf['blocks'][number] & { note?: string };
+
+        const noted = (text: string, note: string): NotedBlock => ({
+            type: PARAGRAPH,
+            note,
+            children: [{ text }],
+        });
+        const notesOf = (doc: RteDocumentOf) => doc.blocks.map((block: NotedBlock) => block.note);
+
+        it('keeps them on a block the host repeats, once the user types', () => {
+            const { handle, stored } = mount({
+                version: 1,
+                blocks: [noted('x', 'n'), ...paragraphs('tail').blocks],
+            });
+            handle.api.insertText('a');
+            const reported = stored();
+            const [first] = reported.blocks;
+            if (first === undefined) {
+                throw new Error('The editor has reported no block.');
+            }
+
+            handle.setDoc({ ...reported, blocks: [{ ...first }, ...reported.blocks] });
+            handle.api.insertText('b');
+
+            expect(notesOf(stored())).toEqual(['n', 'n', undefined]);
+        });
+
+        it('keeps them on every block when the host reorders equal ones, once the user types', () => {
+            const { handle, view, stored } = mount({
+                version: 1,
+                blocks: [noted('same', 'n'), noted('same', 'n'), noted('other', 'c')],
+            });
+            view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 13)));
+            handle.api.insertText('!');
+            const reported = stored();
+            const [first, second, third] = reported.blocks;
+            if (first === undefined || second === undefined || third === undefined) {
+                throw new Error('The editor has reported too few blocks.');
+            }
+
+            handle.setDoc({ ...reported, blocks: [second, third, first] });
+            handle.api.insertText('?');
+
+            expect(notesOf(stored())).toEqual(['n', 'c', 'n']);
         });
     });
 

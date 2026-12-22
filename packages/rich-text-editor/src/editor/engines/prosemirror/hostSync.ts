@@ -2,7 +2,7 @@
 
 import { history } from 'prosemirror-history';
 import { type Node as PmNode, type Schema } from 'prosemirror-model';
-import { type Transaction } from 'prosemirror-state';
+import { Selection, type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
 import { type RteDocumentOf } from '#/core';
@@ -10,6 +10,7 @@ import { type MountOptions } from '#/editor/port';
 
 import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOver, recordReport } from './hostRecord';
 import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
+import { unshareExtras } from './schema/extraAttributes';
 import { HOST_DOC } from './schema/transactionMeta';
 
 type HostSyncOptions = {
@@ -61,7 +62,24 @@ const replaceChangedRange = (view: EditorView, next: PmNode): void => {
         endB += overlap;
     }
 
+    const { selection } = view.state;
     const transaction = view.state.tr.replace(start, endA, next.slice(start, endB));
+
+    // A selection of grid cells has one range per cell, and `from`/`to` cover only the first.
+    const touchesChange = selection.ranges.some(({ $from, $to }) => $from.pos <= endA && $to.pos >= start);
+
+    // Typing replaces what is selected, which must not be what the host just sent.
+    if (!selection.empty && touchesChange) {
+        const end = transaction.doc.resolve(transaction.mapping.map(selection.to));
+        // Text only: a selected block without any would be replaced too.
+        const caret = Selection.findFrom(end, -1, true) ?? Selection.findFrom(end, 1, true);
+
+        if (caret !== null) {
+            transaction.setSelection(caret);
+        }
+    }
+
+    unshareExtras(transaction);
     transaction.setMeta(HOST_DOC, true);
     forgetHistory(view, transaction);
     view.dispatch(transaction);
