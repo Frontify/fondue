@@ -15,12 +15,7 @@ export type HostRecord = {
     supersededThrough: number;
 };
 
-export type HostDocAction =
-    | { kind: 'unchanged' }
-    | { kind: 'echo'; order: number }
-    | { kind: 'wait' }
-    | { kind: 'keepWaiting' }
-    | { kind: 'apply' };
+export type HostDocAction = { kind: 'unchanged' } | { kind: 'echo'; order: number } | { kind: 'apply' };
 
 export const createHostRecord = (initialDoc: RteDocumentOf): HostRecord => ({
     agreed: initialDoc,
@@ -28,34 +23,20 @@ export const createHostRecord = (initialDoc: RteDocumentOf): HostRecord => ({
     supersededThrough: 0,
 });
 
-/** Whether the host just handed `doc` over or it was held and is being tried again. */
-export type HostDocArrival = 'handedOver' | 'retried';
-
 export type HostDocActionParams = {
     record: Readonly<HostRecord>;
     doc: RteDocumentOf;
     /** The order `doc` was reported in, when the editor reported it. */
     reportOrder: number | undefined;
-    composing: boolean;
-    arrival: HostDocArrival;
 };
 
-export const hostDocAction = ({ record, doc, reportOrder, composing, arrival }: HostDocActionParams): HostDocAction => {
+export const hostDocAction = ({ record, doc, reportOrder }: HostDocActionParams): HostDocAction => {
     if (doc === record.agreed) {
         return { kind: 'unchanged' };
     }
 
     if (reportOrder !== undefined && reportOrder > record.supersededThrough) {
         return { kind: 'echo', order: reportOrder };
-    }
-
-    // Replacing text mid-composition breaks the word being composed, so the change waits for it to end.
-    if (composing && arrival === 'retried') {
-        return { kind: 'keepWaiting' };
-    }
-
-    if (composing) {
-        return { kind: 'wait' };
     }
 
     return { kind: 'apply' };
@@ -68,29 +49,13 @@ export const recordReport = (record: HostRecord): HostRecord => ({
     agreed: null,
 });
 
-const recordEcho = (record: HostRecord, order: number): HostRecord => ({ ...record, supersededThrough: order });
+export const recordEcho = (record: HostRecord, order: number): HostRecord => ({ ...record, supersededThrough: order });
 
 /** The host now holds a document of its own, newer than everything reported so far. */
-const recordHandOver = (record: HostRecord): HostRecord => ({
+export const recordHandOver = (record: HostRecord): HostRecord => ({
     ...record,
     supersededThrough: record.reportCount,
 });
-
-/** The record after the action: an echo is overtaken, and a held or applied document means the host now holds one of its own. */
-export const recordForAction = (record: HostRecord, action: HostDocAction): HostRecord => {
-    switch (action.kind) {
-        case 'unchanged':
-            return record;
-        case 'echo':
-            return recordEcho(record, action.order);
-        case 'wait':
-            return recordHandOver(record);
-        case 'keepWaiting':
-            return record;
-        case 'apply':
-            return recordHandOver(record);
-    }
-};
 
 /** The editor holds `doc`, handed over by the host, unedited. */
 export const recordAgreed = (record: HostRecord, doc: RteDocumentOf): HostRecord => ({ ...record, agreed: doc });

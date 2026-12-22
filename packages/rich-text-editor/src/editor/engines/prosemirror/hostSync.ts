@@ -8,14 +8,7 @@ import { type EditorView } from 'prosemirror-view';
 import { type RteDocumentOf } from '#/core';
 import { type MountOptions } from '#/editor/port';
 
-import {
-    createHostRecord,
-    type HostDocArrival,
-    hostDocAction,
-    recordAgreed,
-    recordForAction,
-    recordReport,
-} from './hostRecord';
+import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOver, recordReport } from './hostRecord';
 import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
 import { HOST_DOC } from './schema/transactionMeta';
 
@@ -28,12 +21,11 @@ type HostSyncOptions = {
 };
 
 type HostSync = {
-    /** Takes a document the host hands over: applies it, holds it while text is composed, or ignores an echo. */
+    /** Takes a document the host hands over: applies it or ignores an echo. */
     setDoc: (doc: RteDocumentOf) => void;
     /** Builds the document for an edit the user made, records it as reported and hands it to the host. */
     report: () => void;
     document: () => RteDocumentOf;
-    destroy: () => void;
 };
 
 /** Makes the transaction leave the undo history empty, so undo never reaches back over a host change. */
@@ -75,7 +67,7 @@ const replaceChangedRange = (view: EditorView, next: PmNode): void => {
     view.dispatch(transaction);
 };
 
-/** The value protocol between the host and the view: what was reported, what the host handed back, and when to apply it. */
+/** The value protocol between the host and the view: what was reported and what the host handed back. */
 export const createHostSync = ({
     getView,
     schema,
@@ -88,7 +80,6 @@ export const createHostSync = ({
     const reportOrders = new WeakMap<RteDocumentOf, number>();
     // The document's own undeclared keys: only the host changes them, so they live here, not in the engine document.
     let rootExtras = rootExtrasOf(initialDoc);
-    let heldDocFrame: number | null = null;
 
     const applyDoc = (doc: RteDocumentOf): void => {
         rootExtras = rootExtrasOf(doc);
@@ -105,49 +96,20 @@ export const createHostSync = ({
         onDocApplied(doc);
     };
 
-    const dropHeldDoc = (): void => {
-        if (heldDocFrame !== null) {
-            cancelAnimationFrame(heldDocFrame);
-            heldDocFrame = null;
-        }
-    };
-
-    const decideDoc = (doc: RteDocumentOf, arrival: HostDocArrival): void => {
-        // The newest document the host hands over wins, so one still held is dropped whatever this one is.
-        dropHeldDoc();
-
-        const action = hostDocAction({
-            record,
-            doc,
-            reportOrder: reportOrders.get(doc),
-            composing: getView().composing,
-            arrival,
-        });
-        record = recordForAction(record, action);
+    const setDoc = (doc: RteDocumentOf): void => {
+        const action = hostDocAction({ record, doc, reportOrder: reportOrders.get(doc) });
 
         switch (action.kind) {
             case 'unchanged':
+                return;
             case 'echo':
-                break;
-            case 'wait':
-            case 'keepWaiting':
-                holdDoc(doc);
-                break;
+                record = recordEcho(record, action.order);
+                return;
             case 'apply':
+                record = recordHandOver(record);
                 applyDoc(doc);
                 break;
         }
-    };
-
-    const holdDoc = (doc: RteDocumentOf): void => {
-        heldDocFrame = requestAnimationFrame(() => {
-            heldDocFrame = null;
-            decideDoc(doc, 'retried');
-        });
-    };
-
-    const setDoc = (doc: RteDocumentOf): void => {
-        decideDoc(doc, 'handedOver');
     };
 
     const report = (): void => {
@@ -161,6 +123,5 @@ export const createHostSync = ({
         setDoc,
         report,
         document: () => toRteDocument(getView().state.doc, rootExtras),
-        destroy: dropHeldDoc,
     };
 };

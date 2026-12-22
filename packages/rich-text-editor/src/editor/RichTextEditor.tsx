@@ -69,8 +69,8 @@ export type EditorShellProps<TBlock extends RteBlockNode = RteBlockNode> = {
      * Any other document replaces only what differs, so a caret outside the change stays put,
      * and clears the undo history when its content differs.
      * A host that changes the content on save, such as by normalizing it, clears the undo history on each save.
-     * While text is being composed, it waits until the composition ends.
-     * The held document then replaces what was composed while it waited, unless the host handed that back first.
+     * A value that lacks a word being composed removes it,
+     * and a normalized value that arrives after later keystrokes drops them.
      * Never mutate a document once passed.
      */
     value?: RteDocumentOf<TBlock>;

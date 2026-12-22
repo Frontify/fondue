@@ -5,7 +5,7 @@
 import { redo, undo, undoDepth } from 'prosemirror-history';
 import { TextSelection } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
     ANY_LIST,
@@ -25,9 +25,6 @@ import { type MountOptions } from '#/editor/port';
 import { mountEditorForTests } from './editing';
 import { toEngineDocument } from './schema/documentConversion';
 import { destroyEditors, editorWith } from './testing/testEditor';
-
-const COMPOSITION_START = 'compositionstart';
-const COMPOSITION_END = 'compositionend';
 
 /**
  * The controlled-`value` protocol: a host hands back the document it was given,
@@ -144,10 +141,12 @@ const checkablePlugin: RtePlugin = definePlugin({
     }),
 });
 
-const paragraph = (text: string): RteDocumentOf => ({
+const paragraphs = (...texts: string[]): RteDocumentOf => ({
     version: 1,
-    blocks: [{ type: PARAGRAPH, children: [{ text }] }],
+    blocks: texts.map((text) => ({ type: PARAGRAPH, children: [{ text }] })),
 });
+
+const paragraph = (text: string): RteDocumentOf => paragraphs(text);
 
 const mounted: { destroy(): void }[] = [];
 
@@ -227,10 +226,6 @@ describe('a document set by the host', () => {
     });
 
     describe('that changes one block', () => {
-        const paragraphs = (...texts: string[]): RteDocumentOf => ({
-            version: 1,
-            blocks: texts.map((text) => ({ type: PARAGRAPH, children: [{ text }] })),
-        });
         const caretAt = (view: EditorView) => ({
             block: view.state.selection.$from.parent.textContent,
             offset: view.state.selection.$from.parentOffset,
@@ -453,112 +448,87 @@ describe('a document set by the host', () => {
 });
 
 describe('a document set by the host while text is being composed', () => {
-    const composing = (view: EditorView, value: boolean): void => {
-        let phase = COMPOSITION_END;
-        if (value) {
-            phase = COMPOSITION_START;
-        }
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
-        view.dom.dispatchEvent(new CompositionEvent(phase, { bubbles: true }));
+    /** Composes a word at `caret`, running `meanwhile` before the composition ends. */
+    const composeAt = async (
+        { handle, view }: ReturnType<typeof mount>,
+        caret: number,
+        meanwhile: () => void,
+    ): Promise<void> => {
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, caret)));
+        view.dom.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+        handle.api.insertText('に');
+        meanwhile();
+        view.dom.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+        await nextFrame();
+        await nextFrame();
     };
-    const FRAME_TIMERS = ['requestAnimationFrame', 'cancelAnimationFrame'] as const;
 
-    beforeEach(() => {
-        vi.useFakeTimers({ toFake: [...FRAME_TIMERS] });
+    it('keeps the composed text when the host hands back a copy of what the editor reported', async () => {
+        const editor = mount(paragraph('typing'));
+        const { handle, stored } = editor;
+
+        await composeAt(editor, 7, () => {
+            handle.setDoc(structuredClone(stored()));
+            handle.api.insertText('ほ');
+        });
+
+        expect(handle.document()).toEqual(paragraph('typingにほ'));
+        expect(stored()).toEqual(paragraph('typingにほ'));
     });
 
-    afterEach(() => {
-        vi.useRealTimers();
+    it('keeps a new value and what is typed over it when the host hands that report back', async () => {
+        const editor = mount(paragraph('typing'));
+        const { handle, stored } = editor;
+
+        await composeAt(editor, 7, () => {
+            handle.setDoc(paragraph('V'));
+            handle.api.insertText('ほ');
+            handle.setDoc(stored());
+        });
+
+        expect(handle.document()).toEqual(paragraph('Vほ'));
+        expect(stored()).toEqual(paragraph('Vほ'));
     });
 
-    it('waits for the composition to end, then applies the latest one', () => {
-        const { handle, view } = mount(paragraph('typing'));
-        composing(view, true);
+    it('replaces the composed word with a new value, and types on after it', async () => {
+        const editor = mount(paragraph('typing'));
+        const { handle, stored } = editor;
 
-        handle.setDoc(paragraph('first'));
-        handle.setDoc(paragraph('latest'));
-        vi.advanceTimersToNextFrame();
+        await composeAt(editor, 7, () => {
+            handle.setDoc(paragraph('V'));
+            handle.api.insertText('ほ');
+        });
 
-        expect(view.state.doc.textContent).toBe('typing');
-
-        composing(view, false);
-        vi.advanceTimersToNextFrame();
-
-        expect(view.state.doc.textContent).toBe('latest');
+        expect(handle.document()).toEqual(paragraph('Vほ'));
+        expect(stored()).toEqual(paragraph('Vほ'));
     });
 
-    it('drops a waiting one when the host hands back what the editor reported', () => {
-        const { handle, view, stored } = mount(paragraph('typing'));
-        handle.api.insertText('!');
-        const reported = stored();
-        composing(view, true);
+    it('removes a composed word the value lacks, though the value matches the first one', async () => {
+        const editor = mount(paragraph('typing'));
+        const { handle, stored } = editor;
 
-        handle.setDoc(paragraph('reset'));
-        handle.setDoc(reported);
-        composing(view, false);
-        vi.advanceTimersToNextFrame();
+        await composeAt(editor, 7, () => {
+            handle.setDoc(paragraph('typing'));
+            handle.api.insertText('ほ');
+        });
 
-        expect(view.state.doc.textContent).toBe('!typing');
+        expect(handle.document()).toEqual(paragraph('typingほ'));
+        expect(stored()).toEqual(paragraph('typingほ'));
     });
 
-    it('applies a reported document the host restores after one it handed over mid-composition', () => {
-        const { handle, view, stored } = mount(paragraph('typing'));
-        handle.api.insertText('a');
-        const restored = stored();
-        composing(view, true);
-        handle.api.insertText('b');
+    it('keeps the caret in its block when the value also changes another block', async () => {
+        const editor = mount(paragraphs('one', 'two'));
+        const { handle, stored } = editor;
 
-        handle.setDoc(paragraph('reset'));
-        handle.setDoc(restored);
-        composing(view, false);
-        vi.advanceTimersToNextFrame();
+        await composeAt(editor, 9, () => {
+            handle.setDoc(paragraphs('One', 'two'));
+            handle.api.insertText('ほ');
+        });
 
-        expect(view.state.doc.textContent).toBe('atyping');
-    });
-
-    it('treats what the editor reports while one waits as an echo when the host hands it back', () => {
-        const { handle, view, stored, onDocApplied } = mount(paragraph('typing'));
-        onDocApplied.mockClear();
-        composing(view, true);
-
-        handle.setDoc(paragraph('reset'));
-        handle.api.insertText('!');
-        const reported = stored();
-        vi.advanceTimersToNextFrame();
-        handle.setDoc(reported);
-        composing(view, false);
-        vi.advanceTimersToNextFrame();
-
-        expect(vi.getTimerCount()).toBe(0);
-        expect(onDocApplied).not.toHaveBeenCalled();
-        expect(view.state.doc.textContent).toBe('!typing');
-    });
-
-    it('applies the held value over a word composed while it waited', () => {
-        const { handle, view } = mount(paragraph('typing'));
-        composing(view, true);
-
-        handle.setDoc(paragraph('held'));
-        handle.api.insertText(' composed');
-        composing(view, false);
-        vi.advanceTimersToNextFrame();
-
-        const { from, to } = view.state.selection;
-
-        expect(view.state.doc.textContent).toBe('held');
-        expect(from).toBe(to);
-        expect(from).toBeLessThanOrEqual(view.state.doc.content.size);
-    });
-
-    it('drops a waiting one once the editor is destroyed', () => {
-        const { handle, view, live } = mount(paragraph('typing'));
-        composing(view, true);
-        handle.setDoc(paragraph('late'));
-        expect(vi.getTimerCount()).toBe(1);
-
-        live.destroy();
-
-        expect(vi.getTimerCount()).toBe(0);
+        expect(handle.document()).toEqual(paragraphs('One', 'twoほ'));
+        expect(stored()).toEqual(paragraphs('One', 'twoほ'));
     });
 });
 

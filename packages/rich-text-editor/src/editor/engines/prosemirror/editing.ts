@@ -213,7 +213,6 @@ const mount = ({
             editorView.setProps({ attributes: editableAttributes(next) });
         },
         destroy() {
-            hostSync.destroy();
             editorView.destroy();
         },
     };
