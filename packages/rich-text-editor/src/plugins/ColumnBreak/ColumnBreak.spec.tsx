@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { serializeToHtml } from '#/codecs';
 import { emptyDocument } from '#/core';
+
 import { columnBreakPlugin } from './ColumnBreak';
 import styles from './columnBreak.module.scss';
 

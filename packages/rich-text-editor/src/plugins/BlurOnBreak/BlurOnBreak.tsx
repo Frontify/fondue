@@ -8,7 +8,7 @@ const BLUR_ON_BREAK_STRINGS = Object.freeze({
 });
 
 /**
- * A new `onBreak` is seen only once the editor gets a new plugin list that holds it.
+ * Read once, when the editor mounts the plugin: a new `onBreak` from a later render is not seen.
  * Build the plugin once and read changing state, such as the text to save, through a ref.
  */
 export type BlurOnBreakPluginOptions = {

@@ -232,7 +232,6 @@ export const useEditorHandle = ({
 
     useEffect(() => {
         mountedRef.current?.setEditViews(registry);
-        mountedRef.current?.setHotkeys(registry.hotkeys);
     }, [registry]);
 
     useEffect(() => {

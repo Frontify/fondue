@@ -15,6 +15,7 @@ const MAXIMUM_REACHED = 'Already at the maximum number of columns';
 const NO_DESCRIPTION = '';
 const INSERT_HOTKEY = 'Control+Shift+Enter';
 const COLUMN_BREAK = '[data-column-break]';
+const COLUMNS_PROPERTY = '--rte-columns';
 const UNDO_HOTKEY = 'ControlOrMeta+z';
 const COMMAND_QUERY = '/column';
 const SELECT_LINE_HOTKEY = 'Shift+Home';
@@ -213,7 +214,7 @@ test.describe('with two columns', () => {
         await expect(button).toBeEnabled();
     });
 
-    test('the slash menu has a column break entry while one more fits',async ({ mount, page }) => {
+    test('the slash menu has a column break entry while one more fits', async ({ mount, page }) => {
         await mount(<ColumnBreakMaximumFrame columns={2} />);
         await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
         await page.keyboard.type(COMMAND_QUERY);
@@ -487,6 +488,27 @@ test.describe('with a new plugin list under the same ids', () => {
         await component.update(<ColumnBreakMaximumFrame columns={2} value={TWO_PARAGRAPHS} />);
 
         await expect(button).toBeEnabled();
+
+        await placeCaretInFirst(page, 0);
+        await page.keyboard.press(INSERT_HOTKEY);
+
+        await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+    });
+
+    test('the shortcut in the floating toolbar layout inserts a break once the columns go from 1 to 2', async ({
+        mount,
+        page,
+    }) => {
+        const component = await mount(
+            <ColumnBreakMaximumFrame columns={1} toolbarPlacement="floating" value={TWO_PARAGRAPHS} />,
+        );
+        const editable = page.getByRole('textbox');
+        await expect(editable).toHaveCSS(COLUMNS_PROPERTY, '1');
+        await component.update(
+            <ColumnBreakMaximumFrame columns={2} toolbarPlacement="floating" value={TWO_PARAGRAPHS} />,
+        );
+
+        await expect(editable).toHaveCSS(COLUMNS_PROPERTY, '2');
 
         await placeCaretInFirst(page, 0);
         await page.keyboard.press(INSERT_HOTKEY);

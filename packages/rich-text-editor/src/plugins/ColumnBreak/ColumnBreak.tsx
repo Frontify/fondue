@@ -10,6 +10,7 @@ import { translatedLabel, useTranslate } from '#/ui/translation';
 
 import styles from './columnBreak.module.scss';
 import { canInsertColumnBreak } from './helpers/activeColumnBreaks';
+import { COLUMNS_PROPERTY, readColumns } from './helpers/readColumns';
 
 /**
  * The void block this plugin adds, where the next column starts
@@ -112,7 +113,7 @@ export const columnBreakContent = ({
         // element; the options reach the stylesheet as custom properties.
         contentClassName: contentClassNameFor({ columns, collapse }),
         contentProperties: {
-            '--rte-columns': String(columns),
+            [COLUMNS_PROPERTY]: String(columns),
             '--rte-column-gap': gap,
         },
     });
@@ -210,7 +211,9 @@ export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) => {
             [COLUMN_BREAK_HOTKEY]: {
                 label: 'Column break',
                 run: (api) => {
-                    if (insertionOf(columns, api) === 'allowed') {
+                    // The editor keeps the hotkeys it mounted with, so only the page has the count of a later plugin list.
+                    const currentColumns = readColumns(document.activeElement) ?? columns;
+                    if (insertionOf(currentColumns, api) === 'allowed') {
                         api.blocks.insertAfter(COLUMN_BREAK);
                     }
 

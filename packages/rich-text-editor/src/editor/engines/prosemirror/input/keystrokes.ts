@@ -43,9 +43,6 @@ import {
 /** Adds a new line inside a block of code, where a feature's line-break hotkey would add an inline. */
 const NEW_LINE_IN_CODE_KEY = 'Shift-Enter';
 
-/** The hotkeys as they stand now, which a later plugin list under the same ids replaces. */
-type CurrentHotkeys = () => PluginRegistry['hotkeys'];
-
 /**
  * What happens when a key is pressed, as one ordered list of ProseMirror plugins.
  * Order is precedence: the first plugin to handle a key wins, so keep the list
@@ -69,12 +66,7 @@ type CurrentHotkeys = () => PluginRegistry['hotkeys'];
  * `api.marks.toggle`, because the input-rule machinery owns undo grouping.
  */
 
-export const keystrokePipeline = (
-    registry: PluginRegistry,
-    schema: Schema,
-    api: EditorControlApi,
-    currentHotkeys: CurrentHotkeys,
-): PmPlugin[] => {
+export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api: EditorControlApi): PmPlugin[] => {
     const hasLists = registry.itemTypeByList.size > 0;
     const { excludedMarks } = ruleContext(registry, schema);
     const hasGrid = hasGrids(registry);
@@ -99,8 +91,8 @@ export const keystrokePipeline = (
         // 3
         // A block of code holds a line break as text, so a feature's Shift-Enter break stays out of it.
         keymap({ [NEW_LINE_IN_CODE_KEY]: newlineInCode }),
-        keymap(featureHotkeys(registry.hotkeys, currentHotkeys, api)),
-        characterHotkeys(registry.hotkeys, currentHotkeys, excludedMarks, api),
+        keymap(featureHotkeys(registry.hotkeys, api)),
+        characterHotkeys(registry.hotkeys, excludedMarks, api),
         // 4
         ...(hasGrid ? [gridKeys(), ...gridEditing()] : []),
         ...(hasLists ? [keymap(lists)] : []),
@@ -163,15 +155,11 @@ const isCharacterHotkey = (keys: string): boolean => [...keys].length === 1;
 const runUntilHandled = (handlers: readonly HotkeyHandler[], api: EditorControlApi): boolean =>
     handlers.some((handler) => handler(api) !== false);
 
-const featureHotkeys = (
-    boundHotkeys: PluginRegistry['hotkeys'],
-    currentHotkeys: CurrentHotkeys,
-    api: EditorControlApi,
-): Record<string, Command> =>
+const featureHotkeys = (hotkeys: PluginRegistry['hotkeys'], api: EditorControlApi): Record<string, Command> =>
     Object.fromEntries(
-        [...boundHotkeys.keys()]
-            .filter((keys) => !isCharacterHotkey(keys))
-            .map((keys): [string, Command] => [keys, () => runUntilHandled(currentHotkeys().get(keys) ?? [], api)]),
+        [...hotkeys]
+            .filter(([keys]) => !isCharacterHotkey(keys))
+            .map(([keys, handlers]): [string, Command] => [keys, () => runUntilHandled(handlers, api)]),
     );
 
 // An inline element is a word start here, so `@name` fires after a soft break; it cannot yet tell a mention from a soft break.
@@ -196,8 +184,7 @@ const isInCode = (state: EditorState, from: number): boolean => isCodeType(state
  * Text carrying a mark that opts out of rules (inline code), and text in a block of code, is typed as is.
  */
 const characterHotkeys = (
-    boundHotkeys: PluginRegistry['hotkeys'],
-    currentHotkeys: CurrentHotkeys,
+    hotkeys: PluginRegistry['hotkeys'],
     excludedMarks: readonly PmMarkType[],
     api: EditorControlApi,
 ): PmPlugin => {
@@ -208,10 +195,10 @@ const characterHotkeys = (
                 if (view.composing) {
                     return false;
                 }
-                if (!isCharacterHotkey(text) || !boundHotkeys.has(text)) {
+                if (!isCharacterHotkey(text)) {
                     return false;
                 }
-                const handlers = currentHotkeys().get(text);
+                const handlers = hotkeys.get(text);
                 if (!handlers || !isAtWordStart(view.state, from)) {
                     return false;
                 }

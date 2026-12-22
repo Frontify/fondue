@@ -61,8 +61,6 @@ export type MountedDocument = {
     setPlaceholder(placeholder: string): void;
     /** Make the plugins' `edit` and `drafts` views follow the latest registry, without rebuilding the editor. */
     setEditViews(views: EditViewMaps): void;
-    /** Make the keys bound at mount run what these hotkeys hold for them, without rebuilding the editor. */
-    setHotkeys(hotkeys: PluginRegistry['hotkeys']): void;
     /** Replace the further attributes of the editable element. */
     setAttributes(attributes: ElementAttributes): void;
     destroy(): void;

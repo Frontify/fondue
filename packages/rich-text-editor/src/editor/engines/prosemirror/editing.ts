@@ -86,7 +86,6 @@ const mount = ({
 }: MountOptions): { mounted: MountedDocument; view: EditorView } => {
     const schema = buildSchema(registry);
     let currentPlaceholder = placeholder;
-    let currentHotkeys = registry.hotkeys;
     let record = createHostRecord(initialDoc);
     // The order each document was reported in, which tells an echo from a reset.
     const reportOrders = new WeakMap<RteDocumentOf, number>();
@@ -147,7 +146,7 @@ const mount = ({
         state: EditorState.create({
             doc: toEngineDocument(initialDoc, schema),
             plugins: [
-                ...keystrokePipeline(registry, schema, api, () => currentHotkeys),
+                ...keystrokePipeline(registry, schema, api),
                 copiedExtrasPlugin(),
                 soleBlockPlugin(),
                 placeholderPlugin(() => currentPlaceholder, placeholderClassName),
@@ -247,9 +246,6 @@ const mount = ({
         },
         setEditViews(next) {
             editViews.set(next);
-        },
-        setHotkeys(next) {
-            currentHotkeys = next;
         },
         setAttributes(next) {
             editorView.setProps({ attributes: editableAttributes(next) });
