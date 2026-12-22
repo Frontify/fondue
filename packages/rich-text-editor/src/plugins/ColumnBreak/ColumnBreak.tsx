@@ -1,5 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { Tooltip } from '@frontify/fondue-components';
 import { IconTextColumnBreak } from '@frontify/fondue-icons';
 
 import { defineBlock, defineContent, definePlugin, type EditorControlApi, type ToolbarItemProps } from '#/core';
@@ -148,7 +149,7 @@ const ColumnBreakButton = ({ api, label, columns }: ColumnBreakButtonProps) => {
         reason = translate('RichTextEditor_columnBreakMaximumReached');
     }
 
-    return (
+    const button = (
         <ToolbarButton
             title={label}
             shortcut={COLUMN_BREAK_HOTKEY}
@@ -159,12 +160,26 @@ const ColumnBreakButton = ({ api, label, columns }: ColumnBreakButtonProps) => {
             <IconTextColumnBreak size={TOOLBAR_ICON_SIZE} />
         </ToolbarButton>
     );
+
+    if (reason === undefined) {
+        return button;
+    }
+
+    // A disabled button takes no pointer events, so the element around it opens the reason's tooltip.
+    return (
+        <Tooltip.Root>
+            <Tooltip.Trigger asChild>
+                <span className={styles.reasonTrigger}>{button}</span>
+            </Tooltip.Trigger>
+            <Tooltip.Content padding="compact">{reason}</Tooltip.Content>
+        </Tooltip.Root>
+    );
 };
 
 /**
  * Lays the content out in columns, with a toolbar button, a `/` entry and `Ctrl-Shift-Enter` that insert a column break.
  * Once the document holds `columns - 1` of them, or one sits right before or after the insert place, the three do nothing.
- * The button is disabled, and says why only for the maximum.
+ * The button is disabled, and says why, also in a tooltip, only for the maximum.
  */
 export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) => {
     const { columns = DEFAULT_COLUMNS } = options;

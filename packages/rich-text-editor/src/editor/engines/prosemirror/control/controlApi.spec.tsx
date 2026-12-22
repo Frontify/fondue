@@ -953,16 +953,21 @@ describe('blocks.insertAfter', () => {
         expect(editor.view.state.selection.from).toBe(DIVIDER_SELECTION_START);
     });
 
-    it('puts it after a selected last block and keeps that block selected', () => {
+    it('puts it after a selected last block and moves the caret into a new paragraph', () => {
         const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }]);
         const { view } = editor;
         view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, DIVIDER_SELECTION_START)));
 
         editor.api.blocks.insertAfter('divider');
+        editor.api.insertText('X');
 
-        expect(editor.stored()).toEqual([paragraph(text('a')), { type: 'divider' }, { type: 'divider' }]);
-        expect(editor.view.state.selection).toBeInstanceOf(NodeSelection);
-        expect(editor.view.state.selection.from).toBe(DIVIDER_SELECTION_START);
+        expect(editor.stored()).toEqual([
+            paragraph(text('a')),
+            { type: 'divider' },
+            { type: 'divider' },
+            paragraph(text('X')),
+        ]);
+        expect(editor.view.state.selection).toBeInstanceOf(TextSelection);
     });
 
     it('puts it after the top-level block that holds a nested block with the caret', () => {
@@ -993,15 +998,26 @@ describe('blocks.insertAfter', () => {
         expect(editor.stored()).toEqual([paragraph(text('aXb')), { type: 'divider' }, paragraph(text('cd'))]);
     });
 
-    it('keeps the caret in its block when nothing follows the inserted one', () => {
+    it('adds a text block with the caret in it after a leaf block that ends the document', () => {
         const editor = editorWith(plugins, [paragraph(text('ab'))]);
         editor.caretAfter('a');
 
         editor.api.blocks.insertAfter('divider');
         editor.api.insertText('X');
 
-        expect(editor.stored()).toEqual([paragraph(text('aXb')), { type: 'divider' }]);
+        expect(editor.stored()).toEqual([paragraph(text('ab')), { type: 'divider' }, paragraph(text('X'))]);
         expect(editor.view.state.selection).toBeInstanceOf(TextSelection);
+    });
+
+    it('leaves the selection when a block follows the leaf block', () => {
+        const editor = editorWith(plugins, [paragraph(text('ab')), paragraph(text('cd'))]);
+        editor.select('a');
+        const { from, to } = editor.view.state.selection;
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.view.state.selection.from).toBe(from);
+        expect(editor.view.state.selection.to).toBe(to);
     });
 
     it('warns and changes nothing for an unknown type', () => {

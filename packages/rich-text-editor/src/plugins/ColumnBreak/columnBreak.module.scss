@@ -45,6 +45,11 @@ $many-column-min-width: 740px;
     @include columns-from($many-column-min-width);
 }
 
+/** Wraps the disabled toolbar button without changing the box the toolbar lays out. */
+.reasonTrigger {
+    display: inline-flex;
+}
+
 /** The break itself: in published output it takes no space and draws nothing; the editor adds its line below. */
 .break {
     --rte-own-margin-top: var(--spacing-xx-small);

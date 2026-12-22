@@ -35,6 +35,7 @@ const LOST_BLOCK = 'lost-block';
 const BREAK_AFTER_COLUMN = 'breakAfterColumn';
 const FIRST = 'First';
 const SECOND = 'Second';
+const THIRD = 'Third';
 const TYPED_CHARACTER = 'x';
 const FIRST_WITH_TYPED_CHARACTER = `${FIRST.slice(0, CARET_OFFSET_IN_FIRST)}${TYPED_CHARACTER}${FIRST.slice(CARET_OFFSET_IN_FIRST)}`;
 
@@ -58,6 +59,11 @@ const EMPTY_THEN_PARAGRAPH: ColumnBreakMaximumDocument = {
 const BREAK_AFTER_FIRST: ColumnBreakMaximumDocument = {
     version: 1,
     blocks: [paragraph(FIRST), { type: COLUMN_BREAK_TYPE }, paragraph(SECOND)],
+};
+
+const BREAK_AFTER_FIRST_OF_THREE: ColumnBreakMaximumDocument = {
+    version: 1,
+    blocks: [paragraph(FIRST), { type: COLUMN_BREAK_TYPE }, paragraph(SECOND), paragraph(THIRD)],
 };
 
 const BREAK_AFTER_EMPTY: ColumnBreakMaximumDocument = {
@@ -96,6 +102,17 @@ const placeCaretInFirst = async (page: Page, offset: number): Promise<void> => {
     }
 
     await expectCaretAt(page, FIRST, offset);
+};
+
+// Arrow keys rather than End: on macOS WebKit End scrolls instead of moving the caret.
+const placeCaretAtEndOfSecond = async (page: Page): Promise<void> => {
+    await page.getByRole('textbox').locator(FIRST_PARAGRAPH).last().click();
+
+    for (let step = 0; step < SECOND.length; step++) {
+        await page.keyboard.press(RIGHT_KEY);
+    }
+
+    await expectCaretAt(page, SECOND, SECOND.length);
 };
 
 const readDocument = async (page: Page): Promise<ColumnBreakMaximumDocument> => {
@@ -140,6 +157,14 @@ test.describe('with one column', () => {
 
         await expect(button).toBeDisabled();
         await expect(button).toHaveAccessibleDescription(MAXIMUM_REACHED);
+    });
+
+    test('hovering the disabled button shows why in a tooltip', async ({ mount, page }) => {
+        const component = await mount(<ColumnBreakMaximumFrame columns={1} />);
+        // Forced: the hover lands on the disabled button's box, which Playwright otherwise waits to be enabled.
+        await component.getByRole('button', { name: BUTTON_NAME }).hover({ force: true });
+
+        await expect(page.getByRole('tooltip')).toHaveText(MAXIMUM_REACHED);
     });
 
     test('the slash menu has no column break entry', async ({ mount, page }) => {
@@ -375,19 +400,12 @@ test('with everything selected after a break, the shortcut adds no second break'
     expect(codes).not.toContain(LOST_BLOCK);
 });
 
-test('with the caret at the end of the last paragraph, the caret stays in it after the break', async ({
+test('with the caret at the end of the last paragraph, typing goes into a new paragraph after the break', async ({
     mount,
     page,
 }) => {
     await mount(<ColumnBreakMaximumFrame columns={2} value={TWO_PARAGRAPHS} />);
-    await page.getByRole('textbox').locator(FIRST_PARAGRAPH).last().click();
-
-    // Arrow keys rather than End: on macOS WebKit End scrolls instead of moving the caret.
-    for (let step = 0; step < SECOND.length; step++) {
-        await page.keyboard.press(RIGHT_KEY);
-    }
-
-    await expectCaretAt(page, SECOND, SECOND.length);
+    await placeCaretAtEndOfSecond(page);
     await page.keyboard.press(INSERT_HOTKEY);
     await page.keyboard.type(TYPED_CHARACTER);
 
@@ -397,9 +415,45 @@ test('with the caret at the end of the last paragraph, the caret stays in it aft
     const result = toLegacyRichText(document, { columns: 2 });
     const codes = result.diagnostics.map((diagnostic) => diagnostic.code);
 
-    expect(blockTypesOf(document)).toEqual(['paragraph', 'paragraph', COLUMN_BREAK_TYPE]);
-    expect(document.blocks[1]).toEqual(paragraph(`${SECOND}${TYPED_CHARACTER}`));
+    expect(blockTypesOf(document)).toEqual(['paragraph', 'paragraph', COLUMN_BREAK_TYPE, 'paragraph']);
+    expect(document.blocks[1]).toEqual(paragraph(SECOND));
+    expect(document.blocks[3]).toEqual(paragraph(TYPED_CHARACTER));
     expect(codes).not.toContain(LOST_BLOCK);
+});
+
+test('one undo takes back a break inserted at the end of the document and returns the caret', async ({
+    mount,
+    page,
+}) => {
+    await mount(<ColumnBreakMaximumFrame columns={2} value={TWO_PARAGRAPHS} />);
+    await placeCaretAtEndOfSecond(page);
+    await page.keyboard.press(INSERT_HOTKEY);
+
+    await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+    await expect(page.getByRole('textbox').locator(FIRST_PARAGRAPH)).toHaveCount(3);
+
+    await page.keyboard.press(UNDO_HOTKEY);
+
+    await expect(page.locator(COLUMN_BREAK)).toHaveCount(0);
+    await expectCaretAt(page, SECOND, SECOND.length);
+    expect(await readDocument(page)).toEqual(TWO_PARAGRAPHS);
+});
+
+test('with a block after the break, Enter adds its paragraph before the break', async ({ mount, page }) => {
+    await mount(<ColumnBreakMaximumFrame columns={2} value={TWO_PARAGRAPHS} />);
+    await placeCaretInFirst(page, FIRST.length);
+    await page.keyboard.press(INSERT_HOTKEY);
+    await page.keyboard.press(ENTER_KEY);
+    await page.keyboard.type(TYPED_CHARACTER);
+
+    const document = await readDocument(page);
+
+    expect(document.blocks).toEqual([
+        paragraph(FIRST),
+        paragraph(TYPED_CHARACTER),
+        { type: COLUMN_BREAK_TYPE },
+        paragraph(SECOND),
+    ]);
 });
 
 test('with a break already after the block, the button stays disabled after the shortcut', async ({ mount, page }) => {
@@ -422,4 +476,35 @@ test('with a break right after the block, the button is disabled without the max
 
     await expect(button).toBeDisabled();
     await expect(button).toHaveAccessibleDescription(NO_DESCRIPTION);
+});
+
+// Each test waits for the first list to show: Playwright drops an `update` sent before the mounted component has rendered.
+test.describe('with a new plugin list under the same ids', () => {
+    test('the shortcut inserts a break once the columns go from 1 to 2', async ({ mount, page }) => {
+        const component = await mount(<ColumnBreakMaximumFrame columns={1} value={TWO_PARAGRAPHS} />);
+        const button = component.getByRole('button', { name: BUTTON_NAME });
+        await expect(button).toBeDisabled();
+        await component.update(<ColumnBreakMaximumFrame columns={2} value={TWO_PARAGRAPHS} />);
+
+        await expect(button).toBeEnabled();
+
+        await placeCaretInFirst(page, 0);
+        await page.keyboard.press(INSERT_HOTKEY);
+
+        await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+    });
+
+    test('the shortcut leaves the document unchanged once the columns go from 3 to 2', async ({ mount, page }) => {
+        const component = await mount(<ColumnBreakMaximumFrame columns={3} value={BREAK_AFTER_FIRST_OF_THREE} />);
+        const button = component.getByRole('button', { name: BUTTON_NAME });
+        await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+        await component.update(<ColumnBreakMaximumFrame columns={2} value={BREAK_AFTER_FIRST_OF_THREE} />);
+
+        await expect(button).toHaveAccessibleDescription(MAXIMUM_REACHED);
+
+        await page.getByRole('textbox').getByText(THIRD).click();
+        await expectKeyLeavesDocument(page, INSERT_HOTKEY);
+
+        await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+    });
 });

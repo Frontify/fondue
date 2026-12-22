@@ -9,7 +9,7 @@ import {
     splitBlock,
 } from 'prosemirror-commands';
 import { type Node as PmNode, type NodeType as PmNodeType, type Schema } from 'prosemirror-model';
-import { type Command, type EditorState, type Transaction } from 'prosemirror-state';
+import { type Command, type EditorState, TextSelection, type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/core';
@@ -216,6 +216,24 @@ const endOfTopLevelBlock = ({ selection }: EditorState): number => {
     return $to.after(1);
 };
 
+/** Adds an empty default text block at the document's end and puts the caret in it, where the content allows one. */
+const continueInNewTextBlock = (transaction: Transaction): void => {
+    const { doc } = transaction;
+    const textBlockType = doc.contentMatchAt(doc.childCount).defaultType;
+    if (!textBlockType?.isTextblock) {
+        return;
+    }
+
+    const textBlock = textBlockType.createAndFill();
+    if (!textBlock) {
+        return;
+    }
+
+    const end = doc.content.size;
+    transaction.insert(end, textBlock);
+    transaction.setSelection(TextSelection.create(transaction.doc, end + 1));
+};
+
 /**
  * Block types and the attributes on them. Which block the selection is in is
  * not here: features read that off the selection snapshot.
@@ -301,9 +319,14 @@ export const createBlockApi = (
                 return;
             }
 
-            // The insert lies after the selection, so the selection needs no mapping.
+            // The insert lies after the selection, which therefore stays unless moved below.
             const transaction = view.state.tr;
             transaction.insert(position, node);
+            // A leaf block cannot hold the caret, so at the document's end there would be nowhere to type after it.
+            if (nodeType.isLeaf && position === doc.content.size) {
+                continueInNewTextBlock(transaction);
+            }
+
             dispatch(transaction.scrollIntoView());
             view.focus();
         },

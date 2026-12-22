@@ -163,8 +163,8 @@ for (const surface of PUBLISHED_SURFACES) {
 
         await expect(breaks).toHaveCount(3);
         await expect(breaks.nth(0)).toHaveCSS('display', 'block');
-        await expect(breaks.nth(1)).toBeHidden();
-        await expect(breaks.nth(2)).toBeHidden();
+        await expect(breaks.nth(1)).toHaveCSS('display', 'none');
+        await expect(breaks.nth(2)).toHaveCSS('display', 'none');
     });
 }
 
