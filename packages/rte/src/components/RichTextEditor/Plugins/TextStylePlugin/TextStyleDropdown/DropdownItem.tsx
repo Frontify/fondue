@@ -3,6 +3,7 @@
 import { type PlateEditor, toggleNodeType } from '@udecode/plate-core';
 import { ELEMENT_LI } from '@udecode/plate-list';
 import { getAboveNode, someNode } from '@udecode/slate';
+import { focusEditor } from '@udecode/slate-react';
 import { getMark, setMarks } from '@udecode/slate-utils';
 
 import { merge } from '@utilities/merge';
@@ -31,14 +32,19 @@ export const DropdownItem = ({ editor, type, children, onSelect }: DropdownItemP
         <button
             data-test-id="textstyle-option"
             type="button"
+            role="menuitemradio"
+            aria-checked={!!isActive}
+            tabIndex={-1}
             className={merge([
-                'tw-block tw-w-full tw-text-left tw-px-3 tw-py-2 tw-outline-none tw-cursor-pointer tw-truncate hover:tw-bg-box-neutral-hover hover:w-text-box-neutral-inverse-hover tw-max-h-20 tw-max-w-[15rem] tw-min-h-[2.25rem]',
+                'tw-block tw-w-full tw-text-left tw-px-3 tw-py-2 tw-outline-none focus-visible:tw-ring-4 focus-visible:tw-ring-inset focus-visible:tw-ring-blue tw-cursor-pointer tw-truncate hover:tw-bg-box-neutral-hover hover:w-text-box-neutral-inverse-hover tw-max-h-20 tw-max-w-[15rem] tw-min-h-[2.25rem]',
                 isActive ? 'tw-text-box-neutral-inverse tw-bg-box-neutral' : 'tw-text-text',
             ])}
             onMouseDown={(event) => {
+                // Keeps the editor's selection; `onClick` applies the style, so the keyboard can pick one too.
                 event.preventDefault();
                 event.stopPropagation();
-
+            }}
+            onClick={() => {
                 if (!editor || !editor.selection) {
                     return;
                 }
@@ -50,6 +56,7 @@ export const DropdownItem = ({ editor, type, children, onSelect }: DropdownItemP
                     });
                 }
                 onSelect?.();
+                focusEditor(editor);
             }}
         >
             {children}

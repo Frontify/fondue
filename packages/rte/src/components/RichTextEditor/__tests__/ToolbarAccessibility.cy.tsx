@@ -13,11 +13,13 @@ import {
     LinkPlugin,
     PluginComposer,
     ResetFormattingPlugin,
+    TextStylePlugin,
     UnorderedListPlugin,
 } from '../Plugins';
+import { ELEMENT_CHECK_ITEM } from '../Plugins/CheckboxListPlugin/id';
 import { RichTextEditor } from '../RichTextEditor';
 
-import { insertTextAndOpenToolbar } from './fixtures/RichTextEditor';
+import { TextStylePlugins, insertTextAndOpenToolbar } from './fixtures/RichTextEditor';
 import { TOOLBAR_BUTTON, TOOLBAR_FLOATING } from './fixtures/selectors';
 
 const TOOLBAR = '[role=toolbar]';
@@ -50,6 +52,19 @@ const paragraphWithLink = JSON.stringify([
         ],
     },
 ]);
+
+const paragraphAndCheckboxes = JSON.stringify([
+    { type: ELEMENT_PARAGRAPH, children: [{ text: 'first' }] },
+    { type: ELEMENT_CHECK_ITEM, checked: false, children: [{ text: 'todo one' }] },
+    { type: ELEMENT_CHECK_ITEM, checked: false, children: [{ text: 'todo two' }] },
+]);
+
+const TEXT_STYLE_MENU = '[role=menu]';
+const TEXT_STYLE_OPTION = '[role=menuitemradio]';
+const EDITABLE = '[contenteditable=true]';
+
+const textStylePlugins = () =>
+    new PluginComposer().setPlugin(new TextStylePlugin({ textStyles: TextStylePlugins })).setPlugin([new BoldPlugin()]);
 
 const paragraph = (text: string) => cy.contains('[contenteditable=true] [data-slate-node=element]', text);
 
@@ -198,5 +213,129 @@ describe('Toolbar accessibility', () => {
 
         cy.focused().closest(TOOLBAR).should('exist');
         cy.get(`${TOOLBAR} [tabindex="0"]`).should('have.length', 1);
+    });
+
+    it('tabs from the editor into the toolbar past checkboxes in the content', () => {
+        const plugins = new PluginComposer().setPlugin([new BoldPlugin(), new CheckboxListPlugin()]);
+        cy.mount(<RichTextEditor position={Position.TOP} plugins={plugins} value={paragraphAndCheckboxes} />);
+
+        paragraph('first').click();
+        cy.realPress('Tab');
+
+        cy.focused().closest(TOOLBAR).should('exist');
+    });
+
+    it('exposes the text style trigger as a menu button', () => {
+        cy.mount(
+            <RichTextEditor
+                position={Position.TOP}
+                toolbarWidth={800}
+                plugins={textStylePlugins()}
+                value={twoParagraphs}
+            />,
+        );
+
+        cy.get(TEXT_STYLE_TRIGGER)
+            .should('have.attr', 'aria-haspopup', 'menu')
+            .and('have.attr', 'aria-expanded', 'false')
+            .invoke('attr', 'aria-label')
+            .should('match', /^Text style: /);
+
+        cy.get(TEXT_STYLE_TRIGGER).click();
+        cy.get(TEXT_STYLE_TRIGGER).should('have.attr', 'aria-expanded', 'true');
+        cy.get(`${TEXT_STYLE_MENU} ${TEXT_STYLE_OPTION}`).should('have.length.greaterThan', 1);
+        cy.get(`${TEXT_STYLE_MENU} [tabindex="0"]`).should('not.exist');
+    });
+
+    it('picks a text style from the keyboard', () => {
+        cy.mount(
+            <RichTextEditor
+                position={Position.TOP}
+                toolbarWidth={800}
+                plugins={textStylePlugins()}
+                value={twoParagraphs}
+            />,
+        );
+
+        paragraph('first').click();
+        cy.get(TEXT_STYLE_TRIGGER).focus();
+        cy.realPress('Enter');
+        cy.focused().should('have.attr', 'role', 'menuitemradio');
+
+        cy.realPress('End');
+        cy.get(TEXT_STYLE_OPTION).last().should('have.focus');
+        cy.realPress('ArrowUp');
+        cy.get(TEXT_STYLE_OPTION).eq(-2).should('have.focus');
+        cy.realPress('Home');
+        cy.get(TEXT_STYLE_OPTION).first().should('have.focus');
+
+        cy.get(TEXT_STYLE_OPTION)
+            .first()
+            .invoke('text')
+            .then((label) => {
+                cy.realPress('Enter');
+
+                cy.get(TEXT_STYLE_MENU).should('not.exist');
+                cy.get(TEXT_STYLE_TRIGGER).should('contain.text', label);
+                cy.get(EDITABLE).should('have.focus');
+            });
+    });
+
+    it('closes the text style menu with Escape and returns to the trigger', () => {
+        cy.mount(
+            <RichTextEditor
+                position={Position.TOP}
+                toolbarWidth={800}
+                plugins={textStylePlugins()}
+                value={twoParagraphs}
+            />,
+        );
+
+        paragraph('first').click();
+        cy.get(TEXT_STYLE_TRIGGER).focus();
+        cy.realPress('ArrowDown');
+        cy.focused().should('have.attr', 'role', 'menuitemradio');
+        cy.realPress('Escape');
+
+        cy.get(TEXT_STYLE_MENU).should('not.exist');
+        cy.get(TEXT_STYLE_TRIGGER).should('have.focus');
+    });
+
+    it('tabs from the editor into the floating toolbar and on to the next element', () => {
+        cy.mount(
+            <>
+                <button type="button">before</button>
+                <RichTextEditor />
+                <button type="button">after</button>
+            </>,
+        );
+        insertTextAndOpenToolbar();
+        cy.get(TOOLBAR_FLOATING).should('be.visible');
+
+        cy.realPress('Tab');
+        cy.focused().closest(TOOLBAR).should('exist');
+        cy.get(TOOLBAR_FLOATING).should('be.visible');
+
+        cy.realPress('Tab');
+        cy.contains('button', 'after').should('have.focus');
+    });
+
+    it('returns from the floating toolbar to the editor with Shift+Tab', () => {
+        cy.mount(
+            <>
+                <button type="button">before</button>
+                <RichTextEditor />
+                <button type="button">after</button>
+            </>,
+        );
+        insertTextAndOpenToolbar();
+        cy.get(TOOLBAR_FLOATING).should('be.visible');
+
+        cy.realPress('Tab');
+        cy.focused().closest(TOOLBAR).should('exist');
+        cy.realPress(['Shift', 'Tab']);
+
+        cy.get(EDITABLE).should('have.focus');
+        cy.get(TOOLBAR_FLOATING).should('be.visible');
     });
 });

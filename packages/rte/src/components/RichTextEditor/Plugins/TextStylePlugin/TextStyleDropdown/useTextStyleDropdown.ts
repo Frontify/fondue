@@ -10,10 +10,12 @@ import { selectedTextStyles as selectedTextStylesUtils } from './selectedTextSty
 import { verticalPositionModifier } from './verticalPositionModifier';
 
 type UseTextStyleDropdownReturn<T, P> = {
-    state: { isOpen: boolean; toggle: () => void; editor: PlateEditor };
+    state: { isOpen: boolean; toggle: () => void; close: () => void; editor: PlateEditor };
     key: string;
     dropdownProps: HTMLAttributes<P>;
     triggerRef: Dispatch<SetStateAction<T | null>>;
+    triggerElement: T | null;
+    dropdownElement: P | null;
     dropdownRef: Dispatch<SetStateAction<P | null>>;
 };
 
@@ -35,6 +37,10 @@ export const useTextStyleDropdown = <T extends HTMLElement, P extends HTMLElemen
 
     const toggle = useCallback(() => {
         setIsOpen((open) => !open);
+    }, [setIsOpen]);
+
+    const close = useCallback(() => {
+        setIsOpen(false);
     }, [setIsOpen]);
 
     const popperInstance = usePopper<'offset' | 'flip' | 'vertical-positioning'>(triggerElement, popperElement, {
@@ -76,7 +82,7 @@ export const useTextStyleDropdown = <T extends HTMLElement, P extends HTMLElemen
     }, [isOpen, popperElement, setIsOpen, triggerElement]);
 
     return {
-        state: { isOpen, toggle, editor },
+        state: { isOpen, toggle, close, editor },
         dropdownProps: {
             ...popperInstance.attributes.popper,
             style: popperInstance.styles.popper,
@@ -84,5 +90,7 @@ export const useTextStyleDropdown = <T extends HTMLElement, P extends HTMLElemen
         key,
         dropdownRef: setPopperElement,
         triggerRef: setTriggerElement,
+        triggerElement,
+        dropdownElement: popperElement,
     };
 };

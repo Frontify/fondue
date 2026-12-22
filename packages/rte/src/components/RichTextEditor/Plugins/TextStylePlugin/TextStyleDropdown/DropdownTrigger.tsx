@@ -9,7 +9,7 @@ import { merge } from '@utilities/merge';
 import { type DropdownTriggerProps } from './types';
 
 export const DropdownTriggerComponent = (
-    { label, open, onClick }: DropdownTriggerProps,
+    { label, open, onClick, onKeyDown, menuId }: DropdownTriggerProps,
     ref: ForwardedRef<HTMLButtonElement>,
 ) => (
     <ToolbarPrimitive.Button asChild>
@@ -18,10 +18,15 @@ export const DropdownTriggerComponent = (
             data-test-id="textstyle-dropdown-trigger"
             type="button"
             className="tw-cursor-pointer tw-h-8 tw-w-full"
+            aria-label={`Text style: ${label}`}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-controls={open ? menuId : undefined}
+            onKeyDown={onKeyDown}
             onClick={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                onClick();
+                onClick(event);
             }}
         >
             <div
