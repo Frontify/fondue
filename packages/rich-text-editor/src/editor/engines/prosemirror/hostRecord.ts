@@ -76,7 +76,7 @@ const recordHandOver = (record: HostRecord): HostRecord => ({
     supersededThrough: record.reportCount,
 });
 
-/** The record after the action: an echo is overtaken, and a held or applied document means the host now holds one of its own. */
+/** The record after the action: an echo is overtaken, and a held document means the host now holds one of its own. */
 export const recordForAction = (record: HostRecord, action: HostDocAction): HostRecord => {
     switch (action.kind) {
         case 'unchanged':
@@ -88,9 +88,13 @@ export const recordForAction = (record: HostRecord, action: HostDocAction): Host
         case 'keepWaiting':
             return record;
         case 'apply':
-            return recordHandOver(record);
+            // Nothing is overtaken until the editor holds the document unedited, see `recordAgreed`.
+            return record;
     }
 };
 
-/** The editor holds `doc`, handed over by the host, unedited. */
-export const recordAgreed = (record: HostRecord, doc: RteDocumentOf): HostRecord => ({ ...record, agreed: doc });
+/** The editor holds `doc`, handed over by the host, unedited, so it is newer than everything reported so far. */
+export const recordAgreed = (record: HostRecord, doc: RteDocumentOf): HostRecord => ({
+    ...recordHandOver(record),
+    agreed: doc,
+});

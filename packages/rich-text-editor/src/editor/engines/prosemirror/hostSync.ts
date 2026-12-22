@@ -77,13 +77,23 @@ const changedRange = (from: PmNode, to: PmNode): ChangedRange | null => {
     return { start, oldEnd, newEnd };
 };
 
-/** Ranges that only touch collide when the host adds text there, which could otherwise land twice. */
-const changesCollide = (hostChange: ChangedRange, composedChange: ChangedRange): boolean => {
-    if (hostChange.newEnd > hostChange.oldEnd) {
-        return hostChange.start <= composedChange.oldEnd && composedChange.start <= hostChange.oldEnd;
+/** Whether `change` replaces part of what `start` to `end` held; ranges that only touch do not. */
+const changeOverlaps = (change: ChangedRange, start: number, end: number): boolean =>
+    change.start < end && start < change.oldEnd;
+
+/** Text the host adds in the composed block may already contain the composed text, so such a change is never rebased. */
+const canRebase = (base: PmNode, hostChange: ChangedRange, composedChange: ChangedRange): boolean => {
+    const composedBlocks = base.resolve(composedChange.start).blockRange(base.resolve(composedChange.oldEnd));
+
+    if (composedBlocks === null) {
+        return false;
     }
 
-    return hostChange.start < composedChange.oldEnd && composedChange.start < hostChange.oldEnd;
+    const staysOutOfBlocks = !changeOverlaps(hostChange, composedBlocks.start, composedBlocks.end);
+    const onlyRemoves = hostChange.newEnd === hostChange.start;
+    const missesComposed = !changeOverlaps(hostChange, composedChange.start, composedChange.oldEnd);
+
+    return staysOutOfBlocks || (onlyRemoves && missesComposed);
 };
 
 /** Replaces only what differs from `next`, so a selection outside the change keeps its place. */
@@ -136,7 +146,7 @@ type HostLayering = {
     keepsComposed: boolean;
 };
 
-/** Lays what the host changed since `base` over the editor's document; where the two changes collide, the host wins. */
+/** Lays what the host changed since `base` over the editor's document; where the host's change cannot be rebased, it wins. */
 const layerHostChange = ({ state, base, next }: LayerHostChangeParams): HostLayering => {
     // Drafts (an inline still being made) are in no document the host holds; an echo of what is there leaves them alone.
     if (withoutDrafts(next).eq(withoutDrafts(state.doc))) {
@@ -155,7 +165,7 @@ const layerHostChange = ({ state, base, next }: LayerHostChangeParams): HostLaye
         return { transaction: null, keepsComposed: true };
     }
 
-    if (!changesCollide(hostChange, composedChange)) {
+    if (canRebase(base, hostChange, composedChange)) {
         const transaction = rebaseHostChange({ state, next, hostChange, composedChange });
 
         if (transaction !== null) {

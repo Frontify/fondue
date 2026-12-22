@@ -538,7 +538,7 @@ describe('a document set by the host while text is being composed', () => {
         expect(view.state.doc.textContent).toBe('!typing');
     });
 
-    it('keeps a word composed while it waited, next to what the held value changed', () => {
+    it('applies the held value over a word composed at the end of the paragraph it rewrites', () => {
         const { handle, view } = mount(paragraph('typing'));
         placeCaret(view, 7);
         composing(view, true);
@@ -548,8 +548,8 @@ describe('a document set by the host while text is being composed', () => {
         composing(view, false);
         vi.advanceTimersToNextFrame();
 
-        expect(view.state.doc.textContent).toBe('held composed');
-        expect(caretAt(view)).toEqual({ block: 'held composed', offset: 13 });
+        expect(view.state.doc.textContent).toBe('held');
+        expect(caretAt(view)).toEqual({ block: 'held', offset: 4 });
     });
 
     it('reports the held change to one paragraph together with the word composed in another', () => {
@@ -619,11 +619,11 @@ describe('a document set by the host while text is being composed', () => {
     });
 
     it('dispatches nothing when the host hands back the merged document after more typing', () => {
-        const { handle, view, stored } = mount(paragraph('typing'));
-        placeCaret(view, 7);
+        const { handle, view, stored } = mount(paragraphs('one', 'two'));
+        placeCaret(view, 9);
         composing(view, true);
-        handle.setDoc(paragraph('held'));
-        handle.api.insertText(' composed');
+        handle.setDoc(paragraphs('One.', 'two'));
+        handle.api.insertText(' more');
         composing(view, false);
         vi.advanceTimersToNextFrame();
         const merged = stored();
@@ -633,8 +633,27 @@ describe('a document set by the host while text is being composed', () => {
         handle.setDoc(merged);
 
         expect(dispatch).not.toHaveBeenCalled();
-        expect(view.state.doc.textContent).toBe('held composed!');
-        expect(caretAt(view)).toEqual({ block: 'held composed!', offset: 14 });
+        expect(view.state.doc.textContent).toBe('One.two more!');
+        expect(caretAt(view)).toEqual({ block: 'two more!', offset: 9 });
+    });
+
+    it('takes a document reported mid-composition for an echo after the merge', () => {
+        const { handle, view, stored } = mount(paragraphs('typing', 'two'));
+        placeCaret(view, 7);
+        composing(view, true);
+        handle.setDoc(paragraphs('typing', 'Two.'));
+        handle.api.insertText(' composed');
+        const reported = stored();
+        composing(view, false);
+        vi.advanceTimersToNextFrame();
+        handle.api.insertText('!');
+        const dispatch = vi.spyOn(view, 'dispatch');
+
+        handle.setDoc(reported);
+
+        expect(dispatch).not.toHaveBeenCalled();
+        expect(handle.document()).toEqual(paragraphs('typing composed!', 'Two.'));
+        expect(caretAt(view)).toEqual({ block: 'typing composed!', offset: 16 });
     });
 
     it('applies a copy of a reported document once when composing went on after it', () => {
@@ -668,6 +687,39 @@ describe('a document set by the host while text is being composed', () => {
 
         expect(view.state.doc.textContent).toBe('Xn');
         expect(caretAt(view)).toEqual({ block: 'Xn', offset: 2 });
+        expect(onDocChange).not.toHaveBeenCalled();
+    });
+
+    it('applies a normalized copy that replaces a space before the composed text', () => {
+        const { handle, view, onDocChange } = mount(paragraph('hello  '));
+        placeCaret(view, 8);
+        composing(view, true);
+        handle.api.insertText('n');
+
+        handle.setDoc(paragraph('hello n'));
+        handle.api.insertText('i');
+        composing(view, false);
+        onDocChange.mockClear();
+        vi.advanceTimersToNextFrame();
+
+        expect(view.state.doc.textContent).toBe('hello n');
+        expect(caretAt(view)).toEqual({ block: 'hello n', offset: 7 });
+        expect(onDocChange).not.toHaveBeenCalled();
+    });
+
+    it('applies a copy that adds a letter before the composed one', () => {
+        const { handle, view, onDocChange } = mount(paragraph('hello'));
+        placeCaret(view, 5);
+        composing(view, true);
+        handle.api.insertText('l');
+
+        handle.setDoc(paragraph('Helllo'));
+        composing(view, false);
+        onDocChange.mockClear();
+        vi.advanceTimersToNextFrame();
+
+        expect(view.state.doc.textContent).toBe('Helllo');
+        expect(caretAt(view)).toEqual({ block: 'Helllo', offset: 5 });
         expect(onDocChange).not.toHaveBeenCalled();
     });
 
