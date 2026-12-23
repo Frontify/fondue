@@ -59,29 +59,9 @@ type CardRootBaseProps = CommonGlobalProps & {
     children?: ReactNode;
 };
 
-type CardRootInteractiveProps = {
+type CardRootSurfaceLabelProps = {
     /**
-     * Navigation URL. The overlay renders as an anchor (`<a>`),
-     * enabling native link behavior (middle-click, right-click "Open in new tab", SEO).
-     *
-     * When the card is not selected, clicking the surface navigates.
-     * When the card is selected and `onSelect` is provided, clicking the
-     * surface fires `onSelect` instead (e.g. to deselect).
-     */
-    href: string;
-    /**
-     * The target attribute for the link overlay.
-     * Use `target="_blank"` with `rel="noopener noreferrer"` for external links.
-     *
-     * @default '_self'
-     */
-    target?: string;
-    /**
-     * The rel attribute for the link overlay.
-     */
-    rel?: string;
-    /**
-     * Accessible label for the card's clickable overlay.
+     * Accessible label for the card's surface.
      */
     'aria-label'?: string;
     /**
@@ -89,59 +69,101 @@ type CardRootInteractiveProps = {
      */
     'aria-describedby'?: string;
     /**
-     * Called when the user activates the card's link overlay, before navigation.
-     * Fires for plain clicks, modifier clicks (cmd/ctrl/shift/middle), and keyboard activation.
-     * Does not fire when the card is selected (the overlay becomes a button that calls `onSelect`).
-     * Useful for analytics/tracking. Call `event.preventDefault()` to cancel navigation.
-     */
-    onNavigate?: MouseEventHandler<HTMLAnchorElement>;
-    /**
-     * Tab index of the card's overlay link or button, e.g. `-1` to take the card out of the tab order
+     * Tab index of the card's surface, e.g. `-1` to take the card out of the tab order
      * when a parent widget, such as a grid, moves focus between cards itself.
      *
      * @default 0
      */
     tabIndex?: number;
+};
+
+type CardRootLinkProps = CardRootSurfaceLabelProps & {
     /**
-     * Tab index of the card's selection checkbox. Only used when `onSelect` is provided.
+     * Navigation URL. The surface renders as an anchor (`<a>`),
+     * enabling native link behavior (middle-click, right-click "Open in new tab", SEO).
+     *
+     * When the card is selected and `onSelect` is provided, clicking the
+     * surface fires `onSelect` instead (e.g. to deselect).
+     */
+    href: string;
+    /**
+     * The target attribute for the link surface.
+     * Use `target="_blank"` with `rel="noopener noreferrer"` for external links.
+     *
+     * @default '_self'
+     */
+    target?: string;
+    /**
+     * The rel attribute for the link surface.
+     */
+    rel?: string;
+    /**
+     * Called when the user activates the card's link surface, before navigation.
+     * Fires for plain clicks, modifier clicks (cmd/ctrl/shift/middle), and keyboard activation.
+     * Does not fire when the card is selected (the surface becomes a button that calls `onSelect`).
+     * Useful for analytics/tracking. Call `event.preventDefault()` to cancel navigation.
+     */
+    onNavigate?: MouseEventHandler<HTMLAnchorElement>;
+    onClick?: never;
+};
+
+type CardRootButtonProps = CardRootSurfaceLabelProps & {
+    /**
+     * Action of a card that does not navigate. The surface renders as a `<button>`.
+     *
+     * When the card is selected and `onSelect` is provided, clicking the
+     * surface fires `onSelect` instead (e.g. to deselect).
+     *
+     * With `onSelect` the surface is a toggle button (`aria-pressed`), so `onClick`
+     * must select the card. A card that does something else on click and can also
+     * be selected is not supported.
+     */
+    onClick: MouseEventHandler<HTMLButtonElement>;
+    href?: never;
+    target?: never;
+    rel?: never;
+    onNavigate?: never;
+};
+
+type CardRootNoSurfaceProps = {
+    href?: never;
+    target?: never;
+    rel?: never;
+    onNavigate?: never;
+    onClick?: never;
+    'aria-label'?: never;
+    'aria-describedby'?: never;
+    tabIndex?: never;
+};
+
+type CardRootSelectableProps = {
+    /**
+     * Selection callback for the card's checkbox. The checkbox shows on every card that has
+     * `onSelect`, with or without a surface.
+     */
+    onSelect: MouseEventHandler<HTMLElement>;
+    /**
+     * Whether the card is in a selected state.
+     * @default false
+     */
+    selected?: boolean;
+    /**
+     * Tab index of the card's selection checkbox.
      *
      * @default 0
      */
     checkboxTabIndex?: number;
 };
 
+type CardRootNotSelectableProps = {
+    onSelect?: never;
+    selected?: never;
+    checkboxTabIndex?: never;
+};
+
 export type CardRootProps = CardRootBaseProps &
-    (
-        | (CardRootInteractiveProps & {
-              /**
-               * Selection callback for the card's checkbox.
-               * Also fires on the card surface when the card is selected.
-               */
-              onSelect: MouseEventHandler<HTMLElement>;
-              /**
-               * Whether the card is in a selected state.
-               * @default false
-               */
-              selected?: boolean;
-          })
-        | (CardRootInteractiveProps & {
-              onSelect?: never;
-              selected?: never;
-              checkboxTabIndex?: never;
-          })
-        | {
-              href?: never;
-              onNavigate?: never;
-              onSelect?: never;
-              selected?: never;
-              target?: never;
-              rel?: never;
-              'aria-label'?: never;
-              'aria-describedby'?: never;
-              tabIndex?: never;
-              checkboxTabIndex?: never;
-          }
-    );
+    (CardRootLinkProps | CardRootButtonProps | CardRootNoSurfaceProps) &
+    (CardRootSelectableProps | CardRootNotSelectableProps);
 
 export const CardRoot = (
     {
@@ -157,6 +179,7 @@ export const CardRoot = (
         target,
         rel,
         onNavigate,
+        onClick,
         onSelect,
         tabIndex = 0,
         checkboxTabIndex,
@@ -170,7 +193,6 @@ export const CardRoot = (
     const resolvedHref = href ? resolveHref(href) : '';
 
     const isSelectable = !!onSelect;
-    const isClickable = !!href;
     const generatedTitleId = useId();
     const titleId = `${generatedTitleId}-title`;
     const bannerDescriptionId = `${generatedTitleId}-banner-description`;
@@ -209,8 +231,9 @@ export const CardRoot = (
         [href, navigate, onNavigate, target],
     );
 
-    const showLinkOverlay = !!href && !(isSelectable && selected);
-    const showButtonOverlay = isSelectable && selected;
+    const isSelectedSurface = isSelectable && selected;
+    const showLinkOverlay = !!href && !isSelectedSurface;
+    const showButtonOverlay = href ? isSelectedSurface : !!onClick;
     const hasOverlay = showLinkOverlay || showButtonOverlay;
 
     const labelledby = ariaLabel ? undefined : titleId;
@@ -218,8 +241,8 @@ export const CardRoot = (
         [ariaDescribedby, hasBannerDescription ? bannerDescriptionId : undefined].filter(Boolean).join(' ') ||
         undefined;
     const selection = useMemo(
-        () => (href && onSelect ? { selected, onSelect, tabIndex: checkboxTabIndex } : undefined),
-        [href, selected, onSelect, checkboxTabIndex],
+        () => (onSelect ? { selected, onSelect, tabIndex: checkboxTabIndex } : undefined),
+        [selected, onSelect, checkboxTabIndex],
     );
     const contextValue = useMemo(
         () => ({ titleId, bannerDescriptionId, hasOverlay, selection, registerBanner, registerBannerDescription }),
@@ -247,7 +270,7 @@ export const CardRoot = (
             className={[styles.root, className].filter(Boolean).join(' ')}
             data-test-id={dataTestId}
             lang={lang}
-            data-interactive={isClickable}
+            data-interactive={hasOverlay}
             data-selectable={isSelectable}
             data-selected={isSelectable && selected}
             data-actions-visibility={actionsVisibility}
@@ -278,8 +301,8 @@ export const CardRoot = (
                         aria-label={ariaLabel}
                         aria-labelledby={labelledby}
                         aria-describedby={describedby}
-                        aria-pressed={selected}
-                        onClick={onSelect}
+                        aria-pressed={isSelectable ? selected : undefined}
+                        onClick={isSelectedSurface ? onSelect : onClick}
                     />
                 )}
                 {hasBanner ? null : <CardCheckbox />}

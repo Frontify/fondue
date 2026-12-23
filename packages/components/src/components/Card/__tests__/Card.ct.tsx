@@ -320,6 +320,105 @@ test('should not show the hover tint on a non-interactive card', async ({ mount 
     expect(await readHoverOpacity(card)).toBe('0');
 });
 
+const selectableCardWithoutLink = (selected: boolean) => (
+    <Card.Root data-test-id={CARD_TEST_ID} onSelect={() => {}} selected={selected}>
+        <Card.Banner>
+            <Card.BannerImage src={TRANSPARENT_GIF} />
+        </Card.Banner>
+        <Card.Title>Card title</Card.Title>
+    </Card.Root>
+);
+
+test('should reveal the checkbox on hover on a card that is selectable without a link', async ({ mount, page }) => {
+    await mount(selectableCardWithoutLink(false));
+    const card = page.getByTestId(CARD_TEST_ID);
+    const checkbox = card.getByRole('button', { name: 'Select' });
+    await expect(checkbox).toHaveCSS('opacity', '0');
+
+    await card.hover();
+
+    await expect(checkbox).toHaveCSS('opacity', '1');
+});
+
+test.describe('on a device without hover', () => {
+    test.use({ hasTouch: true });
+
+    test.beforeEach(({ browserName }) => {
+        // `hasTouch` is only known to make Chromium report a device without hover.
+        test.skip(browserName !== 'chromium', 'Needs a device without hover');
+    });
+
+    test('should show the checkbox at rest on a card that is selectable without a link', async ({ mount, page }) => {
+        await mount(selectableCardWithoutLink(false));
+
+        await expect(page.getByTestId(CARD_TEST_ID).getByRole('button', { name: 'Select' })).toHaveCSS('opacity', '1');
+    });
+
+    test('should keep the checkbox hidden at rest on a card with a link', async ({ mount, page }) => {
+        await mount(
+            <RouterProvider navigate={() => {}} useHref={(path) => path}>
+                <Card.Root data-test-id={CARD_TEST_ID} href="/page" onSelect={() => {}}>
+                    <Card.Title>Card title</Card.Title>
+                </Card.Root>
+            </RouterProvider>,
+        );
+        expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
+
+        await expect(page.getByTestId(CARD_TEST_ID).getByRole('button', { name: 'Select' })).toHaveCSS('opacity', '0');
+    });
+});
+
+test('should show no hover tint and no pointer cursor on an unselected card that is selectable without a link', async ({
+    mount,
+    page,
+}) => {
+    await mount(selectableCardWithoutLink(false));
+    const card = page.getByTestId(CARD_TEST_ID);
+    await expect(card.getByRole('button', { name: 'Select' })).toBeAttached();
+
+    await card.hover();
+
+    expect(await readHoverOpacity(card)).toBe('0');
+    await expect(card).toHaveCSS('cursor', 'auto');
+});
+
+test('should fill and outline a selected card that has no link', async ({ mount, page }) => {
+    await mount(selectableCardWithoutLink(true));
+    const card = page.getByTestId(CARD_TEST_ID);
+
+    await expect(card).toHaveCSS('background-color', await resolveToken(card, '--color-surface-active'));
+    const { boxShadow, expectedColor } = await readBorder(card);
+    expect(boxShadow).toContain(expectedColor);
+});
+
+test('should fill a selected card that has no surface and no banner', async ({ mount, page }) => {
+    await mount(
+        <Card.Root data-test-id={CARD_TEST_ID} onSelect={() => {}} selected>
+            <Card.Title>Card title</Card.Title>
+        </Card.Root>,
+    );
+    const card = page.getByTestId(CARD_TEST_ID);
+
+    await expect(card).toHaveCSS('background-color', await resolveToken(card, '--color-surface-active'));
+});
+
+test('should show the hover tint and the pointer cursor on a card with a button surface', async ({ mount, page }) => {
+    await mount(
+        <Card.Root data-test-id={CARD_TEST_ID} onClick={() => {}}>
+            <Card.Banner>
+                <Card.BannerImage src={TRANSPARENT_GIF} />
+            </Card.Banner>
+            <Card.Title>Card title</Card.Title>
+        </Card.Root>,
+    );
+    const card = page.getByTestId(CARD_TEST_ID);
+
+    await card.hover();
+
+    await expect.poll(() => readHoverOpacity(card)).toBe('1');
+    await expect(card).toHaveCSS('cursor', 'pointer');
+});
+
 test('should render lang on the card root', async ({ mount }) => {
     const wrapper = await mount(
         <Card.Root data-test-id={CARD_TEST_ID} lang="fr-CH">

@@ -61,6 +61,44 @@ const meta = {
         'Card.Action': CardAction,
         'Card.ActionButton': CardActionButton,
     },
+    argTypes: {
+        href: {
+            control: false,
+            description: 'Navigation URL. The surface renders as a link.',
+            table: { type: { summary: 'string' } },
+        },
+        target: {
+            control: false,
+            description: 'The target attribute of the link surface.',
+            table: { type: { summary: 'string' } },
+        },
+        rel: {
+            control: false,
+            description: 'The rel attribute of the link surface.',
+            table: { type: { summary: 'string' } },
+        },
+        onNavigate: {
+            control: false,
+            description: 'Called when the link surface is activated, before navigation.',
+            table: { type: { summary: 'MouseEventHandler<HTMLAnchorElement>' } },
+        },
+        onClick: {
+            control: false,
+            description:
+                'Action of a card that does not navigate. The surface renders as a button. With `onSelect` it should select the card.',
+            table: { type: { summary: 'MouseEventHandler<HTMLButtonElement>' } },
+        },
+        onSelect: {
+            control: false,
+            description: 'Selection callback. Shows the checkbox, with or without a surface.',
+            table: { type: { summary: 'MouseEventHandler<HTMLElement>' } },
+        },
+        checkboxTabIndex: {
+            control: false,
+            description: 'Tab index of the selection checkbox.',
+            table: { type: { summary: 'number' } },
+        },
+    },
     parameters: {
         status: {
             type: 'released',
@@ -855,6 +893,75 @@ export const LinkOnly: Story = {
             </Card.Action>
         </Card.Root>
     ),
+};
+
+const SelectableWithoutLinkDemo = () => {
+    const [selected, setSelected] = useState(false);
+
+    return (
+        <Card.Root selected={selected} onSelect={() => setSelected((s) => !s)}>
+            <Card.Banner>
+                <Card.BannerIcon>
+                    <IconFolder />
+                </Card.BannerIcon>
+            </Card.Banner>
+
+            <Card.Title>[Deleted folder]</Card.Title>
+            <Card.Description>Can be selected, not opened</Card.Description>
+
+            <Card.Action>
+                <Card.ActionButton aria-label="More actions">
+                    <IconDotsVertical size={16} />
+                </Card.ActionButton>
+            </Card.Action>
+        </Card.Root>
+    );
+};
+
+export const SelectableWithoutLink: Story = {
+    decorators: singleCardDecorators,
+    parameters: {
+        docs: {
+            description: {
+                story:
+                    'With `onSelect` and neither `href` nor `onClick`, a card can be selected but not opened. The ' +
+                    'checkbox shows on hover, and the card has no surface, selected or not.',
+            },
+        },
+    },
+    render: () => <SelectableWithoutLinkDemo />,
+};
+
+const ToggleFromSurfaceDemo = () => {
+    const [selected, setSelected] = useState(false);
+    const toggle = () => setSelected((s) => !s);
+
+    return (
+        <Card.Root selected={selected} onSelect={toggle} onClick={toggle}>
+            <Card.Banner>
+                <Card.BannerIcon>
+                    <IconFolder />
+                </Card.BannerIcon>
+            </Card.Banner>
+
+            <Card.Title>Pick me</Card.Title>
+            <Card.Description>The whole card toggles</Card.Description>
+        </Card.Root>
+    );
+};
+
+export const ToggleFromSurface: Story = {
+    decorators: singleCardDecorators,
+    parameters: {
+        docs: {
+            description: {
+                story:
+                    'With `onClick`, the surface is a button, not a link. Pass the same handler to `onClick` and ' +
+                    '`onSelect` for a card whose whole surface toggles the selection, as in a picker.',
+            },
+        },
+    },
+    render: () => <ToggleFromSurfaceDemo />,
 };
 
 export const NonInteractive: Story = {
