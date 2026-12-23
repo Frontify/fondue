@@ -12,6 +12,8 @@ import {
     DropdownContent,
     DropdownGroup,
     DropdownItem,
+    DropdownRadioGroup,
+    DropdownRadioItem,
     DropdownRoot,
     DropdownShortcut,
     DropdownSubContent,
@@ -28,6 +30,8 @@ const meta: Meta<typeof DropdownRoot> = {
         'Dropdown.Trigger': DropdownTrigger,
         'Dropdown.Content': DropdownContent,
         'Dropdown.Item': DropdownItem,
+        'Dropdown.RadioGroup': DropdownRadioGroup,
+        'Dropdown.RadioItem': DropdownRadioItem,
         'Dropdown.Group': DropdownGroup,
         'Dropdown.SubMenu': DropdownSubMenu,
         'Dropdown.SubTrigger': DropdownSubTrigger,
@@ -189,6 +193,28 @@ export const MultipleGroupsWithHeadings: Story = {
             </Dropdown.Content>
         </Dropdown.Root>
     ),
+};
+
+export const RadioItems: Story = {
+    render: ({ ...args }) => {
+        const [view, setView] = useState('list');
+        return (
+            <Dropdown.Root {...args}>
+                <Dropdown.Trigger>
+                    <Button>Trigger</Button>
+                </Dropdown.Trigger>
+                <Dropdown.Content>
+                    <Dropdown.RadioGroup heading="View" value={view} onValueChange={setView}>
+                        <Dropdown.RadioItem value="list">List</Dropdown.RadioItem>
+                        <Dropdown.RadioItem value="grid">Grid</Dropdown.RadioItem>
+                        <Dropdown.RadioItem value="board" disabled>
+                            Board
+                        </Dropdown.RadioItem>
+                    </Dropdown.RadioGroup>
+                </Dropdown.Content>
+            </Dropdown.Root>
+        );
+    },
 };
 
 export const SubMenus: Story = {
