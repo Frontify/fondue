@@ -1,0 +1,11 @@
+{"rule": "write-column-break-orphan", "description": "give a dropped column break no column, so the breaks after it stay active",
+"document": [{"type": "columnBreak"},
+    {"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "children": [{"text": "dolor"}]}],
+"columns": 3, "written": [{"type": "p", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "p", "breakAfterColumn": "active", "children": [{"text": "ipsum"}]},
+    {"type": "p", "children": [{"text": "dolor"}]}],
+"writeOutcome": "exact", "writeDiagnostics": [{"code": "dropped-column-break", "path": [0]}]}

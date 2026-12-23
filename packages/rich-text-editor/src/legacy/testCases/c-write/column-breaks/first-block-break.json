@@ -1,5 +1,5 @@
-{"rule": "write-column-break-orphan", "description": "drop a column break that is first",
+{"rule": "write-column-break-orphan", "description": "drop a column break that is first, as legacy has no block to keep it on",
 "document": [{"type": "columnBreak"},
     {"type": "paragraph", "children": []}],
 "columns": 2, "written": [{"type": "p", "children": [{"text": ""}]}],
-"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}
+"writeOutcome": "exact", "writeDiagnostics": [{"code": "dropped-column-break", "path": [0]}]}

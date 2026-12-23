@@ -1,0 +1,5 @@
+{"rule": "write-column-break-orphan", "description": "report the keys of a dropped column break, which stays lossy",
+"document": [{"type": "columnBreak", "note": "x"},
+    {"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"columns": 2, "written": [{"type": "p", "children": [{"text": "Lorem"}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0]}, {"code": "dropped-column-break", "path": [0]}]}

@@ -1,0 +1,8 @@
+{"rule": "write-column-break-orphan", "description": "report check lists that still join across a dropped column break, which stays lossy",
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]},
+    {"type": "columnBreak"},
+    {"type": "columnBreak"},
+    {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}],
+"written": [{"type": "checkbox-item", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "children": [{"text": "ipsum"}]}],
+"writeDiagnostics": [{"code": "inactive-column-break", "path": [1]}, {"code": "dropped-column-break", "path": [2]}, {"code": "lost-block", "path": [3]}]}
