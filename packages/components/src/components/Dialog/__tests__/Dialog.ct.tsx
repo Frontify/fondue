@@ -1125,6 +1125,30 @@ test('should render focus ring when tabbing out of an iframe in a dialog opened 
     await expect(page.getByTestId(TEXT_INPUT_TEST_ID_2)).toHaveCSS(...FOCUS_OUTLINE_CSS);
 });
 
+test('should render focus ring when a field regains focus after the window blurs in a dialog opened by mouse', async ({
+    mount,
+    page,
+}) => {
+    await mount(
+        <DialogMountedOnClick>
+            <TextInput aria-label={FIELD_LABEL} data-test-id={TEXT_INPUT_TEST_ID_1} />
+        </DialogMountedOnClick>,
+    );
+    const field = page.getByRole('textbox', { name: FIELD_LABEL });
+
+    await page.getByRole('button', { name: OPEN_DIALOG_TEXT }).click();
+    await expect(field).toBeFocused();
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).not.toHaveCSS(...FOCUS_OUTLINE_CSS);
+
+    await field.blur();
+    await expect(field).not.toBeFocused();
+    await page.evaluate(() => window.dispatchEvent(new FocusEvent('blur')));
+    await field.focus();
+
+    await expect(field).toBeFocused();
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).toHaveCSS(...FOCUS_OUTLINE_CSS);
+});
+
 test('should not render focus ring on a button when the window blurs as a mouse click opens the dialog', async ({
     mount,
     page,
