@@ -27,7 +27,7 @@ export const pendingSelectionPlugin = (): Plugin =>
         view: (view) => {
             const { ownerDocument } = view.dom;
             const readSelection = (event: Event): void => {
-                if (view.hasFocus() && !view.composing && !isInputMethodKey(event)) {
+                if (!view.composing && !isInputMethodKey(event)) {
                     (view as ViewWithDomObserver).domObserver.flush();
                 }
             };
