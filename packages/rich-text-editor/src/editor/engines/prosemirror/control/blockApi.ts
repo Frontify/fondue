@@ -355,10 +355,10 @@ const insertionPlaceOf = ({ selection }: EditorState, registry: PluginRegistry):
     return { kind: 'afterBlock', position: $to.after(1) };
 };
 
-/** Adds an empty default text block at the document's end and puts the caret in it, where the content allows one. */
-const continueInNewTextBlock = (transaction: Transaction): void => {
+/** Adds an empty default text block at `position`, between top-level blocks, and puts the caret in it, where the content allows one. */
+const continueInNewTextBlock = (transaction: Transaction, position: number): void => {
     const { doc } = transaction;
-    const textBlockType = doc.contentMatchAt(doc.childCount).defaultType;
+    const textBlockType = doc.contentMatchAt(doc.resolve(position).index()).defaultType;
     if (!textBlockType?.isTextblock) {
         return;
     }
@@ -368,9 +368,8 @@ const continueInNewTextBlock = (transaction: Transaction): void => {
         return;
     }
 
-    const end = doc.content.size;
-    transaction.insert(end, textBlock);
-    transaction.setSelection(TextSelection.create(transaction.doc, end + 1));
+    transaction.insert(position, textBlock);
+    transaction.setSelection(TextSelection.create(transaction.doc, position + 1));
 };
 
 /** Where the empty default text block with the caret starts, if a block of `nodeType` takes its place. */
@@ -391,6 +390,7 @@ const replacedTextBlockStart = ({ doc, selection }: Transaction, nodeType: PmNod
     return $to.before(1);
 };
 
+/** Puts `node` at `position`, or in place of the empty text block with the caret, and moves the caret where needed. */
 const insertAfterBlock = (transaction: Transaction, position: number, node: PmNode): void => {
     const replacedFrom = replacedTextBlockStart(transaction, node.type);
     const from = replacedFrom ?? position;
@@ -398,18 +398,19 @@ const insertAfterBlock = (transaction: Transaction, position: number, node: PmNo
     transaction.replaceWith(from, position, node);
 
     const end = from + node.nodeSize;
-    if (end === transaction.doc.content.size) {
-        // A leaf block cannot hold the caret, so at the document's end there would be nowhere to type after it.
-        if (node.isLeaf) {
-            continueInNewTextBlock(transaction);
+    if (replacedFrom !== null) {
+        // Text only: a selected void block would be overwritten by typing.
+        const nextText = Selection.findFrom(transaction.doc.resolve(end), 1, true);
+        if (nextText !== null) {
+            transaction.setSelection(nextText);
+            return;
         }
-        return;
     }
 
-    if (replacedFrom !== null) {
-        // Text first: `near` alone would select a following void block, which typing then overwrites.
-        const $end = transaction.doc.resolve(end);
-        transaction.setSelection(Selection.findFrom($end, 1, true) ?? Selection.near($end));
+    // A leaf block cannot hold the caret, so with no text after it there would be nowhere to type.
+    const hasLostCaretPlace = replacedFrom !== null || end === transaction.doc.content.size;
+    if (node.isLeaf && hasLostCaretPlace) {
+        continueInNewTextBlock(transaction, end);
     }
 };
 

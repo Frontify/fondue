@@ -155,7 +155,7 @@ export type EditorControlApi = {
         /**
          * Insert a block after the top-level block that holds the selection's end; a list is split after the item there instead, unless that item is its last.
          * An empty default text block with the caret is replaced, unless it is the first block or follows a block of this type.
-         * The selection stays where it was, except after such a replacement, and after a leaf block (one with no content of its own) at the document's end, where an empty text block follows it and takes the caret.
+         * The selection stays, except for a leaf block (one with no content of its own) that replaces a text block or ends the document: the caret then moves to the next text, or to an empty text block added after the leaf block where no text follows. Made for leaf blocks: where the caret goes when a block with content of its own replaces a text block is not defined.
          * All in one undo step. Does nothing, with a warning in development, for a type that is unknown, not a block, not allowed at the top level, or cannot be created empty.
          */
         insertAfter(type: string): void;

@@ -920,6 +920,8 @@ const listItemOf = (value: string, ...nested: RteBlockNode[]): RteBlockNode =>
 const bulletListOf = (...items: RteBlockNode[]): RteBlockNode =>
     ({ type: 'bulletList', children: items }) as RteBlockNode;
 
+const EMPTY_LIST_ITEM = { type: 'listItem', children: [paragraph()] } as RteBlockNode;
+
 const THREE_ITEM_LIST = bulletListOf(listItemOf('one'), listItemOf('two'), listItemOf('three'));
 
 const putCaretAt = (view: EditorView, position: number): void => {
@@ -1183,6 +1185,21 @@ describe('blocks.insertAfter', () => {
         ]);
     });
 
+    it('continues in a new text block before a void block when no text follows the replaced paragraph', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), paragraph(), { type: 'divider' }]);
+        putCaretAt(editor.view, 4);
+
+        editor.api.blocks.insertAfter('divider');
+        editor.api.insertText('X');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('a')),
+            { type: 'divider' },
+            paragraph(text('X')),
+            { type: 'divider' },
+        ]);
+    });
+
     it('replaces an empty last paragraph and continues in a new one', () => {
         const editor = editorWith(plugins, [paragraph(text('a')), paragraph()]);
         putCaretAt(editor.view, 4);
@@ -1195,6 +1212,17 @@ describe('blocks.insertAfter', () => {
     });
 
     const keptCases: EmptyParagraphCase[] = [
+        {
+            name: 'an empty last list item and its list',
+            blocks: [paragraph(text('a')), bulletListOf(listItemOf('one'), EMPTY_LIST_ITEM), paragraph(text('b'))],
+            caret: 13,
+            inserted: [
+                paragraph(text('a')),
+                bulletListOf(listItemOf('one'), EMPTY_LIST_ITEM),
+                { type: 'divider' },
+                paragraph(text('b')),
+            ],
+        },
         {
             name: 'an empty first paragraph',
             blocks: [paragraph(), paragraph(text('b'))],
@@ -1252,6 +1280,25 @@ describe('blocks.insertAfter', () => {
         editor.api.blocks.insertAfter('divider');
 
         expect(editor.stored()).toEqual(inserted);
+    });
+
+    it('keeps an empty paragraph that a range from the text before it ends in', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), paragraph(), paragraph(text('b'))]);
+        const { view } = editor;
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 4)));
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([paragraph(text('a')), paragraph(), { type: 'divider' }, paragraph(text('b'))]);
+    });
+
+    it('adds no text block after a block with content of its own that ends the document', () => {
+        const editor = editorWith(fixtures, [paragraph(text('a'))]);
+        editor.caretAfter('a');
+
+        editor.api.blocks.insertAfter('box');
+
+        expect(editor.stored()).toEqual([paragraph(text('a')), boxOf(paragraph())]);
     });
 });
 
