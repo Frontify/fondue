@@ -9,18 +9,18 @@ import {
     splitBlock,
 } from 'prosemirror-commands';
 import { type Node as PmNode, type NodeType as PmNodeType, type Schema } from 'prosemirror-model';
-import { type Command, type EditorState, type Transaction } from 'prosemirror-state';
+import { type Command, type EditorState, type Selection, type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
-import { type EditorControlApi, inlineNodeText, type PluginRegistry } from '#/core';
+import { type EditorControlApi, inlineNodeText, PARAGRAPH, type PluginRegistry } from '#/core';
 
-import { inlineFromEngine } from '../schema/documentConversion';
+import { inlineFromEngine, RAW_ATTR, UNKNOWN_MARKS } from '../schema/documentConversion';
 import { isCodeType } from '../schema/nodeKinds';
 import { warnUnknownType } from '../schema/warnings';
 
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
-import { liftOutOfLists } from './lists';
+import { liftOutOfLists, TEXT_STYLE } from './lists';
 
 /** Every text block the selection touches, with the given attributes applied. */
 const applyToTextBlocks = (view: EditorView, dispatch: Dispatch, attributes: Record<string, unknown>): void => {
@@ -118,32 +118,155 @@ export const withInlinesAsText = (state: EditorState, registry: PluginRegistry, 
     return transaction;
 };
 
+type SetsInPlaceOptions = { state: EditorState; registry: PluginRegistry; schema: Schema; nodeType: PmNodeType };
+
+/** The types a text block may take inside a list or check item once its item can hold a text style. */
+const TYPES_KEPT_IN_ITEM: ReadonlySet<string> = new Set([TEXT_STYLE, PARAGRAPH]);
+
+/** Whether some list or check item can hold a text style, as under the legacy limits. */
+const itemsHoldTextStyle = (registry: PluginRegistry, schema: Schema): boolean => {
+    const textStyleType = schema.nodes[TEXT_STYLE];
+    if (textStyleType === undefined) {
+        return false;
+    }
+
+    for (const itemName of registry.itemTypeByList.values()) {
+        if (schema.nodes[itemName]?.contentMatch.matchType(textStyleType)) {
+            return true;
+        }
+    }
+
+    return false;
+};
+
+/**
+ * Whether every text block the selection touches already sits in a list or check item that can hold a text style,
+ * so a text style or a paragraph can be set there without leaving the list. Items that are all plain paragraphs
+ * already are not: "Text" takes them out of their list.
+ */
+const setsInPlaceInItems = ({ state, registry, schema, nodeType }: SetsInPlaceOptions): boolean => {
+    const textStyleType = schema.nodes[TEXT_STYLE];
+    if (textStyleType === undefined) {
+        return false;
+    }
+    if (!TYPES_KEPT_IN_ITEM.has(nodeType.name)) {
+        return false;
+    }
+
+    const itemNames = new Set(registry.itemTypeByList.values());
+    let touchesBlock = false;
+    let everyInStyledItem = true;
+    let everyParagraph = true;
+    const { from, to } = state.selection;
+    state.doc.nodesBetween(from, to, (node, _pos, parent) => {
+        if (!node.isTextblock) {
+            return true;
+        }
+
+        touchesBlock = true;
+        if (node.type.name !== PARAGRAPH) {
+            everyParagraph = false;
+        }
+        if (parent === null || !itemNames.has(parent.type.name)) {
+            everyInStyledItem = false;
+            return false;
+        }
+        if (parent.type.contentMatch.matchType(textStyleType) === null) {
+            everyInStyledItem = false;
+        }
+        return false;
+    });
+
+    if (!touchesBlock) {
+        return false;
+    }
+    if (nodeType.name === PARAGRAPH && everyParagraph) {
+        return false;
+    }
+
+    return everyInStyledItem;
+};
+
+/** The key a text run of a stored document keeps its own text style under, which no mark of the editor declares. */
+const LEAF_TEXT_STYLE_KEY = 'textStyle';
+
+/** Takes the style the inline node at `from` stored off it, keeping the other unknown keys beside it. */
+const dropLeafTextStyle = (transaction: Transaction, leaf: PmNode, from: number): void => {
+    const mark = leaf.marks.find(({ type }) => type.name === UNKNOWN_MARKS);
+    if (mark === undefined) {
+        return;
+    }
+
+    // The document boundary keeps the unknown marks' values there as one object.
+    const stored = mark.attrs[RAW_ATTR] as Record<string, unknown>;
+    if (!(LEAF_TEXT_STYLE_KEY in stored)) {
+        return;
+    }
+
+    const { [LEAF_TEXT_STYLE_KEY]: _dropped, ...kept } = stored;
+    const to = from + leaf.nodeSize;
+    transaction.removeMark(from, to, mark);
+    if (Object.keys(kept).length > 0) {
+        transaction.addMark(from, to, mark.type.create({ [RAW_ATTR]: kept }));
+    }
+};
+
+/** Takes the stored style off every text of each block the selection touches. */
+const dropLeafTextStyles = (transaction: Transaction, { ranges }: Selection): void => {
+    for (const { $from, $to } of ranges) {
+        transaction.doc.nodesBetween($from.pos, $to.pos, (block, blockPos) => {
+            if (!block.isTextblock) {
+                return true;
+            }
+
+            let from = blockPos + 1;
+            for (let index = 0; index < block.childCount; index++) {
+                const child = block.child(index);
+                dropLeafTextStyle(transaction, child, from);
+                from += child.nodeSize;
+            }
+
+            return false;
+        });
+    }
+};
+
+type SetTypeTransactionOptions = SetsInPlaceOptions & {
+    value: Record<string, unknown> | undefined;
+    leaveLists: boolean;
+};
+
+/** The lifts that take the blocks out of their lists; none when their items take the new type in place. */
+const liftsBeforeSetType = (options: SetTypeTransactionOptions): Transaction[] => {
+    const { state, registry, schema, leaveLists } = options;
+    if (!leaveLists && setsInPlaceInItems(options)) {
+        return [];
+    }
+
+    return liftOutOfLists(state, registry, schema);
+};
+
+const appendSteps = (combined: Transaction, { steps }: Transaction): void => {
+    for (const step of steps) {
+        combined.step(step);
+    }
+};
+
 /** The one transaction `setType` would dispatch, or null when it would change nothing. */
-const setTypeTransaction = (
-    state: EditorState,
-    registry: PluginRegistry,
-    schema: Schema,
-    nodeType: PmNodeType,
-    value?: Record<string, unknown>,
-): Transaction | null => {
-    // A list item cannot hold the new type, so the blocks leave their lists
-    // first. Everything is one transaction: one undo restores the list.
+const setTypeTransaction = (options: SetTypeTransactionOptions): Transaction | null => {
+    const { state, registry, schema, nodeType, value } = options;
+    // Everything is one transaction: one undo restores the list.
     const combined = state.tr;
     let current = state;
-    const lifts = liftOutOfLists(current, registry, schema);
 
-    for (const lift of lifts) {
-        for (const step of lift.steps) {
-            combined.step(step);
-        }
+    for (const lift of liftsBeforeSetType(options)) {
+        appendSteps(combined, lift);
         current = current.apply(lift);
     }
 
     if (isCodeType(nodeType)) {
         const written = withInlinesAsText(current, registry, nodeType);
-        for (const step of written.steps) {
-            combined.step(step);
-        }
+        appendSteps(combined, written);
         current = current.apply(written);
     }
 
@@ -155,9 +278,12 @@ const setTypeTransaction = (
         for (const { $from, $to } of current.selection.ranges) {
             typed.setBlockType($from.pos, $to.pos, nodeType, keepCarriedAttrs(registry, nodeType, value));
         }
-        for (const step of typed.steps) {
-            combined.step(step);
-        }
+        appendSteps(combined, typed);
+    }
+
+    // Legacy draws a stored leaf style in an item, so it would undo the chosen type on the next read, now or once the block is in a list.
+    if (canSetType && combined.docChanged && itemsHoldTextStyle(registry, schema)) {
+        dropLeafTextStyles(combined, current.selection);
     }
 
     // Lifting alone is not enough: if the type cannot be set, nothing changes.
@@ -213,14 +339,21 @@ export const createBlockApi = (
     dispatch: Dispatch,
 ): EditorControlApi['blocks'] => {
     return {
-        setType(type, value) {
+        setType(type, value, { leaveLists = false } = {}) {
             const nodeType = schema.nodes[type];
             if (!nodeType) {
                 warnUnknownType('blocks.setType', type);
                 return;
             }
             const view = getView();
-            const transaction = setTypeTransaction(view.state, registry, schema, nodeType, value);
+            const transaction = setTypeTransaction({
+                state: view.state,
+                registry,
+                schema,
+                nodeType,
+                value,
+                leaveLists,
+            });
 
             if (transaction !== null) {
                 dispatch(transaction.scrollIntoView());
@@ -235,7 +368,10 @@ export const createBlockApi = (
                 return false;
             }
 
-            return setTypeTransaction(getView().state, registry, schema, nodeType, value) !== null;
+            const { state } = getView();
+            const transaction = setTypeTransaction({ state, registry, schema, nodeType, value, leaveLists: false });
+
+            return transaction !== null;
         },
         split() {
             const view = getView();

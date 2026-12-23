@@ -96,6 +96,7 @@ interface OfficialTable<TExtraInline extends RteInlineNode> extends TableBlock<O
 
 type OfficialItemContent<TExtraInline extends RteInlineNode> =
     | WithOfficialChildren<ParagraphBlock, TExtraInline>
+    | WithOfficialChildren<TextStyleBlock, TExtraInline>
     | OfficialList<TExtraInline>;
 
 type OfficialList<TExtraInline extends RteInlineNode> =

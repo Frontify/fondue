@@ -23,6 +23,7 @@ import {
     type RteDocumentWith,
     type RtePlugin,
     toPlainText,
+    withLegacyRichTextLimits,
 } from '../index';
 import {
     alignPlugin,
@@ -843,6 +844,96 @@ export const CheckList: Story = {
             <div className={LAYOUT}>
                 <div className={FRAME}>
                     <RichTextEditor value={doc} onChange={setDoc} plugins={[checkListPlugin()]} />
+                </div>
+                <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
+            </div>
+        );
+    },
+};
+
+const LEGACY_LIST_PLUGINS = withLegacyRichTextLimits([...defaultPlugins]);
+
+/** List and check items carrying a text style, in an editor fitted to the legacy format with `withLegacyRichTextLimits`. */
+export const ListItemTextStyles: Story = {
+    render: () => {
+        const [doc, setDoc] = useState<RteDocument>({
+            version: 1,
+            blocks: [
+                {
+                    type: 'bulletList',
+                    children: [
+                        {
+                            type: 'listItem',
+                            children: [{ type: 'paragraph', children: [{ text: 'Plain' }] }],
+                        },
+                        {
+                            type: 'listItem',
+                            children: [
+                                { type: 'textStyle', style: 'heading3', children: [{ text: 'Heading three item' }] },
+                            ],
+                        },
+                        {
+                            type: 'listItem',
+                            children: [
+                                { type: 'textStyle', style: 'custom1', children: [{ text: 'Custom one item' }] },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    type: 'numberedList',
+                    children: [
+                        {
+                            type: 'listItem',
+                            children: [
+                                { type: 'textStyle', style: 'heading2', children: [{ text: 'Heading two item' }] },
+                            ],
+                        },
+                        {
+                            type: 'listItem',
+                            children: [{ type: 'paragraph', children: [{ text: 'Plain' }] }],
+                        },
+                    ],
+                },
+                {
+                    type: 'checkList',
+                    children: [
+                        {
+                            type: 'checkItem',
+                            checked: true,
+                            children: [
+                                {
+                                    type: 'textStyle',
+                                    style: 'custom2',
+                                    children: [{ text: 'Checked custom two item' }],
+                                },
+                            ],
+                        },
+                        {
+                            type: 'checkItem',
+                            children: [
+                                { type: 'textStyle', style: 'heading4', children: [{ text: 'Heading four item' }] },
+                            ],
+                        },
+                        {
+                            type: 'checkItem',
+                            children: [{ type: 'paragraph', children: [{ text: 'Plain' }] }],
+                        },
+                    ],
+                },
+            ],
+        });
+
+        return (
+            <div className={LAYOUT}>
+                <div className="tw-flex tw-flex-col tw-gap-4">
+                    <div className={FRAME}>
+                        <RichTextEditor value={doc} onChange={setDoc} plugins={LEGACY_LIST_PLUGINS} />
+                    </div>
+                    <h2 className={HINT}>Readonly view</h2>
+                    <div className={SURFACE}>
+                        <RichTextRenderer value={doc} plugins={LEGACY_LIST_PLUGINS} />
+                    </div>
                 </div>
                 <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
             </div>
