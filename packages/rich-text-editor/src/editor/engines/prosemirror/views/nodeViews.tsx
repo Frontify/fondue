@@ -80,6 +80,19 @@ const outerElement = (
 
 const classTokens = (value: string | undefined): string[] => (value ?? '').split(/\s+/).filter(Boolean);
 
+/** What a view draws that can hold focus while the caret stays in the text. */
+const FOCUSABLE_CONTROL = 'input, a[href]';
+
+/** The keys a focused control answers itself: Tab leaves it, Enter activates it. The rest still reach the editor, such as undo. */
+const CONTROL_KEYS = new Set(['Tab', 'Enter']);
+
+/** Whether the key is the focused control's own, which the engine would otherwise apply at the caret left in the text. */
+const isControlKey = (event: Event): boolean =>
+    event instanceof KeyboardEvent &&
+    CONTROL_KEYS.has(event.key) &&
+    event.target instanceof Element &&
+    event.target.matches(FOCUSABLE_CONTROL);
+
 /**
  * Hosts a block's `edit` view. The outer element comes from the block's
  * `toHtml` (alignment applied); React draws what is inside, and the block's
@@ -217,6 +230,10 @@ class ReactBlockView extends ReactNodeView<Record<string, unknown>> {
 
         return this.ignoresMutation(mutation, this.dom, this.contentDOM);
     }
+
+    stopEvent(event: Event): boolean {
+        return isControlKey(event);
+    }
 }
 
 /** Set on an inline node view inside a selected range; engine.scss paints the highlight. */
@@ -299,6 +316,10 @@ class ReactInlineView extends ReactNodeView<Record<string, unknown> | null> {
     }
 
     stopEvent(event: Event): boolean {
+        if (isControlKey(event)) {
+            return true;
+        }
+
         // Form controls own their events; a click on the finished node still reaches the editor.
         return event.target instanceof HTMLElement && event.target.closest('input, textarea, select, button') !== null;
     }
