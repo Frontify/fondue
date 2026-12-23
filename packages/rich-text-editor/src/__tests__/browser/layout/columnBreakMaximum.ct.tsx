@@ -86,8 +86,20 @@ const readCaret = (paragraphSelector: string): CaretPosition => {
     return { paragraph: paragraphElement?.textContent ?? null, offset: selection.anchorOffset };
 };
 
+// The browser reports a caret move to the editor only after the move, by the next frame at the latest.
+const waitForEditorToReadCaret = async (page: Page): Promise<void> => {
+    await page.evaluate(
+        () =>
+            new Promise<void>((resolve) => {
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            }),
+    );
+};
+
 const expectCaretAt = async (page: Page, paragraphText: string, offset: number): Promise<void> => {
     await expect.poll(() => page.evaluate(readCaret, FIRST_PARAGRAPH)).toEqual({ paragraph: paragraphText, offset });
+
+    await waitForEditorToReadCaret(page);
 };
 
 // Arrow keys rather than Home: on macOS WebKit Home scrolls instead of moving the caret.
