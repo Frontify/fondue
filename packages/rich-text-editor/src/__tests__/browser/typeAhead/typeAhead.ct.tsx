@@ -98,6 +98,7 @@ test('the link shortcut takes the text the arrows just selected', async ({ mount
 });
 
 test.describe('a click right after the arrows', () => {
+    // Playwright's WebKit delivers a click ahead of keys sent before it, so these would test an order no user made.
     test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium keeps keys and clicks in the order sent');
 
     test('outside the editor keeps the caret the arrows just moved', async ({ mount, page }) => {
