@@ -2,7 +2,7 @@
 
 import { ESCAPED_ENTITY_START, LINK_SCHEMES, MARKDOWN_ENTITY_START, startsWithHostAndPort } from '#/core';
 
-/** The schemes a link may use. Everything else — `javascript:`, `data:` — never becomes one. */
+/** The web, mail and phone schemes that `isSafeHref` accepts and typed addresses may use. */
 const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 
 /**
@@ -46,9 +46,8 @@ const isWellFormedHref = (href: unknown): href is string => {
 
 /**
  * Whether an href may reach markup: a web, mail or phone link, or a relative
- * one. Applied to pasted and stored links alike, so `javascript:` is never
- * clickable — and to anything a stored document holds, so a value that is not
- * a string at all is not one either.
+ * one, so `javascript:` is never clickable. A value that is not a string is
+ * refused too, since a stored document may hold one.
  */
 export const isSafeHref = (href: unknown): href is string => {
     if (!isWellFormedHref(href)) {

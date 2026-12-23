@@ -1926,6 +1926,23 @@ describe('serializeToMarkdown text inside a link', () => {
         });
     });
 
+    it('writes a link to a listed scheme with its address', () => {
+        const document: RteDocumentOf = {
+            version: 1,
+            blocks: [
+                {
+                    type: 'paragraph',
+                    children: [{ text: 'chat', link: { href: 'slack://channel?team=T0&id=C0' } }],
+                },
+            ],
+        };
+
+        expect(serializeToMarkdown(document, OPTIONS)).toEqual({
+            markdown: '[chat](slack://channel?team=T0&id=C0)',
+            losses: [],
+        });
+    });
+
     it('still escapes what Markdown reads inside a link text', () => {
         expect(serializeToMarkdown(linkDocument('a*b_c]d[e|f~~g&copy;h'), OPTIONS).markdown).toBe(
             String.raw`[a*b_c\]d\[e|f\~\~g\&copy;h](https://example.com)`,

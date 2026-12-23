@@ -2,7 +2,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { isSafeHref, isSafeLinkHref, toHref } from './href';
+import { LINK_SCHEMES } from '#/core';
+
+import { isLinkablePaste, isSafeHref, isSafeLinkHref, LINKABLE_ADDRESS, toHref } from './href';
 
 describe('toHref', () => {
     it('completes a bare domain, and a local address with a port, to https', () => {
@@ -138,5 +140,31 @@ describe('isSafeLinkHref', () => {
 
         expect(isSafeLinkHref('com.vendor.app:12345')).toBe(true);
         expect(isSafeLinkHref('com.vendor.app:1#top')).toBe(true);
+    });
+});
+
+describe('LINK_SCHEMES', () => {
+    it('holds exactly the listed link schemes', () => {
+        expect([...LINK_SCHEMES]).toEqual([
+            'http',
+            'https',
+            'mailto',
+            'tel',
+            'ftp',
+            'sms',
+            'slack',
+            'msteams',
+            'whatsapp',
+            'zoommtg',
+        ]);
+    });
+});
+
+describe('autolinks while typing and pasted addresses', () => {
+    it('accept no ftp or slack address', () => {
+        expect(LINKABLE_ADDRESS.test('ftp://x.example')).toBe(false);
+        expect(LINKABLE_ADDRESS.test('slack://x')).toBe(false);
+        expect(isLinkablePaste('ftp://x.example')).toBe(false);
+        expect(isLinkablePaste('slack://x')).toBe(false);
     });
 });

@@ -17,7 +17,7 @@ export const LINK_SCHEMES: ReadonlySet<string> = new Set<string>([
 // The host is a bracketed address or everything before the first colon.
 const HOST_AND_PORT = /^(\[[^\]]*\]|[^/?#:]*):\d{1,5}(?=$|[/?#])/u;
 const LOCALHOST = /^localhost$/iu;
-const DOMAIN_NAME = /^(?:[\p{L}\p{N}-]+\.)+\p{L}[\p{L}\p{N}-]+$/iu;
+const DOMAIN_NAME = /^(?:[\p{L}\p{N}_-]+\.)+\p{L}[\p{L}\p{N}-]+$/iu;
 const IPV4_ADDRESS = /^\d{1,3}(?:\.\d{1,3}){3}$/u;
 const BRACKETED_IPV6_ADDRESS = /^\[[\da-f:.]+\]$/iu;
 const HOST_PATTERNS = [LOCALHOST, DOMAIN_NAME, IPV4_ADDRESS, BRACKETED_IPV6_ADDRESS];

@@ -192,6 +192,10 @@ describe('parseMarkdown autolinks', () => {
         expect(parseMarkdown('https://x.com', OPTIONS)).toEqual(linkOf('https://x.com', 'https://x.com'));
     });
 
+    it('reads an address with a listed scheme in angle brackets as a link', () => {
+        expect(parseMarkdown('<ftp://example.com>', OPTIONS)).toEqual(linkOf('ftp://example.com', 'ftp://example.com'));
+    });
+
     it('reads an address starting with www as a link to https', () => {
         expect(parseMarkdown('www.x.com', OPTIONS)).toEqual(linkOf('www.x.com', 'http://www.x.com'));
     });

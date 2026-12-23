@@ -166,12 +166,21 @@ describe('the link target form', () => {
         expect(onSave).toHaveBeenCalledWith({ href: 'example.com:8080/page', openInNewTab: true });
     });
 
+    it('refuses an unchanged stored script address instead of saving it', () => {
+        const { save, alert, onSave } = mountForm({ kind: 'edit' }, { initial: { href: 'javascript:alert(1)' } });
+
+        save();
+
+        expect(alert()).toBe('Enter a web address (example.com), an email address, or a phone number (tel:…).');
+        expect(onSave).not.toHaveBeenCalled();
+    });
+
     it('checks a changed address like any typed one', () => {
         const { type, save, alert, onSave } = mountForm(
             { kind: 'edit' },
             { initial: { href: 'slack://channel?team=T0&id=C0' } },
         );
-        type('slack://other');
+        type('ftp://files.example.com/a');
 
         save();
 
