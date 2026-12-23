@@ -1,0 +1,61 @@
+{
+    "rule": "read-block-out-of-position",
+    "description": "read a heading inside a list item whose text is all another style as a block of that style, because legacy draws the style of the text",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        {
+                            "type": "heading1",
+                            "children": [
+                                { "text": "Lorem ", "textStyle": "heading2" },
+                                { "text": "ipsum", "textStyle": "heading2", "bold": true }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [
+                        {
+                            "type": "textStyle",
+                            "style": "heading2",
+                            "children": [{ "text": "Lorem " }, { "text": "ipsum", "bold": true }]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "outcome": "normalized",
+    "diagnostics": [{ "code": "heading-in-item", "path": [0, 0, 0] }],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        {
+                            "type": "lic",
+                            "children": [
+                                { "text": "Lorem ", "textStyle": "heading2" },
+                                { "text": "ipsum", "bold": true, "textStyle": "heading2" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

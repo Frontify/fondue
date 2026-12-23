@@ -9,12 +9,12 @@ import {
     splitBlock,
 } from 'prosemirror-commands';
 import { type Node as PmNode, type NodeType as PmNodeType, type Schema } from 'prosemirror-model';
-import { type Command, type EditorState, type Transaction } from 'prosemirror-state';
+import { type Command, type EditorState, type Selection, type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, inlineNodeText, PARAGRAPH, type PluginRegistry } from '#/core';
 
-import { inlineFromEngine } from '../schema/documentConversion';
+import { inlineFromEngine, RAW_ATTR, UNKNOWN_MARKS } from '../schema/documentConversion';
 import { isCodeType } from '../schema/nodeKinds';
 import { warnUnknownType } from '../schema/warnings';
 
@@ -123,9 +123,26 @@ type SetsInPlaceOptions = { state: EditorState; registry: PluginRegistry; schema
 /** The types a text block may take inside a list or check item once its item can hold a text style. */
 const TYPES_KEPT_IN_ITEM: ReadonlySet<string> = new Set([TEXT_STYLE, PARAGRAPH]);
 
+/** Whether some list or check item can hold a text style, as under the legacy limits. */
+const itemsHoldTextStyle = (registry: PluginRegistry, schema: Schema): boolean => {
+    const textStyleType = schema.nodes[TEXT_STYLE];
+    if (textStyleType === undefined) {
+        return false;
+    }
+
+    for (const itemName of registry.itemTypeByList.values()) {
+        if (schema.nodes[itemName]?.contentMatch.matchType(textStyleType)) {
+            return true;
+        }
+    }
+
+    return false;
+};
+
 /**
  * Whether every text block the selection touches already sits in a list or check item that can hold a text style,
- * so a text style or a paragraph can be set there without leaving the list.
+ * so a text style or a paragraph can be set there without leaving the list. Items that are all plain paragraphs
+ * already are not: "Text" takes them out of their list.
  */
 const setsInPlaceInItems = ({ state, registry, schema, nodeType }: SetsInPlaceOptions): boolean => {
     const textStyleType = schema.nodes[TEXT_STYLE];
@@ -139,6 +156,7 @@ const setsInPlaceInItems = ({ state, registry, schema, nodeType }: SetsInPlaceOp
     const itemNames = new Set(registry.itemTypeByList.values());
     let touchesBlock = false;
     let everyInStyledItem = true;
+    let everyParagraph = true;
     const { from, to } = state.selection;
     state.doc.nodesBetween(from, to, (node, _pos, parent) => {
         if (!node.isTextblock) {
@@ -146,6 +164,9 @@ const setsInPlaceInItems = ({ state, registry, schema, nodeType }: SetsInPlaceOp
         }
 
         touchesBlock = true;
+        if (node.type.name !== PARAGRAPH) {
+            everyParagraph = false;
+        }
         if (parent === null || !itemNames.has(parent.type.name)) {
             everyInStyledItem = false;
             return false;
@@ -159,8 +180,55 @@ const setsInPlaceInItems = ({ state, registry, schema, nodeType }: SetsInPlaceOp
     if (!touchesBlock) {
         return false;
     }
+    if (nodeType.name === PARAGRAPH && everyParagraph) {
+        return false;
+    }
 
     return everyInStyledItem;
+};
+
+/** The key a text run of a stored document keeps its own text style under, which no mark of the editor declares. */
+const LEAF_TEXT_STYLE_KEY = 'textStyle';
+
+/** Takes the style the inline node at `from` stored off it, keeping the other unknown keys beside it. */
+const dropLeafTextStyle = (transaction: Transaction, leaf: PmNode, from: number): void => {
+    const mark = leaf.marks.find(({ type }) => type.name === UNKNOWN_MARKS);
+    if (mark === undefined) {
+        return;
+    }
+
+    // The document boundary keeps the unknown marks' values there as one object.
+    const stored = mark.attrs[RAW_ATTR] as Record<string, unknown>;
+    if (!(LEAF_TEXT_STYLE_KEY in stored)) {
+        return;
+    }
+
+    const { [LEAF_TEXT_STYLE_KEY]: _dropped, ...kept } = stored;
+    const to = from + leaf.nodeSize;
+    transaction.removeMark(from, to, mark);
+    if (Object.keys(kept).length > 0) {
+        transaction.addMark(from, to, mark.type.create({ [RAW_ATTR]: kept }));
+    }
+};
+
+/** Takes the stored style off every text of each block the selection touches. */
+const dropLeafTextStyles = (transaction: Transaction, { ranges }: Selection): void => {
+    for (const { $from, $to } of ranges) {
+        transaction.doc.nodesBetween($from.pos, $to.pos, (block, blockPos) => {
+            if (!block.isTextblock) {
+                return true;
+            }
+
+            let from = blockPos + 1;
+            for (let index = 0; index < block.childCount; index++) {
+                const child = block.child(index);
+                dropLeafTextStyle(transaction, child, from);
+                from += child.nodeSize;
+            }
+
+            return false;
+        });
+    }
 };
 
 /** The one transaction `setType` would dispatch, or null when it would change nothing. */
@@ -171,7 +239,7 @@ const setTypeTransaction = (
     nodeType: PmNodeType,
     value?: Record<string, unknown>,
 ): Transaction | null => {
-    // A list item cannot hold the new type, so the blocks leave their lists
+    // Unless their items take the new type in place, the blocks leave their lists
     // first. Everything is one transaction: one undo restores the list.
     const combined = state.tr;
     let current = state;
@@ -206,6 +274,11 @@ const setTypeTransaction = (
         for (const step of typed.steps) {
             combined.step(step);
         }
+    }
+
+    // Legacy draws a stored leaf style in an item, so it would undo the chosen type on the next read, now or once the block is in a list.
+    if (canSetType && combined.docChanged && itemsHoldTextStyle(registry, schema)) {
+        dropLeafTextStyles(combined, current.selection);
     }
 
     // Lifting alone is not enough: if the type cannot be set, nothing changes.

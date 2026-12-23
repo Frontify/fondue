@@ -237,6 +237,21 @@ describe('an item in progress', () => {
         expect(stored).toEqual([checkList(checkItem('[~] p'))]);
     });
 
+    it.each([
+        '<ul data-check-list><li data-checked="inProgress"><h2>Head</h2></li></ul>',
+        '<ul data-check-list><li data-checked="inProgress"><div><h2>Head</h2></div></li></ul>',
+    ])('marks the heading of %s itself, with the function', (html) => {
+        const stored = pasted(empty, html)(limitedPlugins);
+
+        expect(stored).toEqual([
+            checkList({
+                type: 'checkItem',
+                checked: false,
+                children: [{ type: 'textStyle', style: 'heading2', children: [text('[~] Head')] }],
+            } as RteBlockNode),
+        ]);
+        expect(toLegacyRichText({ version: 1, blocks: stored ?? [] }).outcome).toBe('exact');
+    });
 });
 
 describe('withLegacyRichTextLimits', () => {

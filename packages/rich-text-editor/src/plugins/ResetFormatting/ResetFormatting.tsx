@@ -16,6 +16,9 @@ import { translatedLabel } from '#/ui/translation';
 const reset = (api: EditorControlApi): void => {
     api.marks.removeAll({ scope: 'block', keepSurviving: true });
     api.blocks.setType(PARAGRAPH);
+    // The first call only takes the style off a styled item, which stays in its list.
+    api.blocks.setType(PARAGRAPH);
+
     // Whatever attributes plugins add to every block — alignment today — go
     // back to their defaults, without this plugin having to name another's.
     api.blocks.resetAttributes();

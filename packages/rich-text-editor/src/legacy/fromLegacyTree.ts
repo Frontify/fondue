@@ -232,7 +232,7 @@ const readParagraphItemStyle = (
         return undefined;
     }
 
-    return readUniformItemStyle(element.children);
+    return readUniformItemStyle(element.children, undefined);
 };
 
 const mapTextBlock = (
@@ -305,7 +305,7 @@ type ItemParagraphOptions = {
 /** The paragraph of a list or check item. When every text leaf of the run shares one text style, the paragraph is a text style block and its leaves do not carry the style. */
 const mapItemParagraph = (nodes: LegacyNode[], options: ItemParagraphOptions): OpenNode => {
     const { path, firstIndex, align, context } = options;
-    const style = readUniformItemStyle(nodes);
+    const style = readUniformItemStyle(nodes, undefined);
     const node: OpenNode = { type: 'paragraph' };
 
     if (style !== undefined) {
@@ -504,13 +504,20 @@ const mapBlockContent = (
     return blocks;
 };
 
-// Legacy draws a list item's text in its text's style, so a heading in an item reads as the item's paragraph in that style.
+// Legacy draws a list item's text in its text's style, so a heading in an item reads as the item's text in that style.
 const mapHeadingInItem = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenBlock[] => {
-    report(context, 'list-item-style', path);
-
     const options = readBlockOptions(element, path, 'nested', context);
+    const style = readUniformItemStyle(element.children, element.type);
 
-    return [mapTextBlock(element, { type: 'paragraph' }, { kind: 'impliedItem', style: element.type }, options)];
+    if (style === undefined) {
+        report(context, 'list-item-style', path);
+
+        return [mapTextBlock(element, { type: 'paragraph' }, { kind: 'impliedItem', style: element.type }, options)];
+    }
+
+    report(context, 'heading-in-item', path);
+
+    return [mapTextBlock(element, { type: 'textStyle', style }, { kind: 'styledItem', style }, options)];
 };
 
 // A lifted element is replaced by its content, so a person still sees the text it held.

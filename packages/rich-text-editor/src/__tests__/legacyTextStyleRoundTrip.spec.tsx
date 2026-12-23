@@ -18,6 +18,7 @@ import { convertLegacyRichText, toLegacyRichText, withLegacyRichTextLimits } fro
 const LIST_PLUGINS = ['bullet-list', 'numbered-list', 'check-list'];
 const plugins = withLegacyRichTextLimits(shipped(...LIST_PLUGINS, 'text-style', 'history', 'align'));
 const HEADING_HOTKEY = 'Mod-Alt-3';
+const shippedWithBold = withLegacyRichTextLimits(shipped(...LIST_PLUGINS, 'text-style', 'history', 'bold'));
 
 const styled = (style: string, label: string): RteBlockNode =>
     ({ type: 'textStyle', style, children: [{ text: label }] }) as RteBlockNode;
@@ -214,5 +215,90 @@ describe('a text style in a list or check item, written and read back', () => {
 
         expect(blocks).toEqual([bulletsOf(itemWith(styled('heading1', 'x')))]);
         expectRoundTrip(blocks);
+    });
+
+    it('round-trips "Text" on an item made from a legacy heading whose text stored the style', () => {
+        const read = convertLegacyRichText(
+            JSON.stringify([{ type: 'heading1', children: [{ text: 'Note', textStyle: 'heading1' }] }]),
+        );
+        if (read.outcome !== 'exact') {
+            return expect.fail(`the read is ${read.outcome}: ${JSON.stringify(read.diagnostics)}`);
+        }
+        const editor = editorWith(plugins, read.document.blocks);
+        editor.caretAfter('No');
+        editor.api.lists.toggle('bulletList');
+
+        editor.api.blocks.setType('paragraph');
+
+        expect(changedBlocks(editor)).toEqual([bulletsOf(itemWith(paragraph(text('Note'))))]);
+        expectRoundTrip(changedBlocks(editor));
+    });
+
+    it('round-trips "Text" on a legacy heading whose text stored the style, made into a list after', () => {
+        const editor = editorWith(plugins, [
+            {
+                type: 'textStyle',
+                style: 'heading1',
+                children: [{ text: 'Note', textStyle: 'heading1' }],
+            } as RteBlockNode,
+        ]);
+        editor.caretAfter('No');
+        editor.api.blocks.setType('paragraph');
+
+        editor.api.lists.toggle('bulletList');
+
+        expect(changedBlocks(editor)).toEqual([bulletsOf(itemWith(paragraph(text('Note'))))]);
+        expectRoundTrip(changedBlocks(editor));
+    });
+
+    it('keeps the style the text stored when "Text" is chosen outside the legacy limits', () => {
+        const editor = editorWith(shipped(...LIST_PLUGINS, 'text-style'), [
+            {
+                type: 'textStyle',
+                style: 'heading1',
+                children: [{ text: 'Note', textStyle: 'heading1' }],
+            } as RteBlockNode,
+        ]);
+        editor.caretAfter('No');
+
+        editor.api.blocks.setType('paragraph');
+
+        expect(changedBlocks(editor)).toEqual([paragraph(text('Note', { textStyle: 'heading1' }))]);
+    });
+});
+
+describe('a style the text of an item stored, when the type is set in place', () => {
+    const stored = [
+        bulletsOf(
+            itemWith({
+                type: 'textStyle',
+                style: 'heading1',
+                children: [
+                    { text: 'No', textStyle: 'heading1', glow: 'soft' },
+                    { text: 'te', textStyle: 'heading1', bold: true },
+                ],
+            } as RteBlockNode),
+        ),
+    ];
+
+    it('leaves every text of the block, and the other stored keys stay', () => {
+        const editor = editorWith(shippedWithBold, stored);
+        editor.caretAfter('N');
+
+        editor.api.blocks.setType('paragraph');
+
+        expect(changedBlocks(editor)).toStrictEqual([
+            bulletsOf(itemWith(paragraph({ text: 'No', glow: 'soft' }, { text: 'te', bold: true }))),
+        ]);
+    });
+
+    it('comes back with one undo', () => {
+        const editor = editorWith(shippedWithBold, stored);
+        editor.caretAfter('N');
+        editor.api.blocks.setType('paragraph');
+
+        editor.api.history.undo();
+
+        expect(editor.editor.handle.document().blocks).toEqual(stored);
     });
 });

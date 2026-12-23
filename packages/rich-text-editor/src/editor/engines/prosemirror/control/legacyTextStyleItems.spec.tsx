@@ -4,6 +4,8 @@
 
 import { TextSelection } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { PARAGRAPH, type RteBlockNode, type RteInlineNode } from '#/core';
@@ -18,6 +20,24 @@ import { destroyEditors, editorWith, paragraph, shipped, text } from '../testing
 
 const LIST_PLUGINS = ['bullet-list', 'numbered-list', 'check-list'];
 const legacy = withLegacyRichTextLimits(shipped(...LIST_PLUGINS, 'text-style', 'history', 'align'));
+const legacyWithReset = withLegacyRichTextLimits(
+    shipped(...LIST_PLUGINS, 'text-style', 'history', 'align', 'reset-formatting'),
+);
+const RESET_LABEL = 'Reset formatting';
+
+type ResetCase = {
+    name: string;
+    blocks: RteBlockNode[];
+    /** The first and last text the selection runs from and to. */
+    select: [first: string, last: string];
+    reset: RteBlockNode[];
+};
+
+declare global {
+    // eslint-disable-next-line no-var
+    var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const styledWith = (style: string, children: RteInlineNode[]): RteBlockNode =>
     ({ type: 'textStyle', style, children }) as RteBlockNode;
@@ -70,14 +90,27 @@ describe('a text style in a list item under the legacy limits', () => {
         expect(editor.stored()).toEqual([bulletsOf(itemWith(paragraph(text('Head'))))]);
     });
 
-    it('changes nothing when "Text" is chosen on a plain item', () => {
+    it('takes a plain item out of its list when "Text" is chosen', () => {
         const editor = editorWith(legacy, [bulletsOf(itemWith(paragraph(text('item'))))]);
         editor.caretAfter('item');
 
+        expect(editor.api.blocks.canSetType(PARAGRAPH)).toBeTruthy();
         editor.api.blocks.setType(PARAGRAPH);
 
-        expect(editor.stored()).toBeNull();
-        expect(editor.api.blocks.canSetType(PARAGRAPH)).toBeFalsy();
+        expect(editor.stored()).toEqual([paragraph(text('item'))]);
+    });
+
+    it('keeps a styled and a plain item in their list as paragraphs when "Text" is chosen on both', () => {
+        const editor = editorWith(legacy, [
+            bulletsOf(itemWith(styled('heading3', 'Head')), itemWith(paragraph(text('item')))),
+        ]);
+        editor.selectBetween('Head', 'item');
+
+        editor.api.blocks.setType(PARAGRAPH);
+
+        expect(editor.stored()).toEqual([
+            bulletsOf(itemWith(paragraph(text('Head'))), itemWith(paragraph(text('item')))),
+        ]);
     });
 
     it('continues the style on Enter at the end of a styled item', () => {
@@ -119,6 +152,66 @@ describe('a text style in a list item under the legacy limits', () => {
         editor.api.lists.split();
 
         expect(editor.stored()).toEqual([{ type: 'textStyle', style: 'heading3', children: [] }]);
+    });
+});
+
+/** Clicks the button the reset-formatting plugin draws, against this editor's control API. */
+const pressReset = (editor: ReturnType<typeof editorWith>): void => {
+    const [plugin] = shipped('reset-formatting');
+    const entry = plugin?.toolbar?.[0];
+    if (entry === undefined || !('render' in entry) || entry.render === undefined) {
+        throw new Error('the reset formatting plugin draws no button');
+    }
+    const Button = entry.render;
+    const container = window.document.createElement('div');
+    window.document.body.append(container);
+    const root = createRoot(container);
+    act(() => root.render(<Button api={editor.api} label={RESET_LABEL} />));
+
+    act(() => container.querySelector<HTMLButtonElement>(`button[aria-label="${RESET_LABEL}"]`)?.click());
+
+    act(() => root.unmount());
+};
+
+describe('Reset formatting under the legacy limits', () => {
+    const plain = () => itemWith(paragraph(text('item')));
+    const headed = () => itemWith(styled('heading3', 'Head'));
+    const cases: ResetCase[] = [
+        {
+            name: 'a plain item',
+            blocks: [bulletsOf(plain())],
+            select: ['item', 'item'],
+            reset: [paragraph(text('item'))],
+        },
+        {
+            name: 'a styled item',
+            blocks: [bulletsOf(headed())],
+            select: ['Head', 'Head'],
+            reset: [paragraph(text('Head'))],
+        },
+        {
+            name: 'a styled and a plain item',
+            blocks: [bulletsOf(headed(), plain())],
+            select: ['Head', 'item'],
+            reset: [paragraph(text('Head')), paragraph(text('item'))],
+        },
+        {
+            name: 'an item and a top-level paragraph',
+            blocks: [bulletsOf(headed()), paragraph(text('tail'))],
+            select: ['Head', 'tail'],
+            reset: [paragraph(text('Head')), paragraph(text('tail'))],
+        },
+    ];
+
+    it.each(cases)('leaves $name as top-level paragraphs, which one undo restores', ({ blocks, select, reset }) => {
+        const editor = editorWith(legacyWithReset, blocks);
+        editor.selectBetween(...select);
+
+        pressReset(editor);
+
+        expect(editor.stored()).toEqual(reset);
+        act(() => editor.api.history.undo());
+        expect(editor.editor.handle.document().blocks).toEqual(blocks);
     });
 });
 

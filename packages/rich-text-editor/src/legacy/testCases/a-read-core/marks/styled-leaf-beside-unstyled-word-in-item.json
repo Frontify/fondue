@@ -1,0 +1,35 @@
+{
+    "rule": "read-leaf-text-style",
+    "description": "keep a text style on one leaf of a list item beside an unstyled word that starts with a space, and report it for review",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        { "type": "lic", "children": [{ "text": "a", "textStyle": "heading1" }, { "text": " b" }] }
+                    ]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [
+                        {
+                            "type": "paragraph",
+                            "children": [{ "text": "a", "textStyle": "heading1" }, { "text": " b" }]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "diagnostics": [{ "code": "list-item-style", "path": [0, 0, 0, 0] }]
+}
