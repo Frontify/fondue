@@ -1,5 +1,20 @@
 # @frontify/fondue-rte
 
+## 0.2.0-rc.3
+
+### Minor Changes
+
+- [#3246](https://github.com/Frontify/fondue/pull/3246) [`d2cb1ed`](https://github.com/Frontify/fondue/commit/d2cb1ed3a4db1500a94dbd7ab8486739ed8f7c0c) Thanks [@peter-tudosa](https://github.com/peter-tudosa)! - feat(RichTextEditor): accept `aria-label`, `aria-labelledby` and `aria-describedby` for the editable area
+
+- [#3245](https://github.com/Frontify/fondue/pull/3245) [`4fd385d`](https://github.com/Frontify/fondue/commit/4fd385d1e8120c103c7e8661d6f1d8cce09f53d1) Thanks [@peter-tudosa](https://github.com/peter-tudosa)! - fix(RichTextEditor): expose toolbar buttons as toggle buttons with `aria-pressed` instead of single radio buttons, name the toolbar, and give it one Tab stop with arrow-key navigation. Tab from the editor now reaches the floating toolbar and skips checkboxes in the content. The text style dropdown is a menu the keyboard can open, move through and pick from.
+
+  Upgrading: toolbar buttons no longer render `data-state="on|off"` or `data-disabled`; select on `[aria-pressed="true"]` and `:disabled` instead. Text style options now apply on click rather than on mouse down.
+
+### Patch Changes
+
+- Updated dependencies [[`72587a4`](https://github.com/Frontify/fondue/commit/72587a445a4691070adb44cc1d4e2146af7c5f0c)]:
+  - @frontify/fondue-components@37.0.0-rc.12
+
 ## 0.2.0-rc.2
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @frontify/fondue
 
+## 14.0.0-rc.12
+
+### Patch Changes
+
+- Updated dependencies [[`5d648ae`](https://github.com/Frontify/fondue/commit/5d648aed0675502401eee4e208948d551bab3ddd), [`8375b44`](https://github.com/Frontify/fondue/commit/8375b44461a85da1a3c2457bfa19733c6e9fe6b5), [`2572a0f`](https://github.com/Frontify/fondue/commit/2572a0f1a30d6905fbb116b05bcbd8e90c625c18), [`d2cb1ed`](https://github.com/Frontify/fondue/commit/d2cb1ed3a4db1500a94dbd7ab8486739ed8f7c0c), [`ac946bf`](https://github.com/Frontify/fondue/commit/ac946bff069da1e08ba498e0388312c462ca79c6), [`4fd385d`](https://github.com/Frontify/fondue/commit/4fd385d1e8120c103c7e8661d6f1d8cce09f53d1), [`72587a4`](https://github.com/Frontify/fondue/commit/72587a445a4691070adb44cc1d4e2146af7c5f0c)]:
+  - @frontify/fondue-rich-text-editor@0.1.0-rc.10
+  - @frontify/fondue-rte@0.2.0-rc.3
+  - @frontify/fondue-components@37.0.0-rc.12
+  - @frontify/fondue-sdk@1.0.0-rc.12
+  - @frontify/fondue-tokens@6.0.0-rc.2
+
 ## 14.0.0-rc.11
 
 ### Patch Changes
