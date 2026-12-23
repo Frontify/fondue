@@ -175,6 +175,12 @@ EmptyEditor.args = {
     plugins: allPlugins,
 };
 
+export const WithAccessibleName = RichTextEditorTemplate.bind({});
+WithAccessibleName.args = {
+    'aria-label': 'Description',
+    plugins: allPlugins,
+};
+
 export const Flex: StoryFn<RichTextEditorProps> = (args: RichTextEditorProps) => (
     <div className="tw-flex tw-gap-x-7 tw-justify-start">
         <div className="tw-min-w-4">
