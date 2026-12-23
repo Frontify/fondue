@@ -17,7 +17,8 @@ import {
 import { type CommonAriaProps } from '#/helpers/aria';
 import { useSyncRefs } from '#/hooks/useSyncRefs';
 import { useTranslation } from '#/hooks/useTranslation';
-import { addAutoFocusAttribute, addShowFocusRing } from '#/utilities/domUtilities';
+import { hideFocusRingOnPointerEntry } from '#/utilities/domUtilities';
+import { getInputModality } from '#/utilities/inputModality';
 
 import { Button } from '../Button/Button';
 import { ThemeProvider, useFondueTheme } from '../ThemeProvider/ThemeProvider';
@@ -174,6 +175,11 @@ type DialogContextType = {
     dismissable: boolean;
 };
 
+/** The TypeScript 5.9 DOM types of the declaration build do not know `focusVisible` yet. */
+type FocusOptionsWithVisibility = FocusOptions & { focusVisible: boolean };
+
+const FOCUS_WITHOUT_RING: FocusOptionsWithVisibility = { focusVisible: false };
+
 const DialogContext = createContext<DialogContextType>({ isModal: false, dismissable: true });
 DialogContext.displayName = 'DialogContext';
 
@@ -195,14 +201,7 @@ export const DialogTrigger = (
     ref: ForwardedRef<HTMLButtonElement>,
 ) => {
     return (
-        <RadixDialog.Trigger
-            onMouseDown={addAutoFocusAttribute}
-            data-auto-focus-visible="true"
-            data-auto-focus-trigger
-            data-test-id={dataTestId}
-            asChild={asChild}
-            ref={ref}
-        >
+        <RadixDialog.Trigger data-test-id={dataTestId} asChild={asChild} ref={ref}>
             {children}
         </RadixDialog.Trigger>
     );
@@ -277,9 +276,16 @@ export const DialogContent = (
             dialogFooter?.querySelector(focusableSelector) ??
             dialogHeader?.querySelector(focusableSelector);
 
-        if (firstFocusable instanceof HTMLElement) {
-            firstFocusable.focus();
+        if (!(firstFocusable instanceof HTMLElement)) {
+            return;
         }
+
+        if (getInputModality() === 'pointer') {
+            firstFocusable.focus(FOCUS_WITHOUT_RING);
+            return;
+        }
+
+        firstFocusable.focus();
     };
 
     return (
@@ -296,7 +302,7 @@ export const DialogContent = (
                         }
                         ref={contentRef}
                         className={styles.content}
-                        onFocus={addShowFocusRing}
+                        onFocus={(event) => hideFocusRingOnPointerEntry(event, getInputModality())}
                         onOpenAutoFocus={handleOpenAutoFocus}
                         onEscapeKeyDown={handleEscapeKeyDown}
                         onInteractOutside={handleInteractOutside}

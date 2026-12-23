@@ -12,6 +12,7 @@ import { FOCUS_BORDER_CSS, FOCUS_OUTLINE_CSS } from '#/helpers/constants';
 
 import { Flyout } from '../Flyout';
 
+import { FlyoutOpenedByButton } from './FlyoutOpenedByButton';
 import { FlyoutWithFocusRedirect } from './FlyoutWithFocusRedirect';
 import { FlyoutWithOutsideInteractionBlocked } from './FlyoutWithOutsideInteractionBlocked';
 
@@ -30,6 +31,8 @@ const BLOCKED_COUNT_TEST_ID = 'blocked-count';
 const TEXT_INPUT_TEST_ID_1 = 'fondue-text-input-1';
 const TEXT_INPUT_TEST_ID_2 = 'fondue-text-input-2';
 const TEXT_INPUT_TEST_ID_3 = 'fondue-text-input-3';
+const FIELD_LABEL = 'Name';
+const OPEN_FLYOUT_TEXT = 'Open flyout';
 
 test('should render trigger', async ({ mount, page }) => {
     const component = await mount(
@@ -819,4 +822,56 @@ test('should keep focus on the selected item when a SegmentedControl is the only
 
     await expect(page.getByRole('radio', { name: 'M' })).toBeFocused();
     await expect(page.getByTestId(FLYOUT_CONTENT_TEST_ID)).toBeVisible();
+});
+
+test('should not render focus ring when a button click opens a flyout without a trigger', async ({ mount, page }) => {
+    await mount(
+        <FlyoutOpenedByButton>
+            <TextInput aria-label={FIELD_LABEL} data-test-id={TEXT_INPUT_TEST_ID_1} />
+        </FlyoutOpenedByButton>,
+    );
+
+    await page.getByRole('button', { name: OPEN_FLYOUT_TEXT }).click();
+
+    await expect(page.getByRole('textbox', { name: FIELD_LABEL })).toBeFocused();
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).not.toHaveCSS(...FOCUS_OUTLINE_CSS);
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).toHaveCSS(...FOCUS_BORDER_CSS);
+});
+
+test('should render focus ring when a key press opens a flyout without a trigger', async ({ mount, page }) => {
+    await mount(
+        <FlyoutOpenedByButton>
+            <TextInput aria-label={FIELD_LABEL} data-test-id={TEXT_INPUT_TEST_ID_1} />
+        </FlyoutOpenedByButton>,
+    );
+
+    await page.getByRole('button', { name: OPEN_FLYOUT_TEXT }).focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByRole('textbox', { name: FIELD_LABEL })).toBeFocused();
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).toHaveCSS(...FOCUS_OUTLINE_CSS);
+});
+
+test('should not render focus ring when the trigger is clicked without holding focus first', async ({
+    mount,
+    page,
+}) => {
+    await mount(
+        <Flyout.Root>
+            <Flyout.Trigger>
+                <Button>{OPEN_FLYOUT_TEXT}</Button>
+            </Flyout.Trigger>
+            <Flyout.Content>
+                <Flyout.Body>
+                    <TextInput aria-label={FIELD_LABEL} data-test-id={TEXT_INPUT_TEST_ID_1} />
+                </Flyout.Body>
+            </Flyout.Content>
+        </Flyout.Root>,
+    );
+
+    await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).click();
+
+    await expect(page.getByRole('textbox', { name: FIELD_LABEL })).toBeFocused();
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).not.toHaveCSS(...FOCUS_OUTLINE_CSS);
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).toHaveCSS(...FOCUS_BORDER_CSS);
 });

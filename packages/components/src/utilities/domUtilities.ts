@@ -1,6 +1,8 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type FocusEvent, type MouseEvent as ReactMouseEvent, type ForwardedRef, type RefObject } from 'react';
+import { type FocusEvent, type ForwardedRef, type RefObject } from 'react';
+
+import { type InputModality } from './inputModality';
 
 export const MAX_HEIGHT_MARGIN = 8;
 
@@ -81,37 +83,24 @@ export function syncRefs<TElement = HTMLElement>(
 }
 
 /**
- * Sets the 'autoFocusVisible' data attribute to 'false' on the current target of a mouse event.
- * This function is typically used to indicate that an element has been interacted with via mouse,
- * which should prevent the focus ring from being displayed when the element receives focus.
+ * Hides the focus ring of a field that receives focus when a pointer interaction brings focus into a container.
  *
- * @param mouseEvent - The mouse event object.
+ * @param event - The focus event handled by the container.
+ * @param inputModality - The input modality of the latest interaction.
  */
-export function addAutoFocusAttribute(mouseEvent: ReactMouseEvent<HTMLButtonElement, MouseEvent>) {
-    mouseEvent.currentTarget.dataset.autoFocusVisible = 'false';
-}
-
-/**
- * Manages the focus ring visibility based on the previous focus state and the current focus event.
- * This function sets the 'showFocusRing' data attribute on the target element and updates the
- * 'autoFocusVisible' data attribute on the previously focused element.
- *
- * ! This function should be used in conjunction with the 'addAutoFocusAttribute' function and the autoFocusVisible data autoFocusTrigger.
- *
- * @param event - The focus event object.
- */
-export function addShowFocusRing(event: FocusEvent<HTMLDivElement, HTMLElement>) {
-    const triggerElement = event.relatedTarget;
-
-    if (!triggerElement?.dataset.autoFocusTrigger) {
+export function hideFocusRingOnPointerEntry(event: FocusEvent<HTMLElement>, inputModality: InputModality) {
+    if (inputModality === 'keyboard') {
         return;
     }
 
-    if (triggerElement.dataset.autoFocusVisible === 'true') {
-        event.target.dataset.showFocusRing = 'true';
-    } else {
-        event.target.dataset.showFocusRing = 'false';
+    // React bubbles focus events out of portals nested in the container
+    if (!event.currentTarget.contains(event.target)) {
+        return;
     }
 
-    triggerElement.dataset.autoFocusVisible = 'true';
+    if (event.currentTarget.contains(event.relatedTarget)) {
+        return;
+    }
+
+    event.target.dataset.showFocusRing = 'false';
 }
