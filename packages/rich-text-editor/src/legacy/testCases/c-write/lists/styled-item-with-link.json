@@ -1,0 +1,69 @@
+{
+    "rule": "write-link-run",
+    "description": "write a list item with a heading and a link as the heading on its linked text, with the empty leaves around the link unstyled",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        {
+                            "type": "lic",
+                            "children": [
+                                { "text": "" },
+                                {
+                                    "type": "a",
+                                    "url": "https://example.com/page",
+                                    "children": [{ "text": "Go", "textStyle": "heading3" }]
+                                },
+                                { "text": "" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [
+                        {
+                            "type": "textStyle",
+                            "style": "heading3",
+                            "children": [{ "text": "Go", "link": { "href": "https://example.com/page" } }]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        {
+                            "type": "lic",
+                            "children": [
+                                { "text": "" },
+                                {
+                                    "type": "a",
+                                    "url": "https://example.com/page",
+                                    "children": [{ "text": "Go", "textStyle": "heading3" }]
+                                },
+                                { "text": "" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

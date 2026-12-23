@@ -2,7 +2,7 @@
 
 import { Plate, PlateContent, type TEditableProps } from '@udecode/plate-core';
 import { noop } from 'lodash-es';
-import { type KeyboardEvent, useCallback, useMemo } from 'react';
+import { type AriaAttributes, type KeyboardEvent, useCallback, useMemo } from 'react';
 
 import { BlurObserver } from '@components/RichTextEditor/BlurObserver';
 import { useMemoizedId } from '@hooks/useMemoizedId';
@@ -34,6 +34,9 @@ export type RichTextEditorProps = {
     toolbarWidth?: number;
     hideExternalFloatingModals?: (editorId: string) => void;
     placeholderOpacity?: PlaceholderOpacity;
+    'aria-label'?: AriaAttributes['aria-label'];
+    'aria-labelledby'?: AriaAttributes['aria-labelledby'];
+    'aria-describedby'?: AriaAttributes['aria-describedby'];
 };
 
 export const RichTextEditor = ({
@@ -52,6 +55,9 @@ export const RichTextEditor = ({
     toolbarWidth,
     hideExternalFloatingModals,
     placeholderOpacity = 'low',
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    'aria-describedby': ariaDescribedBy,
 }: RichTextEditorProps) => {
     const editorId = useMemoizedId(id);
     const { localValue, onChange, memoizedValue, config } = useEditorState({
@@ -87,6 +93,8 @@ export const RichTextEditor = ({
         }
     };
 
+    const isNamedReadOnly = readOnly && (ariaLabel !== undefined || ariaLabelledBy !== undefined);
+
     const editableProps: TEditableProps = {
         placeholder,
         renderPlaceholder: (props) => <RenderPlaceholder {...props} opacity={placeholderOpacity} />,
@@ -97,6 +105,11 @@ export const RichTextEditor = ({
         style: { overflowWrap: 'anywhere', ...style },
         onKeyDown: onKeyDownHandler,
         scrollSelectionIntoView: noop,
+        'aria-label': ariaLabel,
+        'aria-labelledby': ariaLabelledBy,
+        'aria-describedby': ariaDescribedBy,
+        // Spread only when needed: an explicit `role: undefined` would override Slate's `textbox`.
+        ...(isNamedReadOnly && { role: 'group' }),
     };
 
     return (

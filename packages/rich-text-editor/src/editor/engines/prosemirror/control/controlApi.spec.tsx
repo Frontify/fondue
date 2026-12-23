@@ -163,6 +163,17 @@ describe('the selection snapshot', () => {
         expect(blocks).toEqual([{ type: 'paragraph' }, { type: 'listItem' }, { type: 'bulletList' }]);
     });
 
+    it('reports the lists around the first text block when Select All covers the document', () => {
+        const editor = editorWith(plugins, [
+            { type: 'bulletList', children: [{ type: 'listItem', children: [paragraph(text('one'))] }] },
+        ]);
+        editor.selectAll();
+
+        const { blocks } = editor.api.selection.get();
+
+        expect(blocks).toEqual([{ type: 'paragraph' }, { type: 'listItem' }, { type: 'bulletList' }]);
+    });
+
     it('reports a selected void block as the block', () => {
         const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
         const { view } = editor;
