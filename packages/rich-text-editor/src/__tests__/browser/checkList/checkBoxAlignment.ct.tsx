@@ -25,6 +25,12 @@ const PARAGRAPH = 'p';
 /** The checkbox's 4px margin and the gap token between it and the label, with room for rounding. */
 const GAP_TOLERANCE_PX = 16;
 
+/**
+ * A wrapped, centred line also has half of its free room before it. A trailing space does not count toward that line's
+ * width, which moves the line by half a space.
+ */
+const WRAPPED_GAP_TOLERANCE_PX = 18;
+
 /** The checkbox's 4px margin at the edge the group is aligned to, with room for rounding. */
 const EDGE_TOLERANCE_PX = 5;
 
@@ -143,11 +149,11 @@ const gapOf = ({ box, firstLine }: Measurement, direction: Direction): number =>
     }
 };
 
-const expectBoxRightBeforeFirstLine = (measurement: Measurement, direction: Direction) => {
+const expectBoxRightBeforeFirstLine = (measurement: Measurement, direction: Direction, gapTolerance: number) => {
     const gap = gapOf(measurement, direction);
 
     expect(gap).toBeGreaterThanOrEqual(-ROUNDING_TOLERANCE_PX);
-    expect(gap).toBeLessThanOrEqual(GAP_TOLERANCE_PX);
+    expect(gap).toBeLessThanOrEqual(gapTolerance);
 };
 
 const expectBoxOnFirstLine = ({ box, firstLine }: Measurement) => {
@@ -209,7 +215,7 @@ for (const direction of DIRECTIONS) {
                     );
                     const measurement = await measuredItem({ component, surface });
 
-                    expectBoxRightBeforeFirstLine(measurement, direction);
+                    expectBoxRightBeforeFirstLine(measurement, direction, GAP_TOLERANCE_PX);
                     expectBoxOnFirstLine(measurement);
                     expectGroupAt(measurement, edge);
                 });
@@ -225,7 +231,7 @@ for (const direction of DIRECTIONS) {
                 );
                 const measurement = await measuredItem({ component, surface });
 
-                expectBoxRightBeforeFirstLine(measurement, direction);
+                expectBoxRightBeforeFirstLine(measurement, direction, WRAPPED_GAP_TOLERANCE_PX);
                 expectBoxOnFirstLine(measurement);
             });
         }

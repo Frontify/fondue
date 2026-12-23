@@ -36,8 +36,9 @@
     // into a non-breaking one, which stops it from being read back as a space —
     // and every typing rule that ends in a space (`## `, `- `) silently never
     // fires. The readonly view keeps the same spaces the editor shows.
+    // Not `break-spaces`, which ProseMirror's stylesheet also sets: it counts a space at the end of a line
+    // toward the line's width, so a word that fits moves to the next line.
     white-space: pre-wrap;
-    white-space: break-spaces;
     // `anywhere` rather than `break-word`: only it lets a long word shrink the
     // content's minimum width, so a URL breaks instead of widening a grid or
     // flex parent that the document sits in.
