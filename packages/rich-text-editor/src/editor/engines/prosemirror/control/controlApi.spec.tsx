@@ -873,6 +873,495 @@ describe('blocks.canSetType and setType in a parent that cannot hold the type', 
     });
 });
 
+describe('blocks.count', () => {
+    it('is the number of blocks of the type in the document', () => {
+        const editor = editorWith(plugins, [
+            paragraph(text('a')),
+            { type: 'divider' },
+            paragraph(text('b')),
+            { type: 'divider' },
+        ]);
+
+        expect(editor.api.blocks.count('divider')).toBe(2);
+        expect(editor.api.blocks.count(PARAGRAPH)).toBe(2);
+    });
+
+    it('does not count a block nested inside another', () => {
+        const box = { type: 'box', children: [paragraph(text('in')), paragraph(text('too'))] } as RteBlockNode;
+        const editor = editorWith(fixtures, [paragraph(text('out')), { type: 'divider' }, box]);
+
+        expect(editor.api.blocks.count(PARAGRAPH)).toBe(1);
+        expect(editor.api.blocks.count('divider')).toBe(1);
+        expect(editor.api.blocks.count('box')).toBe(1);
+    });
+
+    it('does not count an inline element', () => {
+        const editor = editorWith(plugins, [paragraph(text('a'), { type: 'break' }, text('b'))]);
+
+        expect(editor.api.blocks.count('break')).toBe(0);
+    });
+
+    it('is zero for a type the document has none of, and for an unknown type', () => {
+        const editor = editorWith(plugins, [paragraph(text('a'))]);
+
+        expect(editor.api.blocks.count('divider')).toBe(0);
+        expect(editor.api.blocks.count('nonexistent')).toBe(0);
+    });
+});
+
+/** The position of the divider in a document of one paragraph holding `a`, then the divider. */
+const DIVIDER_SELECTION_START = 3;
+
+const boxOf = (...children: RteBlockNode[]): RteBlockNode => ({ type: 'box', children }) as RteBlockNode;
+
+const listItemOf = (value: string, ...nested: RteBlockNode[]): RteBlockNode =>
+    ({ type: 'listItem', children: [paragraph(text(value)), ...nested] }) as RteBlockNode;
+
+const bulletListOf = (...items: RteBlockNode[]): RteBlockNode =>
+    ({ type: 'bulletList', children: items }) as RteBlockNode;
+
+const EMPTY_LIST_ITEM = { type: 'listItem', children: [paragraph()] } as RteBlockNode;
+
+const THREE_ITEM_LIST = bulletListOf(listItemOf('one'), listItemOf('two'), listItemOf('three'));
+
+const putCaretAt = (view: EditorView, position: number): void => {
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, position)));
+};
+
+type EmptyParagraphCase = {
+    name: string;
+    blocks: RteBlockNode[];
+    /** The position inside the empty block. */
+    caret: number;
+    inserted: RteBlockNode[];
+};
+
+describe('blocks.insertAfter', () => {
+    it('puts the block after the block the caret is in, without splitting it', () => {
+        const editor = editorWith(plugins, [paragraph(text('ab')), paragraph(text('cd'))]);
+        editor.caretAfter('a');
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([paragraph(text('ab')), { type: 'divider' }, paragraph(text('cd'))]);
+    });
+
+    it('puts it after the first block when the caret is at its start', () => {
+        const editor = editorWith(plugins, [paragraph(text('ab')), paragraph(text('cd'))]);
+        editor.caretBefore('a');
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([paragraph(text('ab')), { type: 'divider' }, paragraph(text('cd'))]);
+    });
+
+    it('puts it after the block the selection ends in', () => {
+        const editor = editorWith(plugins, [paragraph(text('ab')), paragraph(text('cd')), paragraph(text('ef'))]);
+        editor.selectBetween('ab', 'cd');
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('ab')),
+            paragraph(text('cd')),
+            { type: 'divider' },
+            paragraph(text('ef')),
+        ]);
+    });
+
+    it('puts it after a selected block', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
+        const { view } = editor;
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 3)));
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('a')),
+            { type: 'divider' },
+            { type: 'divider' },
+            paragraph(text('b')),
+        ]);
+        expect(editor.view.state.selection).toBeInstanceOf(NodeSelection);
+        expect(editor.view.state.selection.from).toBe(DIVIDER_SELECTION_START);
+    });
+
+    it('puts it after a selected last block and moves the caret into a new paragraph', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }]);
+        const { view } = editor;
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, DIVIDER_SELECTION_START)));
+
+        editor.api.blocks.insertAfter('divider');
+        editor.api.insertText('X');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('a')),
+            { type: 'divider' },
+            { type: 'divider' },
+            paragraph(text('X')),
+        ]);
+        expect(editor.view.state.selection).toBeInstanceOf(TextSelection);
+    });
+
+    it('puts it after the top-level block that holds a nested block with the caret', () => {
+        const editor = editorWith(fixtures, [
+            paragraph(text('a')),
+            boxOf(paragraph(text('in')), paragraph(text('too'))),
+            paragraph(text('b')),
+        ]);
+        editor.caretAfter('in');
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('a')),
+            boxOf(paragraph(text('in')), paragraph(text('too'))),
+            { type: 'divider' },
+            paragraph(text('b')),
+        ]);
+    });
+
+    it('keeps the caret where it was', () => {
+        const editor = editorWith(plugins, [paragraph(text('ab')), paragraph(text('cd'))]);
+        editor.caretAfter('a');
+
+        editor.api.blocks.insertAfter('divider');
+        editor.api.insertText('X');
+
+        expect(editor.stored()).toEqual([paragraph(text('aXb')), { type: 'divider' }, paragraph(text('cd'))]);
+    });
+
+    it('adds a text block with the caret in it after a leaf block that ends the document', () => {
+        const editor = editorWith(plugins, [paragraph(text('ab'))]);
+        editor.caretAfter('a');
+
+        editor.api.blocks.insertAfter('divider');
+        editor.api.insertText('X');
+
+        expect(editor.stored()).toEqual([paragraph(text('ab')), { type: 'divider' }, paragraph(text('X'))]);
+        expect(editor.view.state.selection).toBeInstanceOf(TextSelection);
+    });
+
+    it('leaves the selection when a block follows the leaf block', () => {
+        const editor = editorWith(plugins, [paragraph(text('ab')), paragraph(text('cd'))]);
+        editor.select('a');
+        const { from, to } = editor.view.state.selection;
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.view.state.selection.from).toBe(from);
+        expect(editor.view.state.selection.to).toBe(to);
+    });
+
+    it('warns and changes nothing for an unknown type', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const editor = editorWith(plugins, [paragraph(text('ab'))]);
+        const { doc } = editor.view.state;
+
+        editor.api.blocks.insertAfter('nonexistent');
+
+        expect(editor.view.state.doc.eq(doc)).toBe(true);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('blocks.insertAfter("nonexistent")'));
+        warn.mockRestore();
+    });
+
+    it('fills the content a block needs, so the document stays valid', () => {
+        const editor = editorWith(fixtures, [paragraph(text('ab'))]);
+        editor.caretAfter('a');
+
+        editor.api.blocks.insertAfter('box');
+
+        expect(() => editor.view.state.doc.check()).not.toThrow();
+        expect(editor.api.blocks.count('box')).toBe(1);
+    });
+
+    it('warns and changes nothing for an inline type', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const editor = editorWith(plugins, [paragraph(text('a'))]);
+        editor.caretAfter('a');
+        const { doc } = editor.view.state;
+
+        editor.api.blocks.insertAfter('break');
+
+        expect(editor.view.state.doc.eq(doc)).toBe(true);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('blocks.insertAfter("break")'));
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('is not a block type'));
+        warn.mockRestore();
+    });
+
+    it('warns and changes nothing for a block that cannot stand at the top level', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const editor = editorWith(fixtures, [paragraph(text('a'))]);
+        editor.caretAfter('a');
+        const { doc } = editor.view.state;
+
+        editor.api.blocks.insertAfter('listItem');
+
+        expect(editor.view.state.doc.eq(doc)).toBe(true);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('blocks.insertAfter("listItem")'));
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('cannot stand at the top level'));
+        warn.mockRestore();
+    });
+
+    it('splits a list after the item the caret is in and keeps the caret there', () => {
+        const editor = editorWith(plugins, [THREE_ITEM_LIST]);
+        editor.caretAfter('tw');
+
+        editor.api.blocks.insertAfter('divider');
+        editor.api.insertText('X');
+
+        expect(editor.stored()).toEqual([
+            bulletListOf(listItemOf('one'), listItemOf('twXo')),
+            { type: 'divider' },
+            bulletListOf(listItemOf('three')),
+        ]);
+    });
+
+    it('restores a split list in one undo step', () => {
+        const editor = editorWith(plugins, [THREE_ITEM_LIST]);
+        editor.caretAfter('tw');
+
+        editor.api.blocks.insertAfter('divider');
+        editor.api.history.undo();
+
+        expect(editor.stored()).toEqual([THREE_ITEM_LIST]);
+    });
+
+    it('puts it after the whole list when the caret is in the last item', () => {
+        const editor = editorWith(plugins, [THREE_ITEM_LIST, paragraph(text('tail'))]);
+        editor.caretAfter('thr');
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([THREE_ITEM_LIST, { type: 'divider' }, paragraph(text('tail'))]);
+    });
+
+    it('splits after the top-level item that holds a nested list with the caret', () => {
+        const first = listItemOf('one', bulletListOf(listItemOf('deep'), listItemOf('deeper')));
+        const editor = editorWith(plugins, [bulletListOf(first, listItemOf('two'))]);
+        editor.caretAfter('deep');
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([bulletListOf(first), { type: 'divider' }, bulletListOf(listItemOf('two'))]);
+    });
+
+    it('splits a list after the item the selection ends in', () => {
+        const editor = editorWith(plugins, [THREE_ITEM_LIST]);
+        editor.selectBetween('one', 'two');
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([
+            bulletListOf(listItemOf('one'), listItemOf('two')),
+            { type: 'divider' },
+            bulletListOf(listItemOf('three')),
+        ]);
+    });
+
+    it('replaces an empty paragraph between two blocks and puts the caret after the block', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), paragraph(), paragraph(text('b'))]);
+        putCaretAt(editor.view, 4);
+
+        editor.api.blocks.insertAfter('divider');
+        editor.api.insertText('X');
+
+        expect(editor.stored()).toEqual([paragraph(text('a')), { type: 'divider' }, paragraph(text('Xb'))]);
+    });
+
+    it('puts the caret in the next text, past a void block that follows the replaced paragraph', () => {
+        const blocks = [paragraph(text('a')), paragraph(), { type: 'divider' }, paragraph(text('b'))];
+        const editor = editorWith(plugins, blocks);
+        putCaretAt(editor.view, 4);
+
+        editor.api.blocks.insertAfter('divider');
+        editor.api.insertText('X');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('a')),
+            { type: 'divider' },
+            { type: 'divider' },
+            paragraph(text('Xb')),
+        ]);
+    });
+
+    it('continues in a new text block before a void block when no text follows the replaced paragraph', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), paragraph(), { type: 'divider' }]);
+        putCaretAt(editor.view, 4);
+
+        editor.api.blocks.insertAfter('divider');
+        editor.api.insertText('X');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('a')),
+            { type: 'divider' },
+            paragraph(text('X')),
+            { type: 'divider' },
+        ]);
+    });
+
+    it('replaces an empty last paragraph and continues in a new one', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), paragraph()]);
+        putCaretAt(editor.view, 4);
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([paragraph(text('a')), { type: 'divider' }, paragraph()]);
+        editor.api.insertText('X');
+        expect(editor.stored()).toEqual([paragraph(text('a')), { type: 'divider' }, paragraph(text('X'))]);
+    });
+
+    const keptCases: EmptyParagraphCase[] = [
+        {
+            name: 'an empty last list item and its list',
+            blocks: [paragraph(text('a')), bulletListOf(listItemOf('one'), EMPTY_LIST_ITEM), paragraph(text('b'))],
+            caret: 13,
+            inserted: [
+                paragraph(text('a')),
+                bulletListOf(listItemOf('one'), EMPTY_LIST_ITEM),
+                { type: 'divider' },
+                paragraph(text('b')),
+            ],
+        },
+        {
+            name: 'an empty first paragraph',
+            blocks: [paragraph(), paragraph(text('b'))],
+            caret: 1,
+            inserted: [paragraph(), { type: 'divider' }, paragraph(text('b'))],
+        },
+        {
+            name: 'an empty paragraph after a block of the inserted type',
+            blocks: [paragraph(text('a')), { type: 'divider' }, paragraph(), paragraph(text('b'))],
+            caret: 5,
+            inserted: [
+                paragraph(text('a')),
+                { type: 'divider' },
+                paragraph(),
+                { type: 'divider' },
+                paragraph(text('b')),
+            ],
+        },
+        {
+            name: 'an empty heading',
+            blocks: [
+                paragraph(text('a')),
+                { type: 'textStyle', style: 'heading2', children: [] } as RteBlockNode,
+                paragraph(text('b')),
+            ],
+            caret: 4,
+            inserted: [
+                paragraph(text('a')),
+                { type: 'textStyle', style: 'heading2', children: [] } as RteBlockNode,
+                { type: 'divider' },
+                paragraph(text('b')),
+            ],
+        },
+        {
+            name: 'an empty block of code',
+            blocks: [
+                paragraph(text('a')),
+                { type: 'preformatted', children: [] } as RteBlockNode,
+                paragraph(text('b')),
+            ],
+            caret: 4,
+            inserted: [
+                paragraph(text('a')),
+                { type: 'preformatted', children: [] } as RteBlockNode,
+                { type: 'divider' },
+                paragraph(text('b')),
+            ],
+        },
+    ];
+
+    it.each(keptCases)('keeps $name', ({ blocks, caret, inserted }) => {
+        const editor = editorWith(plugins, blocks);
+        putCaretAt(editor.view, caret);
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual(inserted);
+    });
+
+    it('keeps an empty paragraph that a range from the text before it ends in', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), paragraph(), paragraph(text('b'))]);
+        const { view } = editor;
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 4)));
+
+        editor.api.blocks.insertAfter('divider');
+
+        expect(editor.stored()).toEqual([paragraph(text('a')), paragraph(), { type: 'divider' }, paragraph(text('b'))]);
+    });
+
+    it('adds no text block after a block with content of its own that ends the document', () => {
+        const editor = editorWith(fixtures, [paragraph(text('a'))]);
+        editor.caretAfter('a');
+
+        editor.api.blocks.insertAfter('box');
+
+        expect(editor.stored()).toEqual([paragraph(text('a')), boxOf(paragraph())]);
+    });
+});
+
+describe('blocks.neighbors', () => {
+    it('gives the list on both sides in an item that is not the last', () => {
+        const editor = editorWith(plugins, [THREE_ITEM_LIST, paragraph(text('tail'))]);
+        editor.caretAfter('tw');
+
+        expect(editor.api.blocks.neighbors()).toEqual({ before: 'bulletList', after: 'bulletList' });
+    });
+
+    it('gives the list as before and the next block as after in the last item', () => {
+        const editor = editorWith(plugins, [THREE_ITEM_LIST, paragraph(text('tail'))]);
+        editor.caretAfter('thr');
+
+        expect(editor.api.blocks.neighbors()).toEqual({ before: 'bulletList', after: 'paragraph' });
+    });
+
+    it('gives the block the caret is in as before and the block after it as after', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
+        editor.caretAfter('a');
+
+        expect(editor.api.blocks.neighbors()).toEqual({ before: 'paragraph', after: 'divider' });
+    });
+
+    it('reads from the block the selection ends in', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), paragraph(text('b')), { type: 'divider' }]);
+        editor.selectBetween('a', 'b');
+
+        expect(editor.api.blocks.neighbors()).toEqual({ before: 'paragraph', after: 'divider' });
+    });
+
+    it('has no after in the last block', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
+        editor.caretAfter('b');
+
+        expect(editor.api.blocks.neighbors()).toEqual({ before: 'paragraph', after: null });
+    });
+
+    it('has the divider as before when it is selected as a node', () => {
+        const editor = editorWith(plugins, [paragraph(text('a')), { type: 'divider' }, paragraph(text('b'))]);
+        const { view } = editor;
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 3)));
+
+        expect(editor.api.blocks.neighbors()).toEqual({ before: 'divider', after: 'paragraph' });
+    });
+
+    it('has the top-level block that holds a nested block with the caret as before', () => {
+        const editor = editorWith(fixtures, [paragraph(text('a')), boxOf(paragraph(text('in'))), paragraph(text('b'))]);
+        editor.caretAfter('in');
+
+        expect(editor.api.blocks.neighbors()).toEqual({ before: 'box', after: 'paragraph' });
+    });
+
+    it('has no before with the selection at the document start, before any block', () => {
+        const editor = editorWith(plugins, [paragraph(text('a'))]);
+        const { view } = editor;
+        view.dispatch(view.state.tr.setSelection(new TextSelection(view.state.doc.resolve(0))));
+
+        expect(editor.api.blocks.neighbors()).toEqual({ before: null, after: 'paragraph' });
+    });
+});
+
 /** Shift-Enter is the code block's newline key and runs before feature hotkeys, so it cannot show the code case. */
 const SPLIT_KEY = 'Mod-Shift-Enter';
 

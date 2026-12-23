@@ -93,6 +93,9 @@ export type SetTypeOptions = {
     leaveLists?: boolean;
 };
 
+/** The types of the top-level blocks on either side of a place in the document; null at the document's edge. */
+export type BlockNeighbors = { before: string | null; after: string | null };
+
 /**
  * The API plugins are handed in their toolbar controls, hotkeys and `edit` views,
  * to drive the editor whatever the engine. Read with `selection.get()`; act with
@@ -147,6 +150,20 @@ export type EditorControlApi = {
          * Split the text block at the selection in two, a range deleted first, keeping the attributes every text block carries (alignment) — Enter outside a list. Returns false in a block of code, where Enter adds a line instead, and where there is no block to split.
          */
         split(): boolean;
+        /** How many top-level blocks of this type the document holds. */
+        count(type: string): number;
+        /**
+         * Insert a block after the top-level block that holds the selection's end; a list is split after the item there instead, unless that item is its last.
+         * An empty default text block with the caret is replaced, unless it is the first block or follows a block of this type.
+         * The selection stays, except for a leaf block (one with no content of its own) that replaces a text block or ends the document: the caret then moves to the next text, or to an empty text block added after the leaf block where no text follows. Made for leaf blocks: where the caret goes when a block with content of its own replaces a text block is not defined.
+         * All in one undo step. Does nothing, with a warning in development, for a type that is unknown, not a block, not allowed at the top level, or cannot be created empty.
+         */
+        insertAfter(type: string): void;
+        /**
+         * The types of the top-level blocks right before and after the place `insertAfter` puts a block; null at the document's edge.
+         * Both are the list's type where it splits a list. An empty text block that it would replace counts as the block before.
+         */
+        neighbors(): BlockNeighbors;
         /** Set attributes on every block the selection touches — how alignment is applied. */
         updateAttributes(attributes: Record<string, unknown>): void;
         /** Reset every `blockAttributes` attribute (alignment) to its default across the selection. */
@@ -218,7 +235,7 @@ export type EditorControlApi = {
     };
 
     /**
-     * Insert a node at the selection — how void blocks (a column break) and
+     * Insert a node at the selection — how void blocks (a divider) and
      * inline elements (mentions) get added, with `value` as what it stores.
      * The caret ends up after what was inserted.
      *

@@ -25,6 +25,8 @@ export const enUS = {
     RichTextEditor_colorPurple: 'Purple',
     RichTextEditor_colorRed: 'Red',
     RichTextEditor_columnBreak: 'Column break',
+    RichTextEditor_columnBreakMaximumReached: 'Already at the maximum number of columns',
+    RichTextEditor_columnBreakNextToBreak: 'There is already a column break here',
     RichTextEditor_commandCount: 'Commands: ${count}',
     RichTextEditor_commands: 'Commands',
     RichTextEditor_controlValue: '${label}: ${value}',

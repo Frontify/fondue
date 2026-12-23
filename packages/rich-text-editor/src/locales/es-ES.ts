@@ -22,6 +22,8 @@ export const esES: RichTextStrings = {
     RichTextEditor_colorPurple: 'Morado',
     RichTextEditor_colorRed: 'Rojo',
     RichTextEditor_columnBreak: 'Salto de columna',
+    RichTextEditor_columnBreakMaximumReached: 'Ya se alcanzó el número máximo de columnas',
+    RichTextEditor_columnBreakNextToBreak: 'Ya hay un salto de columna aquí',
     RichTextEditor_commandCount: 'Comandos: ${count}',
     RichTextEditor_commands: 'Comandos',
     RichTextEditor_controlValue: '${label}: ${value}',

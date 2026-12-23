@@ -9,6 +9,9 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { PARAGRAPH, type RteBlockNode, type RteInlineNode, type ToolbarItemProps } from '#/core';
+import { convertLegacyRichText } from '#/legacy/convertLegacyRichText';
+import { toLegacyRichText } from '#/legacy/toLegacyRichText';
+import { columnBreakPlugin } from '#/plugins';
 import { withLegacyRichTextLimits } from '#/withLegacyRichTextLimits';
 
 import { destroyEditors, editorWith, paragraph, shipped, text } from '../testing/testEditor';
@@ -23,6 +26,10 @@ const legacy = withLegacyRichTextLimits(shipped(...LIST_PLUGINS, 'text-style', '
 const legacyWithReset = withLegacyRichTextLimits(
     shipped(...LIST_PLUGINS, 'text-style', 'history', 'align', 'reset-formatting'),
 );
+const legacyWithColumnBreak = withLegacyRichTextLimits([
+    ...shipped(...LIST_PLUGINS, 'text-style'),
+    columnBreakPlugin(),
+]);
 const RESET_LABEL = 'Reset formatting';
 
 type ResetCase = {
@@ -51,7 +58,13 @@ const bulletsOf = (...items: RteBlockNode[]): RteBlockNode => ({ type: 'bulletLi
 const checkItemWith = (...children: RteBlockNode[]): RteBlockNode =>
     ({ type: 'checkItem', checked: false, children }) as RteBlockNode;
 
+const tickedItemWith = (...children: RteBlockNode[]): RteBlockNode =>
+    ({ type: 'checkItem', checked: true, children }) as RteBlockNode;
+
 const checksOf = (...items: RteBlockNode[]): RteBlockNode => ({ type: 'checkList', children: items }) as RteBlockNode;
+
+const numbersOf = (...items: RteBlockNode[]): RteBlockNode =>
+    ({ type: 'numberedList', children: items }) as RteBlockNode;
 
 afterEach(destroyEditors);
 
@@ -153,6 +166,37 @@ describe('a text style in a list item under the legacy limits', () => {
 
         expect(editor.stored()).toEqual([{ type: 'textStyle', style: 'heading3', children: [] }]);
     });
+
+    it.each([
+        { name: 'bullet list', listOf: bulletsOf, itemOf: itemWith },
+        { name: 'check list', listOf: checksOf, itemOf: tickedItemWith },
+        { name: 'numbered list', listOf: numbersOf, itemOf: itemWith },
+    ])(
+        "splits a $name for a column break after the styled item with the caret and keeps the item's text style",
+        ({ listOf, itemOf }) => {
+            const head = itemOf(styled('heading3', 'Head'));
+            const one = itemOf(paragraph(text('one')));
+            const two = itemOf(paragraph(text('two')));
+            const editor = editorWith(legacyWithColumnBreak, [listOf(head, one, two), paragraph(text('tail'))]);
+            editor.caretAfter('He');
+
+            editor.api.blocks.insertAfter('columnBreak');
+
+            const split = [listOf(head), { type: 'columnBreak' }, listOf(one, two), paragraph(text('tail'))];
+            expect(editor.stored()).toEqual(split);
+
+            const written = toLegacyRichText({ version: 1, blocks: split }, { columns: 2 });
+            expect(written.outcome).toBe('exact');
+            expect(written).toHaveProperty('diagnostics', []);
+
+            if (written.outcome === 'not-reversible') {
+                throw new Error('The document has no legacy tree');
+            }
+
+            const read = convertLegacyRichText(JSON.stringify(written.value), { columns: 2 });
+            expect(read.document?.blocks).toEqual(split);
+        },
+    );
 });
 
 /** Clicks the button the reset-formatting plugin draws, against this editor's control API. */

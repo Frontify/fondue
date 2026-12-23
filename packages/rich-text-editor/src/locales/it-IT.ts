@@ -22,6 +22,8 @@ export const itIT: RichTextStrings = {
     RichTextEditor_colorPurple: 'Viola',
     RichTextEditor_colorRed: 'Rosso',
     RichTextEditor_columnBreak: 'Interruzione di colonna',
+    RichTextEditor_columnBreakMaximumReached: 'Numero massimo di colonne già raggiunto',
+    RichTextEditor_columnBreakNextToBreak: 'C’è già un’interruzione di colonna qui',
     RichTextEditor_commandCount: 'Comandi: ${count}',
     RichTextEditor_commands: 'Comandi',
     RichTextEditor_controlValue: '${label}: ${value}',

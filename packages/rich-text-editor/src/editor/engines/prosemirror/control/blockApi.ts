@@ -9,18 +9,22 @@ import {
     splitBlock,
 } from 'prosemirror-commands';
 import { type Node as PmNode, type NodeType as PmNodeType, type Schema } from 'prosemirror-model';
-import { type Command, type EditorState, type Selection, type Transaction } from 'prosemirror-state';
+import { type Command, type EditorState, Selection, TextSelection, type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, inlineNodeText, PARAGRAPH, type PluginRegistry } from '#/core';
 
 import { inlineFromEngine, RAW_ATTR, UNKNOWN_MARKS } from '../schema/documentConversion';
 import { isCodeType } from '../schema/nodeKinds';
-import { warnUnknownType } from '../schema/warnings';
+import { warnBlockNotInserted, warnUnknownType } from '../schema/warnings';
 
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
 import { liftOutOfLists, TEXT_STYLE } from './lists';
+
+const NOT_A_BLOCK_REASON = 'is not a block type';
+const NOT_AT_TOP_LEVEL_REASON = 'cannot stand at the top level';
+const NOT_CREATABLE_EMPTY_REASON = 'cannot be created empty';
 
 /** Every text block the selection touches, with the given attributes applied. */
 const applyToTextBlocks = (view: EditorView, dispatch: Dispatch, attributes: Record<string, unknown>): void => {
@@ -328,6 +332,101 @@ export const splitKeepingCarriedAttrs =
         return chainCommands(createParagraphNear, liftEmptyBlock, split)(state, dispatch);
     };
 
+/** Where an inserted block goes: after a top-level block, or between two items of a list, which splits there. */
+type InsertionPlace =
+    | { kind: 'afterBlock'; position: number }
+    | { kind: 'insideList'; position: number; listType: string };
+
+/** The place after the list item or top-level block that holds the selection's end. */
+const insertionPlaceOf = ({ selection }: EditorState, registry: PluginRegistry): InsertionPlace => {
+    const { $to } = selection;
+    if ($to.depth === 0) {
+        return { kind: 'afterBlock', position: $to.pos };
+    }
+
+    const block = $to.node(1);
+    if (registry.itemTypeByList.has(block.type.name)) {
+        const index = $to.indexAfter(1);
+        if (index < block.childCount) {
+            return { kind: 'insideList', position: $to.posAtIndex(index, 1), listType: block.type.name };
+        }
+    }
+
+    return { kind: 'afterBlock', position: $to.after(1) };
+};
+
+/** Adds an empty default text block at `position`, between top-level blocks, and puts the caret in it, where the content allows one. */
+const continueInNewTextBlock = (transaction: Transaction, position: number): void => {
+    const { doc } = transaction;
+    const textBlockType = doc.contentMatchAt(doc.resolve(position).index()).defaultType;
+    if (!textBlockType?.isTextblock) {
+        return;
+    }
+
+    const textBlock = textBlockType.createAndFill();
+    if (!textBlock) {
+        return;
+    }
+
+    transaction.insert(position, textBlock);
+    transaction.setSelection(TextSelection.create(transaction.doc, position + 1));
+};
+
+/** Where the empty default text block with the caret starts, if a block of `nodeType` takes its place. */
+const replacedTextBlockStart = ({ doc, selection }: Transaction, nodeType: PmNodeType): number | null => {
+    const { $to } = selection;
+    if (!selection.empty || $to.depth !== 1 || $to.parent.content.size > 0) {
+        return null;
+    }
+    if ($to.parent.type !== doc.contentMatchAt(0).defaultType) {
+        return null;
+    }
+
+    const index = $to.index(0);
+    if (index === 0 || doc.child(index - 1).type === nodeType) {
+        return null;
+    }
+
+    return $to.before(1);
+};
+
+/** Puts `node` at `position`, or in place of the empty text block with the caret, and moves the caret where needed. */
+const insertAfterBlock = (transaction: Transaction, position: number, node: PmNode): void => {
+    const replacedFrom = replacedTextBlockStart(transaction, node.type);
+    const from = replacedFrom ?? position;
+    // Over an empty range this is a plain insert.
+    transaction.replaceWith(from, position, node);
+
+    const end = from + node.nodeSize;
+    if (replacedFrom !== null) {
+        // Text only: a selected void block would be overwritten by typing.
+        const nextText = Selection.findFrom(transaction.doc.resolve(end), 1, true);
+        if (nextText !== null) {
+            transaction.setSelection(nextText);
+            return;
+        }
+    }
+
+    // A leaf block cannot hold the caret, so with no text after it there would be nowhere to type.
+    const hasLostCaretPlace = replacedFrom !== null || end === transaction.doc.content.size;
+    if (node.isLeaf && hasLostCaretPlace) {
+        continueInNewTextBlock(transaction, end);
+    }
+};
+
+const insertAtPlace = (transaction: Transaction, place: InsertionPlace, node: PmNode): void => {
+    switch (place.kind) {
+        case 'afterBlock':
+            insertAfterBlock(transaction, place.position, node);
+            return;
+        case 'insideList':
+            transaction.split(place.position);
+            // One position on is between the two halves of the list.
+            transaction.insert(place.position + 1, node);
+            return;
+    }
+};
+
 /**
  * Block types and the attributes on them. Which block the selection is in is
  * not here: features read that off the selection snapshot.
@@ -386,6 +485,61 @@ export const createBlockApi = (
             }
 
             return split;
+        },
+        count(type) {
+            const { doc } = getView().state;
+            let count = 0;
+            for (let index = 0; index < doc.childCount; index++) {
+                if (doc.child(index).type.name === type) {
+                    count++;
+                }
+            }
+
+            return count;
+        },
+        insertAfter(type) {
+            const nodeType = schema.nodes[type];
+            if (!nodeType) {
+                warnUnknownType('blocks.insertAfter', type);
+                return;
+            }
+            if (!nodeType.isBlock) {
+                warnBlockNotInserted(type, NOT_A_BLOCK_REASON);
+                return;
+            }
+            const view = getView();
+            const { doc, selection } = view.state;
+            const index = selection.$to.indexAfter(0);
+            // Without this check the insert goes through the engine's fitter, which wraps or drops the block.
+            if (!doc.canReplaceWith(index, index, nodeType)) {
+                warnBlockNotInserted(type, NOT_AT_TOP_LEVEL_REASON);
+                return;
+            }
+            const node = nodeType.createAndFill();
+            if (!node) {
+                warnBlockNotInserted(type, NOT_CREATABLE_EMPTY_REASON);
+                return;
+            }
+
+            // The insert lies after the selection, which therefore stays unless it is moved.
+            const transaction = view.state.tr;
+            insertAtPlace(transaction, insertionPlaceOf(view.state, registry), node);
+
+            dispatch(transaction.scrollIntoView());
+            view.focus();
+        },
+        neighbors() {
+            const { state } = getView();
+            const place = insertionPlaceOf(state, registry);
+            switch (place.kind) {
+                case 'afterBlock': {
+                    const { nodeBefore, nodeAfter } = state.doc.resolve(place.position);
+
+                    return { before: nodeBefore?.type.name ?? null, after: nodeAfter?.type.name ?? null };
+                }
+                case 'insideList':
+                    return { before: place.listType, after: place.listType };
+            }
         },
         updateAttributes(attributes) {
             applyToTextBlocks(getView(), dispatch, attributes);

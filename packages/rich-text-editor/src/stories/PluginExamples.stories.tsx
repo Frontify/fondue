@@ -1221,6 +1221,8 @@ export const BlurOnBreak: Story = {
     },
 };
 
+const COLUMN_BREAK_PLUGINS = [columnBreakPlugin({ columns: 2, gap: '24px' })];
+
 /**
  * Lays the content out in columns and lets the author say where each one ends.
  * The column count belongs to the editor instance, not the document.
@@ -1233,18 +1235,27 @@ export const ColumnBreak: Story = {
                 { type: 'paragraph', children: [{ text: 'First column.' }] },
                 { type: 'columnBreak' },
                 { type: 'paragraph', children: [{ text: 'Second column, after the break.' }] },
+                { type: 'columnBreak' },
+                { type: 'paragraph', children: [{ text: 'Third, after a break past the column count.' }] },
+                { type: 'columnBreak' },
+                { type: 'paragraph', children: [{ text: 'Fourth, after another.' }] },
             ],
         });
 
         return (
             <div className={LAYOUT}>
-                <p className={HINT}>The column-break button inserts a break where the caret is.</p>
-                <div className={FRAME}>
-                    <RichTextEditor
-                        value={doc}
-                        onChange={setDoc}
-                        plugins={[columnBreakPlugin({ columns: 2, gap: '24px' })]}
-                    />
+                <p className={HINT}>
+                    Two columns: only the first break starts a column, so the later two show as dotted lines in the
+                    editor and draw nothing in the rendered output under it. The column-break button is disabled
+                    while a break is already in; delete them all and it works again.
+                </p>
+                <div className="tw-flex tw-flex-col tw-gap-4">
+                    <div className={FRAME}>
+                        <RichTextEditor value={doc} onChange={setDoc} plugins={COLUMN_BREAK_PLUGINS} />
+                    </div>
+                    <div className={SURFACE}>
+                        <RichTextRenderer value={doc} plugins={COLUMN_BREAK_PLUGINS} />
+                    </div>
                 </div>
                 <pre className={JSON_PANEL}>{JSON.stringify(doc, null, 2)}</pre>
             </div>
