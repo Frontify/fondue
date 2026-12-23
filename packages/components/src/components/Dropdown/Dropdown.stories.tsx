@@ -9,6 +9,7 @@ import { Tooltip } from '../Tooltip/Tooltip';
 
 import {
     Dropdown,
+    DropdownCheckboxItem,
     DropdownContent,
     DropdownGroup,
     DropdownItem,
@@ -30,6 +31,7 @@ const meta: Meta<typeof DropdownRoot> = {
         'Dropdown.Trigger': DropdownTrigger,
         'Dropdown.Content': DropdownContent,
         'Dropdown.Item': DropdownItem,
+        'Dropdown.CheckboxItem': DropdownCheckboxItem,
         'Dropdown.RadioGroup': DropdownRadioGroup,
         'Dropdown.RadioItem': DropdownRadioItem,
         'Dropdown.Group': DropdownGroup,
@@ -211,6 +213,45 @@ export const RadioItems: Story = {
                             Board
                         </Dropdown.RadioItem>
                     </Dropdown.RadioGroup>
+                </Dropdown.Content>
+            </Dropdown.Root>
+        );
+    },
+};
+
+export const CheckboxItems: Story = {
+    render: ({ ...args }) => {
+        const [showOnlySelected, setShowOnlySelected] = useState(false);
+        const [columns, setColumns] = useState({ name: true, owner: false, created: true });
+        return (
+            <Dropdown.Root {...args}>
+                <Dropdown.Trigger>
+                    <Button>Trigger</Button>
+                </Dropdown.Trigger>
+                <Dropdown.Content>
+                    <Dropdown.CheckboxItem checked={showOnlySelected} onCheckedChange={setShowOnlySelected}>
+                        Show only selected
+                    </Dropdown.CheckboxItem>
+                    <Dropdown.Group heading="Columns">
+                        <Dropdown.CheckboxItem
+                            checked={columns.name}
+                            onCheckedChange={(checked) => setColumns({ ...columns, name: checked })}
+                        >
+                            Name
+                        </Dropdown.CheckboxItem>
+                        <Dropdown.CheckboxItem
+                            checked={columns.owner}
+                            onCheckedChange={(checked) => setColumns({ ...columns, owner: checked })}
+                        >
+                            Owner
+                        </Dropdown.CheckboxItem>
+                        <Dropdown.CheckboxItem
+                            checked={columns.created}
+                            onCheckedChange={(checked) => setColumns({ ...columns, created: checked })}
+                        >
+                            Created
+                        </Dropdown.CheckboxItem>
+                    </Dropdown.Group>
                 </Dropdown.Content>
             </Dropdown.Root>
         );

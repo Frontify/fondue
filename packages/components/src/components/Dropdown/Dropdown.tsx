@@ -417,6 +417,57 @@ export const DropdownRadioGroup = <TValue extends string = string>(
 };
 DropdownRadioGroup.displayName = 'Dropdown.RadioGroup';
 
+const DropdownCheckMark = () => (
+    <RadixDropdown.ItemIndicator asChild>
+        <div data-name="right" className={styles.slot}>
+            <IconCheckMark size={16} />
+        </div>
+    </RadixDropdown.ItemIndicator>
+);
+
+export type DropdownCheckboxItemProps = {
+    checked: boolean;
+    onCheckedChange: (checked: boolean) => void;
+} & Pick<DropdownItemProps, 'children' | 'disabled' | 'textValue' | 'data-test-id'> &
+    DropdownItemAriaProps;
+
+/**
+ * Toggles `checked` when selected. Selecting the item closes the menu, as every menu item does.
+ */
+export const DropdownCheckboxItem = (
+    {
+        children,
+        checked,
+        onCheckedChange,
+        disabled,
+        textValue,
+        'data-test-id': dataTestId = 'fondue-dropdown-checkbox-item',
+        ...props
+    }: DropdownCheckboxItemProps,
+    ref: ForwardedRef<HTMLDivElement>,
+) => {
+    const { content } = useProcessedChildren(children);
+    const focusRingProps = useFocusRing();
+
+    return (
+        <RadixDropdown.CheckboxItem
+            className={styles.item}
+            checked={checked}
+            onCheckedChange={onCheckedChange}
+            disabled={disabled}
+            textValue={textValue}
+            data-test-id={dataTestId}
+            ref={ref}
+            {...focusRingProps}
+            {...props}
+        >
+            {content}
+            <DropdownCheckMark />
+        </RadixDropdown.CheckboxItem>
+    );
+};
+DropdownCheckboxItem.displayName = 'Dropdown.CheckboxItem';
+
 export type DropdownRadioItemProps = {
     /**
      * Identifies the item within its group. The item must be used inside Dropdown.RadioGroup.
@@ -451,11 +502,7 @@ export const DropdownRadioItem = (
             {...props}
         >
             {content}
-            <RadixDropdown.ItemIndicator asChild>
-                <div data-name="right" className={styles.slot}>
-                    <IconCheckMark size={16} />
-                </div>
-            </RadixDropdown.ItemIndicator>
+            <DropdownCheckMark />
         </RadixDropdown.RadioItem>
     );
 };
@@ -511,6 +558,7 @@ ForwardedRefDropdownRadioGroup.displayName = 'Dropdown.RadioGroup';
 const ForwardedRefDropdownSubTrigger = forwardRef<HTMLDivElement, DropdownSubTriggerProps>(DropdownSubTrigger);
 const ForwardedRefDropdownSubContent = forwardRef<HTMLDivElement, DropdownSubContentProps>(DropdownSubContent);
 const ForwardedRefDropdownItem = forwardRef<HTMLDivElement, DropdownItemProps>(DropdownItem);
+const ForwardedRefDropdownCheckboxItem = forwardRef<HTMLDivElement, DropdownCheckboxItemProps>(DropdownCheckboxItem);
 const ForwardedRefDropdownRadioItem = forwardRef<HTMLDivElement, DropdownRadioItemProps>(DropdownRadioItem);
 const ForwardedRefDropdownSlot = forwardRef<HTMLDivElement, DropdownSlotProps>(DropdownSlot);
 const ForwardedRefDropdownShortcut = forwardRef<HTMLElement, DropdownShortcutProps>(DropdownShortcut);
@@ -524,6 +572,7 @@ export const Dropdown = {
     SubTrigger: ForwardedRefDropdownSubTrigger,
     SubContent: ForwardedRefDropdownSubContent,
     Item: ForwardedRefDropdownItem,
+    CheckboxItem: ForwardedRefDropdownCheckboxItem,
     RadioGroup: ForwardedRefDropdownRadioGroup,
     RadioItem: ForwardedRefDropdownRadioItem,
     Slot: ForwardedRefDropdownSlot,
