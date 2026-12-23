@@ -1,0 +1,2 @@
+{"rule": "write-column-break-orphan", "description": "write an empty tree for a document without blocks",
+"document": [], "written": []}

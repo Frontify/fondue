@@ -1,0 +1,5 @@
+{"rule": "write-column-break-orphan", "description": "write a check list after a dropped leading column break whole",
+"document": [{"type": "columnBreak"},
+    {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]}],
+"columns": 2, "written": [{"type": "checkbox-item", "children": [{"text": "Lorem"}]}],
+"writeOutcome": "exact", "writeDiagnostics": [{"code": "dropped-column-break", "path": [0]}]}
