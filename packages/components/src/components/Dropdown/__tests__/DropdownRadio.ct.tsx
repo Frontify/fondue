@@ -139,8 +139,11 @@ test('should not select a disabled radio item on click', async ({ mount, page })
     await mount(<DropdownRadioFixture onValueChange={onValueChange} />);
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
-    // Playwright refuses to click aria-disabled items, so force sends the pointer click that Radix must ignore
-    await page.getByRole('menuitemradio', { name: 'Item 2', exact: true }).click({ force: true });
+    // click() waits for aria-disabled items to become enabled, so the pointer is driven by hand
+    const disabledItem = page.getByRole('menuitemradio', { name: 'Item 2', exact: true });
+    await disabledItem.hover();
+    await page.mouse.down();
+    await page.mouse.up();
     await expect(page.getByTestId(DROPDOWN_CONTENT_TEST_ID)).toBeVisible();
     expect(onValueChange.called).toBe(false);
 });
