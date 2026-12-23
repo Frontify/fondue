@@ -58,6 +58,28 @@ describe('trackInputModality', () => {
         expect(readInputModality()).toBe('pointer');
     });
 
+    it('reports keyboard after the target loses focus', () => {
+        const eventTarget = new EventTarget();
+        const readInputModality = trackInputModality(eventTarget);
+
+        pressPointer(eventTarget);
+        eventTarget.dispatchEvent(new FocusEvent('blur'));
+
+        expect(readInputModality()).toBe('keyboard');
+    });
+
+    it('keeps pointer when a descendant loses focus', () => {
+        const container = document.createElement('div');
+        const child = document.createElement('button');
+        container.append(child);
+        const readInputModality = trackInputModality(container);
+
+        pressPointer(child);
+        child.dispatchEvent(new FocusEvent('blur'));
+
+        expect(readInputModality()).toBe('pointer');
+    });
+
     it('sees presses that a descendant stops from bubbling', () => {
         const container = document.createElement('div');
         const child = document.createElement('button');

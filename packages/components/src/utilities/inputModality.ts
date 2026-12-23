@@ -10,7 +10,7 @@ const INITIAL_INPUT_MODALITY: InputModality = 'keyboard';
  * Tracks whether the last interaction inside an event target came from the keyboard or a pointer.
  *
  * @param eventTarget - The target whose key and pointer presses are observed.
- * @returns A getter for the latest input modality, `keyboard` before any interaction.
+ * @returns A getter for the latest input modality, `keyboard` before any interaction and after the target loses focus.
  */
 export const trackInputModality = (eventTarget: EventTarget): (() => InputModality) => {
     let inputModality: InputModality = INITIAL_INPUT_MODALITY;
@@ -34,6 +34,10 @@ export const trackInputModality = (eventTarget: EventTarget): (() => InputModali
         },
         CAPTURE_PHASE,
     );
+    // Presses in an iframe or the browser's controls are invisible here; no capture, so descendant blurs are not heard
+    eventTarget.addEventListener('blur', () => {
+        inputModality = INITIAL_INPUT_MODALITY;
+    });
 
     return () => inputModality;
 };

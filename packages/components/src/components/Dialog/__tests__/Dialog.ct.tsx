@@ -1059,8 +1059,8 @@ test('should not render focus ring in a nested dialog opened by mouse', async ({
 test('should render focus ring on keyboard navigation after the dialog is opened by mouse', async ({ mount, page }) => {
     await mount(
         <DialogMountedOnClick>
-            <TextInput data-test-id={TEXT_INPUT_TEST_ID_1} />
-            <TextInput data-test-id={TEXT_INPUT_TEST_ID_2} />
+            <TextInput aria-label="Title" data-test-id={TEXT_INPUT_TEST_ID_1} />
+            <TextInput aria-label={FIELD_LABEL} data-test-id={TEXT_INPUT_TEST_ID_2} />
         </DialogMountedOnClick>,
     );
     const textInput1 = page.getByTestId(TEXT_INPUT_TEST_ID_1);
@@ -1088,7 +1088,7 @@ test('should render focus ring on Select when tabbing back to it after a menu it
                     <Select.Item value="first">First</Select.Item>
                 </Select.Slot>
             </Select>
-            <TextInput data-test-id={TEXT_INPUT_TEST_ID_1} />
+            <TextInput aria-label="Title" data-test-id={TEXT_INPUT_TEST_ID_1} />
         </DialogOpenedFromDropdown>,
     );
     const select = page.getByTestId(FIRST_FIELD_TEST_ID);
@@ -1103,4 +1103,24 @@ test('should render focus ring on Select when tabbing back to it after a menu it
 
     await page.keyboard.press('Shift+Tab');
     await expect(select).toHaveCSS(...FOCUS_OUTLINE_CSS);
+});
+
+test('should render focus ring when tabbing out of an iframe in a dialog opened by mouse', async ({ mount, page }) => {
+    await mount(
+        <DialogMountedOnClick>
+            <TextInput aria-label="Title" data-test-id={TEXT_INPUT_TEST_ID_1} />
+            <iframe title="Embedded page" sandbox="" srcDoc="<input aria-label='Embedded field'>" />
+            <TextInput aria-label={FIELD_LABEL} data-test-id={TEXT_INPUT_TEST_ID_2} />
+        </DialogMountedOnClick>,
+    );
+    const embeddedField = page.frameLocator('iframe[title="Embedded page"]').getByLabel('Embedded field');
+
+    await page.getByRole('button', { name: OPEN_DIALOG_TEXT }).click();
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1).locator('input')).toBeFocused();
+    await embeddedField.click();
+    await expect(embeddedField).toBeFocused();
+    await page.keyboard.press('Tab');
+
+    await expect(page.getByRole('textbox', { name: FIELD_LABEL })).toBeFocused();
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_2)).toHaveCSS(...FOCUS_OUTLINE_CSS);
 });
