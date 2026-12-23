@@ -1,0 +1,14 @@
+{
+    "rule": "write-text-style",
+    "description": "write a check item with a heading and no text as empty leaves of that heading, and read them back as the heading",
+    "legacy": [{ "type": "checkbox-item", "children": [{ "text": "", "textStyle": "heading3" }] }],
+    "document": [
+        {
+            "type": "checkList",
+            "children": [
+                { "type": "checkItem", "children": [{ "type": "textStyle", "style": "heading3", "children": [] }] }
+            ]
+        }
+    ],
+    "written": [{ "type": "checkbox-item", "children": [{ "text": "", "textStyle": "heading3" }] }]
+}

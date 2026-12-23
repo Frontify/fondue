@@ -1,0 +1,77 @@
+{
+    "rule": "write-mention",
+    "description": "write a list item with a heading and text beside a mention with the empty leaves unstyled, and read it back as the heading",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        {
+                            "type": "lic",
+                            "children": [
+                                { "text": "Hi ", "textStyle": "heading3" },
+                                {
+                                    "type": "mention",
+                                    "value": "Ada",
+                                    "category": "user",
+                                    "id": "user-1",
+                                    "children": [{ "text": "" }]
+                                },
+                                { "text": "" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "mentions": { "user-1": { "status": "resolved", "username": "Ada", "name": "Ada" } },
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [
+                        {
+                            "type": "textStyle",
+                            "style": "heading3",
+                            "children": [
+                                { "text": "Hi " },
+                                { "type": "mention", "id": "user-1", "username": "Ada", "name": "Ada" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        {
+                            "type": "lic",
+                            "children": [
+                                { "text": "Hi ", "textStyle": "heading3" },
+                                {
+                                    "type": "mention",
+                                    "value": "Ada",
+                                    "category": "user",
+                                    "id": "user-1",
+                                    "children": [{ "text": "" }]
+                                },
+                                { "text": "" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

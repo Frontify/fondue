@@ -1,0 +1,4 @@
+{"rule": "read-leaf-text-style", "description": "keep a text style that is not a text style name on the text of a list item as a mark and report it for review, because legacy draws it in the item",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem", "textStyle": "quote"}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem", "textStyle": "quote"}]}]}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "list-item-style", "path": [0, 0, 0, 0]}]}

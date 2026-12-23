@@ -1,0 +1,4 @@
+{"rule": "read-leaf-text-style", "description": "read a bullet item whose one text style link is split by a line feed as a block of that style, and write the link back whole",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": ""}, {"type": "a", "url": "https://example.com/docs", "children": [{"text": "x\ny", "textStyle": "heading3"}]}, {"text": ""}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "textStyle", "style": "heading3", "children": [{"text": "x", "link": {"href": "https://example.com/docs"}}, {"type": "break"}, {"text": "y", "link": {"href": "https://example.com/docs"}}]}]}]}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": ""}, {"type": "a", "url": "https://example.com/docs", "children": [{"text": "x\ny", "textStyle": "heading3"}]}, {"text": ""}]}]}]}]}

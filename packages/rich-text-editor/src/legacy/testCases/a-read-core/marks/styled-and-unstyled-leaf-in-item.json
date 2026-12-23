@@ -1,0 +1,4 @@
+{"rule": "read-leaf-text-style", "description": "keep a text style on one leaf of a list item beside an unstyled leaf as a mark and report it for review, because legacy draws it in the item",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem ", "textStyle": "heading1"}, {"text": "ipsum"}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem ", "textStyle": "heading1"}, {"text": "ipsum"}]}]}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "list-item-style", "path": [0, 0, 0, 0]}]}

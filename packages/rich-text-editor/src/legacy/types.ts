@@ -51,7 +51,7 @@ export type LegacyRichTextPath = readonly number[];
 
 /**
  * What the reader kept without a mapping, so a person should check it:
- * - `list-item-style`: a list or check item's text has a text style, which the new format does not draw in an item; it is kept for a person to check.
+ * - `list-item-style`: a list or check item's text has mixed text styles, or one the new format has no text style block for; each is kept on its text for a person to check.
  */
 export type LegacyRichTextReviewCode = 'list-item-style';
 /**
@@ -69,6 +69,7 @@ export type LegacyRichTextReviewCode = 'list-item-style';
  * - `color-unparsed`: a colour value cannot be read, so it is dropped.
  * - `unknown-element`: an element is not one the reader maps, so it is replaced by its content.
  * - `check-item-flattened`: a check item sits inside a list item, where the new format has no check list, so it reads as the item's paragraph without its checkbox.
+ * - `heading-in-item`: a heading element sits directly in a list item with one text style, so it reads as a text style block and is written back as the item's paragraph.
  * - `column-break-moved`: an active column break inside a list moves to after the list, since a list does not split across columns.
  * - `list-empty`: a list with no items becomes an empty paragraph without the list's properties, since the new format has no empty list.
  * - `text-coerced`: a text leaf's text is a number, null or a boolean, so it reads as the text legacy showed: the number's digits, or nothing.
@@ -92,6 +93,7 @@ export type LegacyRichTextNormalizedCode =
     | 'color-unparsed'
     | 'unknown-element'
     | 'check-item-flattened'
+    | 'heading-in-item'
     | 'column-break-moved'
     | 'list-empty'
     | 'text-coerced'

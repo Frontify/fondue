@@ -12,6 +12,7 @@ export {
     REDO_HOTKEY,
     type RteMarkState,
     type RteSelectionSnapshot,
+    type SetTypeOptions,
     UNDO_HOTKEY,
 } from './commands';
 export {

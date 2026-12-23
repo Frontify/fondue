@@ -1,0 +1,39 @@
+{
+    "rule": "read-block-out-of-position",
+    "description": "read a heading inside a list item whose text stores the same style as a block of that style, and write it back as the item's paragraph",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [{ "type": "heading1", "children": [{ "text": "Lorem", "textStyle": "heading1" }] }]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [{ "type": "textStyle", "style": "heading1", "children": [{ "text": "Lorem" }] }]
+                }
+            ]
+        }
+    ],
+    "outcome": "normalized",
+    "diagnostics": [{ "code": "heading-in-item", "path": [0, 0, 0] }],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [{ "type": "lic", "children": [{ "text": "Lorem", "textStyle": "heading1" }] }]
+                }
+            ]
+        }
+    ]
+}

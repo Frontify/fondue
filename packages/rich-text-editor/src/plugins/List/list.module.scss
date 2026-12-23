@@ -5,6 +5,9 @@
 @use '../../styles/stack.module.scss';
 @use '../shared/listLevels' as levels;
 
+// An item's text block: a paragraph, or a heading when the item holds a text style.
+$text-blocks: ':is(p, h1, h2, h3, h4)';
+
 // Each alignment that leaves the start side, with the direction its paragraph must read in (empty for either): `left` and `right` are the start side in one direction only.
 $non-start-readings: (
     center: '',
@@ -20,7 +23,7 @@ $text-align-spellings: ('text-align: ', 'text-align:');
 @mixin first-paragraph-aligned {
     @each $value, $reading in $non-start-readings {
         @each $spelling in $text-align-spellings {
-            &:has(> p:first-child[style*='#{$spelling}#{$value}']#{$reading}) {
+            &:has(> #{$text-blocks}:first-child[style*='#{$spelling}#{$value}']#{$reading}) {
                 @content ($value);
             }
         }
@@ -34,7 +37,7 @@ $text-align-spellings: ('text-align: ', 'text-align:');
         list-style-position: inside;
         text-align: $value;
 
-        > p:first-child {
+        > #{$text-blocks}:first-child {
             display: inline;
         }
 
@@ -66,7 +69,7 @@ $text-align-spellings: ('text-align: ', 'text-align:');
         @include first-paragraph-aligned using ($alignment) {
             padding-inline-start: 0;
 
-            > p:first-child {
+            > #{$text-blocks}:first-child {
                 padding-inline-start: var(--_#{$list}-this-gap);
             }
         }

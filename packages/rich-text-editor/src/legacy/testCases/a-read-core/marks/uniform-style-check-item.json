@@ -1,0 +1,4 @@
+{"rule": "read-leaf-text-style", "description": "read a check item whose text is one text style as a block of that style, and write it back unchanged",
+"legacy": [{"type": "checkbox-item", "children": [{"text": "ipsum", "textStyle": "custom1"}]}],
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "textStyle", "style": "custom1", "children": [{"text": "ipsum"}]}]}]}],
+"written": [{"type": "checkbox-item", "children": [{"text": "ipsum", "textStyle": "custom1"}]}]}
