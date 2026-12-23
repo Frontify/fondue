@@ -1109,7 +1109,7 @@ test('should render focus ring when tabbing out of an iframe in a dialog opened 
     await mount(
         <DialogMountedOnClick>
             <TextInput aria-label="Title" data-test-id={TEXT_INPUT_TEST_ID_1} />
-            <iframe title="Embedded page" sandbox="" srcDoc="<input aria-label='Embedded field'>" />
+            <iframe title="Embedded page" sandbox="allow-same-origin" srcDoc="<input aria-label='Embedded field'>" />
             <TextInput aria-label={FIELD_LABEL} data-test-id={TEXT_INPUT_TEST_ID_2} />
         </DialogMountedOnClick>,
     );
