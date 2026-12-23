@@ -1,12 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { expect, test } from '@playwright/experimental-ct-react';
+import { type Locator, type Page } from '@playwright/test';
 
 import { Dropdown } from '#/index';
 
 import { Flyout } from '../../Flyout/Flyout';
 import { INDENT_STEP_PX } from '../constants';
-import { Tree } from '../Tree';
+import { Tree, type TreeChangeState } from '../Tree';
 
 import { ControlledExpansionHarness } from './testutils/ControlledExpansionHarness';
 import { RowDialogHarness } from './testutils/RowDialogHarness';
@@ -1879,4 +1880,261 @@ test.describe('TreeRoot accepts predicate', () => {
         );
         await expect(component.getByRole('treeitem', { name: /Row/ })).toBeVisible();
     });
+});
+
+const dropTree: TreeChangeState = [
+    { id: 'x', name: 'X', isFolder: false },
+    {
+        id: 'a',
+        name: 'A',
+        isFolder: true,
+        isExpanded: true,
+        children: [
+            { id: 'a1', name: 'a1', isFolder: false },
+            { id: 'a2', name: 'a2', isFolder: false },
+        ],
+    },
+];
+const HARNESS_WIDTH_PX = 400;
+const EDGE_INSET_PX = 4;
+const LOWER_HALF_Y_RATIO = 0.75;
+const CHEVRON_SELECTOR = '[class*="chevron"]';
+const dropTopology = (state: TreeChangeState) =>
+    state.map((node) => {
+        if (node.children) {
+            return `${node.id}[${node.children.map((child) => child.id).join(',')}]`;
+        }
+        return node.id;
+    });
+
+test.describe('TreeRoot drop level by text direction', () => {
+    // Dropping on the lower half of the last child in a group: near the row's inline start outdents
+    // to the parent level, near its inline end keeps the child level.
+    for (const dir of ['ltr', 'rtl'] as const) {
+        for (const edge of ['start', 'end'] as const) {
+            let expected = ['a[a1,a2,x]'];
+            if (edge === 'start') {
+                expected = ['a[a1,a2]', 'x'];
+            }
+
+            test(`${dir}: dropping near the inline ${edge} of the last child gives ${expected.join(' ')}`, async ({
+                mount,
+            }) => {
+                const states: string[][] = [];
+                const component = await mount(
+                    <div dir={dir} style={{ width: HARNESS_WIDTH_PX }}>
+                        <TestHarness
+                            reorderable
+                            initial={dropTree}
+                            onChange={(state) => states.push(dropTopology(state))}
+                        />
+                    </div>,
+                );
+                const source = component.getByRole('treeitem', { name: 'X' });
+                const target = component.getByRole('treeitem', { name: 'a2' });
+                const box = await target.boundingBox();
+                if (!box) {
+                    throw new Error('a2 row has no box');
+                }
+
+                const atPhysicalLeft = (dir === 'ltr') === (edge === 'start');
+                let x = box.width - EDGE_INSET_PX;
+                if (atPhysicalLeft) {
+                    x = EDGE_INSET_PX;
+                }
+
+                await source.dragTo(target, { targetPosition: { x, y: box.height * LOWER_HALF_Y_RATIO } });
+                await expect.poll(() => states[states.length - 1]).toEqual(expected);
+            });
+        }
+    }
+});
+
+const deepDropTree: TreeChangeState = [
+    { id: 'x', name: 'X', isFolder: false },
+    {
+        id: 'grand',
+        name: 'Grand',
+        isFolder: true,
+        isExpanded: true,
+        children: [
+            {
+                id: 'parent',
+                name: 'Parent',
+                isFolder: true,
+                isExpanded: true,
+                children: [
+                    { id: 'c1', name: 'c1', isFolder: false },
+                    { id: 'c2', name: 'c2', isFolder: false },
+                ],
+            },
+        ],
+    },
+];
+
+type ChevronDropCase = {
+    tree: TreeChangeState;
+    target: string;
+    over: string;
+    expected: string[];
+};
+
+const chevronDropCases: ChevronDropCase[] = [
+    { tree: dropTree, target: 'a2', over: 'A', expected: ['a[a1,a2]', 'x'] },
+    { tree: dropTree, target: 'a2', over: 'a2', expected: ['a[a1,a2,x]'] },
+    // Two levels deep, the leading columns shift the raw cursor, so only the corrected measure reaches Grand's level.
+    { tree: deepDropTree, target: 'c2', over: 'Grand', expected: ['grand[parent]', 'x'] },
+    { tree: deepDropTree, target: 'c2', over: 'Parent', expected: ['grand[parent,x]'] },
+];
+
+test.describe('TreeRoot drop level follows the indent columns', () => {
+    // The cursor sits over a chevron centre: A's chevron is the outdent target, a2's own keeps the child level.
+    for (const dir of ['ltr', 'rtl'] as const) {
+        for (const multiSelect of [false, true]) {
+            for (const { tree, target: targetName, over, expected } of chevronDropCases) {
+                let mode = 'single-select';
+                if (multiSelect) {
+                    mode = 'multi-select';
+                }
+
+                test(`${dir} ${mode}: dropping over the chevron of ${over} gives ${expected.join(' ')}`, async ({
+                    mount,
+                }) => {
+                    const states: string[][] = [];
+                    const component = await mount(
+                        <div dir={dir} style={{ width: HARNESS_WIDTH_PX }}>
+                            <TestHarness
+                                reorderable
+                                multiSelect={multiSelect}
+                                initial={tree}
+                                onChange={(state) => states.push(dropTopology(state))}
+                            />
+                        </div>,
+                    );
+                    const source = component.getByRole('treeitem', { name: 'X' });
+                    const target = component.getByRole('treeitem', { name: targetName, exact: true });
+                    const chevron = component
+                        .getByRole('treeitem', { name: over, exact: true })
+                        .locator(CHEVRON_SELECTOR)
+                        .first();
+                    const targetBox = await target.boundingBox();
+                    const chevronBox = await chevron.boundingBox();
+                    if (!targetBox || !chevronBox) {
+                        throw new Error('missing row or chevron box');
+                    }
+
+                    const x = chevronBox.x + chevronBox.width / 2 - targetBox.x;
+
+                    await source.dragTo(target, { targetPosition: { x, y: targetBox.height * LOWER_HALF_Y_RATIO } });
+                    await expect.poll(() => states[states.length - 1]).toEqual(expected);
+                });
+            }
+        }
+    }
+});
+
+const collapsedLastFolderTree: TreeChangeState = [
+    { id: 'x', name: 'X', isFolder: false },
+    {
+        id: 'f',
+        name: 'F',
+        isFolder: true,
+        isExpanded: false,
+        children: [{ id: 'f1', name: 'f1', isFolder: false }],
+    },
+];
+const INSIDE_DROP_Y_RATIO = 0.6;
+const LEADING_SPACE_CURSOR_INSET_PX = 2;
+
+test.describe('TreeRoot drop level clamp', () => {
+    // A cursor over the leading space maps below the row edge, which would outdent and refuse a drop into the last top-level folder.
+    for (const dir of ['ltr', 'rtl'] as const) {
+        test(`${dir}: dropping in the middle of a collapsed last folder at its inline start edge reparents into it`, async ({
+            mount,
+        }) => {
+            const states: string[][] = [];
+            const component = await mount(
+                <div dir={dir} style={{ width: HARNESS_WIDTH_PX }}>
+                    <TestHarness
+                        reorderable
+                        initial={collapsedLastFolderTree}
+                        onChange={(state) => states.push(dropTopology(state))}
+                    />
+                </div>,
+            );
+            const source = component.getByRole('treeitem', { name: 'X' });
+            const target = component.getByRole('treeitem', { name: 'F', exact: true });
+            const box = await target.boundingBox();
+            if (!box) {
+                throw new Error('F row has no box');
+            }
+
+            let x = LEADING_SPACE_CURSOR_INSET_PX;
+            if (dir === 'rtl') {
+                x = box.width - LEADING_SPACE_CURSOR_INSET_PX;
+            }
+
+            await source.dragTo(target, { targetPosition: { x, y: box.height * INSIDE_DROP_Y_RATIO } });
+            await expect.poll(() => states[states.length - 1]).toEqual(['f[f1,x]']);
+        });
+    }
+});
+
+type DragOverA2AtChevronOfAParams = {
+    component: Locator;
+    page: Page;
+};
+
+const dragOverA2AtChevronOfA = async ({ component, page }: DragOverA2AtChevronOfAParams) => {
+    const source = await component.getByRole('treeitem', { name: 'X' }).boundingBox();
+    const target = await component.getByRole('treeitem', { name: 'a2', exact: true }).boundingBox();
+    const chevronA = await component
+        .getByRole('treeitem', { name: 'A', exact: true })
+        .locator(CHEVRON_SELECTOR)
+        .first()
+        .boundingBox();
+    const chevronA2 = await component
+        .getByRole('treeitem', { name: 'a2', exact: true })
+        .locator(CHEVRON_SELECTOR)
+        .first()
+        .boundingBox();
+    if (!source || !target || !chevronA || !chevronA2) {
+        throw new Error('missing row or chevron box');
+    }
+
+    const y = target.y + target.height * LOWER_HALF_Y_RATIO;
+
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height, { steps: 4 });
+    await page.mouse.move(chevronA.x + chevronA.width / 2, y, { steps: 8 });
+    // The browser reports the last move of a native drag late, so a second move settles the dragover.
+    await page.mouse.move(chevronA.x + chevronA.width / 2, y);
+
+    return async () => {
+        await page.mouse.move(chevronA2.x + chevronA2.width / 2, y, { steps: 4 });
+    };
+};
+
+test.describe('TreeRoot drag line follows the indent columns', () => {
+    // The line reads the drop level while the cursor is still dragging, before any drop.
+    for (const dir of ['ltr', 'rtl'] as const) {
+        test(`${dir}: dragging from the chevron of A to the chevron of a2 moves the drag line from 0px to ${INDENT_STEP_PX}px`, async ({
+            mount,
+            page,
+        }) => {
+            const component = await mount(
+                <div dir={dir} style={{ width: HARNESS_WIDTH_PX }}>
+                    <TestHarness reorderable initial={dropTree} />
+                </div>,
+            );
+            const dragLine = component.locator('[data-root-drop]');
+            const moveToChevronOfA2 = await dragOverA2AtChevronOfA({ component, page });
+            await expect(dragLine).toHaveCSS('--tree-drag-line-indent', '0px');
+
+            await moveToChevronOfA2();
+
+            await expect(dragLine).toHaveCSS('--tree-drag-line-indent', `${INDENT_STEP_PX}px`);
+        });
+    }
 });
