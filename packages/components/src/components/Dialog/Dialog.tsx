@@ -17,7 +17,8 @@ import {
 import { type CommonAriaProps } from '#/helpers/aria';
 import { useSyncRefs } from '#/hooks/useSyncRefs';
 import { useTranslation } from '#/hooks/useTranslation';
-import { addAutoFocusAttribute, addShowFocusRing } from '#/utilities/domUtilities';
+import { hideFocusRingOnPointerEntry } from '#/utilities/domUtilities';
+import { getInputModality } from '#/utilities/inputModality';
 
 import { Button } from '../Button/Button';
 import { ThemeProvider, useFondueTheme } from '../ThemeProvider/ThemeProvider';
@@ -195,14 +196,7 @@ export const DialogTrigger = (
     ref: ForwardedRef<HTMLButtonElement>,
 ) => {
     return (
-        <RadixDialog.Trigger
-            onMouseDown={addAutoFocusAttribute}
-            data-auto-focus-visible="true"
-            data-auto-focus-trigger
-            data-test-id={dataTestId}
-            asChild={asChild}
-            ref={ref}
-        >
+        <RadixDialog.Trigger data-test-id={dataTestId} asChild={asChild} ref={ref}>
             {children}
         </RadixDialog.Trigger>
     );
@@ -278,7 +272,7 @@ export const DialogContent = (
             dialogHeader?.querySelector(focusableSelector);
 
         if (firstFocusable instanceof HTMLElement) {
-            firstFocusable.focus();
+            firstFocusable.focus({ focusVisible: getInputModality() === 'keyboard' });
         }
     };
 
@@ -296,7 +290,7 @@ export const DialogContent = (
                         }
                         ref={contentRef}
                         className={styles.content}
-                        onFocus={addShowFocusRing}
+                        onFocus={(event) => hideFocusRingOnPointerEntry(event, getInputModality())}
                         onOpenAutoFocus={handleOpenAutoFocus}
                         onEscapeKeyDown={handleEscapeKeyDown}
                         onInteractOutside={handleInteractOutside}

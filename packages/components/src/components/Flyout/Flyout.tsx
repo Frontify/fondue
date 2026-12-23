@@ -12,7 +12,8 @@ import {
 
 import { type CommonAriaProps } from '#/helpers/aria';
 import { useTranslation } from '#/hooks/useTranslation';
-import { addAutoFocusAttribute, addShowFocusRing } from '#/utilities/domUtilities';
+import { hideFocusRingOnPointerEntry } from '#/utilities/domUtilities';
+import { getInputModality } from '#/utilities/inputModality';
 
 import { Button } from '../Button/Button';
 import { ThemeProvider, useFondueTheme } from '../ThemeProvider/ThemeProvider';
@@ -57,15 +58,7 @@ export const FlyoutTrigger = (
     ref: ForwardedRef<HTMLButtonElement>,
 ) => {
     return (
-        <RadixPopover.Trigger
-            onMouseDown={addAutoFocusAttribute}
-            data-auto-focus-visible="true"
-            data-auto-focus-trigger
-            data-test-id={dataTestId}
-            asChild={asChild}
-            ref={ref}
-            {...props}
-        >
+        <RadixPopover.Trigger data-test-id={dataTestId} asChild={asChild} ref={ref} {...props}>
             {children}
         </RadixPopover.Trigger>
     );
@@ -262,7 +255,7 @@ export const FlyoutContent = (
                     data-rounded={rounded}
                     data-shadow={shadow}
                     data-test-id={dataTestId}
-                    onFocus={addShowFocusRing}
+                    onFocus={(event) => hideFocusRingOnPointerEntry(event, getInputModality())}
                     onKeyDown={wrapShiftTabToLastControl}
                     {...props}
                 >

@@ -1,13 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { type FocusEvent } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import {
     MAX_HEIGHT_MARGIN,
     setMaxHeightToAvailableSpace,
     isElementVisible,
-    addAutoFocusAttribute,
-    addShowFocusRing,
+    hideFocusRingOnPointerEntry,
 } from '../domUtilities';
 
 describe('setMaxHeightToAvailableSpace', () => {
@@ -91,67 +91,79 @@ describe('isElementVisible', () => {
     });
 });
 
-describe('addAutoFocusAttribute', () => {
-    it('sets autoFocusVisible to false on the current target', () => {
-        const mockEvent = {
-            currentTarget: {
-                dataset: {},
-            },
-        } as unknown as React.MouseEvent<HTMLButtonElement, MouseEvent>;
+type FocusEventNodes = {
+    currentTarget: HTMLElement;
+    target: HTMLElement;
+    relatedTarget: HTMLElement | null;
+};
 
-        addAutoFocusAttribute(mockEvent);
+// The helper reads only these three nodes, so the rest of React's synthetic event is left out
+const focusEventOf = (nodes: FocusEventNodes) => nodes as unknown as FocusEvent<HTMLElement>;
 
-        expect(mockEvent.currentTarget.dataset.autoFocusVisible).toBe('false');
-    });
-});
+const renderContainer = () => {
+    const container = document.createElement('div');
+    const field = document.createElement('input');
+    const sibling = document.createElement('button');
+    const outside = document.createElement('button');
+    container.append(field, sibling);
 
-describe('addShowFocusRing', () => {
-    it('sets showFocusRing to true when previous element had autoFocusVisible true', () => {
-        const mockEvent = {
-            target: {
-                dataset: {},
-            },
-            relatedTarget: {
-                dataset: {
-                    autoFocusVisible: 'true',
-                    autoFocusTrigger: 'true',
-                },
-            },
-        } as unknown as React.FocusEvent<HTMLDivElement, HTMLElement>;
-        addShowFocusRing(mockEvent);
+    return { container, field, sibling, outside };
+};
 
-        expect(mockEvent.target.dataset.showFocusRing).toBe('true');
-        expect((mockEvent.relatedTarget as HTMLElement).dataset.autoFocusVisible).toBe('true');
+describe('hideFocusRingOnPointerEntry', () => {
+    it('hides the focus ring when focus enters the container from outside', () => {
+        const { container, field, outside } = renderContainer();
+
+        hideFocusRingOnPointerEntry(
+            focusEventOf({ currentTarget: container, target: field, relatedTarget: outside }),
+            'pointer',
+        );
+
+        expect(field.dataset.showFocusRing).toBe('false');
     });
 
-    it('sets showFocusRing to false when previous element had autoFocusVisible false', () => {
-        const mockEvent = {
-            target: {
-                dataset: {},
-            },
-            relatedTarget: {
-                dataset: {
-                    autoFocusVisible: 'false',
-                    autoFocusTrigger: 'true',
-                },
-            },
-        } as unknown as React.FocusEvent<HTMLDivElement, HTMLElement>;
-        addShowFocusRing(mockEvent);
+    it('hides the focus ring when there is no previously focused element', () => {
+        const { container, field } = renderContainer();
 
-        expect(mockEvent.target.dataset.showFocusRing).toBe('false');
-        expect((mockEvent.relatedTarget as HTMLElement).dataset.autoFocusVisible).toBe('true');
+        hideFocusRingOnPointerEntry(
+            focusEventOf({ currentTarget: container, target: field, relatedTarget: null }),
+            'pointer',
+        );
+
+        expect(field.dataset.showFocusRing).toBe('false');
     });
 
-    it('does nothing when there is no relatedTarget', () => {
-        const mockEvent = {
-            target: {
-                dataset: {},
-            },
-            relatedTarget: null,
-        } as unknown as React.FocusEvent<HTMLDivElement, HTMLElement>;
+    it('leaves the focus ring on a keyboard entry', () => {
+        const { container, field, outside } = renderContainer();
+        field.dataset.showFocusRing = 'true';
 
-        addShowFocusRing(mockEvent);
+        hideFocusRingOnPointerEntry(
+            focusEventOf({ currentTarget: container, target: field, relatedTarget: outside }),
+            'keyboard',
+        );
 
-        expect(mockEvent.target.dataset.showFocusRing).toBeUndefined();
+        expect(field.dataset.showFocusRing).toBe('true');
+    });
+
+    it('leaves a target outside the container untouched', () => {
+        const { container, outside } = renderContainer();
+
+        hideFocusRingOnPointerEntry(
+            focusEventOf({ currentTarget: container, target: outside, relatedTarget: null }),
+            'pointer',
+        );
+
+        expect(outside.dataset.showFocusRing).toBeUndefined();
+    });
+
+    it('leaves the focus ring when focus moves within the container', () => {
+        const { container, field, sibling } = renderContainer();
+
+        hideFocusRingOnPointerEntry(
+            focusEventOf({ currentTarget: container, target: field, relatedTarget: sibling }),
+            'pointer',
+        );
+
+        expect(field.dataset.showFocusRing).toBeUndefined();
     });
 });

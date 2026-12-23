@@ -5,12 +5,16 @@ import sinon from 'sinon';
 
 import { Button } from '#/components/Button/Button';
 import { Dropdown } from '#/components/Dropdown/Dropdown';
+import { Select } from '#/components/Select';
+import { Textarea } from '#/components/Textarea/Textarea';
 import { TextInput } from '#/components/TextInput/TextInput';
 import { Tooltip } from '#/components/Tooltip/Tooltip';
 import { FOCUS_BORDER_CSS, FOCUS_OUTLINE_CSS } from '#/helpers/constants';
 
 import { Dialog } from '../Dialog';
 
+import { DialogMountedOnClick } from './DialogMountedOnClick';
+import { DialogOpenedFromDropdown } from './DialogOpenedFromDropdown';
 import { DialogWithCustomContainer } from './DialogWithCustomContainer';
 
 const DIALOG_TRIGGER_TEXT = 'Click Me';
@@ -27,6 +31,34 @@ const DIALOG_SIDE_CONTENT_TEST_ID = 'fondue-dialog-side-content';
 const TEXT_INPUT_TEST_ID_1 = 'fondue-text-input-1';
 const TEXT_INPUT_TEST_ID_2 = 'fondue-text-input-2';
 const TEXT_INPUT_TEST_ID_3 = 'fondue-text-input-3';
+const FIRST_FIELD_TEST_ID = 'first-field';
+const FIELD_LABEL = 'Name';
+const OPEN_MENU_TEXT = 'Open menu';
+const OPEN_DIALOG_TEXT = 'Open dialog';
+
+const FIRST_FIELDS = [
+    {
+        name: 'TextInput',
+        field: <TextInput aria-label={FIELD_LABEL} data-test-id={FIRST_FIELD_TEST_ID} />,
+        focusableRole: 'textbox',
+    },
+    {
+        name: 'Textarea',
+        field: <Textarea aria-label={FIELD_LABEL} data-test-id={FIRST_FIELD_TEST_ID} />,
+        focusableRole: 'textbox',
+    },
+    {
+        name: 'Select',
+        field: (
+            <Select aria-label={FIELD_LABEL} data-test-id={FIRST_FIELD_TEST_ID}>
+                <Select.Slot name="menu">
+                    <Select.Item value="first">First</Select.Item>
+                </Select.Slot>
+            </Select>
+        ),
+        focusableRole: 'combobox',
+    },
+] as const;
 
 test('should render without error', async ({ mount }) => {
     const component = await mount(
@@ -889,4 +921,186 @@ test('should render inside the given container', async ({ mount, page }) => {
     const dialogContent = page.getByTestId('custom-container').getByTestId(DIALOG_CONTENT_TEST_ID);
     await expect(dialogContent).toBeVisible();
     await expect(dialogContent).toContainText(DIALOG_BODY_TEXT);
+});
+
+for (const { name, field, focusableRole } of FIRST_FIELDS) {
+    test(`should not render focus ring on ${name} when a menu item opens the dialog by mouse`, async ({
+        mount,
+        page,
+    }) => {
+        await mount(<DialogOpenedFromDropdown>{field}</DialogOpenedFromDropdown>);
+
+        await page.getByRole('button', { name: OPEN_MENU_TEXT }).click();
+        await page.getByRole('menuitem', { name: OPEN_DIALOG_TEXT }).click();
+
+        await expect(page.getByRole(focusableRole, { name: FIELD_LABEL })).toBeFocused();
+        await expect(page.getByTestId(FIRST_FIELD_TEST_ID)).not.toHaveCSS(...FOCUS_OUTLINE_CSS);
+        await expect(page.getByTestId(FIRST_FIELD_TEST_ID)).toHaveCSS(...FOCUS_BORDER_CSS);
+    });
+
+    test(`should render focus ring on ${name} when a menu item opens the dialog by keyboard`, async ({
+        mount,
+        page,
+    }) => {
+        await mount(<DialogOpenedFromDropdown>{field}</DialogOpenedFromDropdown>);
+
+        await page.getByRole('button', { name: OPEN_MENU_TEXT }).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('menuitem', { name: OPEN_DIALOG_TEXT })).toBeFocused();
+        await page.keyboard.press('Enter');
+
+        await expect(page.getByRole(focusableRole, { name: FIELD_LABEL })).toBeFocused();
+        await expect(page.getByTestId(FIRST_FIELD_TEST_ID)).toHaveCSS(...FOCUS_OUTLINE_CSS);
+    });
+}
+
+test('should not render focus ring when a button click mounts the dialog', async ({ mount, page }) => {
+    await mount(
+        <DialogMountedOnClick>
+            <TextInput aria-label={FIELD_LABEL} data-test-id={TEXT_INPUT_TEST_ID_1} />
+        </DialogMountedOnClick>,
+    );
+
+    await page.getByRole('button', { name: OPEN_DIALOG_TEXT }).click();
+
+    await expect(page.getByRole('textbox', { name: FIELD_LABEL })).toBeFocused();
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).not.toHaveCSS(...FOCUS_OUTLINE_CSS);
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).toHaveCSS(...FOCUS_BORDER_CSS);
+});
+
+test('should render focus ring when the dialog opens before any interaction', async ({ mount, page }) => {
+    await mount(
+        <Dialog.Root open>
+            <Dialog.Content>
+                <Dialog.Body>
+                    <TextInput aria-label={FIELD_LABEL} data-test-id={TEXT_INPUT_TEST_ID_1} />
+                </Dialog.Body>
+            </Dialog.Content>
+        </Dialog.Root>,
+    );
+
+    await expect(page.getByRole('textbox', { name: FIELD_LABEL })).toBeFocused();
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).toHaveCSS(...FOCUS_OUTLINE_CSS);
+});
+
+test('should not render focus ring on a field that focuses on mount when the dialog is opened by mouse', async ({
+    mount,
+    page,
+}) => {
+    await mount(
+        <DialogMountedOnClick>
+            <TextInput aria-label="Title" />
+            <Textarea aria-label={FIELD_LABEL} data-test-id={FIRST_FIELD_TEST_ID} focusOnMount />
+        </DialogMountedOnClick>,
+    );
+
+    await page.getByRole('button', { name: OPEN_DIALOG_TEXT }).click();
+
+    await expect(page.getByRole('textbox', { name: FIELD_LABEL })).toBeFocused();
+    await expect(page.getByTestId(FIRST_FIELD_TEST_ID)).not.toHaveCSS(...FOCUS_OUTLINE_CSS);
+    await expect(page.getByTestId(FIRST_FIELD_TEST_ID)).toHaveCSS(...FOCUS_BORDER_CSS);
+});
+
+test('should not render focus ring when the trigger is clicked without holding focus first', async ({
+    mount,
+    page,
+}) => {
+    await mount(
+        <Dialog.Root>
+            <Dialog.Trigger>
+                <Button>{DIALOG_TRIGGER_TEXT}</Button>
+            </Dialog.Trigger>
+            <Dialog.Content>
+                <Dialog.Body>
+                    <TextInput aria-label={FIELD_LABEL} data-test-id={TEXT_INPUT_TEST_ID_1} />
+                </Dialog.Body>
+            </Dialog.Content>
+        </Dialog.Root>,
+    );
+
+    await page.getByTestId(DIALOG_TRIGGER_TEST_ID).click();
+
+    await expect(page.getByRole('textbox', { name: FIELD_LABEL })).toBeFocused();
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).not.toHaveCSS(...FOCUS_OUTLINE_CSS);
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).toHaveCSS(...FOCUS_BORDER_CSS);
+});
+
+test('should not render focus ring in a nested dialog opened by mouse', async ({ mount, page }) => {
+    await mount(
+        <Dialog.Root>
+            <Dialog.Trigger data-test-id="outer-dialog-trigger">
+                <Button>{DIALOG_TRIGGER_TEXT}</Button>
+            </Dialog.Trigger>
+            <Dialog.Content>
+                <Dialog.Body>
+                    <Dialog.Root>
+                        <Dialog.Trigger data-test-id="inner-dialog-trigger">
+                            <Button>{OPEN_DIALOG_TEXT}</Button>
+                        </Dialog.Trigger>
+                        <Dialog.Content>
+                            <Dialog.Body>
+                                <TextInput aria-label={FIELD_LABEL} data-test-id={TEXT_INPUT_TEST_ID_1} />
+                            </Dialog.Body>
+                        </Dialog.Content>
+                    </Dialog.Root>
+                </Dialog.Body>
+            </Dialog.Content>
+        </Dialog.Root>,
+    );
+
+    await page.getByTestId('outer-dialog-trigger').click();
+    await page.getByTestId('inner-dialog-trigger').click();
+
+    await expect(page.getByRole('textbox', { name: FIELD_LABEL })).toBeFocused();
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).not.toHaveCSS(...FOCUS_OUTLINE_CSS);
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).toHaveCSS(...FOCUS_BORDER_CSS);
+});
+
+test('should render focus ring on keyboard navigation after the dialog is opened by mouse', async ({ mount, page }) => {
+    await mount(
+        <DialogMountedOnClick>
+            <TextInput data-test-id={TEXT_INPUT_TEST_ID_1} />
+            <TextInput data-test-id={TEXT_INPUT_TEST_ID_2} />
+        </DialogMountedOnClick>,
+    );
+    const textInput1 = page.getByTestId(TEXT_INPUT_TEST_ID_1);
+    const textInput2 = page.getByTestId(TEXT_INPUT_TEST_ID_2);
+
+    await page.getByRole('button', { name: OPEN_DIALOG_TEXT }).click();
+    await expect(textInput1.locator('input')).toBeFocused();
+    await expect(textInput1).not.toHaveCSS(...FOCUS_OUTLINE_CSS);
+
+    await page.keyboard.press('Tab');
+    await expect(textInput2).toHaveCSS(...FOCUS_OUTLINE_CSS);
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(textInput1).toHaveCSS(...FOCUS_OUTLINE_CSS);
+});
+
+test('should render focus ring on Select when tabbing back to it after a menu item opens the dialog by mouse', async ({
+    mount,
+    page,
+}) => {
+    await mount(
+        <DialogOpenedFromDropdown>
+            <Select aria-label={FIELD_LABEL} data-test-id={FIRST_FIELD_TEST_ID}>
+                <Select.Slot name="menu">
+                    <Select.Item value="first">First</Select.Item>
+                </Select.Slot>
+            </Select>
+            <TextInput data-test-id={TEXT_INPUT_TEST_ID_1} />
+        </DialogOpenedFromDropdown>,
+    );
+    const select = page.getByTestId(FIRST_FIELD_TEST_ID);
+
+    await page.getByRole('button', { name: OPEN_MENU_TEXT }).click();
+    await page.getByRole('menuitem', { name: OPEN_DIALOG_TEXT }).click();
+    await expect(select).toBeFocused();
+    await expect(select).not.toHaveCSS(...FOCUS_OUTLINE_CSS);
+
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1)).toHaveCSS(...FOCUS_OUTLINE_CSS);
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(select).toHaveCSS(...FOCUS_OUTLINE_CSS);
 });
