@@ -29,6 +29,8 @@ export const useFocusWithin = (): {
                 setFocusWithin(true);
             },
             onBlur: () => {
+                // Opening a menu blurs twice before focus settles; an earlier blur's timer would be left running.
+                clearTimeout(leaveRef.current);
                 leaveRef.current = setTimeout(() => setFocusWithin(false), 0);
             },
         },
