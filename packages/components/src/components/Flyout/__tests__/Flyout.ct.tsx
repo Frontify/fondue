@@ -14,6 +14,7 @@ import { Flyout } from '../Flyout';
 
 import { FlyoutWithFocusRedirect } from './FlyoutWithFocusRedirect';
 import { FlyoutWithOutsideInteractionBlocked } from './FlyoutWithOutsideInteractionBlocked';
+import { OutsideClickReadyMarker } from './OutsideClickReadyMarker';
 
 const FLYOUT_TRIGGER_TEST_ID = 'fondue-flyout-trigger';
 const FLYOUT_CONTENT_TEST_ID = 'fondue-flyout-content';
@@ -27,6 +28,7 @@ const FLYOUT_FOOTER_TEXT = 'Flyout Footer';
 const FLYOUT_ARIA_LABEL = 'Flyout Label';
 const OUTSIDE_CLICK_POSITION = 5;
 const BLOCKED_COUNT_TEST_ID = 'blocked-count';
+const OUTSIDE_CLICK_READY_TEST_ID = 'outside-click-ready';
 const TEXT_INPUT_TEST_ID_1 = 'fondue-text-input-1';
 const TEXT_INPUT_TEST_ID_2 = 'fondue-text-input-2';
 const TEXT_INPUT_TEST_ID_3 = 'fondue-text-input-3';
@@ -604,7 +606,10 @@ test('should call onInteractOutside and close when clicking outside the flyout',
                 <Button>{FLYOUT_TRIGGER_TEXT}</Button>
             </Flyout.Trigger>
             <Flyout.Content onInteractOutside={onInteractOutside}>
-                <Flyout.Body>{FLYOUT_BODY_TEXT}</Flyout.Body>
+                <Flyout.Body>
+                    {FLYOUT_BODY_TEXT}
+                    <OutsideClickReadyMarker data-test-id={OUTSIDE_CLICK_READY_TEST_ID} />
+                </Flyout.Body>
             </Flyout.Content>
         </Flyout.Root>,
     );
@@ -613,17 +618,24 @@ test('should call onInteractOutside and close when clicking outside the flyout',
     await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).click();
     await expect(flyoutContent).toBeVisible();
     expect(onInteractOutside.callCount).toBe(0);
+    await expect(page.getByTestId(OUTSIDE_CLICK_READY_TEST_ID)).toBeAttached();
     await page.mouse.click(OUTSIDE_CLICK_POSITION, OUTSIDE_CLICK_POSITION);
     await expect(flyoutContent).not.toBeVisible();
     expect(onInteractOutside.callCount).toBeGreaterThan(0);
 });
 
 test('should keep the flyout open when onInteractOutside calls preventDefault', async ({ mount, page }) => {
-    await mount(<FlyoutWithOutsideInteractionBlocked blockedCountTestId={BLOCKED_COUNT_TEST_ID} />);
+    await mount(
+        <FlyoutWithOutsideInteractionBlocked
+            blockedCountTestId={BLOCKED_COUNT_TEST_ID}
+            readyTestId={OUTSIDE_CLICK_READY_TEST_ID}
+        />,
+    );
 
     const flyoutContent = page.getByTestId(FLYOUT_CONTENT_TEST_ID);
     await page.getByTestId(FLYOUT_TRIGGER_TEST_ID).click();
     await expect(flyoutContent).toBeVisible();
+    await expect(page.getByTestId(OUTSIDE_CLICK_READY_TEST_ID)).toBeAttached();
     await page.mouse.click(OUTSIDE_CLICK_POSITION, OUTSIDE_CLICK_POSITION);
     await expect(page.getByTestId(BLOCKED_COUNT_TEST_ID)).not.toHaveText('0');
     await expect(flyoutContent).toBeVisible();
