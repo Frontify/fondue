@@ -8,14 +8,23 @@ import { Dialog } from '../Dialog';
 
 type DialogMountedOnClickProps = {
     children: ReactNode;
+    blursWindowOnOpen?: boolean;
 };
 
-export const DialogMountedOnClick = ({ children }: DialogMountedOnClickProps) => {
+export const DialogMountedOnClick = ({ children, blursWindowOnOpen = false }: DialogMountedOnClickProps) => {
     const [isOpen, setIsOpen] = useState(false);
+
+    const openDialog = () => {
+        if (blursWindowOnOpen) {
+            window.dispatchEvent(new FocusEvent('blur'));
+        }
+
+        setIsOpen(true);
+    };
 
     return (
         <>
-            <Button onPress={() => setIsOpen(true)}>Open dialog</Button>
+            <Button onPress={openDialog}>Open dialog</Button>
             {isOpen ? (
                 <Dialog.Root open>
                     <Dialog.Content>

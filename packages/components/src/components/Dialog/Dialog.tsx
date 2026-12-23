@@ -178,6 +178,8 @@ type DialogContextType = {
 /** The TypeScript 5.9 DOM types of the declaration build do not know `focusVisible` yet. */
 type FocusOptionsWithVisibility = FocusOptions & { focusVisible: boolean };
 
+const FOCUS_WITHOUT_RING: FocusOptionsWithVisibility = { focusVisible: false };
+
 const DialogContext = createContext<DialogContextType>({ isModal: false, dismissable: true });
 DialogContext.displayName = 'DialogContext';
 
@@ -274,10 +276,16 @@ export const DialogContent = (
             dialogFooter?.querySelector(focusableSelector) ??
             dialogHeader?.querySelector(focusableSelector);
 
-        if (firstFocusable instanceof HTMLElement) {
-            const focusOptions: FocusOptionsWithVisibility = { focusVisible: getInputModality() === 'keyboard' };
-            firstFocusable.focus(focusOptions);
+        if (!(firstFocusable instanceof HTMLElement)) {
+            return;
         }
+
+        if (getInputModality() === 'pointer') {
+            firstFocusable.focus(FOCUS_WITHOUT_RING);
+            return;
+        }
+
+        firstFocusable.focus();
     };
 
     return (

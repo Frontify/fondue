@@ -1124,3 +1124,20 @@ test('should render focus ring when tabbing out of an iframe in a dialog opened 
     await expect(page.getByRole('textbox', { name: FIELD_LABEL })).toBeFocused();
     await expect(page.getByTestId(TEXT_INPUT_TEST_ID_2)).toHaveCSS(...FOCUS_OUTLINE_CSS);
 });
+
+test('should not render focus ring on a button when the window blurs as a mouse click opens the dialog', async ({
+    mount,
+    page,
+}) => {
+    await mount(
+        <DialogMountedOnClick blursWindowOnOpen>
+            <Button>Confirm</Button>
+        </DialogMountedOnClick>,
+    );
+    const confirmButton = page.getByRole('button', { name: 'Confirm' });
+
+    await page.getByRole('button', { name: OPEN_DIALOG_TEXT }).click();
+
+    await expect(confirmButton).toBeFocused();
+    await expect(confirmButton).not.toHaveCSS(...FOCUS_OUTLINE_CSS);
+});
