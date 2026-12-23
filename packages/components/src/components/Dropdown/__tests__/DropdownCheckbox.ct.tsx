@@ -183,7 +183,7 @@ test('should not move focus to a disabled checkbox item with the arrow keys', as
     await expect(disabledItem).not.toBeFocused();
 });
 
-test('should show the focus ring on an item focused by the arrow keys', async ({ mount, page }) => {
+test('should show the focus ring on items focused from the keyboard', async ({ mount, page }) => {
     await mount(
         <DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} onDisabledCheckedChange={sinon.spy()} />,
     );
@@ -210,6 +210,7 @@ test('should leave the focus ring off for an item under the pointer', async ({ m
     await itemTwo.hover();
     await expect(itemTwo).toBeFocused();
     await expect(itemTwo).toHaveAttribute('data-show-focus-ring', 'false');
+    await expect(itemTwo).toHaveCSS('box-shadow', 'none');
 });
 
 test('should follow a checked value changed from outside the component', async ({ mount, page }) => {
