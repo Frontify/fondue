@@ -24,7 +24,7 @@ export const ColumnBreakToolbarButton = ({ id, ...props }: ToolbarButtonProps) =
     return (
         <ToolbarButton
             disabled={!canBreakAfter}
-            pressed={!isActive}
+            pressed={isActive}
             tooltip={getTooltip(
                 canBreakAfter ? 'Column Break\nShift+Ctrl+Return' : 'Already at maximum numbers of columns',
             )}

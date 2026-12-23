@@ -15,10 +15,8 @@ export const ResetFormattingToolbarButton = ({ id, ...props }: ToolbarButtonProp
     return (
         <ToolbarButton
             tooltip={getTooltip('Clear formatting')}
-            onPointerDown={(event) => {
-                event.preventDefault();
-                resetFormatting(editor);
-            }}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => resetFormatting(editor)}
             {...props}
         >
             <IconStylingWrapper icon={<IconEraser size={16} />} />

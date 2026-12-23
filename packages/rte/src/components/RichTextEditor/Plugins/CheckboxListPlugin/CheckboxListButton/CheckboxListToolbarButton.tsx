@@ -31,7 +31,8 @@ export const CheckboxListToolbarButton = ({ id, type = ELEMENT_CHECK_ITEM }: { i
             onPointerDown={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
-
+            }}
+            onClick={() => {
                 toggleCheckboxList(editor, { type, isActive, node });
                 focusEditor(editor);
             }}

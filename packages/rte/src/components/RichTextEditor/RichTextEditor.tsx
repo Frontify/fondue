@@ -8,13 +8,14 @@ import { BlurObserver } from '@components/RichTextEditor/BlurObserver';
 import { useMemoizedId } from '@hooks/useMemoizedId';
 import { merge } from '@utilities/merge';
 
-import { ContentReplacement } from './ContentReplacement';
-import { GAP_DEFAULT, KEY_ELEMENT_BREAK_AFTER_COLUMN, type PluginComposer, defaultPlugins } from './Plugins';
 import { Position } from './components/EditorPositioningWrapper';
 import { RenderPlaceholder } from './components/RenderPlaceholder';
+import { FLOATING_TOOLBAR_EDITOR_ATTRIBUTE } from './components/Toolbar/FloatingToolbar';
+import { ContentReplacement } from './ContentReplacement';
 import { RichTextEditorProvider } from './context/RichTextEditorContext';
 import { forceToFocusNextElement } from './helpers';
 import { useEditorState } from './hooks';
+import { GAP_DEFAULT, KEY_ELEMENT_BREAK_AFTER_COLUMN, type PluginComposer, defaultPlugins } from './Plugins';
 import { PaddingSizes, type PlaceholderOpacity, type TreeOfNodes } from './types';
 import { parseRawValue } from './utils';
 
@@ -88,9 +89,19 @@ export const RichTextEditor = ({
     }, [onBlur, localValue]);
 
     const onKeyDownHandler = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (event.code === 'Tab') {
-            forceToFocusNextElement(event, !event.shiftKey);
+        if (event.key !== 'Tab') {
+            return;
         }
+        const floatingToolbar = event.shiftKey
+            ? null
+            : document.querySelector<HTMLElement>(`[${FLOATING_TOOLBAR_EDITOR_ATTRIBUTE}="${CSS.escape(editorId)}"]`);
+        if (floatingToolbar) {
+            // It is portaled to the end of `body`, where Tab would not reach it.
+            event.preventDefault();
+            floatingToolbar.focus();
+            return;
+        }
+        forceToFocusNextElement(event, !event.shiftKey);
     };
 
     const isNamedReadOnly = readOnly && (ariaLabel !== undefined || ariaLabelledBy !== undefined);

@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type PlateEditor } from '@udecode/plate-core';
-import { type ReactNode } from 'react';
+import { type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { type Plugin } from '../../Plugin';
 import { type PluginButtonProps } from '../../types';
@@ -14,7 +14,9 @@ export type TextStyleDropdownProps = {
 export type DropdownTriggerProps = {
     label: string;
     open: boolean;
-    onClick: () => void;
+    onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+    onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
+    menuId?: string;
 };
 
 export type DropdownItemProps = {
