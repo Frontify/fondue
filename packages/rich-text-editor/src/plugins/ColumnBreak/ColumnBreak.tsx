@@ -138,6 +138,18 @@ const insertionOf = (columns: number, api: EditorControlApi): ColumnBreakInserti
     return 'allowed';
 };
 
+/** Why no column break can go in, translated, or `undefined` while one can. */
+const reasonFor = (insertion: ColumnBreakInsertion, translate: ReturnType<typeof useTranslate>): string | undefined => {
+    switch (insertion) {
+        case 'allowed':
+            return undefined;
+        case 'maximumReached':
+            return translate('RichTextEditor_columnBreakMaximumReached');
+        case 'nextToBreak':
+            return translate('RichTextEditor_columnBreakNextToBreak');
+    }
+};
+
 type ColumnBreakButtonProps = Pick<ToolbarItemProps, 'api' | 'label'> & {
     columns: number;
 };
@@ -145,10 +157,7 @@ type ColumnBreakButtonProps = Pick<ToolbarItemProps, 'api' | 'label'> & {
 const ColumnBreakButton = ({ api, label, columns }: ColumnBreakButtonProps) => {
     const translate = useTranslate();
     const insertion = insertionOf(columns, api);
-    let reason: string | undefined;
-    if (insertion === 'maximumReached') {
-        reason = translate('RichTextEditor_columnBreakMaximumReached');
-    }
+    const reason = reasonFor(insertion, translate);
 
     const button = (
         <ToolbarButton
@@ -180,7 +189,7 @@ const ColumnBreakButton = ({ api, label, columns }: ColumnBreakButtonProps) => {
 /**
  * Lays the content out in columns, with a toolbar button, a `/` entry and `Ctrl-Shift-Enter` that insert a column break.
  * Once the document holds `columns - 1` of them, or one sits right before or after the insert place, the three do nothing.
- * The button is disabled, and says why, also in a tooltip, only for the maximum.
+ * The button is then disabled, and says why, also in a tooltip.
  */
 export const columnBreakPlugin = (options: ColumnBreakPluginOptions = {}) => {
     const { columns = DEFAULT_COLUMNS } = options;

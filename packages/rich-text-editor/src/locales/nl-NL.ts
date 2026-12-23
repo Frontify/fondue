@@ -23,6 +23,7 @@ export const nlNL: RichTextStrings = {
     RichTextEditor_colorRed: 'Rood',
     RichTextEditor_columnBreak: 'Kolomeinde',
     RichTextEditor_columnBreakMaximumReached: 'Maximaal aantal kolommen al bereikt',
+    RichTextEditor_columnBreakNextToBreak: 'Hier staat al een kolomeinde',
     RichTextEditor_commandCount: 'Opdrachten: ${count}',
     RichTextEditor_commands: 'Opdrachten',
     RichTextEditor_controlValue: '${label}: ${value}',

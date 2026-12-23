@@ -5,7 +5,7 @@
 import { useState } from 'react';
 
 import { RichTextEditor, type RichTextEditorProps, type RteBlock } from '../../../index';
-import { columnBreakPlugin, type ColumnBreakPluginOptions } from '../../../plugins';
+import { bulletListPlugin, columnBreakPlugin, type ColumnBreakPluginOptions } from '../../../plugins';
 import { type ColumnBreakBlock } from '../../../plugins/ColumnBreak';
 
 /** The blocks the editor holds, column breaks included. */
@@ -34,7 +34,7 @@ export const ColumnBreakMaximumFrame = ({
             <RichTextEditor
                 value={document}
                 onChange={setDocument}
-                plugins={[columnBreakPlugin({ columns })]}
+                plugins={[bulletListPlugin(), columnBreakPlugin({ columns })]}
                 toolbarPlacement={toolbarPlacement}
             />
             <output data-test-id="document">{JSON.stringify(document)}</output>

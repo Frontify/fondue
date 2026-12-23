@@ -9,7 +9,7 @@ import {
     splitBlock,
 } from 'prosemirror-commands';
 import { type Node as PmNode, type NodeType as PmNodeType, type Schema } from 'prosemirror-model';
-import { type Command, type EditorState, type Selection, TextSelection, type Transaction } from 'prosemirror-state';
+import { type Command, type EditorState, Selection, TextSelection, type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, inlineNodeText, PARAGRAPH, type PluginRegistry } from '#/core';
@@ -332,14 +332,27 @@ export const splitKeepingCarriedAttrs =
         return chainCommands(createParagraphNear, liftEmptyBlock, split)(state, dispatch);
     };
 
-/** The position after the top-level block that holds the selection's end, or the selection's end itself when it sits between top-level blocks (depth 0). */
-const endOfTopLevelBlock = ({ selection }: EditorState): number => {
+/** Where an inserted block goes: after a top-level block, or between two items of a list, which splits there. */
+type InsertionPlace =
+    | { kind: 'afterBlock'; position: number }
+    | { kind: 'insideList'; position: number; listType: string };
+
+/** The place after the list item or top-level block that holds the selection's end. */
+const insertionPlaceOf = ({ selection }: EditorState, registry: PluginRegistry): InsertionPlace => {
     const { $to } = selection;
     if ($to.depth === 0) {
-        return $to.pos;
+        return { kind: 'afterBlock', position: $to.pos };
     }
 
-    return $to.after(1);
+    const block = $to.node(1);
+    if (registry.itemTypeByList.has(block.type.name)) {
+        const index = $to.indexAfter(1);
+        if (index < block.childCount) {
+            return { kind: 'insideList', position: $to.posAtIndex(index, 1), listType: block.type.name };
+        }
+    }
+
+    return { kind: 'afterBlock', position: $to.after(1) };
 };
 
 /** Adds an empty default text block at the document's end and puts the caret in it, where the content allows one. */
@@ -358,6 +371,59 @@ const continueInNewTextBlock = (transaction: Transaction): void => {
     const end = doc.content.size;
     transaction.insert(end, textBlock);
     transaction.setSelection(TextSelection.create(transaction.doc, end + 1));
+};
+
+/** Where the empty default text block with the caret starts, if a block of `nodeType` takes its place. */
+const replacedTextBlockStart = ({ doc, selection }: Transaction, nodeType: PmNodeType): number | null => {
+    const { $to } = selection;
+    if (!selection.empty || $to.depth !== 1 || $to.parent.content.size > 0) {
+        return null;
+    }
+    if ($to.parent.type !== doc.contentMatchAt(0).defaultType) {
+        return null;
+    }
+
+    const index = $to.index(0);
+    if (index === 0 || doc.child(index - 1).type === nodeType) {
+        return null;
+    }
+
+    return $to.before(1);
+};
+
+const insertAfterBlock = (transaction: Transaction, position: number, node: PmNode): void => {
+    const replacedFrom = replacedTextBlockStart(transaction, node.type);
+    const from = replacedFrom ?? position;
+    // Over an empty range this is a plain insert.
+    transaction.replaceWith(from, position, node);
+
+    const end = from + node.nodeSize;
+    if (end === transaction.doc.content.size) {
+        // A leaf block cannot hold the caret, so at the document's end there would be nowhere to type after it.
+        if (node.isLeaf) {
+            continueInNewTextBlock(transaction);
+        }
+        return;
+    }
+
+    if (replacedFrom !== null) {
+        // Text first: `near` alone would select a following void block, which typing then overwrites.
+        const $end = transaction.doc.resolve(end);
+        transaction.setSelection(Selection.findFrom($end, 1, true) ?? Selection.near($end));
+    }
+};
+
+const insertAtPlace = (transaction: Transaction, place: InsertionPlace, node: PmNode): void => {
+    switch (place.kind) {
+        case 'afterBlock':
+            insertAfterBlock(transaction, place.position, node);
+            return;
+        case 'insideList':
+            transaction.split(place.position);
+            // One position on is between the two halves of the list.
+            transaction.insert(place.position + 1, node);
+            return;
+    }
 };
 
 /**
@@ -441,9 +507,8 @@ export const createBlockApi = (
                 return;
             }
             const view = getView();
-            const { doc } = view.state;
-            const position = endOfTopLevelBlock(view.state);
-            const index = doc.resolve(position).index();
+            const { doc, selection } = view.state;
+            const index = selection.$to.indexAfter(0);
             // Without this check the insert goes through the engine's fitter, which wraps or drops the block.
             if (!doc.canReplaceWith(index, index, nodeType)) {
                 warnBlockNotInserted(type, NOT_AT_TOP_LEVEL_REASON);
@@ -455,22 +520,25 @@ export const createBlockApi = (
                 return;
             }
 
-            // The insert lies after the selection, which therefore stays unless moved below.
+            // The insert lies after the selection, which therefore stays unless it is moved.
             const transaction = view.state.tr;
-            transaction.insert(position, node);
-            // A leaf block cannot hold the caret, so at the document's end there would be nowhere to type after it.
-            if (nodeType.isLeaf && position === doc.content.size) {
-                continueInNewTextBlock(transaction);
-            }
+            insertAtPlace(transaction, insertionPlaceOf(view.state, registry), node);
 
             dispatch(transaction.scrollIntoView());
             view.focus();
         },
         neighbors() {
             const { state } = getView();
-            const $position = state.doc.resolve(endOfTopLevelBlock(state));
+            const place = insertionPlaceOf(state, registry);
+            switch (place.kind) {
+                case 'afterBlock': {
+                    const { nodeBefore, nodeAfter } = state.doc.resolve(place.position);
 
-            return { before: $position.nodeBefore?.type.name ?? null, after: $position.nodeAfter?.type.name ?? null };
+                    return { before: nodeBefore?.type.name ?? null, after: nodeAfter?.type.name ?? null };
+                }
+                case 'insideList':
+                    return { before: place.listType, after: place.listType };
+            }
         },
         updateAttributes(attributes) {
             applyToTextBlocks(getView(), dispatch, attributes);

@@ -152,9 +152,17 @@ export type EditorControlApi = {
         split(): boolean;
         /** How many top-level blocks of this type the document holds. */
         count(type: string): number;
-        /** Insert a block after the top-level block that holds the selection's end. The selection stays where it was, except after a leaf block (one with no content of its own) at the document's end: an empty text block then follows it and takes the caret, in the same undo step. Does nothing, with a warning in development, for a type that is unknown, not a block, not allowed at the top level, or cannot be created empty. */
+        /**
+         * Insert a block after the top-level block that holds the selection's end; a list is split after the item there instead, unless that item is its last.
+         * An empty default text block with the caret is replaced, unless it is the first block or follows a block of this type.
+         * The selection stays where it was, except after such a replacement, and after a leaf block (one with no content of its own) at the document's end, where an empty text block follows it and takes the caret.
+         * All in one undo step. Does nothing, with a warning in development, for a type that is unknown, not a block, not allowed at the top level, or cannot be created empty.
+         */
         insertAfter(type: string): void;
-        /** The types of the top-level blocks right before and after the place `insertAfter` puts a block; null at the document's edge. */
+        /**
+         * The types of the top-level blocks right before and after the place `insertAfter` puts a block; null at the document's edge.
+         * Both are the list's type where it splits a list. An empty text block that it would replace counts as the block before.
+         */
         neighbors(): BlockNeighbors;
         /** Set attributes on every block the selection touches — how alignment is applied. */
         updateAttributes(attributes: Record<string, unknown>): void;

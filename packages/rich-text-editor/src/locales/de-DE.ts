@@ -23,6 +23,7 @@ export const deDE: RichTextStrings = {
     RichTextEditor_colorRed: 'Rot',
     RichTextEditor_columnBreak: 'Spaltenumbruch',
     RichTextEditor_columnBreakMaximumReached: 'Maximale Spaltenanzahl bereits erreicht',
+    RichTextEditor_columnBreakNextToBreak: 'Hier ist bereits ein Spaltenumbruch',
     RichTextEditor_commandCount: 'Befehle: ${count}',
     RichTextEditor_commands: 'Befehle',
     RichTextEditor_controlValue: '${label}: ${value}',

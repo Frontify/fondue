@@ -23,6 +23,7 @@ export const plPL: RichTextStrings = {
     RichTextEditor_colorRed: 'Czerwony',
     RichTextEditor_columnBreak: 'Podział kolumny',
     RichTextEditor_columnBreakMaximumReached: 'Osiągnięto już maksymalną liczbę kolumn',
+    RichTextEditor_columnBreakNextToBreak: 'Tutaj jest już podział kolumny',
     RichTextEditor_commandCount: 'Polecenia: ${count}',
     RichTextEditor_commands: 'Polecenia',
     RichTextEditor_controlValue: '${label}: ${value}',

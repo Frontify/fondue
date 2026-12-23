@@ -12,7 +12,7 @@ import { ColumnBreakMaximumFrame, type ColumnBreakMaximumDocument } from './Colu
 
 const BUTTON_NAME = 'Column break';
 const MAXIMUM_REACHED = 'Already at the maximum number of columns';
-const NO_DESCRIPTION = '';
+const NEXT_TO_BREAK = 'There is already a column break here';
 const INSERT_HOTKEY = 'Control+Shift+Enter';
 const COLUMN_BREAK = '[data-column-break]';
 const COLUMNS_PROPERTY = '--rte-columns';
@@ -34,6 +34,7 @@ const RIGHT_KEY = 'ArrowRight';
 const CARET_OFFSET_IN_FIRST = 2;
 const LOST_BLOCK = 'lost-block';
 const BREAK_AFTER_COLUMN = 'breakAfterColumn';
+const BULLET_LIST_TYPE = 'bulletList';
 const FIRST = 'First';
 const SECOND = 'Second';
 const THIRD = 'Third';
@@ -70,6 +71,21 @@ const BREAK_AFTER_FIRST_OF_THREE: ColumnBreakMaximumDocument = {
 const BREAK_AFTER_EMPTY: ColumnBreakMaximumDocument = {
     version: 1,
     blocks: [paragraph(''), { type: COLUMN_BREAK_TYPE }, paragraph(SECOND)],
+};
+
+const itemOf = (text: string) => ({ type: 'listItem', children: [paragraph(text)] });
+
+const bulletListOf = (...texts: string[]): RteBlock =>
+    ({ type: BULLET_LIST_TYPE, children: texts.map((text) => itemOf(text)) }) as RteBlock;
+
+const THREE_ITEM_LIST: ColumnBreakMaximumDocument = {
+    version: 1,
+    blocks: [bulletListOf(FIRST, SECOND, THIRD)],
+};
+
+const EMPTY_BETWEEN_PARAGRAPHS: ColumnBreakMaximumDocument = {
+    version: 1,
+    blocks: [paragraph(FIRST), paragraph(''), paragraph(SECOND)],
 };
 
 type CaretPosition = { paragraph: string | null; offset: number };
@@ -138,6 +154,7 @@ const expectKeyLeavesDocument = async (page: Page, key: string): Promise<void> =
     const documentBefore = await readDocument(page);
 
     await page.keyboard.press(key);
+    await waitForEditorToReadCaret(page);
 
     expect(await readDocument(page)).toEqual(documentBefore);
 };
@@ -146,11 +163,11 @@ const blockTypesOf = (document: ColumnBreakMaximumDocument): string[] => documen
 
 const expectBreakDirectlyAfterFirst = async (page: Page): Promise<void> => {
     await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+    await expect
+        .poll(async () => blockTypesOf(await readDocument(page)))
+        .toEqual(['paragraph', COLUMN_BREAK_TYPE, 'paragraph']);
 
     const document = await readDocument(page);
-
-    expect(blockTypesOf(document)).toEqual(['paragraph', COLUMN_BREAK_TYPE, 'paragraph']);
-
     const result = toLegacyRichText(document, { columns: 2 });
     const codes = result.diagnostics.map((diagnostic) => diagnostic.code);
 
@@ -331,6 +348,34 @@ test('the slash entry in an empty first paragraph puts the break after it', asyn
     await expectBreakDirectlyAfterFirst(page);
 });
 
+test('the shortcut in the middle item of a bulleted list splits the list', async ({ mount, page }) => {
+    await mount(<ColumnBreakMaximumFrame columns={2} value={THREE_ITEM_LIST} />);
+    await page.getByRole('textbox').getByText(SECOND).click();
+    await waitForEditorToReadCaret(page);
+    await page.keyboard.press(INSERT_HOTKEY);
+
+    await expect
+        .poll(() => readDocument(page))
+        .toEqual({
+            version: 1,
+            blocks: [bulletListOf(FIRST, SECOND), { type: COLUMN_BREAK_TYPE }, bulletListOf(THIRD)],
+        });
+});
+
+test('the slash entry in an empty paragraph between two paragraphs leaves no blank paragraph', async ({
+    mount,
+    page,
+}) => {
+    await mount(<ColumnBreakMaximumFrame columns={2} value={EMPTY_BETWEEN_PARAGRAPHS} />);
+    await page.getByRole('textbox').locator(FIRST_PARAGRAPH).nth(1).click();
+    await waitForEditorToReadCaret(page);
+    await page.keyboard.type(COMMAND_QUERY);
+    await page.keyboard.press(ENTER_KEY);
+
+    await expectBreakDirectlyAfterFirst(page);
+    await expect.poll(() => readDocument(page)).toEqual(BREAK_AFTER_FIRST);
+});
+
 test('a button pressed from the keyboard inserts the break and returns the caret to the paragraph', async ({
     mount,
     page,
@@ -341,10 +386,12 @@ test('a button pressed from the keyboard inserts the break and returns the caret
     await page.keyboard.press(ENTER_KEY);
     await page.keyboard.type(TYPED_CHARACTER);
 
-    const document = await readDocument(page);
-
-    expect(blockTypesOf(document)).toEqual(['paragraph', COLUMN_BREAK_TYPE, 'paragraph']);
-    expect(document.blocks[0]).toEqual(paragraph(FIRST_WITH_TYPED_CHARACTER));
+    await expect
+        .poll(() => readDocument(page))
+        .toEqual({
+            version: 1,
+            blocks: [paragraph(FIRST_WITH_TYPED_CHARACTER), { type: COLUMN_BREAK_TYPE }, paragraph(SECOND)],
+        });
 });
 
 test('with a break already after the block, the slash menu has no column break entry', async ({ mount, page }) => {
@@ -362,9 +409,7 @@ test('a caret in the middle of a paragraph does not split it', async ({ mount, p
 
     await expectBreakDirectlyAfterFirst(page);
 
-    const document = await readDocument(page);
-
-    expect(document.blocks[0]).toEqual(paragraph(FIRST));
+    await expect.poll(async () => (await readDocument(page)).blocks[0]).toEqual(paragraph(FIRST));
 });
 
 test('with a break already after the block, the button is disabled and the shortcut adds nothing', async ({
@@ -406,11 +451,13 @@ test('with everything selected after a break, the shortcut adds no second break'
 
     await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
 
-    const document = await readDocument(page);
-    const result = toLegacyRichText(document, { columns: 3 });
-    const codes = result.diagnostics.map((diagnostic) => diagnostic.code);
+    await expect
+        .poll(async () => {
+            const result = toLegacyRichText(await readDocument(page), { columns: 3 });
 
-    expect(codes).not.toContain(LOST_BLOCK);
+            return result.diagnostics.map((diagnostic) => diagnostic.code);
+        })
+        .not.toContain(LOST_BLOCK);
 });
 
 test('with the caret at the end of the last paragraph, typing goes into a new paragraph after the break', async ({
@@ -423,14 +470,16 @@ test('with the caret at the end of the last paragraph, typing goes into a new pa
     await page.keyboard.type(TYPED_CHARACTER);
 
     await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
+    await expect
+        .poll(() => readDocument(page))
+        .toEqual({
+            version: 1,
+            blocks: [paragraph(FIRST), paragraph(SECOND), { type: COLUMN_BREAK_TYPE }, paragraph(TYPED_CHARACTER)],
+        });
 
-    const document = await readDocument(page);
-    const result = toLegacyRichText(document, { columns: 2 });
+    const result = toLegacyRichText(await readDocument(page), { columns: 2 });
     const codes = result.diagnostics.map((diagnostic) => diagnostic.code);
 
-    expect(blockTypesOf(document)).toEqual(['paragraph', 'paragraph', COLUMN_BREAK_TYPE, 'paragraph']);
-    expect(document.blocks[1]).toEqual(paragraph(SECOND));
-    expect(document.blocks[3]).toEqual(paragraph(TYPED_CHARACTER));
     expect(codes).not.toContain(LOST_BLOCK);
 });
 
@@ -449,7 +498,7 @@ test('one undo takes back a break inserted at the end of the document and return
 
     await expect(page.locator(COLUMN_BREAK)).toHaveCount(0);
     await expectCaretAt(page, SECOND, SECOND.length);
-    expect(await readDocument(page)).toEqual(TWO_PARAGRAPHS);
+    await expect.poll(() => readDocument(page)).toEqual(TWO_PARAGRAPHS);
 });
 
 test('with a block after the break, Enter adds its paragraph before the break', async ({ mount, page }) => {
@@ -459,14 +508,12 @@ test('with a block after the break, Enter adds its paragraph before the break', 
     await page.keyboard.press(ENTER_KEY);
     await page.keyboard.type(TYPED_CHARACTER);
 
-    const document = await readDocument(page);
-
-    expect(document.blocks).toEqual([
-        paragraph(FIRST),
-        paragraph(TYPED_CHARACTER),
-        { type: COLUMN_BREAK_TYPE },
-        paragraph(SECOND),
-    ]);
+    await expect
+        .poll(() => readDocument(page))
+        .toEqual({
+            version: 1,
+            blocks: [paragraph(FIRST), paragraph(TYPED_CHARACTER), { type: COLUMN_BREAK_TYPE }, paragraph(SECOND)],
+        });
 });
 
 test('with a break already after the block, the button stays disabled after the shortcut', async ({ mount, page }) => {
@@ -479,16 +526,18 @@ test('with a break already after the block, the button stays disabled after the 
     await expect(button).toBeDisabled();
 });
 
-test('with a break right after the block, the button is disabled without the maximum description', async ({
-    mount,
-    page,
-}) => {
+test('with a break right after the block, the disabled button says one is already here', async ({ mount, page }) => {
     const component = await mount(<ColumnBreakMaximumFrame columns={3} value={BREAK_AFTER_FIRST} />);
     const button = component.getByRole('button', { name: BUTTON_NAME });
     await page.getByRole('textbox').locator(FIRST_PARAGRAPH).first().click();
 
     await expect(button).toBeDisabled();
-    await expect(button).toHaveAccessibleDescription(NO_DESCRIPTION);
+    await expect(button).toHaveAccessibleDescription(NEXT_TO_BREAK);
+
+    // Forced: the hover lands on the disabled button's box, which Playwright otherwise waits to be enabled.
+    await button.hover({ force: true });
+
+    await expect(page.getByRole('tooltip')).toHaveText(NEXT_TO_BREAK);
 });
 
 // Each test waits for the first list to show: Playwright drops an `update` sent before the mounted component has rendered.
