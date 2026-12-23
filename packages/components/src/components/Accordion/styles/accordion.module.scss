@@ -111,7 +111,7 @@
     position: relative;
     min-width: fit-content;
     display: grid;
-    grid-template-columns: auto 1rem 1fr max-content;
+    grid-template-columns: auto 0.75rem 1fr max-content;
     grid-template-areas: 'content caret slot actions';
     gap: 0.75rem;
 
@@ -153,27 +153,36 @@
     width: 100%;
     padding: var(--accordion-vertical-padding) var(--accordion-horizontal-padding);
 
-    &[data-state='open'],
     &:not([data-disabled]):hover {
-        color: var(--color-primary-default);
+        color: var(--color-secondary-hover);
     }
 
-    &[data-state='open'] {
-        & > .accordionCaret {
-            transform: rotate(180deg);
-        }
+    &[data-state='open']:not([data-disabled]) {
+        color: var(--color-secondary-active);
+    }
+
+    &[data-state='open'] > .accordionCaret {
+        transform: rotate(180deg);
     }
 
     & .accordionCaret {
         grid-area: caret;
         grid-row: 1;
-        min-width: 1rem;
+        min-width: 0.75rem;
     }
 
     & .accordionTriggerContent {
         grid-area: content;
         grid-row: 1;
     }
+
+    &[data-disabled] {
+        color: var(--color-disabled-default);
+    }
+}
+
+.accordionItem[data-disabled] .accordionSlot[data-name='action'] {
+    color: var(--color-disabled-default);
 }
 
 .accordionContent {

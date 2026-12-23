@@ -3,9 +3,12 @@
 import { IconIcon } from '@frontify/fondue-icons';
 import { expect, test } from '@playwright/experimental-ct-react';
 
+import { resolveToken } from '#/testutils/resolveToken';
+
 import { Badge } from '../Badge';
 
 const BADGE_TEXT = 'Frontify';
+const DISABLE_TRANSITIONS = '*{transition:none !important}';
 
 test('should render basic badge with text', async ({ mount }) => {
     const component = await mount(<Badge>{BADGE_TEXT}</Badge>);
@@ -20,6 +23,66 @@ test('should render as button when clickable', async ({ mount }) => {
     );
     const component = wrapper.getByTestId('badge-root');
     await expect(component).toHaveRole('button');
+});
+
+test('static badge keeps its background on hover', async ({ mount, page }) => {
+    const wrapper = await mount(<Badge data-test-id="badge-root">{BADGE_TEXT}</Badge>);
+    const component = wrapper.getByTestId('badge-root');
+
+    await page.addStyleTag({ content: DISABLE_TRANSITIONS });
+    await component.hover();
+
+    await expect(component).toHaveCSS('background-color', await resolveToken(component, '--color-primary-default'));
+});
+
+test('button badge changes its background on hover', async ({ mount, page }) => {
+    const wrapper = await mount(
+        <Badge data-test-id="badge-root" onClick={() => {}}>
+            {BADGE_TEXT}
+        </Badge>,
+    );
+    const component = wrapper.getByTestId('badge-root');
+
+    await page.addStyleTag({ content: DISABLE_TRANSITIONS });
+    await component.hover();
+
+    await expect(component).toHaveCSS('background-color', await resolveToken(component, '--color-primary-hover'));
+});
+
+test('disabled status keeps its status and marks the dot disabled', async ({ mount }) => {
+    const wrapper = await mount(
+        <Badge data-test-id="badge-root" disabled status="positive">
+            {BADGE_TEXT}
+        </Badge>,
+    );
+    const status = wrapper.getByTestId('badge-status');
+
+    await expect(status).toHaveAttribute('data-disabled', 'true');
+    await expect(status).toHaveAttribute('data-status', 'positive');
+    await expect(status).toHaveCSS(
+        'background-color',
+        await resolveToken(status, '--color-container-disabled-on-disabled-container'),
+    );
+});
+
+test('disabled status with a custom colour shows the disabled dot colour', async ({ mount }) => {
+    const wrapper = await mount(
+        <Badge data-test-id="badge-root" disabled status="#ff0000">
+            {BADGE_TEXT}
+        </Badge>,
+    );
+    const status = wrapper.getByTestId('badge-status');
+
+    await expect(status).toHaveCSS(
+        'background-color',
+        await resolveToken(status, '--color-container-disabled-on-disabled-container'),
+    );
+});
+
+test('uses a 12px font size', async ({ mount }) => {
+    const wrapper = await mount(<Badge data-test-id="badge-root">{BADGE_TEXT}</Badge>);
+
+    await expect(wrapper.getByTestId('badge-root')).toHaveCSS('font-size', '12px');
 });
 
 test('should render status indicator when provided', async ({ mount }) => {

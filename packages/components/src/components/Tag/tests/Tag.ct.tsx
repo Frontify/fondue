@@ -3,6 +3,8 @@
 import { IconIcon } from '@frontify/fondue-icons';
 import { expect, test } from '@playwright/experimental-ct-react';
 
+import { resolveToken } from '#/testutils/resolveToken';
+
 import { Tag } from '../Tag';
 
 const TAG_TEXT = 'Frontify';
@@ -63,6 +65,48 @@ test('should handle disabled state', async ({ mount }) => {
     );
     const component = wrapper.locator('div').first();
     await expect(component).toHaveAttribute('data-disabled', 'true');
+});
+
+test('disabled color resolves instead of inheriting', async ({ mount }) => {
+    const wrapper = await mount(
+        <div style={{ color: 'rgb(255, 0, 0)' }}>
+            <Tag disabled data-test-id="tag-root">
+                {TAG_TEXT}
+            </Tag>
+        </div>,
+    );
+    const tag = wrapper.getByTestId('tag-root');
+
+
+    await expect(tag).toHaveCSS('color', await resolveToken(tag, '--color-container-disabled-on-disabled-container'));
+});
+
+test('disabled tag keeps its disabled color on hover', async ({ mount }) => {
+    const wrapper = await mount(
+        <Tag disabled data-test-id="tag-root">
+            {TAG_TEXT}
+        </Tag>,
+    );
+    const tag = wrapper.getByTestId('tag-root');
+
+    await tag.hover();
+
+    await expect(tag).toHaveCSS('color', await resolveToken(tag, '--color-container-disabled-on-disabled-container'));
+});
+
+test('disabled clickable tag keeps its resting background on hover', async ({ mount, page }) => {
+    await page.addStyleTag({ content: '*{transition:none!important}' });
+    const wrapper = await mount(
+        <Tag disabled onClick={() => {}} data-test-id="tag-root">
+            {TAG_TEXT}
+        </Tag>,
+    );
+    const clickable = wrapper.getByTestId('tag-root');
+    const restingBackground = await clickable.evaluate((element) => getComputedStyle(element).backgroundColor);
+
+    await clickable.hover();
+
+    await expect(clickable).toHaveCSS('background-color', restingBackground);
 });
 
 test('should render icon with text', async ({ mount }) => {

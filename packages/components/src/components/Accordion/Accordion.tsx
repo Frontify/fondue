@@ -352,7 +352,7 @@ export const AccordionHeader = forwardRef<HTMLHeadingElement, AccordionHeaderPro
             <RadixAccordion.Header ref={ref} asChild={asChild} className={styles.accordionHeader} onClick={onClick}>
                 <RadixAccordion.Trigger className={styles.accordionTrigger} data-test-id={dataTestId}>
                     <div className={styles.accordionTriggerContent}>{triggerContent}</div>
-                    <IconCaretDown className={styles.accordionCaret} size="16" />
+                    <IconCaretDown className={styles.accordionCaret} size="12" />
                 </RadixAccordion.Trigger>
                 {slots}
             </RadixAccordion.Header>

@@ -78,6 +78,12 @@
 .color-primary {
     color: var(--color-primary-default);
 }
+.color-primary:hover {
+    color: var(--color-primary-hover);
+}
+.color-primary:active {
+    color: var(--color-primary-active);
+}
 .color-secondary {
     color: var(--color-secondary-default);
 }
@@ -93,12 +99,18 @@
 .color-highlight {
     color: var(--color-highlight-default);
 }
+.color-highlight:hover {
+    color: var(--color-highlight-hover);
+}
+.color-highlight:active {
+    color: var(--color-highlight-active);
+}
 
 .color-on-container-secondary {
     color: var(--color-container-secondary-on-secondary-container);
 }
 .color-on-container-disabled {
-    color: var(--color-container-disabled-on-disabled);
+    color: var(--color-container-disabled-on-disabled-container);
 }
 .color-on-container-error {
     color: var(--color-container-error-on-error-container);
