@@ -10,7 +10,15 @@ import {
     type Schema,
 } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem as pmSplitListItem, wrapRangeInList } from 'prosemirror-schema-list';
-import { type Command, type EditorState, Selection, TextSelection, type Transaction } from 'prosemirror-state';
+import {
+    AllSelection,
+    type Command,
+    EditorState,
+    NodeSelection,
+    Selection,
+    TextSelection,
+    type Transaction,
+} from 'prosemirror-state';
 import { findWrapping, Mapping } from 'prosemirror-transform';
 import { type EditorView } from 'prosemirror-view';
 
@@ -22,6 +30,7 @@ import { warnUnknownType } from '../schema/warnings';
 
 import { keepCarriedAttrs, withCarriedAttrs } from './carriedAttrs';
 import { type Dispatch } from './dispatch';
+import { type TextRange, textRangeOf, textSelectionOf } from './textRange';
 
 /**
  * Lists: which list the caret is in, the commands that edit one, and the keys
@@ -33,21 +42,38 @@ import { type Dispatch } from './dispatch';
 
 type NodeAt = { node: PmNode; pos: number };
 
-/** The innermost ancestor that is a list of items, with the position it sits at. */
-const findList = (state: EditorState, itemTypeByList: Map<string, string>): { node: PmNode; pos: number } | null => {
-    const { $from } = state.selection;
-    for (let depth = $from.depth; depth > 0; depth--) {
+type ListAt = NodeAt & { depth: number };
+
+/** The innermost list of items among the ancestors of `$from` from `fromDepth` up, with where and how deep it sits. */
+const findList = ($from: ResolvedPos, itemTypeByList: Map<string, string>, fromDepth: number): ListAt | null => {
+    for (let depth = fromDepth; depth > 0; depth--) {
         const node = $from.node(depth);
         if (itemTypeByList.has(node.type.name)) {
-            return { node, pos: $from.before(depth) };
+            return { node, pos: $from.before(depth), depth };
         }
     }
     return null;
 };
 
+/** The nearest list of `listType` among the ancestors of `$from`, with where and how deep it sits. */
+const findListOfType = (
+    $from: ResolvedPos,
+    itemTypeByList: Map<string, string>,
+    listType: PmNodeType,
+): ListAt | null => {
+    let list = findList($from, itemTypeByList, $from.depth);
+
+    while (list && list.node.type !== listType) {
+        list = findList($from, itemTypeByList, list.depth - 1);
+    }
+
+    return list;
+};
+
 /** The item type of the innermost list the selection sits in — what the list commands need. */
 const findItemType = (state: EditorState, itemTypeByList: Map<string, string>, schema: Schema): PmNodeType | null => {
-    const list = findList(state, itemTypeByList);
+    const { $from } = state.selection;
+    const list = findList($from, itemTypeByList, $from.depth);
     const itemName = list ? itemTypeByList.get(list.node.type.name) : undefined;
     return (itemName ? schema.nodes[itemName] : undefined) ?? null;
 };
@@ -166,6 +192,8 @@ export const rangeForList = (
         return null;
     }
 
+    const stepsBefore = transaction.steps.length;
+
     transaction.setBlockType(
         range.start,
         range.end,
@@ -173,8 +201,10 @@ export const rangeForList = (
         keepCarriedAttrs(registry, paragraphType, undefined),
     );
 
-    const $from = transaction.doc.resolve(transaction.mapping.map(range.$from.pos));
-    const $to = transaction.doc.resolve(transaction.mapping.map(range.$to.pos));
+    // The range is of the document before the conversion, so only the conversion's own steps map it.
+    const conversion = transaction.mapping.slice(stepsBefore);
+    const $from = transaction.doc.resolve(conversion.map(range.$from.pos));
+    const $to = transaction.doc.resolve(conversion.map(range.$to.pos));
     const wrapped = $from.blockRange($to);
     if (!wrapped || !findWrapping(wrapped, listType)) {
         return null;
@@ -183,24 +213,360 @@ export const rangeForList = (
     return wrapped;
 };
 
-/** Wraps the blocks the selection touches in `listType`, one item each, turning blocks that cannot be items into paragraphs. */
-const wrapSelectionInList =
-    (listType: PmNodeType, registry: PluginRegistry): Command =>
+type ConvertListParams = { transaction: Transaction; list: NodeAt; listType: PmNodeType; itemType: PmNodeType };
+
+/**
+ * Replaces `list` with one of `listType` holding the same items. False, with `transaction` untouched, when an item
+ * or the list's parent cannot take the result.
+ */
+const convertList = ({ transaction, list, listType, itemType }: ConvertListParams): boolean => {
+    const items: PmNode[] = [];
+
+    for (let index = 0; index < list.node.childCount; index++) {
+        const item = list.node.child(index);
+
+        if (!itemType.validContent(item.content)) {
+            return false;
+        }
+
+        if (item.type === itemType) {
+            items.push(item);
+        } else {
+            items.push(itemType.create(item.attrs, item.content));
+        }
+    }
+
+    const converted = listType.create(list.node.attrs, items);
+    const $list = transaction.doc.resolve(list.pos);
+    const index = $list.index();
+
+    if (!$list.parent.canReplaceWith(index, index + 1, listType, converted.marks)) {
+        return false;
+    }
+
+    // One step: a check list holding bullet items (or the reverse)
+    // is invalid content, so converting in two steps would throw.
+    transaction.replaceWith(list.pos, list.pos + list.node.nodeSize, converted);
+
+    return true;
+};
+
+type WrapBlockInListParams = {
+    transaction: Transaction;
+    block: NodeAt;
+    listType: PmNodeType;
+    registry: PluginRegistry;
+};
+
+/**
+ * Wraps one block in `listType`, turning it into a paragraph first when it cannot be an item. False when nothing fits;
+ * the caller then drops `transaction`.
+ */
+const wrapBlockInList = ({ transaction, block, listType, registry }: WrapBlockInListParams): boolean => {
+    const { doc } = transaction;
+    const range = doc.resolve(block.pos).blockRange(doc.resolve(block.pos + block.node.nodeSize));
+
+    if (!range) {
+        return false;
+    }
+
+    const wrappable = rangeForList(transaction, range, listType, registry);
+
+    if (!wrappable) {
+        return false;
+    }
+
+    return wrapRangeInList(transaction, wrappable, listType);
+};
+
+/** The blocks of the range, each with where it starts. */
+const blocksOf = (range: NodeRange): NodeAt[] => {
+    const blocks: NodeAt[] = [];
+    let pos = range.start;
+
+    for (let index = range.startIndex; index < range.endIndex; index++) {
+        const node = range.parent.child(index);
+        blocks.push({ node, pos });
+        pos += node.nodeSize;
+    }
+
+    return blocks;
+};
+
+/** Whether the node is or holds a text block. A divider holds none, so a list toggle passes it by. */
+const holdsTextblock = (node: PmNode): boolean => {
+    let found = node.isTextblock;
+
+    node.descendants((child) => {
+        if (child.isTextblock) {
+            found = true;
+        }
+
+        return !found;
+    });
+
+    return found;
+};
+
+// Toggling
+
+type Span = Pick<Selection, 'from' | 'to'>;
+
+/** The outermost lists the span touches, each with the part of the span inside it, last first. */
+const touchedLists = (doc: PmNode, { from, to }: Span, itemTypeByList: Map<string, string>): Span[] => {
+    const parts: Span[] = [];
+
+    doc.nodesBetween(from, to, (node, pos) => {
+        if (!itemTypeByList.has(node.type.name)) {
+            return true;
+        }
+
+        parts.unshift({ from: Math.max(from, pos + 1), to: Math.min(to, pos + node.nodeSize - 1) });
+
+        return false;
+    });
+
+    return parts;
+};
+
+/** Lifts the items `selection` covers one level out of their list, against `doc`; null when the lift does not apply. */
+const liftWithin = (itemType: PmNodeType, doc: PmNode, selection: Selection): Transaction | null => {
+    // Created, not applied: no plugin can alter the document the lift is built against.
+    const narrowed = EditorState.create({ doc, selection });
+    const lifts: Transaction[] = [];
+
+    liftListItem(itemType)(narrowed, (transaction) => lifts.push(transaction));
+
+    return lifts[0] ?? null;
+};
+
+type KeepSelectionParams = {
+    transaction: Transaction;
+    original: Selection;
+    range: TextRange;
+    moved: Mapping;
+    itemTypeByList: Map<string, string>;
+};
+
+/**
+ * Maps the selection through the change, so its kind and direction stay. A selected list, which the toggle reshapes,
+ * and any selected node the change removed span the range's ends instead. `moved` holds the steps that move text;
+ * replacing a whole list keeps every position, so it is left out.
+ */
+const keepSelection = ({ transaction, original, range, moved, itemTypeByList }: KeepSelectionParams): void => {
+    const { doc } = transaction;
+    const mapped = original.map(doc, moved);
+
+    if (original instanceof NodeSelection) {
+        const removed = !(mapped instanceof NodeSelection);
+
+        if (removed || itemTypeByList.has(original.node.type.name)) {
+            transaction.setSelection(
+                TextSelection.between(doc.resolve(moved.map(range.$from.pos)), doc.resolve(moved.map(range.$to.pos))),
+            );
+
+            return;
+        }
+    }
+
+    transaction.setSelection(mapped);
+};
+
+type ToggleListParams = { listType: PmNodeType; itemType: PmNodeType; registry: PluginRegistry };
+
+/**
+ * Lifts the items the range touches one level out of each outermost list of `listType` it touches, as one transaction,
+ * or changes nothing. Other blocks and lists of other types stay.
+ */
+const liftFromTouchedLists =
+    ({ listType, itemType, registry }: ToggleListParams, range: TextRange): Command =>
     (state, dispatch) => {
-        const { $from, $to } = state.selection;
-        const blocks = $from.blockRange($to);
-        if (!blocks) {
-            return false;
-        }
-
         const transaction = state.tr;
-        const range = rangeForList(transaction, blocks, listType, registry);
-        if (!range || !wrapRangeInList(transaction, range, listType)) {
+        const moved = new Mapping();
+        const toggledLists = new Map([[listType.name, itemType.name]]);
+        const parts = touchedLists(state.doc, { from: range.$from.pos, to: range.$to.pos }, toggledLists);
+
+        // Each lift is made against the original document: the lists after it are lifted first and never move it.
+        for (const part of parts) {
+            const lift = liftWithin(
+                itemType,
+                state.doc,
+                TextSelection.between(state.doc.resolve(part.from), state.doc.resolve(part.to)),
+            );
+
+            if (!lift) {
+                return false;
+            }
+
+            for (const step of lift.steps) {
+                transaction.step(step);
+            }
+
+            moved.appendMapping(lift.mapping);
+        }
+
+        if (!transaction.docChanged) {
             return false;
         }
 
+        keepSelection({
+            transaction,
+            original: state.selection,
+            range,
+            moved,
+            itemTypeByList: registry.itemTypeByList,
+        });
         dispatch?.(transaction.scrollIntoView());
+
         return true;
+    };
+
+/**
+ * Takes the items the range touches out of the one list it sits in. The lift maps the user's own selection, except
+ * Select All, whose ends sit outside the text the lift works on.
+ */
+const liftFromInnermostList =
+    ({ itemType, registry }: ToggleListParams, range: TextRange): Command =>
+    (state, dispatch) => {
+        const lift = liftWithin(itemType, state.doc, textSelectionOf(state.selection));
+
+        if (!lift) {
+            return false;
+        }
+
+        if (state.selection instanceof AllSelection) {
+            keepSelection({
+                transaction: lift,
+                original: state.selection,
+                range,
+                moved: lift.mapping,
+                itemTypeByList: registry.itemTypeByList,
+            });
+        }
+
+        dispatch?.(lift);
+
+        return true;
+    };
+
+/**
+ * Turns `blocks` into one run of lists of `listType`: lists of that type stay, lists of another type convert in place
+ * and any other block is wrapped. Changes nothing unless every block fits.
+ */
+const gatherInList = (
+    { listType, itemType, registry }: ToggleListParams,
+    blocks: NodeAt[],
+    range: TextRange,
+): Command => {
+    const { itemTypeByList } = registry;
+    const gather: Command = (state, dispatch) => {
+        const transaction = state.tr;
+        const moved = new Mapping();
+
+        // From the last block back, so the earlier positions stay valid.
+        for (const block of [...blocks].reverse()) {
+            const stepsBefore = transaction.steps.length;
+            let fits = true;
+
+            if (!itemTypeByList.has(block.node.type.name)) {
+                fits = wrapBlockInList({ transaction, block, listType, registry });
+                moved.appendMapping(transaction.mapping.slice(stepsBefore));
+            } else if (block.node.type !== listType) {
+                fits = convertList({ transaction, list: block, listType, itemType });
+            }
+
+            if (!fits) {
+                return false;
+            }
+        }
+
+        if (!transaction.docChanged) {
+            return false;
+        }
+
+        keepSelection({ transaction, original: state.selection, range, moved, itemTypeByList });
+        dispatch?.(transaction.scrollIntoView());
+
+        return true;
+    };
+
+    return joiningLists(gather, itemTypeByList);
+};
+
+/** Converts `list` to the toggled type in place and joins it with same-markup neighbours, the selection staying put. */
+const convertInPlace = ({ listType, itemType, registry }: ToggleListParams, list: NodeAt): Command => {
+    const convert: Command = (state, dispatch) => {
+        const transaction = state.tr;
+
+        if (!convertList({ transaction, list, listType, itemType })) {
+            return false;
+        }
+
+        // Mapping would move the selection out of the replaced list, and positions are unchanged.
+        transaction.setSelection(Selection.fromJSON(transaction.doc, state.selection.toJSON()));
+        dispatch?.(transaction);
+
+        return true;
+    };
+
+    return joiningLists(convert, registry.itemTypeByList);
+};
+
+/**
+ * Toggles `listType` over the text the selection covers. The range's blocks are read, not the selection's own ends,
+ * so a selection that starts above a list or spans the whole document never wraps a list in another. A selection
+ * that starts in a list of `listType` takes the items of the lists of that type out, as the pressed button shows.
+ */
+const toggleList =
+    (params: ToggleListParams): Command =>
+    (state, dispatch) => {
+        const { listType, registry } = params;
+        const { itemTypeByList } = registry;
+        const range = textRangeOf(state.selection);
+        const blockRange = range.$from.blockRange(range.$to);
+
+        if (!blockRange) {
+            return false;
+        }
+
+        // Only whether the range is in a list decides; the list acted on is the innermost one at its start.
+        const rangeInsideList = findList(range.$from, itemTypeByList, blockRange.depth) !== null;
+        let current: NodeAt | null = null;
+
+        if (rangeInsideList) {
+            current = findList(range.$from, itemTypeByList, range.$from.depth);
+        }
+
+        if (current === null) {
+            const textHoldingBlocks = blocksOf(blockRange).filter(({ node }) => holdsTextblock(node));
+
+            if (textHoldingBlocks.length === 0) {
+                return false;
+            }
+
+            const onlyToggledLists = textHoldingBlocks.every(({ node }) => node.type === listType);
+
+            if (onlyToggledLists) {
+                return liftFromTouchedLists(params, range)(state, dispatch);
+            }
+
+            // The pressed button shows any list around the start, not only the innermost, so its item is what lifts.
+            const startList = findListOfType(range.$from, itemTypeByList, listType);
+
+            if (startList) {
+                const $startItem = state.doc.resolve(range.$from.before(startList.depth + 1));
+
+                return liftFromTouchedLists(params, { $from: $startItem, $to: range.$to })(state, dispatch);
+            }
+
+            return gatherInList(params, textHoldingBlocks, range)(state, dispatch);
+        }
+
+        if (current.node.type !== listType) {
+            return convertInPlace(params, current)(state, dispatch);
+        }
+
+        return liftFromInnermostList(params, range)(state, dispatch);
     };
 
 // The list half of the control API
@@ -233,49 +599,7 @@ export const createListApi = (
                 return;
             }
             const view = getView();
-            const current = findList(view.state, itemTypeByList);
-
-            if (!current) {
-                joiningLists(wrapSelectionInList(listType, registry), itemTypeByList)(view.state, dispatch);
-            } else if (current.node.type === listType) {
-                runListCommand(liftListItem);
-            } else {
-                joiningLists((state, dispatch) => {
-                    // One step: a check list holding bullet items (or the reverse)
-                    // is invalid content, so converting in two steps would throw.
-                    const items: PmNode[] = [];
-
-                    for (let index = 0; index < current.node.childCount; index++) {
-                        const item = current.node.child(index);
-                        if (!itemType.validContent(item.content)) {
-                            return false;
-                        }
-
-                        if (item.type === itemType) {
-                            items.push(item);
-                        } else {
-                            items.push(itemType.create(item.attrs, item.content));
-                        }
-                    }
-
-                    const converted = listType.create(current.node.attrs, items);
-                    const $list = state.doc.resolve(current.pos);
-                    const index = $list.index();
-                    if (!$list.parent.canReplaceWith(index, index + 1, listType, converted.marks)) {
-                        return false;
-                    }
-
-                    const transaction = state.tr.replaceWith(
-                        current.pos,
-                        current.pos + current.node.nodeSize,
-                        converted,
-                    );
-                    // Mapping would move the selection out of the replaced list, and positions are unchanged.
-                    transaction.setSelection(Selection.fromJSON(transaction.doc, state.selection.toJSON()));
-                    dispatch?.(transaction);
-                    return true;
-                }, itemTypeByList)(view.state, dispatch);
-            }
+            toggleList({ listType, itemType, registry })(view.state, dispatch);
             view.focus();
         },
         indent: () => runListCommand(sinkListItem),
@@ -326,23 +650,6 @@ export const createListApi = (
 
 /** More than any realistic nesting: a guard so a command that never settles cannot hang the editor. */
 const MAX_NESTING = 32;
-
-/** The outermost lists the selection touches, each with the part of the selection inside it, last first. */
-const touchedLists = (
-    doc: PmNode,
-    { from, to }: Selection,
-    itemTypeByList: Map<string, string>,
-): { from: number; to: number }[] => {
-    const parts: { from: number; to: number }[] = [];
-    doc.nodesBetween(from, to, (node, pos) => {
-        if (!itemTypeByList.has(node.type.name)) {
-            return true;
-        }
-        parts.unshift({ from: Math.max(from, pos + 1), to: Math.min(to, pos + node.nodeSize - 1) });
-        return false;
-    });
-    return parts;
-};
 
 /**
  * One lift of the selected items of a list out one level, in the last touched list that has some; null when none has.
@@ -488,7 +795,9 @@ export const deleteEmptyBlockBesideList = (itemTypeByList: Map<string, string>, 
 const keepingFocusInList =
     (command: () => boolean, itemTypeByList: Map<string, string>): Command =>
     (state) => {
-        if (findList(state, itemTypeByList) === null) {
+        const { $from } = state.selection;
+
+        if (findList($from, itemTypeByList, $from.depth) === null) {
             return false;
         }
 
