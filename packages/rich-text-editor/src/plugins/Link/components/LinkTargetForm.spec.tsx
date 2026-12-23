@@ -143,6 +143,55 @@ describe('the link target form', () => {
         expect(alert()).toBe('Enter a web address (example.com), an email address, or a phone number (tel:…).');
     });
 
+    it('saves an unchanged stored address as it is when only the new-tab option changes', () => {
+        const { container, save, onSave } = mountForm(
+            { kind: 'edit' },
+            { initial: { href: 'slack://channel?team=T0&id=C0' } },
+        );
+        const newTab = container.querySelector<HTMLElement>('[role="checkbox"]');
+        act(() => newTab?.click());
+
+        save();
+
+        expect(onSave).toHaveBeenCalledWith({ href: 'slack://channel?team=T0&id=C0', openInNewTab: true });
+    });
+
+    it('keeps a stored host with a port without adding https', () => {
+        const { container, save, onSave } = mountForm({ kind: 'edit' }, { initial: { href: 'example.com:8080/page' } });
+        const newTab = container.querySelector<HTMLElement>('[role="checkbox"]');
+        act(() => newTab?.click());
+
+        save();
+
+        expect(onSave).toHaveBeenCalledWith({ href: 'example.com:8080/page', openInNewTab: true });
+    });
+
+    it('checks a changed address like any typed one', () => {
+        const { type, save, alert, onSave } = mountForm(
+            { kind: 'edit' },
+            { initial: { href: 'slack://channel?team=T0&id=C0' } },
+        );
+        type('slack://other');
+
+        save();
+
+        expect(alert()).toBe('Enter a web address (example.com), an email address, or a phone number (tel:…).');
+        expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('refuses an emptied stored address', () => {
+        const { type, save, alert, onSave } = mountForm(
+            { kind: 'edit' },
+            { initial: { href: 'slack://channel?team=T0&id=C0' } },
+        );
+        type('');
+
+        save();
+
+        expect(alert()).toBe('Enter where the link goes.');
+        expect(onSave).not.toHaveBeenCalled();
+    });
+
     it('saves with the address typed and no text when it has no Text field', () => {
         const { container, type, save, onSave } = mountForm();
         type('example.com');

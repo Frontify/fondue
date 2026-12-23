@@ -11,6 +11,7 @@ export {
     emptyDocument,
     INLINE_PLACEHOLDER,
     isEmpty,
+    LINK_SCHEMES,
     newerVersionOf,
     PARAGRAPH,
     type ParagraphBlock,
@@ -19,6 +20,7 @@ export {
     type RteInlineElementNode,
     type RteInlineNode,
     type RteTextNode,
+    startsWithHostAndPort,
     type StoredMarkValue,
 } from './model';
 export {

@@ -20,6 +20,8 @@ describe('isSafeImageSrc', () => {
             'tel:+4144',
             'javascript:alert(1)',
             'data:text/html,x',
+            'example.com:8080/x.png',
+            'ftp://x.example/x.png',
             undefined,
             null,
             1,

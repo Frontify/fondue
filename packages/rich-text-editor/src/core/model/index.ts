@@ -11,4 +11,5 @@ export {
     type StoredMarkValue,
 } from './document';
 export { isEmpty } from './isEmpty';
+export { LINK_SCHEMES, startsWithHostAndPort } from './linkAddress';
 export { DOCUMENT_VERSION, emptyDocument, INLINE_PLACEHOLDER, newerVersionOf, PARAGRAPH } from './vocabulary';

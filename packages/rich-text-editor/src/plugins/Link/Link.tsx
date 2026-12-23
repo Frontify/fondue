@@ -15,7 +15,14 @@ import {
 import { translatedLabel } from '#/ui/translation';
 
 import { withoutDecorationLine } from '../shared/helpers/declaredStyle';
-import { isLinkablePaste, isSafeHref, LINKABLE_ADDRESS, markdownDestination, toHref } from '../shared/helpers/href';
+import {
+    isLinkablePaste,
+    isSafeHref,
+    isSafeLinkHref,
+    LINKABLE_ADDRESS,
+    markdownDestination,
+    toHref,
+} from '../shared/helpers/href';
 
 import { LinkEditor } from './components/LinkEditor';
 import { LinkToolbarButton } from './components/LinkToolbarButton';
@@ -141,7 +148,7 @@ const storedLink = (value: unknown): Partial<ButtonLink> | null => {
 const anchorAttrs = (value: unknown): LinkAnchorAttrs => {
     const link = storedLink(value);
     const href = link?.href;
-    if (!isSafeHref(href)) {
+    if (!isSafeLinkHref(href)) {
         return {};
     }
     if (link?.openInNewTab === true) {
@@ -170,7 +177,7 @@ const lookAttrs = (value: unknown): LinkLookAttrs => {
 const linkFromElement = (element: Element, appearances: readonly LinkAppearance[]): LinkValue | null => {
     const href = element.getAttribute('href') ?? '';
 
-    if (!isSafeHref(href)) {
+    if (!isSafeLinkHref(href)) {
         return null;
     }
 
@@ -215,7 +222,7 @@ const linkMarkFor = (appearances: readonly LinkAppearance[]): MarkDefinition =>
                 {
                     token: 'link_open',
                     value: ({ attrs }) => {
-                        if (isSafeHref(attrs.href)) {
+                        if (isSafeLinkHref(attrs.href)) {
                             return { href: attrs.href };
                         }
                         return null;
@@ -223,7 +230,7 @@ const linkMarkFor = (appearances: readonly LinkAppearance[]): MarkDefinition =>
                 },
             ],
             write: ({ href }, content) => {
-                if (isSafeHref(href)) {
+                if (isSafeLinkHref(href)) {
                     return writeLink(href, content);
                 }
                 return null;
@@ -266,7 +273,8 @@ const requireTextKind = (kinds: readonly LinkKind[]): void => {
 
 /**
  * Links as a mark on text, written as `<a href>`, and how they look.
- * Only web, mail, phone and relative targets count, so a `javascript:` URL is never clickable.
+ * Only web, mail, phone, listed app schemes, host-and-port and relative targets count, so a `javascript:` URL is never
+ * clickable.
  * Pass the same `kinds` and `look` as `linkPlugin`, so a renderer given only content draws the host's looks and
  * keeps a pasted button's style only where the editor offers buttons.
  *

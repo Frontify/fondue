@@ -5,7 +5,7 @@ import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'rea
 
 import { useTranslate } from '#/ui/translation';
 
-import { toHref } from '../../shared/helpers/href';
+import { isSafeLinkHref, toHref } from '../../shared/helpers/href';
 import { isCompositionKey } from '../../shared/helpers/keys';
 import { APPEARANCES, isButtonLink, isLinkAppearance, NO_APPEARANCES } from '../helpers/appearance';
 import { type LinkDestination, type LinkSearch } from '../helpers/destination';
@@ -61,6 +61,15 @@ type FormMode = {
     /** What the Text field of a new link starts with; null for an existing link, whose text is edited in place. */
     textField: string | null;
     onSave: (value: LinkValue, text: string) => void;
+};
+
+/** Keeps an address the author did not change as stored, since `toHref` would refuse or rewrite it. */
+const readSavedHref = (typed: string, stored: unknown): string | null => {
+    if (typed !== '' && typed === stored && isSafeLinkHref(typed)) {
+        return typed;
+    }
+
+    return toHref(typed);
 };
 
 const resolveMode = (props: LinkTargetFormProps): FormMode => {
@@ -127,7 +136,7 @@ export const LinkTargetForm = (props: LinkTargetFormProps): ReactNode => {
     }
 
     const save = (): void => {
-        const href = toHref(typed);
+        const href = readSavedHref(typed, initial.href);
         if (href === null) {
             if (typed.trim() === '') {
                 setError(translate('RichTextEditor_linkEmpty'));

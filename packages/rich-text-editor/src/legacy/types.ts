@@ -4,7 +4,7 @@ import { type RteBlockNode } from '#/core/model';
 import { type RteBlock, type RteDocument, type RteText } from '#/documentFormat';
 
 export { type RteDocument, type RteText } from '#/documentFormat';
-export { DOCUMENT_VERSION } from '#/core/model';
+export { DOCUMENT_VERSION, LINK_SCHEMES, startsWithHostAndPort } from '#/core/model';
 
 type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
 type TextStyleBlock = Extract<RteBlock, { type: 'textStyle' }>;

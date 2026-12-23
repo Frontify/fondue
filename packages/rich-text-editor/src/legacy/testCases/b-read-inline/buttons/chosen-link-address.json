@@ -1,0 +1,4 @@
+{"rule": "read-button-link", "description": "keep the chosen link address of a button with an empty or no url, and review the chosen link the new format cannot keep",
+"legacy": [{"type": "p", "children": [{"type": "button", "url": "", "buttonStyle": "primary", "chosenLink": {"searchResult": {"link": "ftp://files.example.com/a.zip"}}, "children": [{"text": "Lorem"}]}, {"text": " "}, {"type": "button", "buttonStyle": "primary", "chosenLink": {"searchResult": {"link": "example.com:8080/page"}}, "children": [{"text": "ipsum"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "ftp://files.example.com/a.zip", "appearance": "primary", "openInNewTab": true}}, {"text": " "}, {"text": "ipsum", "link": {"href": "example.com:8080/page", "appearance": "primary", "openInNewTab": true}}]}],
+"outcome": "normalized", "diagnostics": [{"code": "property-dropped", "path": [0, 0]}, {"code": "property-dropped", "path": [0, 2]}]}

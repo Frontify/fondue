@@ -168,8 +168,28 @@ const readAnchor = (element: LegacyElement): LinkReading => {
     return readLinkedStatus(element, link);
 };
 
+// The legacy button shows its chosen link when it has no url of its own.
+const readButtonAddress = (element: LegacyElement): string | undefined => {
+    const url: unknown = element[LEGACY_URL_KEY];
+    if (url) {
+        return readButtonHref(url);
+    }
+
+    const chosenLink = element[LEGACY_CHOSEN_LINK_KEY];
+    if (typeof chosenLink !== 'object' || chosenLink === null) {
+        return undefined;
+    }
+
+    const chosenAddress = readSearchResultLink(chosenLink);
+    if (!isSafeHref(chosenAddress)) {
+        return undefined;
+    }
+
+    return chosenAddress;
+};
+
 const readButton = (element: LegacyElement): LinkReading => {
-    const href = readButtonHref(element[LEGACY_URL_KEY]);
+    const href = readButtonAddress(element);
     if (href === undefined) {
         return { status: 'unsafe' };
     }

@@ -26,6 +26,13 @@ describe('the link mark', () => {
         expect(link?.toHtml({ href: 'https://example.com' }).attrs?.href).toBe('https://example.com');
     });
 
+    it('writes a listed scheme and a host with a port as the target', () => {
+        expect(link?.toHtml({ href: 'slack://channel?team=T0&id=C0' }).attrs?.href).toBe(
+            'slack://channel?team=T0&id=C0',
+        );
+        expect(link?.toHtml({ href: 'example.com:8080/page' }).attrs?.href).toBe('example.com:8080/page');
+    });
+
     it('writes no target for an unsafe or malformed one, without failing', () => {
         for (const value of [{ href: 'javascript:0/alert(1)' }, { href: 1 }, {}, true, null]) {
             const html = link?.toHtml(value as never);
@@ -166,6 +173,14 @@ describe('reading a pasted link', () => {
         const value = parseAnchor({ href: 'https://example.com', 'data-appearance': 'huge' }, { kinds: BUTTON_KINDS });
 
         expect(value).toEqual({ href: 'https://example.com' });
+    });
+
+    it('keeps a listed scheme and a host with a port from pasted HTML, and drops a script address', () => {
+        expect(parseAnchor({ href: 'slack://channel?team=T0&id=C0' })).toEqual({
+            href: 'slack://channel?team=T0&id=C0',
+        });
+        expect(parseAnchor({ href: 'example.com:8080/page' })).toEqual({ href: 'example.com:8080/page' });
+        expect(parseAnchor({ href: 'javascript:0/alert(1)' })).toBeNull();
     });
 
     it('reads a plain link and a new tab link as before', () => {

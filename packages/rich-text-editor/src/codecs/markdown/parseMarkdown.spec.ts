@@ -152,9 +152,16 @@ describe('parseMarkdown links', () => {
     });
 
     it('reads a link to a scheme the link plugin does not allow as its text without the link', () => {
-        expect(parseMarkdown('[x](ftp://example.com)', OPTIONS)).toEqual({
+        expect(parseMarkdown('[x](irc://example.com)', OPTIONS)).toEqual({
             version: 1,
             blocks: [{ type: 'paragraph', children: [{ text: 'x' }] }],
+        });
+    });
+
+    it('reads a link to a listed scheme as a link', () => {
+        expect(parseMarkdown('[x](ftp://example.com)', OPTIONS)).toEqual({
+            version: 1,
+            blocks: [{ type: 'paragraph', children: [{ text: 'x', link: { href: 'ftp://example.com' } }] }],
         });
     });
 
