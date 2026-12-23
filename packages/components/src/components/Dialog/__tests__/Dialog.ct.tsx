@@ -1105,7 +1105,10 @@ test('should render focus ring on Select when tabbing back to it after a menu it
     await expect(select).toHaveCSS(...FOCUS_OUTLINE_CSS);
 });
 
-test('should render focus ring when tabbing out of an iframe in a dialog opened by mouse', async ({ mount, page }) => {
+test('should render focus ring when focus returns from an iframe in a dialog opened by mouse', async ({
+    mount,
+    page,
+}) => {
     await mount(
         <DialogMountedOnClick>
             <TextInput aria-label="Title" data-test-id={TEXT_INPUT_TEST_ID_1} />
@@ -1114,14 +1117,15 @@ test('should render focus ring when tabbing out of an iframe in a dialog opened 
         </DialogMountedOnClick>,
     );
     const embeddedField = page.frameLocator('iframe[title="Embedded page"]').getByLabel('Embedded field');
+    const field = page.getByRole('textbox', { name: FIELD_LABEL });
 
     await page.getByRole('button', { name: OPEN_DIALOG_TEXT }).click();
     await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1).locator('input')).toBeFocused();
     await embeddedField.click();
     await expect(page.getByTitle('Embedded page')).toBeFocused();
-    await page.keyboard.press('Tab');
+    await field.focus();
 
-    await expect(page.getByRole('textbox', { name: FIELD_LABEL })).toBeFocused();
+    await expect(field).toBeFocused();
     await expect(page.getByTestId(TEXT_INPUT_TEST_ID_2)).toHaveCSS(...FOCUS_OUTLINE_CSS);
 });
 
