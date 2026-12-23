@@ -354,6 +354,7 @@ test('the shortcut in the middle item of a bulleted list splits the list', async
     await waitForEditorToReadCaret(page);
     await page.keyboard.press(INSERT_HOTKEY);
 
+    await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
     await expect
         .poll(() => readDocument(page))
         .toEqual({
@@ -386,6 +387,7 @@ test('a button pressed from the keyboard inserts the break and returns the caret
     await page.keyboard.press(ENTER_KEY);
     await page.keyboard.type(TYPED_CHARACTER);
 
+    await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
     await expect
         .poll(() => readDocument(page))
         .toEqual({
@@ -409,7 +411,7 @@ test('a caret in the middle of a paragraph does not split it', async ({ mount, p
 
     await expectBreakDirectlyAfterFirst(page);
 
-    await expect.poll(async () => (await readDocument(page)).blocks[0]).toEqual(paragraph(FIRST));
+    await expect.poll(() => readDocument(page)).toEqual(BREAK_AFTER_FIRST);
 });
 
 test('with a break already after the block, the button is disabled and the shortcut adds nothing', async ({
@@ -508,6 +510,7 @@ test('with a block after the break, Enter adds its paragraph before the break', 
     await page.keyboard.press(ENTER_KEY);
     await page.keyboard.type(TYPED_CHARACTER);
 
+    await expect(page.locator(COLUMN_BREAK)).toHaveCount(1);
     await expect
         .poll(() => readDocument(page))
         .toEqual({
