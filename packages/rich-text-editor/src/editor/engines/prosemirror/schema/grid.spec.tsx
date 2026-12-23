@@ -162,6 +162,18 @@ describe('the selection snapshot over a grid', () => {
         expect(snapshot.text).toBe('b1 c1 b2 c2');
     });
 
+    it('reports the grid around selected slots, not the text inside them', () => {
+        const editor = editorWith(plugins, [grid(band(slot('a1'), slot('b1')))]);
+        const { view } = editor;
+        const { doc } = view.state;
+        view.dispatch(view.state.tr.setSelection(slotSelection(doc, slotAt(doc, 'a1'), slotAt(doc, 'b1'))));
+
+        const { block, blocks } = editor.api.selection.get();
+
+        expect(block).toEqual({ type: 'outer' });
+        expect(blocks).toEqual([{ type: 'slot', colspan: 1, rowspan: 1 }, { type: 'band' }, { type: 'outer' }]);
+    });
+
     it('counts every row and column a spanning slot covers', () => {
         const editor = editorWith(plugins, [
             grid(band(slot('a1', { rowspan: 2 }), slot('b1', { colspan: 2 })), band(slot('b2'), slot('c2'))),
