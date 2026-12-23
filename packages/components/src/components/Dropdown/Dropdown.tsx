@@ -407,10 +407,12 @@ export const DropdownRadioGroup = (
 };
 DropdownRadioGroup.displayName = 'Dropdown.RadioGroup';
 
-export type DropdownRadioItemProps = { value: string } & Pick<
-    DropdownItemProps,
-    'children' | 'disabled' | 'textValue' | 'data-test-id'
-> &
+export type DropdownRadioItemProps = {
+    /**
+     * Identifies the item within its group. The item must be used inside Dropdown.RadioGroup.
+     */
+    value: string;
+} & Pick<DropdownItemProps, 'children' | 'disabled' | 'textValue' | 'data-test-id'> &
     DropdownItemAriaProps;
 
 export const DropdownRadioItem = (
