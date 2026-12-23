@@ -45,9 +45,8 @@ const isWellFormedHref = (href: unknown): href is string => {
 };
 
 /**
- * Whether an href may reach markup: a web, mail or phone link, or a relative
- * one, so `javascript:` is never clickable. A value that is not a string is
- * refused too, since a stored document may hold one.
+ * Whether an href is a web, mail or phone link, or a relative one, so `javascript:` is never accepted. A value that is
+ * not a string is refused too, since a stored document may hold one.
  */
 export const isSafeHref = (href: unknown): href is string => {
     if (!isWellFormedHref(href)) {

@@ -23,7 +23,7 @@ const BRACKETED_IPV6_ADDRESS = /^\[[\da-f:.]+\]$/iu;
 const HOST_PATTERNS = [LOCALHOST, DOMAIN_NAME, IPV4_ADDRESS, BRACKETED_IPV6_ADDRESS];
 
 /**
- * Whether an address starts with a host and a port, such as `example.com:8080/page`. A browser reads the host as a
+ * Whether an address starts with a host and a port, such as `example.com:8080/page`. A browser may read the host as a
  * scheme; only a dotted domain, an IP address or localhost counts, so `javascript:0/…` does not.
  */
 export const startsWithHostAndPort = (address: string): boolean => {
