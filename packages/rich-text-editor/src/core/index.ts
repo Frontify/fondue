@@ -69,6 +69,7 @@ export {
     type RteToolbarEntry,
     type RteToolbarGroup,
     type SelectedNode,
+    type SetTypeOptions,
     toggleOwn,
     type ToolbarEntry,
     type ToolbarItemProps,

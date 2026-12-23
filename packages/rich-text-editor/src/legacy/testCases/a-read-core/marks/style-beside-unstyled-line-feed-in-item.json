@@ -1,0 +1,52 @@
+{
+    "rule": "read-leaf-text-style",
+    "description": "read a bullet item whose text is one text style around an unstyled line feed as a block of that style, and write the feed in that style",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        {
+                            "type": "lic",
+                            "children": [
+                                { "text": "a", "textStyle": "heading1" },
+                                { "text": "\n" },
+                                { "text": "b", "textStyle": "heading1" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [
+                        {
+                            "type": "textStyle",
+                            "style": "heading1",
+                            "children": [{ "text": "a" }, { "type": "break" }, { "text": "b" }]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [{ "type": "lic", "children": [{ "text": "a\nb", "textStyle": "heading1" }] }]
+                }
+            ]
+        }
+    ]
+}

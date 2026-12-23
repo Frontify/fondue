@@ -3,7 +3,6 @@
 import { type BlockDefinition, type ContentModel, PARAGRAPH, type RtePlugin } from '#/core';
 
 import { REQUIRED_LIST_ITEM_LABEL } from './editor/port';
-
 import { checkListContent } from './plugins/CheckList/CheckList';
 import { readLegacyCheckItem } from './plugins/CheckList/legacyCheckItem';
 import { bulletListContent } from './plugins/List/List';
@@ -18,6 +17,7 @@ const NUMBERED_LIST = 'numberedList';
 const CHECK_LIST = 'checkList';
 const IN_PROGRESS = 'inProgress';
 const CHECK_ITEM_SELECTOR = 'li[data-checked]';
+const TEXT_STYLE = 'textStyle';
 
 type ListItemDefinition = Exclude<BlockDefinition, { content: 'code' }>;
 type LabelledListItemDefinition = ListItemDefinition & { [REQUIRED_LIST_ITEM_LABEL]: true };
@@ -34,13 +34,18 @@ const limitedItem = (block: BlockDefinition | undefined, content: ListItemConten
 const listItem = limitedItem(bulletListContent().blocks?.listItem, {
     blocks: [PARAGRAPH, BULLET_LIST, NUMBERED_LIST],
 });
-const checkItem: LabelledListItemDefinition = {
+const listItemWithTextStyle = limitedItem(bulletListContent().blocks?.listItem, {
+    blocks: [PARAGRAPH, TEXT_STYLE, BULLET_LIST, NUMBERED_LIST],
+});
+const checkItemWith = (content: ListItemContent): LabelledListItemDefinition => ({
     [REQUIRED_LIST_ITEM_LABEL]: true,
-    ...limitedItem(checkListContent.blocks?.checkItem, { blocks: [PARAGRAPH, CHECK_LIST] }),
+    ...limitedItem(checkListContent.blocks?.checkItem, content),
     parse: [{ tag: CHECK_ITEM_SELECTOR, value: readLegacyCheckItem }],
-};
+});
+const checkItem = checkItemWith({ blocks: [PARAGRAPH, CHECK_LIST] });
+const checkItemWithTextStyle = checkItemWith({ blocks: [PARAGRAPH, TEXT_STYLE, CHECK_LIST] });
 
-const limitedForLegacy = (plugin: RtePlugin): RtePlugin => {
+const limitedForLegacy = (plugin: RtePlugin, withTextStyle: boolean): RtePlugin => {
     let itemType: typeof LIST_ITEM | typeof CHECK_ITEM;
     let item: BlockDefinition;
     let originalItem: BlockDefinition | undefined;
@@ -49,6 +54,9 @@ const limitedForLegacy = (plugin: RtePlugin): RtePlugin => {
         case CHECK_LIST_ID: {
             itemType = CHECK_ITEM;
             item = checkItem;
+            if (withTextStyle) {
+                item = checkItemWithTextStyle;
+            }
             originalItem = checkListContent.blocks?.checkItem;
             break;
         }
@@ -56,6 +64,9 @@ const limitedForLegacy = (plugin: RtePlugin): RtePlugin => {
         case NUMBERED_LIST_ID: {
             itemType = LIST_ITEM;
             item = listItem;
+            if (withTextStyle) {
+                item = listItemWithTextStyle;
+            }
             originalItem = bulletListContent().blocks?.listItem;
             break;
         }
@@ -85,10 +96,14 @@ const limitedForLegacy = (plugin: RtePlugin): RtePlugin => {
 };
 
 /**
- * Limits shipped list items to nesting and checkbox states the legacy format supports.
- * Plugins with customized item definitions are returned unchanged.
+ * Fits the editor to what the legacy format holds: no nested lists beyond it and no check states it lacks. A list or
+ * check item may hold a text style when a plugin in `plugins` declares one. Customized items are returned unchanged.
  * @example
  * const plugins = withLegacyRichTextLimits(defaultPlugins);
  * <RichTextEditor plugins={plugins} />;
  */
-export const withLegacyRichTextLimits = (plugins: readonly RtePlugin[]): RtePlugin[] => plugins.map(limitedForLegacy);
+export const withLegacyRichTextLimits = (plugins: readonly RtePlugin[]): RtePlugin[] => {
+    const withTextStyle = plugins.some((plugin) => plugin.content?.blocks?.[TEXT_STYLE] !== undefined);
+
+    return plugins.map((plugin) => limitedForLegacy(plugin, withTextStyle));
+};

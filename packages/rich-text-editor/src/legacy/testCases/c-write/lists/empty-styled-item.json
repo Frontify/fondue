@@ -1,0 +1,28 @@
+{
+    "rule": "write-text-style",
+    "description": "write a list item with a heading and no text as empty leaves of that heading, and read them back as the heading",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "", "textStyle": "heading3" }] }] }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                { "type": "listItem", "children": [{ "type": "textStyle", "style": "heading3", "children": [] }] }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "", "textStyle": "heading3" }] }] }
+            ]
+        }
+    ]
+}

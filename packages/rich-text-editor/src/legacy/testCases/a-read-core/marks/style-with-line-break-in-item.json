@@ -1,0 +1,4 @@
+{"rule": "read-leaf-text-style", "description": "read a bullet item whose text is one text style and starts with a line feed as a block of that style, and write it back unchanged",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "\nb", "textStyle": "heading3"}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "textStyle", "style": "heading3", "children": [{"type": "break"}, {"text": "b"}]}]}]}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "\nb", "textStyle": "heading3"}]}]}]}]}

@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type Node as PmNode } from 'prosemirror-model';
-import { type Selection, TextSelection } from 'prosemirror-state';
+import { type Node as PmNode, type ResolvedPos } from 'prosemirror-model';
+import { AllSelection, NodeSelection, type Selection, TextSelection } from 'prosemirror-state';
 import { CellSelection } from 'prosemirror-tables';
 import { vi } from 'vitest';
 
@@ -80,6 +80,9 @@ const findText = (doc: PmNode, needle: string): { from: number; to: number } => 
     return found;
 };
 
+/** The start of the first occurrence of `text`, resolved so the blocks around it can be read. */
+const resolveTextStart = (doc: PmNode, text: string): ResolvedPos => doc.resolve(findText(doc, text).from);
+
 /**
  * A block as a spec writes it: the plugin's own attributes sit flat on it, which
  * the open `RteBlockNode` cannot name.
@@ -117,6 +120,10 @@ export const editorWith = (
         view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to)));
     };
 
+    const selectNodeAt = (pos: number): void => {
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
+    };
+
     const typeInOneInput = (text: string): void => {
         const { from, to } = view.state.selection;
         const insert = () => view.state.tr.insertText(text, from, to);
@@ -141,6 +148,58 @@ export const editorWith = (
         /** Select from the start of `first` to the end of `last`, across blocks. */
         selectBetween: (first: string, last: string): void => {
             setSelection(findText(view.state.doc, first).from, findText(view.state.doc, last).to);
+        },
+        /** Select the whole document, as Select All does. */
+        selectAll: (): void => {
+            view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)));
+        },
+        /** Select from the end of `last` back to the start of `first`, so the anchor is after the head. */
+        selectBackwards: (first: string, last: string): void => {
+            setSelection(findText(view.state.doc, last).to, findText(view.state.doc, first).from);
+        },
+        /** Select the text block (a paragraph, a heading) holding the first occurrence of `text`, as a node. */
+        selectBlock: (text: string): void => {
+            selectNodeAt(resolveTextStart(view.state.doc, text).before());
+        },
+        /** Select, as a node, the innermost ancestor of type `type` around the first occurrence of `text`. */
+        selectEnclosing: (text: string, type: string): void => {
+            const $text = resolveTextStart(view.state.doc, text);
+
+            for (let depth = $text.depth; depth > 0; depth--) {
+                if ($text.node(depth).type.name === type) {
+                    selectNodeAt($text.before(depth));
+                    return;
+                }
+            }
+
+            throw new Error(`"${text}" is not inside a ${type}`);
+        },
+        /** Select, as a node, the outermost ancestor of type `type` around the first occurrence of `text`. */
+        selectOutermost: (text: string, type: string): void => {
+            const $text = resolveTextStart(view.state.doc, text);
+
+            for (let depth = 1; depth <= $text.depth; depth++) {
+                if ($text.node(depth).type.name === type) {
+                    selectNodeAt($text.before(depth));
+                    return;
+                }
+            }
+
+            throw new Error(`"${text}" is not inside a ${type}`);
+        },
+        /** Select, as a node, the block at `index` of the document, counted from 0. */
+        selectDocumentBlock: (index: number): void => {
+            let pos = 0;
+
+            for (let child = 0; child < index; child++) {
+                pos += view.state.doc.child(child).nodeSize;
+            }
+
+            selectNodeAt(pos);
+        },
+        /** Select, as a node, the inline element that directly follows the first occurrence of `text`. */
+        selectNodeAfter: (text: string): void => {
+            selectNodeAt(findText(view.state.doc, text).to);
         },
         caretBefore: (text: string): void => setSelection(findText(view.state.doc, text).from),
         caretAfter: (text: string): void => setSelection(findText(view.state.doc, text).to),

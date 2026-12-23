@@ -85,6 +85,14 @@ export type ClearMarksOptions = {
     keepSurviving?: boolean;
 };
 
+export type SetTypeOptions = {
+    /**
+     * Take the blocks out of their lists even where their items can hold the type.
+     * @default false
+     */
+    leaveLists?: boolean;
+};
+
 /** The types of the top-level blocks on either side of a place in the document; null at the document's edge. */
 export type BlockNeighbors = { before: string | null; after: string | null };
 
@@ -132,10 +140,10 @@ export type EditorControlApi = {
     blocks: {
         /**
          * Turn every text block the selection touches into this type, with `value` as its attributes.
-         * A block inside a list is first taken out of its list, so the result stands on its own, whichever lists
-         * the selection spans.
+         * A block inside a list is first taken out of its list, whichever lists the selection spans. It stays when its
+         * item can hold a text style: a text style is set in place, and a paragraph takes a text style off in place.
          */
-        setType(type: string, value?: Record<string, unknown>): void;
+        setType(type: string, value?: Record<string, unknown>, options?: SetTypeOptions): void;
         /** Whether `setType` with these arguments would change the document: false where the selected blocks' parents cannot hold the type, and where they already are it. */
         canSetType(type: string, value?: Record<string, unknown>): boolean;
         /**

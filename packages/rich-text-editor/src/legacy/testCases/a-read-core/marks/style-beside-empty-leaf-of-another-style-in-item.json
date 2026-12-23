@@ -1,0 +1,45 @@
+{
+    "rule": "read-leaf-text-style",
+    "description": "read a bullet item whose text is one text style beside an empty leaf of another as a block of the text's style",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        {
+                            "type": "lic",
+                            "children": [
+                                { "text": "Head", "textStyle": "heading1" },
+                                { "text": "", "textStyle": "heading2" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [{ "type": "textStyle", "style": "heading1", "children": [{ "text": "Head" }] }]
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [{ "type": "lic", "children": [{ "text": "Head", "textStyle": "heading1" }] }]
+                }
+            ]
+        }
+    ]
+}

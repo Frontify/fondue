@@ -1,0 +1,4 @@
+{"rule": "read-leaf-text-style", "description": "keep two different leaf text styles in one list item as marks and report each for review, because legacy draws them in the item",
+"legacy": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem ", "textStyle": "heading1"}, {"text": "ipsum", "textStyle": "heading2"}]}]}]}],
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem ", "textStyle": "heading1"}, {"text": "ipsum", "textStyle": "heading2"}]}]}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "list-item-style", "path": [0, 0, 0, 0]}, {"code": "list-item-style", "path": [0, 0, 0, 1]}]}
