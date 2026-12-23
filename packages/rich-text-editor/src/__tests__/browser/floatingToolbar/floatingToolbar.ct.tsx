@@ -15,6 +15,14 @@ const LIST_CASES: readonly ListCase[] = [
 ];
 
 const MORE_BUTTON_NAME = 'More';
+const TURN_INTO_BUTTON_NAME = 'Turn into: Text';
+const HEADING_ITEM_NAME = 'Heading 1';
+const FOCUS_TOOLBAR = 'Alt+F10';
+const ACTIVATE_KEY = 'Enter';
+const NEXT_ITEM_KEY = 'ArrowDown';
+const CLOSE_KEY = 'Escape';
+const MENU_OPENING_KEYS = [ACTIVATE_KEY, 'Space', NEXT_ITEM_KEY];
+const HEADING_BLOCK = '"type":"textStyle","style":"heading1"';
 
 /** The buttons and radios in the bar: Turn into, five marks, reset formatting, link, the three lists, and the four alignment radios. */
 const CONTROL_COUNT = 15;
@@ -26,6 +34,18 @@ const NARROW_VIEWPORT_WIDTH = 600;
 const selectText = async (page: Page): Promise<void> => {
     await page.getByRole('textbox').getByText(SELECTED_TEXT).selectText();
     await expect(page.getByRole('toolbar')).toBeVisible();
+};
+
+const openTurnIntoFromKeyboard = async (page: Page, key: string): Promise<void> => {
+    await selectText(page);
+    await page.keyboard.press(FOCUS_TOOLBAR);
+    await expect(page.getByRole('button', { name: TURN_INTO_BUTTON_NAME })).toBeFocused();
+
+    await page.keyboard.press(key);
+
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('menuitem').first()).toBeFocused();
 };
 
 // The floating toolbar draws the list buttons, and every control stays in its one bar.
@@ -80,4 +100,39 @@ test.describe('the floating toolbar', () => {
             expect(box.x + box.width).toBeLessThanOrEqual(width);
         });
     }
+
+    for (const key of MENU_OPENING_KEYS) {
+        test(`opens Turn into with ${key} and stays on screen`, async ({ mount, page }) => {
+            await mount(<FloatingToolbarFrame />);
+
+            await openTurnIntoFromKeyboard(page, key);
+
+            await expect(page.getByRole('toolbar')).toBeVisible();
+        });
+    }
+
+    test('turns the selected paragraph into a heading chosen from Turn into by keyboard', async ({ mount, page }) => {
+        await mount(<FloatingToolbarFrame />);
+        await openTurnIntoFromKeyboard(page, ACTIVATE_KEY);
+
+        await page.keyboard.press(NEXT_ITEM_KEY);
+        await expect(page.getByRole('menuitem', { name: HEADING_ITEM_NAME, exact: true })).toBeFocused();
+        await page.keyboard.press(ACTIVATE_KEY);
+
+        const stored = page.locator('output');
+        await expect(stored).toContainText(HEADING_BLOCK);
+        await expect(stored).toContainText(SELECTED_TEXT);
+        await expect(page.getByRole('textbox')).toBeFocused();
+    });
+
+    test('returns to the selected text when Escape closes Turn into', async ({ mount, page }) => {
+        await mount(<FloatingToolbarFrame />);
+        await openTurnIntoFromKeyboard(page, ACTIVATE_KEY);
+
+        await page.keyboard.press(CLOSE_KEY);
+
+        await expect(page.getByRole('menu')).toHaveCount(0);
+        await expect(page.getByRole('textbox')).toBeFocused();
+        await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(SELECTED_TEXT);
+    });
 });
