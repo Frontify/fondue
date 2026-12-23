@@ -2,7 +2,16 @@
 
 import { IconCaretRight, IconCheckMark } from '@frontify/fondue-icons';
 import * as RadixDropdown from '@radix-ui/react-dropdown-menu';
-import { Children, forwardRef, useId, useMemo, useRef, type ForwardedRef, type ReactNode } from 'react';
+import {
+    Children,
+    forwardRef,
+    useId,
+    useMemo,
+    useRef,
+    type ForwardedRef,
+    type ReactElement,
+    type ReactNode,
+} from 'react';
 
 import { type CommonAriaProps } from '#/helpers/aria';
 
@@ -361,22 +370,22 @@ export const DropdownItem = (
 };
 DropdownItem.displayName = 'Dropdown.Item';
 
-export type DropdownRadioGroupProps = DropdownGroupProps & {
+export type DropdownRadioGroupProps<TValue extends string = string> = DropdownGroupProps & {
     /**
      * The value of the checked Dropdown.RadioItem.
      */
-    value: string;
-    onValueChange: (value: string) => void;
+    value: TValue;
+    onValueChange: (value: TValue) => void;
 };
 
-export const DropdownRadioGroup = (
+export const DropdownRadioGroup = <TValue extends string = string>(
     {
         children,
         heading,
         value,
         onValueChange,
         'data-test-id': dataTestId = 'fondue-dropdown-radio-group',
-    }: DropdownRadioGroupProps,
+    }: DropdownRadioGroupProps<TValue>,
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
     const headingId = useId();
@@ -392,7 +401,8 @@ export const DropdownRadioGroup = (
             data-test-id={dataTestId}
             ref={ref}
             value={value}
-            onValueChange={onValueChange}
+            // Radix reports a plain string and RadioItem values stay string, so the group cannot check them against TValue
+            onValueChange={onValueChange as (value: string) => void}
             aria-labelledby={heading ? headingId : undefined}
         >
             {heading ? (
@@ -489,7 +499,15 @@ DropdownShortcut.displayName = 'Dropdown.Shortcut';
 const ForwardedRefDropdownTrigger = forwardRef<HTMLButtonElement, DropdownTriggerProps>(DropdownTrigger);
 const ForwardedRefDropdownContent = forwardRef<HTMLDivElement, DropdownContentProps>(DropdownContent);
 const ForwardedRefDropdownGroup = forwardRef<HTMLDivElement, DropdownGroupProps>(DropdownGroup);
-const ForwardedRefDropdownRadioGroup = forwardRef<HTMLDivElement, DropdownRadioGroupProps>(DropdownRadioGroup);
+type DropdownRadioGroupComponent = {
+    <TValue extends string = string>(
+        props: DropdownRadioGroupProps<TValue> & { ref?: ForwardedRef<HTMLDivElement> },
+    ): ReactElement;
+    displayName: string;
+};
+
+const ForwardedRefDropdownRadioGroup = forwardRef(DropdownRadioGroup) as DropdownRadioGroupComponent;
+ForwardedRefDropdownRadioGroup.displayName = 'Dropdown.RadioGroup';
 const ForwardedRefDropdownSubTrigger = forwardRef<HTMLDivElement, DropdownSubTriggerProps>(DropdownSubTrigger);
 const ForwardedRefDropdownSubContent = forwardRef<HTMLDivElement, DropdownSubContentProps>(DropdownSubContent);
 const ForwardedRefDropdownItem = forwardRef<HTMLDivElement, DropdownItemProps>(DropdownItem);
