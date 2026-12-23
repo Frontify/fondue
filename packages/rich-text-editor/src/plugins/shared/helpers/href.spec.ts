@@ -129,4 +129,14 @@ describe('isSafeLinkHref', () => {
         expect(isSafeHref('slack://x')).toBe(false);
         expect(isSafeHref('example.com:8080/a')).toBe(false);
     });
+
+    it('should read a dotted name as a host only when a port follows', () => {
+        expect(isSafeLinkHref('com.vendor.app:open')).toBe(false);
+        expect(isSafeLinkHref('com.vendor.app:1x')).toBe(false);
+        expect(isSafeLinkHref('com.vendor.app:123456')).toBe(false);
+        expect(isSafeLinkHref('com.vendor.app:')).toBe(false);
+
+        expect(isSafeLinkHref('com.vendor.app:12345')).toBe(true);
+        expect(isSafeLinkHref('com.vendor.app:1#top')).toBe(true);
+    });
 });
