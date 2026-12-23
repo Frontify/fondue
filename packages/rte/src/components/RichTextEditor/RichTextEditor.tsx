@@ -34,11 +34,8 @@ export type RichTextEditorProps = {
     toolbarWidth?: number;
     hideExternalFloatingModals?: (editorId: string) => void;
     placeholderOpacity?: PlaceholderOpacity;
-    /** Names the editable element. A named read-only editor is exposed as a `group`. */
     'aria-label'?: AriaAttributes['aria-label'];
-    /** Ids of the elements that name the editable element. */
     'aria-labelledby'?: AriaAttributes['aria-labelledby'];
-    /** Ids of the elements that describe the editable element. */
     'aria-describedby'?: AriaAttributes['aria-describedby'];
 };
 
