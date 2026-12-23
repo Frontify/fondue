@@ -185,6 +185,7 @@ test('Enter on a mention link leaves the paragraph unsplit and the focus on the 
     page,
     browserName,
 }) => {
+    // There the key goes to the text, where Enter splits the paragraph as it should.
     test.skip(browserName === 'webkit', 'WebKit does not focus a link inside editable text');
     const component = await mount(<EditorWithMentions value={MENTION_DOCUMENT} />);
     const editable = component.locator(EDITABLE);
