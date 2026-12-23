@@ -49,6 +49,7 @@ const OUTCOME_BY_CODE: { [Code in LegacyRichTextReviewCode]: 'requires-review' }
     'color-unparsed': 'normalized',
     'unknown-element': 'normalized',
     'check-item-flattened': 'normalized',
+    'heading-in-item': 'normalized',
     'column-break-moved': 'normalized',
     'list-empty': 'normalized',
     'text-coerced': 'normalized',

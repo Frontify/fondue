@@ -1,0 +1,22 @@
+{
+    "rule": "write-check-paragraph-key",
+    "description": "write the style of a check item heading over the text style a leaf kept from before the list toggle",
+    "document": [
+        {
+            "type": "checkList",
+            "children": [
+                {
+                    "type": "checkItem",
+                    "children": [
+                        {
+                            "type": "textStyle",
+                            "style": "heading3",
+                            "children": [{ "text": "Title", "textStyle": "custom1" }]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "written": [{ "type": "checkbox-item", "children": [{ "text": "Title", "textStyle": "heading3" }] }]
+}
