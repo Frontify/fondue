@@ -1,5 +1,11 @@
 # @frontify/fondue-components
 
+## 37.0.0-rc.12
+
+### Patch Changes
+
+- [#3238](https://github.com/Frontify/fondue/pull/3238) [`72587a4`](https://github.com/Frontify/fondue/commit/72587a445a4691070adb44cc1d4e2146af7c5f0c) Thanks [@jcosta33](https://github.com/jcosta33)! - fix(ScrollArea): with `showShadow`, the content at the top edge is no longer cut off sharply when scrolling starts, because the fades now grow from the edge instead of sliding in.
+
 ## 37.0.0-rc.11
 
 ### Patch Changes
