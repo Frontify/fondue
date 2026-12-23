@@ -78,14 +78,45 @@ const clickMiddle = async (page: Page, locator: Locator): Promise<void> => {
     await page.mouse.click(box.x + box.width / HALF, box.y + box.height / HALF);
 };
 
-const placeInteriorCaret = async (editor: Locator): Promise<void> => {
-    await editor.focus();
-    await editor.press('ControlOrMeta+a');
-    await editor.press('ArrowLeft');
+/**
+ * Runs `move`, then waits until the browser has reported where the caret went. For a test that moves focus by script
+ * next: a user would press a key or click there, and the editor reads the caret on those.
+ */
+const moveCaret = async (page: Page, move: () => Promise<void>): Promise<void> => {
+    const isReported = await page.evaluateHandle(() => {
+        const read = () => {
+            const selection = window.getSelection();
 
-    for (const _character of TEXT_BEFORE_CARET) {
+            return [selection?.anchorNode, selection?.anchorOffset, selection?.focusNode, selection?.focusOffset];
+        };
+        let reported: ReturnType<typeof read> = [];
+        document.addEventListener('selectionchange', () => {
+            reported = read();
+        });
+
+        return () => read().every((part, index) => part === reported[index]);
+    });
+
+    await move();
+
+    await expect.poll(() => isReported.evaluate((check) => check())).toBe(true);
+};
+
+/**
+ * Comes from the end of the text: a caret sent back to the start right after focus, where focus put it, is one the
+ * editor takes for the browser's own reset and overwrites.
+ */
+const placeInteriorCaret = async (page: Page, editor: Locator): Promise<void> => {
+    await editor.focus();
+
+    await moveCaret(page, async () => {
+        await editor.press('ControlOrMeta+a');
         await editor.press('ArrowRight');
-    }
+
+        for (const _character of TEXT_AFTER_CARET) {
+            await editor.press('ArrowLeft');
+        }
+    });
 };
 
 const openPreview = async (page: Page): Promise<Locator> => {
@@ -194,7 +225,7 @@ for (const key of OPEN_KEYS) {
     }) => {
         await mount(<LinkInDialogFrame value={INTERIOR_DOCUMENT} />);
         const editor = page.locator(EDITABLE);
-        await placeInteriorCaret(editor);
+        await placeInteriorCaret(page, editor);
         const addLink = page.getByRole('button', { name: ADD_LINK_LABEL, exact: true });
         await addLink.focus();
         await addLink.press(key);
@@ -249,7 +280,7 @@ test('the modal link shortcut focuses the destination and saves the selected tex
 test('the modal link form inserts the typed link at the saved interior caret', async ({ mount, page }) => {
     await mount(<LinkInDialogFrame value={INTERIOR_DOCUMENT} />);
     const editor = page.locator(EDITABLE);
-    await placeInteriorCaret(editor);
+    await placeInteriorCaret(page, editor);
     const addLink = page.getByRole('button', { name: ADD_LINK_LABEL, exact: true });
     await addLink.focus();
     await addLink.press('Enter');
@@ -284,8 +315,10 @@ test('the non-modal link form keeps its initial focus and keyboard traversal', a
     await mount(<LinkInDialogFrame value={PLAIN_DOCUMENT} modal={false} />);
     const editor = page.locator(EDITABLE);
     await editor.focus();
-    await editor.press('ControlOrMeta+a');
-    await editor.press('ArrowRight');
+    await moveCaret(page, async () => {
+        await editor.press('ControlOrMeta+a');
+        await editor.press('ArrowRight');
+    });
     const addLink = page.getByRole('button', { name: ADD_LINK_LABEL, exact: true });
     await addLink.focus();
     await addLink.press('Enter');
