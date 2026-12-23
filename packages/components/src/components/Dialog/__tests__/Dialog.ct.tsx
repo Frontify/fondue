@@ -1109,7 +1109,7 @@ test('should render focus ring when tabbing out of an iframe in a dialog opened 
     await mount(
         <DialogMountedOnClick>
             <TextInput aria-label="Title" data-test-id={TEXT_INPUT_TEST_ID_1} />
-            <iframe title="Embedded page" sandbox="allow-same-origin" srcDoc="<input aria-label='Embedded field'>" />
+            <iframe title="Embedded page" sandbox="" srcDoc="<input aria-label='Embedded field'>" />
             <TextInput aria-label={FIELD_LABEL} data-test-id={TEXT_INPUT_TEST_ID_2} />
         </DialogMountedOnClick>,
     );
@@ -1118,7 +1118,7 @@ test('should render focus ring when tabbing out of an iframe in a dialog opened 
     await page.getByRole('button', { name: OPEN_DIALOG_TEXT }).click();
     await expect(page.getByTestId(TEXT_INPUT_TEST_ID_1).locator('input')).toBeFocused();
     await embeddedField.click();
-    await expect(embeddedField).toBeFocused();
+    await expect(page.getByTitle('Embedded page')).toBeFocused();
     await page.keyboard.press('Tab');
 
     await expect(page.getByRole('textbox', { name: FIELD_LABEL })).toBeFocused();
