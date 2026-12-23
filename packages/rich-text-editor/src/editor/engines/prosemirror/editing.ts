@@ -18,6 +18,7 @@ import {
 import { createControlApi } from './control/controlApi';
 import { createHostRecord, hostDocAction, recordAgreed, recordEcho, recordHandOver, recordReport } from './hostRecord';
 import { keystrokePipeline } from './input/keystrokes';
+import { pendingSelectionPlugin } from './input/pendingSelection';
 import { soleBlockPlugin } from './input/soleBlock';
 import { rootExtrasOf, toEngineDocument, toRteDocument, withoutDrafts } from './schema/documentConversion';
 import { copiedExtrasPlugin } from './schema/extraAttributes';
@@ -146,6 +147,7 @@ const mount = ({
         state: EditorState.create({
             doc: toEngineDocument(initialDoc, schema),
             plugins: [
+                pendingSelectionPlugin(),
                 ...keystrokePipeline(registry, schema, api),
                 copiedExtrasPlugin(),
                 soleBlockPlugin(),
