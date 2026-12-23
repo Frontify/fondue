@@ -6,7 +6,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 
 import { type EditProps } from '#/core';
 import { useTranslate } from '#/ui/translation';
 
-import { isSafeHref } from '../../shared/helpers/href';
+import { isSafeLinkHref } from '../../shared/helpers/href';
 import { isButtonLink, linkClassName } from '../helpers/appearance';
 import { type LinkSearch } from '../helpers/destination';
 import { NEW_TAB_REL, NEW_TAB_TARGET } from '../helpers/newTab';
@@ -119,7 +119,7 @@ export const LinkEditor = ({
     };
 
     let href: string | undefined;
-    if (isSafeHref(value.href)) {
+    if (isSafeLinkHref(value.href)) {
         href = value.href;
     }
 

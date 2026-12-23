@@ -2,7 +2,7 @@
 
 import { decodeHTMLAttribute, escapeUTF8 } from 'entities';
 
-import { type LinkAppearance, type LinkValue } from './types';
+import { LINK_SCHEMES, type LinkAppearance, type LinkValue, startsWithHostAndPort } from './types';
 import { LEGACY_CHOSEN_LINK_KEY, LEGACY_TARGET_KEY, LEGACY_URL_KEY } from './vocabulary';
 
 const NEW_TAB_TARGET = '_blank';
@@ -11,8 +11,8 @@ const NEW_TAB_TARGETS = new Set<string>([NEW_TAB_TARGET, '_new']);
 // A browsing-context name or keyword; legacy serializers print a stored target raw, so nothing else is kept.
 const TARGET_NAME_PATTERN = /^[\w-]{1,64}$/;
 const MAX_HREF_LENGTH = 2048;
-const ALLOWED_SCHEMES = new Set<string>(['http', 'https', 'mailto', 'tel']);
-const CREDENTIAL_SCHEMES = new Set<string>(['http', 'https']);
+// Their `@` names who is addressed, not a login, so they may carry one.
+const ADDRESSEE_SCHEMES = new Set<string>(['mailto', 'tel']);
 const SCHEME_PATTERN = /^([^/?#:]*):/;
 const NETWORK_PATH_PATTERN = /^[/\\]{2,}([^/\\?#]*)/;
 const AUTHORITY_PATTERN = /^[^:]*:[/\\]*([^/\\?#]*)/;
@@ -187,24 +187,28 @@ const hasSafeTarget = (href: string): boolean => {
         return false;
     }
 
+    if (startsWithHostAndPort(reference)) {
+        return true;
+    }
+
     const scheme = readScheme(reference);
     if (scheme === null) {
         // Browsers read two or more slashes of either kind as a network path, which can carry credentials too.
         return isCredentialFree(NETWORK_PATH_PATTERN.exec(reference));
     }
 
-    if (!ALLOWED_SCHEMES.has(scheme)) {
+    if (!LINK_SCHEMES.has(scheme)) {
         return false;
     }
 
-    if (CREDENTIAL_SCHEMES.has(scheme)) {
-        return isCredentialFree(AUTHORITY_PATTERN.exec(reference));
+    if (ADDRESSEE_SCHEMES.has(scheme)) {
+        return true;
     }
 
-    return true;
+    return isCredentialFree(AUTHORITY_PATTERN.exec(reference));
 };
 
-/** Accepts a non-empty relative reference or an http, https, mailto or tel link without credentials, both as stored and as an HTML attribute decodes it; the stored value has no control characters, `"`, `<` or `>`, and its decoded form has no control character. */
+/** Accepts a non-empty relative reference, a host with a port, or a link of a listed scheme without credentials, both as stored and as an HTML attribute decodes it; the stored value has no control characters, `"`, `<` or `>`, and its decoded form has no control character. */
 export const isSafeHref = (href: unknown): href is string => {
     if (typeof href !== 'string' || !hasSafeCharacters(href)) {
         return false;

@@ -1,8 +1,8 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { ESCAPED_ENTITY_START, MARKDOWN_ENTITY_START } from '#/core';
+import { ESCAPED_ENTITY_START, LINK_SCHEMES, MARKDOWN_ENTITY_START, startsWithHostAndPort } from '#/core';
 
-/** The schemes a link may use. Everything else — `javascript:`, `data:` — never becomes one. */
+/** The web, mail and phone schemes that `isSafeHref` accepts and typed addresses may use. */
 const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 
 /**
@@ -40,18 +40,38 @@ export const schemeOf = (href: string): string | null => {
     return /^([a-z][a-z\d+.-]*:)/i.exec(compact)?.[1]?.toLowerCase() ?? null;
 };
 
+const isWellFormedHref = (href: unknown): href is string => {
+    return typeof href === 'string' && href.length <= MAX_HREF_LENGTH && !CONTROL_CHARACTER.test(href);
+};
+
 /**
- * Whether an href may reach markup: a web, mail or phone link, or a relative
- * one. Applied to pasted and stored links alike, so `javascript:` is never
- * clickable — and to anything a stored document holds, so a value that is not
- * a string at all is not one either.
+ * Whether an href is a web, mail or phone link, or a relative one, so `javascript:` is never accepted. A value that is
+ * not a string is refused too, since a stored document may hold one.
  */
 export const isSafeHref = (href: unknown): href is string => {
-    if (typeof href !== 'string' || href.length > MAX_HREF_LENGTH || CONTROL_CHARACTER.test(href)) {
+    if (!isWellFormedHref(href)) {
         return false;
     }
+
     const scheme = schemeOf(href);
+
     return scheme === null || SAFE_SCHEMES.has(scheme);
+};
+
+/**
+ * What isSafeHref accepts, plus a host with a port and no scheme, and the link schemes in LINK_SCHEMES such as `ftp:`.
+ */
+export const isSafeLinkHref = (href: unknown): href is string => {
+    if (!isWellFormedHref(href)) {
+        return false;
+    }
+
+    const scheme = schemeOf(href);
+    if (scheme === null || startsWithHostAndPort(href.trim())) {
+        return true;
+    }
+
+    return LINK_SCHEMES.has(scheme.slice(0, -1));
 };
 
 /** What makes a Markdown link destination need `<…>` around it. */

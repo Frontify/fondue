@@ -23,6 +23,10 @@ describe('the mention inline', () => {
         expect(mentionFor('javascript:alert(1)')?.toHtml(JANE).attrs?.href).toBeUndefined();
     });
 
+    it('leaves out an ftp target, which only a link takes', () => {
+        expect(mentionFor('ftp://x.example')?.toHtml(JANE).attrs?.href).toBeUndefined();
+    });
+
     it('is text, not a link, with nowhere to link to', () => {
         const spec = mentionFor()?.toHtml(ALL);
         expect(spec?.tag).toBe('span');

@@ -259,6 +259,24 @@ describe('isSafeHref with hostile input', () => {
         expect(isSafeHref('//cdn.test/a')).toBe(true);
     });
 
+    it('should read a dotted name as a host only when a port follows', () => {
+        expect(isSafeHref('com.vendor.app:open')).toBe(false);
+        expect(isSafeHref('com.vendor.app:1x')).toBe(false);
+        expect(isSafeHref('com.vendor.app:123456')).toBe(false);
+        expect(isSafeHref('com.vendor.app:')).toBe(false);
+
+        expect(isSafeHref('com.vendor.app:12345')).toBe(true);
+        expect(isSafeHref('com.vendor.app:1#top')).toBe(true);
+    });
+
+    it('should read an underscore in a host label as a host with a port', () => {
+        expect(isSafeHref('my_app.example.com:8080/x')).toBe(true);
+
+        expect(isSafeHref('javascript:0/x')).toBe(false);
+        expect(isSafeHref('my_app:8080')).toBe(false);
+        expect(isSafeHref('example.my_tld:8080')).toBe(false);
+    });
+
     it('should read an address after the spaces around it', () => {
         expect(isSafeHref(' https://ok.test ')).toBe(true);
         expect(isSafeHref(' //user@evil.test')).toBe(false);
@@ -275,6 +293,42 @@ describe('isSafeHref with hostile input', () => {
         expect(isSafeHref('https://x.test/?q=&quot;a&quot;')).toBe(true);
         expect(isSafeHref('https://x.test/?q="a"')).toBe(false);
         expect(isSafeHref('&#106;avascript:alert(1)')).toBe(false);
+    });
+
+    it('should keep the listed schemes and a host with a port, as stored and as decoded', () => {
+        expect(isSafeHref('ftp://files.example.com/a.zip')).toBe(true);
+        expect(isSafeHref('sms:+41445520222')).toBe(true);
+        expect(isSafeHref('slack://channel?team=T0&id=C0')).toBe(true);
+        expect(isSafeHref('msteams://teams.microsoft.com/l/chat/0/0?users=ana@example.com')).toBe(true);
+        expect(isSafeHref('whatsapp://send?text=hi')).toBe(true);
+        expect(isSafeHref('zoommtg://zoom.us/join?confno=1')).toBe(true);
+        expect(isSafeHref('example.com:8080/page')).toBe(true);
+        expect(isSafeHref('[::1]:8080/')).toBe(true);
+    });
+
+    it('should refuse credentials in a listed scheme, and a scheme that is not listed', () => {
+        expect(isSafeHref('ftp://user:secret@files.example.com')).toBe(false);
+        expect(isSafeHref('slack://user@host')).toBe(false);
+        expect(isSafeHref('user@example.com:8080')).toBe(false);
+        expect(isSafeHref('example.com:8080@evil.test')).toBe(false);
+        expect(isSafeHref('unknown:thing')).toBe(false);
+        expect(isSafeHref('file:///etc/passwd')).toBe(false);
+    });
+
+    it('should refuse a login in every listed scheme except mailto and tel', () => {
+        for (const scheme of ['http', 'https', 'ftp', 'sms', 'slack', 'msteams', 'whatsapp', 'zoommtg']) {
+            expect(isSafeHref(`${scheme}://user@host`)).toBe(false);
+        }
+
+        expect(isSafeHref('sms:jane@icloud.com')).toBe(false);
+    });
+
+    it('should refuse a script address, including one disguised by entities or a tab', () => {
+        expect(isSafeHref('javascript:0/alert(1)')).toBe(false);
+        expect(isSafeHref('javascript&colon;0')).toBe(false);
+        expect(isSafeHref('java&Tab;script:1')).toBe(false);
+        expect(isSafeHref('data:text/html,x')).toBe(false);
+        expect(isSafeHref('vbscript:x')).toBe(false);
     });
 });
 

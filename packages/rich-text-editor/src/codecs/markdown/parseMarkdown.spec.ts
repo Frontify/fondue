@@ -152,9 +152,16 @@ describe('parseMarkdown links', () => {
     });
 
     it('reads a link to a scheme the link plugin does not allow as its text without the link', () => {
-        expect(parseMarkdown('[x](ftp://example.com)', OPTIONS)).toEqual({
+        expect(parseMarkdown('[x](irc://example.com)', OPTIONS)).toEqual({
             version: 1,
             blocks: [{ type: 'paragraph', children: [{ text: 'x' }] }],
+        });
+    });
+
+    it('reads a link to a listed scheme as a link', () => {
+        expect(parseMarkdown('[x](ftp://example.com)', OPTIONS)).toEqual({
+            version: 1,
+            blocks: [{ type: 'paragraph', children: [{ text: 'x', link: { href: 'ftp://example.com' } }] }],
         });
     });
 
@@ -183,6 +190,10 @@ describe('parseMarkdown autolinks', () => {
 
     it('reads an address with a scheme as a link', () => {
         expect(parseMarkdown('https://x.com', OPTIONS)).toEqual(linkOf('https://x.com', 'https://x.com'));
+    });
+
+    it('reads an address with a listed scheme in angle brackets as a link', () => {
+        expect(parseMarkdown('<ftp://example.com>', OPTIONS)).toEqual(linkOf('ftp://example.com', 'ftp://example.com'));
     });
 
     it('reads an address starting with www as a link to https', () => {
