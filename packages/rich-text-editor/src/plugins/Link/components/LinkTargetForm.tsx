@@ -65,7 +65,7 @@ type FormMode = {
 
 /** Keeps an address the author did not change as stored, since `toHref` would refuse or rewrite it. */
 const readSavedHref = (typed: string, stored: unknown): string | null => {
-    if (typed !== '' && typed === stored && isSafeLinkHref(typed)) {
+    if (typed.trim() !== '' && typed === stored && isSafeLinkHref(typed)) {
         return typed;
     }
 

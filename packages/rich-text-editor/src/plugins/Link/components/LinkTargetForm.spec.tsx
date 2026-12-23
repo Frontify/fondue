@@ -192,6 +192,15 @@ describe('the link target form', () => {
         expect(onSave).not.toHaveBeenCalled();
     });
 
+    it('refuses a stored address made of spaces, which is not an address', () => {
+        const { save, alert, onSave } = mountForm({ kind: 'edit' }, { initial: { href: '  ' } });
+
+        save();
+
+        expect(alert()).toBe('Enter where the link goes.');
+        expect(onSave).not.toHaveBeenCalled();
+    });
+
     it('saves with the address typed and no text when it has no Text field', () => {
         const { container, type, save, onSave } = mountForm();
         type('example.com');
