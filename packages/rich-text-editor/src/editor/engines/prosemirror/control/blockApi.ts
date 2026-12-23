@@ -231,35 +231,42 @@ const dropLeafTextStyles = (transaction: Transaction, { ranges }: Selection): vo
     }
 };
 
-/** The one transaction `setType` would dispatch, or null when it would change nothing. */
-const setTypeTransaction = (
-    state: EditorState,
-    registry: PluginRegistry,
-    schema: Schema,
-    nodeType: PmNodeType,
-    value?: Record<string, unknown>,
-): Transaction | null => {
-    // Unless their items take the new type in place, the blocks leave their lists
-    // first. Everything is one transaction: one undo restores the list.
-    const combined = state.tr;
-    let current = state;
-    let lifts: Transaction[] = [];
-    if (!setsInPlaceInItems({ state, registry, schema, nodeType })) {
-        lifts = liftOutOfLists(current, registry, schema);
+type SetTypeTransactionOptions = SetsInPlaceOptions & {
+    value: Record<string, unknown> | undefined;
+    leaveLists: boolean;
+};
+
+/** The lifts that take the blocks out of their lists; none when their items take the new type in place. */
+const liftsBeforeSetType = (options: SetTypeTransactionOptions): Transaction[] => {
+    const { state, registry, schema, leaveLists } = options;
+    if (!leaveLists && setsInPlaceInItems(options)) {
+        return [];
     }
 
-    for (const lift of lifts) {
-        for (const step of lift.steps) {
-            combined.step(step);
-        }
+    return liftOutOfLists(state, registry, schema);
+};
+
+const appendSteps = (combined: Transaction, { steps }: Transaction): void => {
+    for (const step of steps) {
+        combined.step(step);
+    }
+};
+
+/** The one transaction `setType` would dispatch, or null when it would change nothing. */
+const setTypeTransaction = (options: SetTypeTransactionOptions): Transaction | null => {
+    const { state, registry, schema, nodeType, value } = options;
+    // Everything is one transaction: one undo restores the list.
+    const combined = state.tr;
+    let current = state;
+
+    for (const lift of liftsBeforeSetType(options)) {
+        appendSteps(combined, lift);
         current = current.apply(lift);
     }
 
     if (isCodeType(nodeType)) {
         const written = withInlinesAsText(current, registry, nodeType);
-        for (const step of written.steps) {
-            combined.step(step);
-        }
+        appendSteps(combined, written);
         current = current.apply(written);
     }
 
@@ -271,9 +278,7 @@ const setTypeTransaction = (
         for (const { $from, $to } of current.selection.ranges) {
             typed.setBlockType($from.pos, $to.pos, nodeType, keepCarriedAttrs(registry, nodeType, value));
         }
-        for (const step of typed.steps) {
-            combined.step(step);
-        }
+        appendSteps(combined, typed);
     }
 
     // Legacy draws a stored leaf style in an item, so it would undo the chosen type on the next read, now or once the block is in a list.
@@ -334,14 +339,21 @@ export const createBlockApi = (
     dispatch: Dispatch,
 ): EditorControlApi['blocks'] => {
     return {
-        setType(type, value) {
+        setType(type, value, { leaveLists = false } = {}) {
             const nodeType = schema.nodes[type];
             if (!nodeType) {
                 warnUnknownType('blocks.setType', type);
                 return;
             }
             const view = getView();
-            const transaction = setTypeTransaction(view.state, registry, schema, nodeType, value);
+            const transaction = setTypeTransaction({
+                state: view.state,
+                registry,
+                schema,
+                nodeType,
+                value,
+                leaveLists,
+            });
 
             if (transaction !== null) {
                 dispatch(transaction.scrollIntoView());
@@ -356,7 +368,10 @@ export const createBlockApi = (
                 return false;
             }
 
-            return setTypeTransaction(getView().state, registry, schema, nodeType, value) !== null;
+            const { state } = getView();
+            const transaction = setTypeTransaction({ state, registry, schema, nodeType, value, leaveLists: false });
+
+            return transaction !== null;
         },
         split() {
             const view = getView();

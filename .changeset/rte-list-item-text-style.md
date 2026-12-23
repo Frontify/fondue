@@ -5,6 +5,7 @@
 feat(RichTextEditor): a list or check item can carry a text style. `withLegacyRichTextLimits` fits the editor to what the legacy format holds: it limits what legacy cannot hold and allows a text style on a list or check item, only when a text style plugin is present. Default editors and renderers are unchanged.
 
 - Inside such an editor, choosing a text style on a list or check item styles that item in place. "Text" takes the style off a styled item in place, and takes a plain item out of its list. Either choice also drops the style the block's text stored in the legacy format, so the choice survives a save. Outside such an editor, the item leaves the list.
+- `api.blocks.setType` takes a third argument, `{ leaveLists: true }`, that takes the blocks out of their lists even where their items can hold the type. Reset formatting uses it.
 - Turning a heading into a list keeps the heading inside the item. So does typing `# ` (up to `#### `) in an item, and a heading inside a list item in pasted HTML or parsed Markdown.
 - Enter at the end of a styled item starts the next item in the same style. Enter at the start puts a plain empty item above.
 - The legacy reader draws an item's text style as a text style block. It returns `exact` when all of an item's text shares one text style name, or when an item without text has it on its empty text nodes, and `requires-review` (code `list-item-style`) only for mixed styles, `quote`, or other names the format does not have.

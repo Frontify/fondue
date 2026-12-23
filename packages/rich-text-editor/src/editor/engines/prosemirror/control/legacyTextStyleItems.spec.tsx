@@ -8,7 +8,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { PARAGRAPH, type RteBlockNode, type RteInlineNode } from '#/core';
+import { PARAGRAPH, type RteBlockNode, type RteInlineNode, type ToolbarItemProps } from '#/core';
 import { withLegacyRichTextLimits } from '#/withLegacyRichTextLimits';
 
 import { destroyEditors, editorWith, paragraph, shipped, text } from '../testing/testEditor';
@@ -166,7 +166,16 @@ const pressReset = (editor: ReturnType<typeof editorWith>): void => {
     const container = window.document.createElement('div');
     window.document.body.append(container);
     const root = createRoot(container);
-    act(() => root.render(<Button api={editor.api} label={RESET_LABEL} />));
+    const props: ToolbarItemProps = {
+        api: editor.api,
+        label: RESET_LABEL,
+        selection: editor.api.selection.get(),
+        selectedNode: null,
+        isActive: false,
+        toggle: () => {},
+        openEditor: () => {},
+    };
+    act(() => root.render(<Button {...props} />));
 
     act(() => container.querySelector<HTMLButtonElement>(`button[aria-label="${RESET_LABEL}"]`)?.click());
 

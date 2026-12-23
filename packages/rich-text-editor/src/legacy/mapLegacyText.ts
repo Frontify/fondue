@@ -359,36 +359,15 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
     return [...entries, ...readUnknownProperties(leaf, new Set(acceptedKeys), options)];
 };
 
-/**
- * The text style every visible text leaf of an item run shares, when it is a text style name; a run with none takes the
- * style its whitespace leaves share, and else its empty ones. Undefined for mixed, unknown or unreadable leaves.
- *
- * @param impliedStyle - the style of a leaf that stores none, and of a run without leaves
- */
-export const readUniformItemStyle = (
-    nodes: readonly LegacyNode[],
-    impliedStyle: string | undefined,
-): TextStyleName | undefined => {
-    const visibleStyles = new Set<unknown>();
-    const blankStyles = new Set<unknown>();
-    const emptyStyles = new Set<unknown>();
+/** The text leaves an item run draws on its own line; undefined when it holds a block or a value that is no node. */
+const collectItemLeaves = (nodes: readonly LegacyNode[]): LegacyText[] | undefined => {
+    const leaves: LegacyText[] = [];
     const pending: LegacyNode[] = [...nodes];
 
     while (pending.length > 0) {
         const node = pending.pop()!;
         if (isLegacyText(node)) {
-            let leafStyle = node[LEGACY_TEXT_STYLE_KEY];
-            if (leafStyle === undefined) {
-                leafStyle = impliedStyle;
-            }
-
-            if (node.text === '') {
-                emptyStyles.add(leafStyle);
-            } else if (isBlank(node.text)) {
-                blankStyles.add(leafStyle);
-            } else {
-                visibleStyles.add(leafStyle);
-            }
+            leaves.push(node);
             continue;
         }
 
@@ -410,10 +389,55 @@ export const readUniformItemStyle = (
         pending.push(...children);
     }
 
-    const groups = [visibleStyles, blankStyles, emptyStyles];
-    const textStyles = groups.find((group) => group.size > 0) ?? new Set([impliedStyle]);
-    const [style] = textStyles;
-    if (textStyles.size !== 1 || typeof style !== 'string' || !isTextStyleName(style)) {
+    return leaves;
+};
+
+/** The leaves that decide an item's style: those with visible text, else those with whitespace, else the empty ones. */
+const readDecidingLeaves = (leaves: LegacyText[]): LegacyText[] => {
+    const visible = leaves.filter((leaf) => !isBlank(leaf.text));
+    if (visible.length > 0) {
+        return visible;
+    }
+
+    const whitespace = leaves.filter((leaf) => leaf.text !== '');
+    if (whitespace.length > 0) {
+        return whitespace;
+    }
+
+    return leaves;
+};
+
+/**
+ * The text style the deciding leaves of an item run share, when it is a text style name. Undefined for mixed, unknown
+ * or unreadable leaves.
+ *
+ * @param impliedStyle - the style of a leaf that stores none, and of a run without leaves
+ */
+export const readUniformItemStyle = (
+    nodes: readonly LegacyNode[],
+    impliedStyle: string | undefined,
+): TextStyleName | undefined => {
+    const leaves = collectItemLeaves(nodes);
+    if (leaves === undefined) {
+        return undefined;
+    }
+
+    const styles = new Set<unknown>();
+    for (const leaf of readDecidingLeaves(leaves)) {
+        let style = leaf[LEGACY_TEXT_STYLE_KEY];
+        if (style === undefined) {
+            style = impliedStyle;
+        }
+
+        styles.add(style);
+    }
+
+    if (leaves.length === 0) {
+        styles.add(impliedStyle);
+    }
+
+    const [style] = styles;
+    if (styles.size !== 1 || typeof style !== 'string' || !isTextStyleName(style)) {
         return undefined;
     }
 
