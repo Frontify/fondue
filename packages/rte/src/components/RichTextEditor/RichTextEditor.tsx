@@ -83,7 +83,7 @@ export const RichTextEditor = ({
     }, [onBlur, localValue]);
 
     const onKeyDownHandler = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (event.code !== 'Tab') {
+        if (event.key !== 'Tab') {
             return;
         }
         const floatingToolbar = event.shiftKey

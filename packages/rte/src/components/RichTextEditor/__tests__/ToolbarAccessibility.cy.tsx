@@ -301,6 +301,58 @@ describe('Toolbar accessibility', () => {
         cy.get(TEXT_STYLE_TRIGGER).should('have.focus');
     });
 
+    it('opens the text style menu on the last option with ArrowUp', () => {
+        cy.mount(
+            <RichTextEditor
+                position={Position.TOP}
+                toolbarWidth={800}
+                plugins={textStylePlugins()}
+                value={twoParagraphs}
+            />,
+        );
+
+        paragraph('first').click();
+        cy.get(TEXT_STYLE_TRIGGER).focus();
+        cy.realPress('ArrowUp');
+
+        cy.get(TEXT_STYLE_OPTION).last().should('have.focus');
+    });
+
+    it('moves to the last option with ArrowUp when the menu itself has focus', () => {
+        cy.mount(
+            <RichTextEditor
+                position={Position.TOP}
+                toolbarWidth={800}
+                plugins={textStylePlugins()}
+                value={twoParagraphs}
+            />,
+        );
+
+        paragraph('first').click();
+        cy.get(TEXT_STYLE_TRIGGER).click();
+        cy.get(TEXT_STYLE_MENU).focus();
+        cy.realPress('ArrowUp');
+
+        cy.get(TEXT_STYLE_OPTION).last().should('have.focus');
+    });
+
+    it('moves focus into the text style menu when opened with Space', () => {
+        cy.mount(
+            <RichTextEditor
+                position={Position.TOP}
+                toolbarWidth={800}
+                plugins={textStylePlugins()}
+                value={twoParagraphs}
+            />,
+        );
+
+        paragraph('first').click();
+        cy.get(TEXT_STYLE_TRIGGER).focus();
+        cy.realPress('Space');
+
+        cy.focused().should('have.attr', 'role', 'menuitemradio');
+    });
+
     it('tabs from the editor into the floating toolbar and on to the next element', () => {
         cy.mount(
             <>

@@ -26,16 +26,19 @@ export const TextStyleDropdown = ({ editorId, textStyles = [] }: TextStyleDropdo
     } = useTextStyleDropdown<HTMLButtonElement, HTMLDivElement>(editorId);
     const menuId = useId();
     // A pointer leaves focus in the editor. The keyboard has to enter the menu to reach its items.
-    const shouldFocusMenuRef = useRef(false);
+    const menuFocusRef = useRef<'checked' | 'last' | null>(null);
 
     useEffect(() => {
-        if (!isOpen || !dropdownElement || !shouldFocusMenuRef.current) {
+        const menuFocus = menuFocusRef.current;
+        if (!isOpen || !dropdownElement || !menuFocus) {
             return;
         }
-        shouldFocusMenuRef.current = false;
+        menuFocusRef.current = null;
+        const items = Array.from(dropdownElement.querySelectorAll<HTMLElement>(MENU_ITEM));
         const item =
-            dropdownElement.querySelector<HTMLElement>(`${MENU_ITEM}[aria-checked=true]`) ??
-            dropdownElement.querySelector<HTMLElement>(MENU_ITEM);
+            menuFocus === 'last'
+                ? items.at(-1)
+                : (items.find((element) => element.getAttribute('aria-checked') === 'true') ?? items[0]);
         item?.focus({ preventScroll: true });
     }, [isOpen, dropdownElement]);
 
@@ -50,7 +53,7 @@ export const TextStyleDropdown = ({ editorId, textStyles = [] }: TextStyleDropdo
         const index = items.indexOf(document.activeElement as HTMLElement);
         const targets: Record<string, HTMLElement | undefined> = {
             ArrowDown: items[(index + 1) % items.length],
-            ArrowUp: items[(index - 1 + items.length) % items.length],
+            ArrowUp: index === -1 ? items.at(-1) : items[(index - 1 + items.length) % items.length],
             Home: items[0],
             End: items.at(-1),
         };
@@ -77,13 +80,22 @@ export const TextStyleDropdown = ({ editorId, textStyles = [] }: TextStyleDropdo
                 open={isOpen}
                 menuId={menuId}
                 onClick={(event) => {
-                    shouldFocusMenuRef.current = !isOpen && event.detail === 0;
+                    if (isOpen) {
+                        menuFocusRef.current = null;
+                    } else if (event.detail === 0) {
+                        menuFocusRef.current ??= 'checked';
+                    }
                     toggle();
                 }}
                 onKeyDown={(event) => {
-                    if (event.key === 'ArrowDown' && !isOpen) {
+                    if (isOpen) {
+                        return;
+                    }
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        menuFocusRef.current = 'checked';
+                    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                         event.preventDefault();
-                        shouldFocusMenuRef.current = true;
+                        menuFocusRef.current = event.key === 'ArrowUp' ? 'last' : 'checked';
                         toggle();
                     }
                 }}

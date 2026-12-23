@@ -3,7 +3,7 @@
 import { useEditorRef } from '@udecode/plate-core';
 import { type FloatingToolbarState, useFloatingToolbar, useFloatingToolbarState } from '@udecode/plate-floating';
 import { PortalBody, useComposedRef } from '@udecode/react-utils';
-import { toDOMNode } from '@udecode/slate-react';
+import { focusEditor, toDOMNode } from '@udecode/slate-react';
 import { type KeyboardEvent, type ReactNode, forwardRef } from 'react';
 
 import { focusElementNextTo } from '@components/RichTextEditor/helpers/focusElementNextTo';
@@ -44,7 +44,7 @@ export const FloatingToolbar = forwardRef<
         }
         event.preventDefault();
         if (event.shiftKey) {
-            editable.focus();
+            focusEditor(editor);
         } else {
             focusElementNextTo(editable, true, event.currentTarget);
         }
