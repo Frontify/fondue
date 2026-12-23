@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Dropdown } from '#/index';
 
@@ -31,8 +31,39 @@ export const PlainStringState = () => {
 };
 
 export const ValueOutsideHandlerUnion = () => (
-    // @ts-expect-error - value "month" is outside the handler's union
-    <Dropdown.RadioGroup value="month" onValueChange={(value: Period) => console.log(value)}>
+    <Dropdown.RadioGroup
+        // @ts-expect-error - value "month" is outside the handler's union
+        value="month"
+        onValueChange={(value: Period) => console.log(value)}
+    >
         <Dropdown.RadioItem value="day">Day</Dropdown.RadioItem>
     </Dropdown.RadioGroup>
 );
+
+export const RefAndKey = () => {
+    const groupRef = useRef<HTMLDivElement>(null);
+    return (
+        <Dropdown.RadioGroup
+            key="period"
+            ref={groupRef}
+            value="day"
+            onValueChange={(value: Period) => console.log(value)}
+        >
+            <Dropdown.RadioItem value="day">Day</Dropdown.RadioItem>
+        </Dropdown.RadioGroup>
+    );
+};
+
+export const WrongRefElement = () => {
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    return (
+        <Dropdown.RadioGroup
+            // @ts-expect-error - a button ref cannot be attached to a menu group
+            ref={buttonRef}
+            value="day"
+            onValueChange={(value: Period) => console.log(value)}
+        >
+            <Dropdown.RadioItem value="day">Day</Dropdown.RadioItem>
+        </Dropdown.RadioGroup>
+    );
+};

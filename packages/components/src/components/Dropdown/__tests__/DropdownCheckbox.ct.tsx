@@ -28,7 +28,9 @@ const renderOpenCheckboxMenu = (checked: boolean) => (
 );
 
 test('should give checkbox items the menuitemcheckbox role with aria-checked set by state', async ({ mount, page }) => {
-    await mount(<DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} />);
+    await mount(
+        <DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} onDisabledCheckedChange={sinon.spy()} />,
+    );
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId(DROPDOWN_CONTENT_TEST_ID)).toBeVisible();
@@ -44,7 +46,9 @@ test('should give checkbox items the menuitemcheckbox role with aria-checked set
 });
 
 test('should show the check mark only while the item is checked', async ({ mount, page }) => {
-    await mount(<DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} />);
+    await mount(
+        <DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} onDisabledCheckedChange={sinon.spy()} />,
+    );
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
     const itemOne = page.getByRole('menuitemcheckbox', { name: 'Item 1', exact: true });
@@ -64,7 +68,13 @@ test('should call onCheckedChange with false and close the menu when a checked i
     page,
 }) => {
     const onCheckedChange = sinon.spy();
-    await mount(<DropdownCheckboxFixture initialChecked onCheckedChange={onCheckedChange} />);
+    await mount(
+        <DropdownCheckboxFixture
+            initialChecked
+            onCheckedChange={onCheckedChange}
+            onDisabledCheckedChange={sinon.spy()}
+        />,
+    );
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
     await page.getByRole('menuitemcheckbox', { name: 'Item 1', exact: true }).click();
@@ -77,7 +87,13 @@ test('should call onCheckedChange with true and close the menu when an unchecked
     page,
 }) => {
     const onCheckedChange = sinon.spy();
-    await mount(<DropdownCheckboxFixture initialChecked={false} onCheckedChange={onCheckedChange} />);
+    await mount(
+        <DropdownCheckboxFixture
+            initialChecked={false}
+            onCheckedChange={onCheckedChange}
+            onDisabledCheckedChange={sinon.spy()}
+        />,
+    );
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
     await page.getByRole('menuitemcheckbox', { name: 'Item 1', exact: true }).click();
@@ -87,7 +103,13 @@ test('should call onCheckedChange with true and close the menu when an unchecked
 
 test('should toggle the focused item with Enter', async ({ mount, page }) => {
     const onCheckedChange = sinon.spy();
-    await mount(<DropdownCheckboxFixture initialChecked onCheckedChange={onCheckedChange} />);
+    await mount(
+        <DropdownCheckboxFixture
+            initialChecked
+            onCheckedChange={onCheckedChange}
+            onDisabledCheckedChange={sinon.spy()}
+        />,
+    );
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('menuitemcheckbox', { name: 'Item 1', exact: true })).toBeFocused();
@@ -98,7 +120,13 @@ test('should toggle the focused item with Enter', async ({ mount, page }) => {
 
 test('should toggle the focused item with Space', async ({ mount, page }) => {
     const onCheckedChange = sinon.spy();
-    await mount(<DropdownCheckboxFixture initialChecked={false} onCheckedChange={onCheckedChange} />);
+    await mount(
+        <DropdownCheckboxFixture
+            initialChecked={false}
+            onCheckedChange={onCheckedChange}
+            onDisabledCheckedChange={sinon.spy()}
+        />,
+    );
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('menuitemcheckbox', { name: 'Item 1', exact: true })).toBeFocused();
@@ -108,7 +136,9 @@ test('should toggle the focused item with Space', async ({ mount, page }) => {
 });
 
 test('should mark a disabled checkbox item with aria-disabled', async ({ mount, page }) => {
-    await mount(<DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} />);
+    await mount(
+        <DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} onDisabledCheckedChange={sinon.spy()} />,
+    );
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('menuitemcheckbox', { name: 'Item 3', exact: true })).toHaveAttribute(
@@ -118,7 +148,14 @@ test('should mark a disabled checkbox item with aria-disabled', async ({ mount, 
 });
 
 test('should not toggle a disabled checkbox item by pointer', async ({ mount, page }) => {
-    await mount(<DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} />);
+    const onDisabledCheckedChange = sinon.spy();
+    await mount(
+        <DropdownCheckboxFixture
+            initialChecked
+            onCheckedChange={sinon.spy()}
+            onDisabledCheckedChange={onDisabledCheckedChange}
+        />,
+    );
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
     // click() waits for aria-disabled items to become enabled, so the pointer is driven by hand
@@ -128,19 +165,51 @@ test('should not toggle a disabled checkbox item by pointer', async ({ mount, pa
     await page.mouse.up();
     await expect(page.getByTestId(DROPDOWN_CONTENT_TEST_ID)).toBeVisible();
     await expect(disabledItem).toHaveAttribute('aria-checked', 'false');
+    expect(onDisabledCheckedChange.called).toBe(false);
+});
+
+test('should not move focus to a disabled checkbox item with the arrow keys', async ({ mount, page }) => {
+    await mount(
+        <DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} onDisabledCheckedChange={sinon.spy()} />,
+    );
+    await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
+    await page.keyboard.press('Enter');
+    const itemTwo = page.getByRole('menuitemcheckbox', { name: 'Item 2', exact: true });
+    const disabledItem = page.getByRole('menuitemcheckbox', { name: 'Item 3', exact: true });
+    await page.keyboard.press('ArrowDown');
+    await expect(itemTwo).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(itemTwo).toBeFocused();
+    await expect(disabledItem).not.toBeFocused();
 });
 
 test('should show the focus ring on an item focused by the arrow keys', async ({ mount, page }) => {
-    await mount(<DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} />);
+    await mount(
+        <DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} onDisabledCheckedChange={sinon.spy()} />,
+    );
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
     const itemOne = page.getByRole('menuitemcheckbox', { name: 'Item 1', exact: true });
     const itemTwo = page.getByRole('menuitemcheckbox', { name: 'Item 2', exact: true });
     await expect(itemOne).toBeFocused();
     await expect(itemOne).toHaveAttribute('data-show-focus-ring', 'true');
+    await expect(itemOne).not.toHaveCSS('box-shadow', 'none');
     await page.keyboard.press('ArrowDown');
     await expect(itemTwo).toBeFocused();
     await expect(itemTwo).toHaveAttribute('data-show-focus-ring', 'true');
+    await expect(itemTwo).not.toHaveCSS('box-shadow', 'none');
+});
+
+test('should leave the focus ring off for an item under the pointer', async ({ mount, page }) => {
+    await mount(
+        <DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} onDisabledCheckedChange={sinon.spy()} />,
+    );
+    await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
+    await page.keyboard.press('Enter');
+    const itemTwo = page.getByRole('menuitemcheckbox', { name: 'Item 2', exact: true });
+    await itemTwo.hover();
+    await expect(itemTwo).toBeFocused();
+    await expect(itemTwo).toHaveAttribute('data-show-focus-ring', 'false');
 });
 
 test('should follow a checked value changed from outside the component', async ({ mount, page }) => {
@@ -177,7 +246,9 @@ test('should work alone in the content without a group', async ({ mount, page })
 });
 
 test('should name the checkbox group with its heading', async ({ mount, page }) => {
-    await mount(<DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} />);
+    await mount(
+        <DropdownCheckboxFixture initialChecked onCheckedChange={sinon.spy()} onDisabledCheckedChange={sinon.spy()} />,
+    );
     await page.getByTestId(DROPDOWN_TRIGGER_TEST_ID).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('group', { name: 'Group heading', exact: true })).toBeVisible();

@@ -11,9 +11,14 @@ const DROPDOWN_TRIGGER_TEST_ID = 'fondue-dropdown-trigger';
 export type DropdownCheckboxFixtureProps = {
     initialChecked: boolean;
     onCheckedChange: (checked: boolean) => void;
+    onDisabledCheckedChange: (checked: boolean) => void;
 };
 
-export const DropdownCheckboxFixture = ({ initialChecked, onCheckedChange }: DropdownCheckboxFixtureProps) => {
+export const DropdownCheckboxFixture = ({
+    initialChecked,
+    onCheckedChange,
+    onDisabledCheckedChange,
+}: DropdownCheckboxFixtureProps) => {
     const [checked, setChecked] = useState(initialChecked);
 
     const handleCheckedChange = (nextChecked: boolean) => {
@@ -34,7 +39,7 @@ export const DropdownCheckboxFixture = ({ initialChecked, onCheckedChange }: Dro
                     <Dropdown.CheckboxItem checked={false} onCheckedChange={() => {}}>
                         Item 2
                     </Dropdown.CheckboxItem>
-                    <Dropdown.CheckboxItem checked={false} disabled onCheckedChange={() => {}}>
+                    <Dropdown.CheckboxItem checked={false} disabled onCheckedChange={onDisabledCheckedChange}>
                         Item 3
                     </Dropdown.CheckboxItem>
                 </Dropdown.Group>

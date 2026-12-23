@@ -375,6 +375,9 @@ export type DropdownRadioGroupProps<TValue extends string = string> = DropdownGr
      * The value of the checked Dropdown.RadioItem.
      */
     value: TValue;
+    /**
+     * Every Dropdown.RadioItem value in the group must be a member of `TValue`, because TypeScript cannot check item values.
+     */
     onValueChange: (value: TValue) => void;
 };
 
@@ -432,7 +435,7 @@ export type DropdownCheckboxItemProps = {
     DropdownItemAriaProps;
 
 /**
- * Toggles `checked` when selected. Selecting the item closes the menu, as every menu item does.
+ * Calls `onCheckedChange` with the opposite of `checked` when selected. Selecting the item closes the menu, as every menu item does.
  */
 export const DropdownCheckboxItem = (
     {
@@ -549,7 +552,7 @@ const ForwardedRefDropdownGroup = forwardRef<HTMLDivElement, DropdownGroupProps>
 type DropdownRadioGroupComponent = {
     <TValue extends string = string>(
         props: DropdownRadioGroupProps<TValue> & { ref?: ForwardedRef<HTMLDivElement> },
-    ): ReactElement;
+    ): ReactElement | null;
     displayName: string;
 };
 
