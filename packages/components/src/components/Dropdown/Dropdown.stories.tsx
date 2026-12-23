@@ -9,9 +9,12 @@ import { Tooltip } from '../Tooltip/Tooltip';
 
 import {
     Dropdown,
+    DropdownCheckboxItem,
     DropdownContent,
     DropdownGroup,
     DropdownItem,
+    DropdownRadioGroup,
+    DropdownRadioItem,
     DropdownRoot,
     DropdownShortcut,
     DropdownSubContent,
@@ -28,6 +31,9 @@ const meta: Meta<typeof DropdownRoot> = {
         'Dropdown.Trigger': DropdownTrigger,
         'Dropdown.Content': DropdownContent,
         'Dropdown.Item': DropdownItem,
+        'Dropdown.CheckboxItem': DropdownCheckboxItem,
+        'Dropdown.RadioGroup': DropdownRadioGroup,
+        'Dropdown.RadioItem': DropdownRadioItem,
         'Dropdown.Group': DropdownGroup,
         'Dropdown.SubMenu': DropdownSubMenu,
         'Dropdown.SubTrigger': DropdownSubTrigger,
@@ -189,6 +195,67 @@ export const MultipleGroupsWithHeadings: Story = {
             </Dropdown.Content>
         </Dropdown.Root>
     ),
+};
+
+export const RadioItems: Story = {
+    render: ({ ...args }) => {
+        const [view, setView] = useState('list');
+        return (
+            <Dropdown.Root {...args}>
+                <Dropdown.Trigger>
+                    <Button>Trigger</Button>
+                </Dropdown.Trigger>
+                <Dropdown.Content>
+                    <Dropdown.RadioGroup heading="View" value={view} onValueChange={setView}>
+                        <Dropdown.RadioItem value="list">List</Dropdown.RadioItem>
+                        <Dropdown.RadioItem value="grid">Grid</Dropdown.RadioItem>
+                        <Dropdown.RadioItem value="board" disabled>
+                            Board
+                        </Dropdown.RadioItem>
+                    </Dropdown.RadioGroup>
+                </Dropdown.Content>
+            </Dropdown.Root>
+        );
+    },
+};
+
+export const CheckboxItems: Story = {
+    render: ({ ...args }) => {
+        const [showOnlySelected, setShowOnlySelected] = useState(false);
+        const [columns, setColumns] = useState({ name: true, owner: false, created: true });
+        return (
+            <Dropdown.Root {...args}>
+                <Dropdown.Trigger>
+                    <Button>Trigger</Button>
+                </Dropdown.Trigger>
+                <Dropdown.Content>
+                    <Dropdown.CheckboxItem checked={showOnlySelected} onCheckedChange={setShowOnlySelected}>
+                        Show only selected
+                    </Dropdown.CheckboxItem>
+                    <Dropdown.Group heading="Columns">
+                        <Dropdown.CheckboxItem
+                            checked={columns.name}
+                            onCheckedChange={(checked) => setColumns({ ...columns, name: checked })}
+                        >
+                            Name
+                        </Dropdown.CheckboxItem>
+                        <Dropdown.CheckboxItem
+                            checked={columns.owner}
+                            onCheckedChange={(checked) => setColumns({ ...columns, owner: checked })}
+                        >
+                            Owner
+                        </Dropdown.CheckboxItem>
+                        <Dropdown.CheckboxItem
+                            checked={columns.created}
+                            onCheckedChange={(checked) => setColumns({ ...columns, created: checked })}
+                        >
+                            Created
+                        </Dropdown.CheckboxItem>
+                    </Dropdown.Group>
+                </Dropdown.Content>
+            </Dropdown.Root>
+        );
+    },
 };
 
 export const SubMenus: Story = {

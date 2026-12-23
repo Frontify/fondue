@@ -1,13 +1,23 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { IconCaretRight } from '@frontify/fondue-icons';
+import { IconCaretRight, IconCheckMark } from '@frontify/fondue-icons';
 import * as RadixDropdown from '@radix-ui/react-dropdown-menu';
-import { Children, forwardRef, useId, useMemo, useRef, type ForwardedRef, type ReactNode } from 'react';
+import {
+    Children,
+    forwardRef,
+    useId,
+    useMemo,
+    useRef,
+    type ForwardedRef,
+    type ReactElement,
+    type ReactNode,
+} from 'react';
 
 import { type CommonAriaProps } from '#/helpers/aria';
 
 import { ThemeProvider, useFondueTheme } from '../ThemeProvider/ThemeProvider';
 
+import { useFocusRing } from './hooks/useFocusRing';
 import { useProcessedChildren } from './hooks/useProcessedChildren';
 import styles from './styles/dropdown.module.scss';
 
@@ -259,26 +269,9 @@ export const DropdownSubTrigger = (
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
     const { content } = useProcessedChildren(children);
-    const wasMouseInteracted = useRef(false);
+    const focusRingProps = useFocusRing();
     return (
-        <RadixDropdown.SubTrigger
-            className={styles.subTrigger}
-            data-show-focus-ring={wasMouseInteracted.current}
-            data-test-id={dataTestId}
-            ref={ref}
-            onMouseEnter={() => {
-                wasMouseInteracted.current = true;
-            }}
-            onFocus={(focusEvent) => {
-                if (!wasMouseInteracted.current) {
-                    focusEvent.target.dataset.showFocusRing = 'true';
-                }
-            }}
-            onBlur={(blurEvent) => {
-                blurEvent.target.dataset.showFocusRing = 'false';
-                wasMouseInteracted.current = false;
-            }}
-        >
+        <RadixDropdown.SubTrigger className={styles.subTrigger} data-test-id={dataTestId} ref={ref} {...focusRingProps}>
             {content}
             <IconCaretRight className={styles.subMenuIndicator} size={16} />
         </RadixDropdown.SubTrigger>
@@ -356,7 +349,7 @@ export const DropdownItem = (
     ref: ForwardedRef<HTMLDivElement>,
 ) => {
     const { content } = useProcessedChildren(children);
-    const wasMouseInteracted = useRef(false);
+    const focusRingProps = useFocusRing();
 
     return (
         <RadixDropdown.Item
@@ -368,19 +361,7 @@ export const DropdownItem = (
             ref={ref}
             disabled={disabled}
             asChild={asChild}
-            data-show-focus-ring={wasMouseInteracted.current}
-            onMouseEnter={() => {
-                wasMouseInteracted.current = true;
-            }}
-            onFocus={(focusEvent) => {
-                if (!wasMouseInteracted.current) {
-                    focusEvent.target.dataset.showFocusRing = 'true';
-                }
-            }}
-            onBlur={(blurEvent) => {
-                blurEvent.target.dataset.showFocusRing = 'false';
-                wasMouseInteracted.current = false;
-            }}
+            {...focusRingProps}
             {...props}
         >
             {content}
@@ -388,6 +369,147 @@ export const DropdownItem = (
     );
 };
 DropdownItem.displayName = 'Dropdown.Item';
+
+export type DropdownRadioGroupProps<TValue extends string = string> = DropdownGroupProps & {
+    /**
+     * The value of the checked Dropdown.RadioItem.
+     */
+    value: TValue;
+    /**
+     * Every Dropdown.RadioItem value in the group must be a member of `TValue`, because TypeScript cannot check item values.
+     */
+    onValueChange: (value: TValue) => void;
+};
+
+export const DropdownRadioGroup = <TValue extends string = string>(
+    {
+        children,
+        heading,
+        value,
+        onValueChange,
+        'data-test-id': dataTestId = 'fondue-dropdown-radio-group',
+    }: DropdownRadioGroupProps<TValue>,
+    ref: ForwardedRef<HTMLDivElement>,
+) => {
+    const headingId = useId();
+    const hasChildren = useMemo(() => Children.toArray(children).some((child) => child !== null), [children]);
+
+    if (!hasChildren) {
+        return null;
+    }
+
+    return (
+        <RadixDropdown.RadioGroup
+            className={styles.group}
+            data-test-id={dataTestId}
+            ref={ref}
+            value={value}
+            // Radix reports a plain string and RadioItem values stay string, so the group cannot check them against TValue
+            onValueChange={onValueChange as (value: string) => void}
+            aria-labelledby={heading ? headingId : undefined}
+        >
+            {heading ? (
+                // A group in a menu may only contain menu items, so the heading stays out of the accessibility tree and names the group instead
+                <div id={headingId} className={styles.groupHeading} aria-hidden="true">
+                    {heading}
+                </div>
+            ) : null}
+            {children}
+        </RadixDropdown.RadioGroup>
+    );
+};
+DropdownRadioGroup.displayName = 'Dropdown.RadioGroup';
+
+const DropdownCheckMark = () => (
+    <RadixDropdown.ItemIndicator asChild>
+        <div data-name="right" className={styles.slot}>
+            <IconCheckMark size={16} />
+        </div>
+    </RadixDropdown.ItemIndicator>
+);
+
+export type DropdownCheckboxItemProps = {
+    checked: boolean;
+    onCheckedChange: (checked: boolean) => void;
+} & Pick<DropdownItemProps, 'children' | 'disabled' | 'textValue' | 'data-test-id'> &
+    DropdownItemAriaProps;
+
+/**
+ * Calls `onCheckedChange` with the opposite of `checked` when selected. Selecting the item closes the menu, as every menu item does.
+ */
+export const DropdownCheckboxItem = (
+    {
+        children,
+        checked,
+        onCheckedChange,
+        disabled,
+        textValue,
+        'data-test-id': dataTestId = 'fondue-dropdown-checkbox-item',
+        ...props
+    }: DropdownCheckboxItemProps,
+    ref: ForwardedRef<HTMLDivElement>,
+) => {
+    const { content } = useProcessedChildren(children);
+    const focusRingProps = useFocusRing();
+
+    return (
+        <RadixDropdown.CheckboxItem
+            className={styles.item}
+            checked={checked}
+            onCheckedChange={onCheckedChange}
+            disabled={disabled}
+            textValue={textValue}
+            data-test-id={dataTestId}
+            ref={ref}
+            {...focusRingProps}
+            {...props}
+        >
+            {content}
+            <DropdownCheckMark />
+        </RadixDropdown.CheckboxItem>
+    );
+};
+DropdownCheckboxItem.displayName = 'Dropdown.CheckboxItem';
+
+export type DropdownRadioItemProps = {
+    /**
+     * Identifies the item within its group. The item must be used inside Dropdown.RadioGroup.
+     */
+    value: string;
+} & Pick<DropdownItemProps, 'children' | 'disabled' | 'textValue' | 'data-test-id'> &
+    DropdownItemAriaProps;
+
+export const DropdownRadioItem = (
+    {
+        children,
+        disabled,
+        textValue,
+        value,
+        'data-test-id': dataTestId = 'fondue-dropdown-radio-item',
+        ...props
+    }: DropdownRadioItemProps,
+    ref: ForwardedRef<HTMLDivElement>,
+) => {
+    const { content } = useProcessedChildren(children);
+    const focusRingProps = useFocusRing();
+
+    return (
+        <RadixDropdown.RadioItem
+            className={styles.item}
+            value={value}
+            disabled={disabled}
+            textValue={textValue}
+            data-test-id={dataTestId}
+            ref={ref}
+            {...focusRingProps}
+            {...props}
+        >
+            {content}
+            <DropdownCheckMark />
+        </RadixDropdown.RadioItem>
+    );
+};
+DropdownRadioItem.displayName = 'Dropdown.RadioItem';
 
 export type DropdownSlotProps = { children: ReactNode; name?: 'left' | 'right'; 'data-test-id'?: string };
 
@@ -427,9 +549,20 @@ DropdownShortcut.displayName = 'Dropdown.Shortcut';
 const ForwardedRefDropdownTrigger = forwardRef<HTMLButtonElement, DropdownTriggerProps>(DropdownTrigger);
 const ForwardedRefDropdownContent = forwardRef<HTMLDivElement, DropdownContentProps>(DropdownContent);
 const ForwardedRefDropdownGroup = forwardRef<HTMLDivElement, DropdownGroupProps>(DropdownGroup);
+type DropdownRadioGroupComponent = {
+    <TValue extends string = string>(
+        props: DropdownRadioGroupProps<TValue> & { ref?: ForwardedRef<HTMLDivElement> },
+    ): ReactElement | null;
+    displayName: string;
+};
+
+const ForwardedRefDropdownRadioGroup = forwardRef(DropdownRadioGroup) as DropdownRadioGroupComponent;
+ForwardedRefDropdownRadioGroup.displayName = 'Dropdown.RadioGroup';
 const ForwardedRefDropdownSubTrigger = forwardRef<HTMLDivElement, DropdownSubTriggerProps>(DropdownSubTrigger);
 const ForwardedRefDropdownSubContent = forwardRef<HTMLDivElement, DropdownSubContentProps>(DropdownSubContent);
 const ForwardedRefDropdownItem = forwardRef<HTMLDivElement, DropdownItemProps>(DropdownItem);
+const ForwardedRefDropdownCheckboxItem = forwardRef<HTMLDivElement, DropdownCheckboxItemProps>(DropdownCheckboxItem);
+const ForwardedRefDropdownRadioItem = forwardRef<HTMLDivElement, DropdownRadioItemProps>(DropdownRadioItem);
 const ForwardedRefDropdownSlot = forwardRef<HTMLDivElement, DropdownSlotProps>(DropdownSlot);
 const ForwardedRefDropdownShortcut = forwardRef<HTMLElement, DropdownShortcutProps>(DropdownShortcut);
 
@@ -442,6 +575,9 @@ export const Dropdown = {
     SubTrigger: ForwardedRefDropdownSubTrigger,
     SubContent: ForwardedRefDropdownSubContent,
     Item: ForwardedRefDropdownItem,
+    CheckboxItem: ForwardedRefDropdownCheckboxItem,
+    RadioGroup: ForwardedRefDropdownRadioGroup,
+    RadioItem: ForwardedRefDropdownRadioItem,
     Slot: ForwardedRefDropdownSlot,
     Shortcut: ForwardedRefDropdownShortcut,
 };
