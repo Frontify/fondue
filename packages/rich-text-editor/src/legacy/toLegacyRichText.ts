@@ -43,6 +43,7 @@ import {
     type OpenRichTextDocument,
     type RteDocument,
     type RteText,
+    type TextStyleName,
     type ToLegacyRichTextOptions,
     type ToLegacyRichTextResult,
 } from './types';
@@ -75,6 +76,7 @@ import {
     LEGACY_QUOTE_TYPE,
     LEGACY_SAME_LINE_TYPES,
     LEGACY_TARGET_KEY,
+    LEGACY_TEXT_STYLE_KEY,
     LEGACY_TYPE_KEY,
     LEGACY_URL_KEY,
     LEGACY_VALUE_KEY,
@@ -109,8 +111,8 @@ type NestedOptions = { path: LegacyRichTextPath; context: ToLegacyContext };
 /** Where a node kept whole is written, as the reader reads that place back. */
 type WholePosition = LegacyBlockPosition | 'inline';
 type WholeOptions = NestedOptions & { position: WholePosition };
-/** Where the inline content of a block sits: the depth of the block. */
-type InlineBlock = { depth: number };
+/** Where the inline content of a block sits: the depth of the block, and the text style a list or check item draws on its leaves. */
+type InlineBlock = { depth: number; textStyle?: TextStyleName };
 type FontColorValue = NonNullable<RteText['fontColor']>;
 type WriteCode = LegacyRichTextWriteDiagnostic['code'];
 type LostCode = Exclude<WriteCode, LegacyRichTextParityDiagnostic['code']>;
@@ -730,7 +732,37 @@ const readColorEntries = (fontColor: unknown, options: NestedOptions): PropertyE
     return [{ key: LEGACY_COLOR_KEY, value: color }];
 };
 
-const readMarkEntries = (leaf: StoredNode, options: NestedOptions): PropertyEntry[] => {
+// Legacy keeps the style of a list or check item's text on each leaf, so the leaf takes the style of its item's block.
+const readItemStyleMarks = (itemStyle: TextStyleName | undefined): PropertyEntry[] => {
+    if (itemStyle === undefined) {
+        return [];
+    }
+
+    return [{ key: LEGACY_TEXT_STYLE_KEY, value: itemStyle }];
+};
+
+const readItemStyleEntries = (leaf: StoredNode, itemStyle: TextStyleName | undefined): PropertyEntry[] => {
+    if (leaf.text === '') {
+        return [];
+    }
+
+    return readItemStyleMarks(itemStyle);
+};
+
+// An item's style replaces the text style a leaf kept, so under a style the leaf declares that key and does not copy it.
+const readLeafDeclaredKeys = (itemStyle: TextStyleName | undefined): string[] => {
+    if (itemStyle === undefined) {
+        return LEAF_KEYS;
+    }
+
+    return [...LEAF_KEYS, LEGACY_TEXT_STYLE_KEY];
+};
+
+const readMarkEntries = (
+    leaf: StoredNode,
+    options: NestedOptions,
+    itemStyle: TextStyleName | undefined,
+): PropertyEntry[] => {
     const entries: PropertyEntry[] = [];
 
     for (const key of TEXT_MARK_KEYS) {
@@ -753,10 +785,11 @@ const readMarkEntries = (leaf: StoredNode, options: NestedOptions): PropertyEntr
     }
 
     const color = readColorEntries(leaf.fontColor, options);
-    const undeclaredEntries = readUndeclaredEntries(leaf, LEAF_KEYS, options.context.copyBudget);
+    const itemStyleEntries = readItemStyleEntries(leaf, itemStyle);
+    const undeclaredEntries = readUndeclaredEntries(leaf, readLeafDeclaredKeys(itemStyle), options.context.copyBudget);
     const undeclared = keepWritableEntries(LEAF_LEGACY_KEYS, undeclaredEntries, [], options);
 
-    return [...entries, ...color, ...undeclared];
+    return [...entries, ...color, ...itemStyleEntries, ...undeclared];
 };
 
 const readLinkItem = (value: object, parts: LinkParts, options: NestedOptions): LinkItem => {
@@ -804,7 +837,7 @@ const readLostInline = (node: StoredNode, options: NestedOptions): TextItem => {
     return { kind: 'text', text, marks: [], link: undefined, path: options.path };
 };
 
-const readTextItem = (leaf: StoredNode, options: NestedOptions): TextItem => {
+const readTextItem = (leaf: StoredNode, options: NestedOptions, itemStyle: TextStyleName | undefined): TextItem => {
     const { text } = leaf;
     if (typeof text !== 'string') {
         return readLostInline(leaf, options);
@@ -815,7 +848,7 @@ const readTextItem = (leaf: StoredNode, options: NestedOptions): TextItem => {
         report(options.context, 'lost-inline', options.path);
     }
 
-    const marks = readMarkEntries(leaf, options);
+    const marks = readMarkEntries(leaf, options, itemStyle);
     const link = readLeafLink(leaf.link, options);
 
     return { kind: 'text', text, marks, link, path: options.path };
@@ -862,7 +895,7 @@ const readUnknownInline = (node: StoredNode, options: NestedOptions, inlineDepth
     return { kind: 'node', node: whole };
 };
 
-const appendBreak = (items: InlineItem[], path: LegacyRichTextPath): void => {
+const appendBreak = (items: InlineItem[], path: LegacyRichTextPath, itemStyle: TextStyleName | undefined): void => {
     const previous: InlineItem | undefined = items[items.length - 1];
     // A break inside a link would draw inside its box, so a linked leaf is never extended.
     if (previous?.kind === 'text' && previous.link === undefined) {
@@ -871,7 +904,7 @@ const appendBreak = (items: InlineItem[], path: LegacyRichTextPath): void => {
         return;
     }
 
-    items.push({ kind: 'text', text: LINE_BREAK, marks: [], link: undefined, path });
+    items.push({ kind: 'text', text: LINE_BREAK, marks: readItemStyleMarks(itemStyle), link: undefined, path });
 };
 
 const readInlineItems = (children: StoredChild[], context: ToLegacyContext, block: InlineBlock): InlineItem[] => {
@@ -883,14 +916,14 @@ const readInlineItems = (children: StoredChild[], context: ToLegacyContext, bloc
         const options: NestedOptions = { path: child.path, context };
 
         if (node.type === undefined) {
-            items.push(readTextItem(node, options));
+            items.push(readTextItem(node, options, block.textStyle));
             continue;
         }
 
         if (node.type === 'break') {
             reportUndeclaredKeys(node, VOID_BLOCK_KEYS, options);
 
-            appendBreak(items, child.path);
+            appendBreak(items, child.path, block.textStyle);
             continue;
         }
 
@@ -921,7 +954,12 @@ const haveSameFormatting = (first: TextItem, second: TextItem): boolean => {
 };
 
 const isLineBreakOnly = (item: InlineItem | undefined): item is TextItem => {
-    if (item?.kind !== 'text' || item.marks.length > 0 || item.link !== undefined || item.text === '') {
+    if (item?.kind !== 'text' || item.link !== undefined || item.text === '') {
+        return false;
+    }
+
+    // A break in a styled item carries the item's style, which the leaves on both sides carry too.
+    if (item.marks.some((mark) => mark.key !== LEGACY_TEXT_STYLE_KEY)) {
         return false;
     }
 
@@ -1055,16 +1093,25 @@ const isLegacyInline = (node: LegacyNode): boolean => {
     return isLegacyElement(node) && LEGACY_SAME_LINE_TYPES.includes(node.type);
 };
 
-const createEmptyLeaf = (): LegacyText => ({ text: '' });
+/** An empty leaf of a styled item carries the item's style, so the reader reads an item with no text as that style. */
+const createEmptyLeaf = (textStyle: TextStyleName | undefined): LegacyText => {
+    const leaf: LegacyText = { text: '' };
+
+    for (const mark of readItemStyleMarks(textStyle)) {
+        setOwn(leaf, mark.key, mark.value);
+    }
+
+    return leaf;
+};
 
 // Slate keeps a text node before, after and between inline elements, so the legacy editor would add them on load.
-const surroundInlinesWithText = (nodes: LegacyNode[]): LegacyNode[] => {
+const surroundInlinesWithText = (nodes: LegacyNode[], textStyle: TextStyleName | undefined): LegacyNode[] => {
     const surrounded: LegacyNode[] = [];
 
     for (const node of nodes) {
         const previous: LegacyNode | undefined = surrounded[surrounded.length - 1];
         if (isLegacyInline(node) && (previous === undefined || isLegacyInline(previous))) {
-            surrounded.push(createEmptyLeaf());
+            surrounded.push(createEmptyLeaf(textStyle));
         }
 
         surrounded.push(node);
@@ -1072,30 +1119,54 @@ const surroundInlinesWithText = (nodes: LegacyNode[]): LegacyNode[] => {
 
     const last: LegacyNode | undefined = surrounded[surrounded.length - 1];
     if (last !== undefined && isLegacyInline(last)) {
-        surrounded.push(createEmptyLeaf());
+        surrounded.push(createEmptyLeaf(textStyle));
     }
 
     return surrounded;
+};
+
+// Only an item without any text takes its style on the empty leaves, since the empty leaves beside text are kept as they are.
+const readEmptyLeafStyle = (items: InlineItem[], textStyle: TextStyleName | undefined): TextStyleName | undefined => {
+    if (items.some((item) => item.kind === 'text' && item.text !== '')) {
+        return undefined;
+    }
+
+    return textStyle;
 };
 
 const mapInline = (block: StoredNode, options: NestedOptions, inlineBlock: InlineBlock): LegacyNode[] => {
     const { path, context } = options;
     const children = readChildren(block.children, { path, code: 'lost-inline', context });
     const items = readInlineItems(children, context, inlineBlock);
+    const emptyLeafStyle = readEmptyLeafStyle(items, inlineBlock.textStyle);
 
     const nodes = wrapLinks(dropEmptyText(mergeAdjacentText(items), context));
     if (nodes.length === 0) {
-        return [createEmptyLeaf()];
+        return [createEmptyLeaf(emptyLeafStyle)];
     }
 
-    return surroundInlinesWithText(nodes);
+    return surroundInlinesWithText(nodes, emptyLeafStyle);
 };
 
-const mapTextBlock = (block: StoredNode, form: LegacyForm, options: BlockOptions): LegacyElement[] => {
+/** The text style of a text style block that holds a known style name, which a list or check item writes on its leaves. */
+const readItemTextStyle = (node: StoredNode | undefined): TextStyleName | undefined => {
+    if (node?.type !== 'textStyle' || typeof node.style !== 'string' || !isTextStyleName(node.style)) {
+        return undefined;
+    }
+
+    return node.style;
+};
+
+const mapTextBlock = (
+    block: StoredNode,
+    form: LegacyForm,
+    options: BlockOptions,
+    itemStyle?: TextStyleName,
+): LegacyElement[] => {
     const { path, columnBreak, context } = options;
     const nestedOptions: NestedOptions = { path, context };
     const align = readAlignEntries(block, nestedOptions);
-    const children = mapInline(block, nestedOptions, { depth: path.length });
+    const children = mapInline(block, nestedOptions, { depth: path.length, textStyle: itemStyle });
 
     const declared = [...align, ...readBreakEntries(columnBreak)];
     const undeclaredEntries = readUndeclaredEntries(block, form.declaredKeys, context.copyBudget);
@@ -1132,6 +1203,17 @@ const isTooDeepForList = (path: LegacyRichTextPath): boolean => {
     return path.length + LIST_ITEM_CONTENT_DEPTH > MAX_DEPTH;
 };
 
+/** A text style block in a list item is written as the item's paragraph, with the style on each leaf; an unknown style is lost. */
+const mapListItemTextStyle = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
+    const form = asListItemParagraph(LEGACY_FORM_BY_BLOCK_TYPE.textStyle);
+    const style = readItemTextStyle(block);
+    if (style === undefined) {
+        return mapLostTextBlock(block, form, options);
+    }
+
+    return mapTextBlock(block, form, options, style);
+};
+
 const mapListItemChild = (child: StoredNode, options: BlockOptions): LegacyElement[] => {
     switch (child.type) {
         case 'paragraph':
@@ -1139,7 +1221,7 @@ const mapListItemChild = (child: StoredNode, options: BlockOptions): LegacyEleme
         case 'quote':
             return mapLostTextBlock(child, asListItemParagraph(LEGACY_FORM_BY_BLOCK_TYPE.quote), options);
         case 'textStyle':
-            return mapLostTextBlock(child, asListItemParagraph(LEGACY_FORM_BY_BLOCK_TYPE.textStyle), options);
+            return mapListItemTextStyle(child, options);
         case 'bulletList':
             return mapList(child, asNestedForm(LEGACY_FORM_BY_BLOCK_TYPE.bulletList), options);
         case 'numberedList':
@@ -1378,9 +1460,12 @@ const collectCheckItem = (item: StoredNode, options: CheckItemOptions): void => 
 
     const paragraph: StoredChild | undefined = children[CHECK_ITEM_PARAGRAPH_INDEX];
     const nestedList: StoredChild | undefined = children[CHECK_ITEM_NESTED_LIST_INDEX];
+    const paragraphStyle = readItemTextStyle(paragraph?.node);
+    const hasParagraph =
+        paragraph !== undefined && (paragraph.node.type === 'paragraph' || paragraphStyle !== undefined);
     const hasValidShape =
         item.type === 'checkItem' &&
-        paragraph?.node.type === 'paragraph' &&
+        hasParagraph &&
         (nestedList === undefined || nestedList.node.type === 'checkList') &&
         children.length <= CHECK_ITEM_NESTED_LIST_INDEX + 1;
     if (!hasValidShape) {
@@ -1392,8 +1477,13 @@ const collectCheckItem = (item: StoredNode, options: CheckItemOptions): void => 
 
     const paragraphOptions: NestedOptions = { path: paragraph.path, context };
     const align = readAlignEntries(paragraph.node, paragraphOptions);
+    let paragraphForm: LegacyForm = LEGACY_FORM_BY_BLOCK_TYPE.paragraph;
+    if (paragraphStyle !== undefined) {
+        paragraphForm = LEGACY_FORM_BY_BLOCK_TYPE.textStyle;
+    }
+
     // Convert keeps every undeclared key of a checkbox item on the check item, so none belongs to its paragraph.
-    reportUndeclaredKeys(paragraph.node, LEGACY_FORM_BY_BLOCK_TYPE.paragraph.declaredKeys, paragraphOptions);
+    reportUndeclaredKeys(paragraph.node, paragraphForm.declaredKeys, paragraphOptions);
 
     writes.push({
         path,
@@ -1401,7 +1491,10 @@ const collectCheckItem = (item: StoredNode, options: CheckItemOptions): void => 
         align,
         checked,
         undeclared: readUndeclaredEntries(item, CHECK_ITEM_KEYS, context.copyBudget),
-        children: mapInline(paragraph.node, paragraphOptions, { depth: CHECKBOX_ITEM_DEPTH }),
+        children: mapInline(paragraph.node, paragraphOptions, {
+            depth: CHECKBOX_ITEM_DEPTH,
+            textStyle: paragraphStyle,
+        }),
     });
 
     if (nestedList !== undefined) {

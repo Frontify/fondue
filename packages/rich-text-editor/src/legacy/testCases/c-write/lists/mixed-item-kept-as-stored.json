@@ -1,0 +1,66 @@
+{
+    "rule": "write-undeclared-keys",
+    "description": "write a list item with two leaf text styles back byte for byte, because the item has no block style to replace them",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        {
+                            "type": "lic",
+                            "children": [
+                                { "text": "Lorem ", "textStyle": "heading1" },
+                                { "text": "ipsum", "textStyle": "heading2" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [
+                        {
+                            "type": "paragraph",
+                            "children": [
+                                { "text": "Lorem ", "textStyle": "heading1" },
+                                { "text": "ipsum", "textStyle": "heading2" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        {
+                            "type": "lic",
+                            "children": [
+                                { "text": "Lorem ", "textStyle": "heading1" },
+                                { "text": "ipsum", "textStyle": "heading2" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "diagnostics": [
+        { "code": "list-item-style", "path": [0, 0, 0, 0] },
+        { "code": "list-item-style", "path": [0, 0, 0, 1] }
+    ]
+}

@@ -1,0 +1,32 @@
+{
+    "rule": "write-list-item-quote-or-style",
+    "description": "write the style of a list item heading over the text style a leaf kept from before the list toggle",
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [
+                        {
+                            "type": "textStyle",
+                            "style": "heading3",
+                            "children": [{ "text": "Title", "textStyle": "custom1" }]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [{ "type": "lic", "children": [{ "text": "Title", "textStyle": "heading3" }] }]
+                }
+            ]
+        }
+    ]
+}
