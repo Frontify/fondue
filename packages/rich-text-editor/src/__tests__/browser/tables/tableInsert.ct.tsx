@@ -114,6 +114,7 @@ test('the host hears onBlur only once focus leaves, after a row is added from th
     await page.keyboard.press(ACTIVATE_KEY);
     await expect(editable.locator('tr')).toHaveCount(ROW_COUNT + 1);
     await expect(editable).toBeFocused();
+    expect(blurredRowCounts).toEqual([]);
 
     await page.getByRole('textbox', { name: OUTSIDE_FIELD_LABEL, exact: true }).focus();
 
