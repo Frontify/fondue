@@ -7,10 +7,12 @@ import { type RteDocument } from '../../../index';
 
 import { LinkInDialogFrame } from './LinkInDialogFrame';
 
-// An Escape typed ahead on a busy page closes the link form, not the dialog around the editor.
+// Escape closes the link form, not the dialog around the editor, even when typed ahead on a busy page.
 
 const EDITABLE = '[contenteditable="true"]';
 const ADD_LINK_LABEL = 'Add link';
+const TEXT_LABEL = 'Text';
+const KEYBOARD_FOCUS = 'data-keyboard-focus';
 const BUSY_MILLISECONDS = 500;
 const PLAIN_DOCUMENT: RteDocument = {
     version: 1,
@@ -89,3 +91,16 @@ for (const { way, startOn, keys } of OPENINGS) {
         });
     }
 }
+
+test('Escape after a click on the toolbar button gives the text its keyboard focus mark', async ({ mount, page }) => {
+    await mount(<LinkInDialogFrame value={PLAIN_DOCUMENT} />);
+    await page.getByRole('button', { name: ADD_LINK_LABEL, exact: true }).click();
+    const form = page.getByRole('dialog', { name: ADD_LINK_LABEL, exact: true });
+    await expect(form.getByRole('textbox', { name: TEXT_LABEL, exact: true })).toBeFocused();
+
+    await page.keyboard.press('Escape');
+
+    await expect(form).toBeHidden();
+    await expect(page.locator(EDITABLE)).toBeFocused();
+    await expect(page.locator(`[${KEYBOARD_FOCUS}]`)).toHaveAttribute(KEYBOARD_FOCUS, 'true');
+});

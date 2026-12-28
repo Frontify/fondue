@@ -119,6 +119,19 @@ describe('the keyboard focus mark', () => {
         expect(isKeyboardFocused()).toBe(true);
     });
 
+    it('counts a key that a window capture listener added later stops', () => {
+        const { inside, outside, isKeyboardFocused } = mountKeyboardFocus();
+        const stopKey = (event: Event): void => event.stopPropagation();
+        window.addEventListener('keydown', stopKey, true);
+        teardown.push(() => window.removeEventListener('keydown', stopKey, true));
+        press(outside, 'pointerdown');
+
+        press(outside, 'keydown');
+        focus(inside);
+
+        expect(isKeyboardFocused()).toBe(true);
+    });
+
     it('is on for focus a passive effect gives the element on mount', () => {
         const { isKeyboardFocused } = mountKeyboardFocus({ focusInsideOnMount: true });
 
@@ -172,15 +185,16 @@ describe('the keyboard focus mark', () => {
         expect(isKeyboardFocused()).toBe(false);
     });
 
-    it('stops listening to the document on unmount', () => {
-        const removeListener = vi.spyOn(window.document, 'removeEventListener');
+    it('stops listening to the window and the document on unmount', () => {
+        const removeFromWindow = vi.spyOn(window, 'removeEventListener');
+        const removeFromDocument = vi.spyOn(window.document, 'removeEventListener');
         const { unmount } = mountKeyboardFocus();
 
         unmount();
 
-        const removed = removeListener.mock.calls.map(([type]) => type);
-        expect(removed).toContain('keydown');
-        expect(removed).toContain('pointerdown');
-        removeListener.mockRestore();
+        expect(removeFromWindow.mock.calls.map(([type]) => type)).toContain('keydown');
+        expect(removeFromDocument.mock.calls.map(([type]) => type)).toContain('pointerdown');
+        removeFromWindow.mockRestore();
+        removeFromDocument.mockRestore();
     });
 });

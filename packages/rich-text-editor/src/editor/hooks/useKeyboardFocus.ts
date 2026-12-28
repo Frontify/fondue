@@ -28,6 +28,10 @@ export const useKeyboardFocus = ({ elementRef, isMounted }: UseKeyboardFocusPara
         }
 
         const { ownerDocument } = element;
+        const ownerWindow = ownerDocument.defaultView;
+        if (ownerWindow === null) {
+            return;
+        }
 
         const onKeyDown = (): void => {
             modalityRef.current = 'keyboard';
@@ -48,14 +52,15 @@ export const useKeyboardFocus = ({ elementRef, isMounted }: UseKeyboardFocusPara
             element.dataset.keyboardFocus = 'false';
         };
 
-        // Capture on the document: the editor or a plugin may stop these before they bubble.
-        ownerDocument.addEventListener('keydown', onKeyDown, true);
+        // Capture: the editor or a plugin may stop these before they bubble.
+        // Keys on the window, as a listener there may stop one before it reaches the document.
+        ownerWindow.addEventListener('keydown', onKeyDown, true);
         ownerDocument.addEventListener('pointerdown', onPointerDown, true);
         element.addEventListener('focusin', onFocusIn);
         element.addEventListener('focusout', onFocusOut);
 
         return () => {
-            ownerDocument.removeEventListener('keydown', onKeyDown, true);
+            ownerWindow.removeEventListener('keydown', onKeyDown, true);
             ownerDocument.removeEventListener('pointerdown', onPointerDown, true);
             element.removeEventListener('focusin', onFocusIn);
             element.removeEventListener('focusout', onFocusOut);
