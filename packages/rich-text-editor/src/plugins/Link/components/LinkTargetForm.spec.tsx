@@ -403,6 +403,7 @@ describe('the link target form', () => {
                 );
             });
 
+            expect(styleSelect()?.getAttribute('aria-expanded')).toBe('false');
             expect(onCancel).not.toHaveBeenCalled();
         });
     });
