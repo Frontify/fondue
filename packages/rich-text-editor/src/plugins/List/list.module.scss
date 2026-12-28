@@ -25,13 +25,6 @@
     initial-value: 0px;
 }
 
-// A second name: an item that holds a list captures the size again, so reading that one would be a cycle.
-@property --_list-item-font-size {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 0px;
-}
-
 :has(> :is(.bulletList, .numberedList)) {
     --_list-outer-font-size: 1em;
 }
@@ -88,6 +81,7 @@ $text-align-spellings: ('text-align: ', 'text-align:');
 
     --_list-indent: calc(var(--_#{$list}-this-indent) + #{$extra-room});
     --_list-gap: var(--_#{$list}-this-gap);
+    // A second name: an item that holds a list captures the size again, so reading that one would be a cycle.
     --_list-item-font-size: var(--_list-outer-font-size);
 
     list-style-type: var(--_#{$list}-this-marker);

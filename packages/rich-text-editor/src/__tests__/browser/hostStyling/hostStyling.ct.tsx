@@ -1250,15 +1250,18 @@ const textOffsetOf = (surface: Locator, text: string): Promise<number> =>
 
 const indentsIn = async (surface: Locator, texts: readonly string[]): Promise<string[]> => {
     const looks = await markerLooksIn(surface, texts);
+
     return looks.map(({ indent }) => roundedPx(indent));
 };
 
 const fontSizesIn = async (surface: Locator, texts: readonly string[]): Promise<string[]> => {
     const sizes: string[] = [];
+
     for (const text of texts) {
         const look = await computedLookOf(surface.getByText(text, { exact: true }));
         sizes.push(roundedPx(look['font-size']));
     }
+
     return sizes;
 };
 
@@ -1278,6 +1281,7 @@ const itemFacesOf = (surface: Locator, text: string): Promise<ItemFaces> =>
         if (item === null) {
             throw new Error('A text outside a list item');
         }
+
         return { marker: faceOf(getComputedStyle(item, '::marker')), text: faceOf(getComputedStyle(paragraph)) };
     });
 
@@ -1285,6 +1289,7 @@ type StyledTextLook = Pick<ComputedLook, 'font-family' | 'font-size' | 'letter-s
 
 const styledTextLookOf = async (surface: Locator, text: string): Promise<StyledTextLook> => {
     const look = await computedLookOf(surface.getByText(text, { exact: true }));
+
     return {
         'font-family': look['font-family'],
         'font-size': look['font-size'],
@@ -1293,18 +1298,22 @@ const styledTextLookOf = async (surface: Locator, text: string): Promise<StyledT
 };
 
 /** A body size and leading that each differ from the document's own. */
-const LARGE_BODY_LOOK: TextLook = { fontSize: '20px', lineHeight: '1.6' };
+const LARGE_BODY_LOOK: TextLook = { fontSize: '20px', lineHeight: '2' };
 
 /** Room written in the text's line height and size: the text starts one line and 25px in. */
 const LINE_RELATIVE_BULLET_LOOK: BulletListLook = [
     { indent: 'calc(1lh + 25px - calc(0.5lh - 0.175em))', gap: 'calc(0.5lh - 0.175em)' },
 ];
-/** The 32px line of `LARGE_BODY_LOOK` plus 25px. */
-const LINE_RELATIVE_TEXT_OFFSET = 57;
+/** The 40px line of `LARGE_BODY_LOOK` plus 25px. */
+const LINE_RELATIVE_TEXT_OFFSET = 65;
 
 /** Fondue's indents, 1.5em and 2em, at the 20px of `LARGE_BODY_LOOK`. */
 const LARGE_BULLET_INDENT = '30px';
 const LARGE_NUMBER_INDENT = '40px';
+
+/** The line height of a 14px custom text style, outside a list and under `LARGE_BODY_LOOK`. */
+const FONDUE_CUSTOM_LINE_HEIGHT = '22.4px';
+const LARGE_BODY_CUSTOM_LINE_HEIGHT = '28px';
 
 /** A body size relative to the document's 14px, and what it and Fondue's indents come to. */
 const RELATIVE_BODY_LOOK: TextLook = { fontSize: '1.2em' };
@@ -1588,11 +1597,32 @@ test.describe('host styling of list markers', () => {
 
         for (const surface of SURFACES) {
             const section = component.getByTestId(surface);
+
             for (const { outside, items } of Object.values(STYLED_TEXTS)) {
                 const expected = await styledTextLookOf(section, outside);
+
                 for (const text of items) {
                     expect(await styledTextLookOf(section, text)).toEqual(expected);
                 }
+            }
+        }
+    });
+
+    test('gives a custom text style in a list item the line height of the body look', async ({ mount }) => {
+        const component = await mount(
+            <HostStylingPair value={STYLED_ITEMS_DOCUMENT} look={{ body: LARGE_BODY_LOOK }} />,
+        );
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            const { outside, items } = STYLED_TEXTS.custom1;
+
+            const outsideLook = await computedLookOf(section.getByText(outside, { exact: true }));
+            expect(outsideLook['line-height']).toBe(FONDUE_CUSTOM_LINE_HEIGHT);
+
+            for (const text of items) {
+                const look = await computedLookOf(section.getByText(text, { exact: true }));
+                expect(look['line-height']).toBe(LARGE_BODY_CUSTOM_LINE_HEIGHT);
             }
         }
     });
