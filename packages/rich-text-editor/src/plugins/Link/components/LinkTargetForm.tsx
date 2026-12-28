@@ -159,6 +159,23 @@ export const LinkTargetForm = (props: LinkTargetFormProps): ReactNode => {
         }
     };
 
+    /** The popover starts listening for Escape only a moment after the field takes focus: an earlier one lands here. */
+    const cancelOnMissedEscape = (event: KeyboardEvent<HTMLDivElement>): void => {
+        if (event.key !== 'Escape') {
+            return;
+        }
+        if (event.defaultPrevented || isCompositionKey(event)) {
+            return;
+        }
+        // An open list, such as the Style select's, takes this Escape.
+        if (event.target instanceof Element && event.target.getAttribute('aria-expanded') === 'true') {
+            return;
+        }
+
+        event.preventDefault();
+        onCancel();
+    };
+
     const pick = (destination: LinkDestination): void => {
         setTyped(destination.href);
         setError(null);
@@ -177,7 +194,12 @@ export const LinkTargetForm = (props: LinkTargetFormProps): ReactNode => {
     };
 
     return (
-        <div className={styles.fields}>
+        // The div only catches the Escape key bubbling up from the controls inside it; it is not a control itself.
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
+        <div // NOSONAR
+            className={styles.fields}
+            onKeyDown={cancelOnMissedEscape}
+        >
             {textField === null ? null : (
                 <div className={styles.field}>
                     <Label htmlFor={textId}>{translate('RichTextEditor_text')}</Label>

@@ -39,6 +39,7 @@ const mountForm = (mode: FormMode = EDIT_MODE, { initial = { href: '' }, appeara
     window.document.body.append(container);
     const root = createRoot(container);
     const onSave = vi.fn();
+    const onCancel = vi.fn();
     const initialFocusRef = createRef<HTMLInputElement>();
     act(() => {
         root.render(
@@ -48,7 +49,7 @@ const mountForm = (mode: FormMode = EDIT_MODE, { initial = { href: '' }, appeara
                 appearances={appearances}
                 {...mode}
                 onSave={onSave}
-                onCancel={vi.fn()}
+                onCancel={onCancel}
             />,
         );
     });
@@ -68,12 +69,13 @@ const mountForm = (mode: FormMode = EDIT_MODE, { initial = { href: '' }, appeara
         });
     };
     const alert = (): string => container.querySelector('[role="alert"]')?.textContent ?? '';
-    const press = (init: EnterPressInit): void => {
+    const press = (init: EnterPressInit): KeyboardEvent => {
+        const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init });
         act(() => {
-            field.dispatchEvent(
-                new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }),
-            );
+            field.dispatchEvent(event);
         });
+
+        return event;
     };
 
     const styleSelect = (): HTMLElement | null => container.querySelector<HTMLElement>('[role="combobox"]');
@@ -100,6 +102,7 @@ const mountForm = (mode: FormMode = EDIT_MODE, { initial = { href: '' }, appeara
         press,
         alert,
         onSave,
+        onCancel,
         styleSelect,
         chooseStyle,
     };
@@ -344,6 +347,58 @@ describe('the link target form', () => {
             press({ keyCode: 229 });
 
             expect(onSave).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('Escape', () => {
+        it('cancels once when nothing else took it', () => {
+            const { press, onCancel } = mountForm();
+
+            const event = press({ key: 'Escape' });
+
+            expect(onCancel).toHaveBeenCalledTimes(1);
+            expect(event.defaultPrevented).toBe(true);
+        });
+
+        it('does not cancel when another layer already took it', () => {
+            const { press, onCancel } = mountForm();
+            const takeKey = (event: Event): void => event.preventDefault();
+            window.document.addEventListener('keydown', takeKey, true);
+            teardown.push(() => window.document.removeEventListener('keydown', takeKey, true));
+
+            press({ key: 'Escape' });
+
+            expect(onCancel).not.toHaveBeenCalled();
+        });
+
+        it('does not cancel when the browser reports it as key code 229', () => {
+            const { press, onCancel } = mountForm();
+
+            press({ key: 'Escape', keyCode: 229 });
+
+            expect(onCancel).not.toHaveBeenCalled();
+        });
+
+        it("does not cancel while the Style select's list is open and not yet listening itself", () => {
+            const { styleSelect, onCancel } = mountForm(EDIT_MODE, { appearances: ['primary'] });
+            // Keeps the list's popover deaf, as in the moment before it starts to listen.
+            const listen = window.document.addEventListener.bind(window.document);
+            const deaf = vi.spyOn(window.document, 'addEventListener').mockImplementation((type, listener, options) => {
+                if (type !== 'keydown') {
+                    listen(type, listener, options);
+                }
+            });
+            teardown.push(() => deaf.mockRestore());
+            act(() => styleSelect()?.click());
+            expect(styleSelect()?.getAttribute('aria-expanded')).toBe('true');
+
+            act(() => {
+                styleSelect()?.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+                );
+            });
+
+            expect(onCancel).not.toHaveBeenCalled();
         });
     });
 });
