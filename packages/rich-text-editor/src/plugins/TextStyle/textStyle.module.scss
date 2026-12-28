@@ -175,7 +175,11 @@ $look-keys: (
     @include look.look('quote', $only: (color));
 }
 
-// Fondue paints these light, which would hide light inherited text.
+// Fondue paints these surfaces and selected cells light, which would hide light inherited text.
 .inheritsText :is(code:not(pre code), pre, th) {
     background-color: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+.content.inheritsText :global(.selectedCell) {
+    background-color: color-mix(in srgb, currentcolor 25%, transparent);
 }

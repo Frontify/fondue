@@ -586,7 +586,7 @@ export const LABEL_DOCUMENT: RteDocument = {
     blocks: [{ type: 'paragraph', children: [{ text: LABEL_TEXT }] }],
 };
 
-/** Inline code, a code block and a table with a header cell: what Fondue paints behind text. */
+/** Inline code, a code block and a table with a header and a body cell: what Fondue paints behind text. */
 export const PAINTED_DOCUMENT: RteDocument = {
     version: 1,
     blocks: [
@@ -604,6 +604,12 @@ export const PAINTED_DOCUMENT: RteDocument = {
                         },
                     ],
                 },
+                {
+                    type: 'tableRow',
+                    children: [
+                        { type: 'tableCell', children: [{ type: 'paragraph', children: [{ text: 'Body cell' }] }] },
+                    ],
+                },
             ],
         },
     ],
@@ -615,4 +621,22 @@ export const PLACEHOLDER_TEXT = 'Write here';
 export const EMPTY_DOCUMENT: RteDocument = {
     version: 1,
     blocks: [{ type: 'paragraph', children: [{ text: '' }] }],
+};
+
+/** Every text style, then a ticked to-do holding a heading. */
+export const LOOKS_AND_TICKED_HEADING_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        ...ALL_LOOKS_DOCUMENT.blocks,
+        {
+            type: 'checkList',
+            children: [
+                {
+                    type: 'checkItem',
+                    checked: true,
+                    children: [{ type: 'textStyle', style: 'heading2', children: [{ text: 'Done heading' }] }],
+                },
+            ],
+        },
+    ],
 };

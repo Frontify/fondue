@@ -82,6 +82,7 @@ export type TextStyleContentOptions = {
     /**
      * Text takes its colour and font from the element around the document instead of Fondue's.
      * A look still wins over what is inherited, and Fondue's own sizes and weights of headings and other styles stay.
+     * Links and mentions keep their own colours.
      * @default false
      */
     inheritText?: boolean;

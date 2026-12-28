@@ -1780,11 +1780,7 @@ const INHERITED_LABEL_DOCUMENT: RteDocument = {
     blocks: [{ type: 'paragraph', children: [{ text: 'A button label' }] }],
 };
 
-const DARK_SERIF_STYLE: CSSProperties = {
-    color: 'white',
-    backgroundColor: 'rgb(20, 20, 20)',
-    fontFamily: 'Georgia, serif',
-};
+const DARK_SECTION_STYLE: CSSProperties = { color: 'white', backgroundColor: 'rgb(20, 20, 20)', fontSize: '18px' };
 
 const YELLOW_LABEL_STYLE: CSSProperties = { color: 'yellow', backgroundColor: 'rgb(20, 20, 20)', fontSize: '20px' };
 
@@ -1797,7 +1793,12 @@ const InheritedTextPair = ({ initialValue }: InheritedTextPairProps) => {
 
     return (
         <div className="tw-grid tw-grid-cols-2 tw-gap-4">
-            <RichTextEditor value={doc} onChange={setDoc} plugins={INHERITED_TEXT_PLUGINS} />
+            <RichTextEditor
+                value={doc}
+                onChange={setDoc}
+                plugins={INHERITED_TEXT_PLUGINS}
+                toolbarPlacement="floating"
+            />
             <RichTextRenderer value={doc} plugins={INHERITED_TEXT_CONTENT} />
         </div>
     );
@@ -1811,7 +1812,7 @@ export const InheritedText: Story = {
     name: 'Text inherited from the element around it',
     render: () => (
         <div className="tw-grid tw-gap-4 tw-p-4">
-            <div className="tw-p-4" style={DARK_SERIF_STYLE}>
+            <div className="tw-p-4" style={DARK_SECTION_STYLE}>
                 <InheritedTextPair initialValue={INHERITED_TEXT_DOCUMENT} />
             </div>
             <div className="tw-rounded tw-px-4 tw-py-2" style={YELLOW_LABEL_STYLE}>

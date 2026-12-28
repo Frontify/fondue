@@ -36,6 +36,7 @@ import {
     type TextLinkLook,
     type TextLook,
     textStyleContent,
+    type TextStyleLook,
     textStylePlugin,
 } from '../../../plugins';
 
@@ -44,6 +45,8 @@ import { BODY_QUOTE_LINK_DOCUMENT } from './hostStylingValues';
 export type HostLooksPairProps = {
     body?: TextLook;
     quote?: QuoteLook;
+    /** Every text look at once, given in place of `body` and `quote`. */
+    look?: TextStyleLook;
     link?: TextLinkLook;
     buttons?: Partial<Record<LinkAppearance, ButtonLook>>;
     bulletLook?: BulletListLook;
@@ -70,13 +73,14 @@ export type HostLooksPairProps = {
 const pluginsWithLooks = ({
     body,
     quote,
+    look,
     link,
     buttons,
     bulletLook,
     numberedLook,
     inheritText,
 }: HostLooksPairProps): RtePlugin[] => [
-    textStylePlugin({ look: { body, quote }, inheritText }),
+    textStylePlugin({ look: look ?? { body, quote }, inheritText }),
     bulletListPlugin({ look: bulletLook }),
     numberedListPlugin({ look: numberedLook }),
     checkListPlugin(),
@@ -92,13 +96,14 @@ const pluginsWithLooks = ({
 const contentWithLooks = ({
     body,
     quote,
+    look,
     link,
     buttons,
     bulletLook,
     numberedLook,
     inheritText,
 }: HostLooksPairProps) => [
-    textStyleContent({ look: { body, quote }, inheritText }),
+    textStyleContent({ look: look ?? { body, quote }, inheritText }),
     bulletListContent({ look: bulletLook }),
     numberedListContent({ look: numberedLook }),
     checkListContent,

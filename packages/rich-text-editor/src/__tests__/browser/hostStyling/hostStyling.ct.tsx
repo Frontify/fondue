@@ -48,6 +48,7 @@ import {
     LAST_QUOTE_TEXT,
     LISTS_AROUND_CHECK_ITEMS,
     LISTS_IN_CHECK_ITEMS,
+    LOOKS_AND_TICKED_HEADING_DOCUMENT,
     MIDDLE_QUOTE_TEXT,
     MIXED_LISTS_DOCUMENT,
     NESTED_CHECK_ITEMS,
@@ -1680,8 +1681,30 @@ test.describe('host styling of link padding in both text directions', () => {
 /** A button of its own colour and size, around a document that inherits them. */
 const BUTTON_STYLE = { color: 'rgb(255, 255, 0)', fontSize: '20px' };
 
-const BODY_LOOK_OVER_INHERITED = { color: 'rgb(1, 2, 3)', fontSize: '24px' } satisfies TextLook;
+const BODY_LOOK_OVER_INHERITED = {
+    fontFamily: 'Courier, monospace',
+    fontSize: '24px',
+    fontWeight: '700',
+    lineHeight: '1.25',
+    letterSpacing: '3px',
+    color: 'rgb(1, 2, 3)',
+} satisfies TextLook;
+/** The body look's line height at its own font size. */
+const BODY_LOOK_LINE_HEIGHT = '30px';
 const QUOTE_LOOK_OVER_INHERITED = { color: 'rgb(4, 5, 6)', fontSize: '26px' } satisfies QuoteLook;
+
+/** A colour of its own for each text style, so a look read under another name shows. */
+const COLORED_STYLE_LOOKS = {
+    heading1: { color: 'rgb(10, 0, 0)' },
+    heading2: { color: 'rgb(20, 0, 0)' },
+    heading3: { color: 'rgb(30, 0, 0)' },
+    heading4: { color: 'rgb(40, 0, 0)' },
+    custom1: { color: 'rgb(50, 0, 0)' },
+    custom2: { color: 'rgb(60, 0, 0)' },
+    custom3: { color: 'rgb(70, 0, 0)' },
+    imageTitle: { color: 'rgb(80, 0, 0)' },
+    imageCaption: { color: 'rgb(90, 0, 0)' },
+} satisfies Record<TextStyleName, TextLook>;
 
 const UNDEFINED_LOOK: TextLook = { color: 'var(--not-defined)', fontSize: 'var(--not-defined)' };
 
@@ -1689,6 +1712,7 @@ const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 
 /** How much of the text colour each tint keeps. */
 const PAINT_SHARE = '12%';
+const SELECTED_CELL_SHARE = '25%';
 const PLACEHOLDER_SHARE = '60%';
 
 /** What the browser computes for the tint of `color`, which each browser writes its own way. */
@@ -1728,6 +1752,11 @@ test.describe('host styling with inherited text', () => {
                 'text-decoration-line',
                 'line-through',
             );
+
+            const heading = section.getByText('Heading 1', { exact: true });
+
+            await expect(heading).toHaveCSS('font-size', FONDUE_LOOKS.heading1['font-size']);
+            await expect(heading).toHaveCSS('font-weight', FONDUE_LOOKS.heading1['font-weight']);
         }
     });
 
@@ -1767,10 +1796,45 @@ test.describe('host styling with inherited text', () => {
             const done = section.getByText(DONE_ITEM, { exact: true });
 
             await expect(body).toHaveCSS('color', BODY_LOOK_OVER_INHERITED.color);
+            await expect(body).toHaveCSS('font-family', BODY_LOOK_OVER_INHERITED.fontFamily);
             await expect(body).toHaveCSS('font-size', BODY_LOOK_OVER_INHERITED.fontSize);
+            await expect(body).toHaveCSS('font-weight', BODY_LOOK_OVER_INHERITED.fontWeight);
+            await expect(body).toHaveCSS('line-height', BODY_LOOK_LINE_HEIGHT);
+            await expect(body).toHaveCSS('letter-spacing', BODY_LOOK_OVER_INHERITED.letterSpacing);
             await expect(done).toHaveCSS('color', BODY_LOOK_OVER_INHERITED.color);
             await expect(quote).toHaveCSS('color', QUOTE_LOOK_OVER_INHERITED.color);
             await expect(quote).toHaveCSS('font-size', QUOTE_LOOK_OVER_INHERITED.fontSize);
+        }
+    });
+
+    test('lets the colour of every text style look win over the inherited one, a ticked heading included', async ({
+        mount,
+    }) => {
+        const component = await mount(
+            <div style={INHERITING_SECTION}>
+                <HostLooksPair
+                    inheritText
+                    itemTextStyles
+                    look={COLORED_STYLE_LOOKS}
+                    value={LOOKS_AND_TICKED_HEADING_DOCUMENT}
+                />
+            </div>,
+        );
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+
+            for (const name of STYLE_NAMES) {
+                // The ticked heading is a second heading 2, after the plain one.
+                const block = section.locator(BLOCK_SELECTORS[name]).first();
+
+                await expect(block).toHaveCSS('color', COLORED_STYLE_LOOKS[name].color);
+            }
+
+            const done = section.getByText('Done heading', { exact: true });
+
+            await expect(done).toHaveCSS('color', COLORED_STYLE_LOOKS.heading2.color);
+            await expect(done).toHaveCSS('text-decoration-line', 'line-through');
         }
     });
 
@@ -1835,5 +1899,23 @@ test.describe('host styling with inherited text', () => {
             .evaluate((element) => getComputedStyle(element, '::before').color);
 
         expect(color).toBe(tint);
+    });
+
+    test('tints selected table cells with the text colour, in the editor', async ({ mount }) => {
+        const component = await mount(
+            <div style={INHERITING_SECTION}>
+                <HostLooksPair inheritText value={PAINTED_DOCUMENT} />
+            </div>,
+        );
+        const editor = component.getByTestId('editor');
+        const tint = await tintOf(editor, INHERITED_COLOR, SELECTED_CELL_SHARE);
+        const header = editor.locator('th');
+        const cell = editor.locator('td');
+
+        await header.click();
+        await cell.click({ modifiers: ['Shift'] });
+
+        await expect(header).toHaveCSS('background-color', tint);
+        await expect(cell).toHaveCSS('background-color', tint);
     });
 });

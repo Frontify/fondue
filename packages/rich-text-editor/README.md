@@ -31,7 +31,8 @@ A host that sets its own text looks passes the same `look` to both sides:
 
 `inheritText` makes the text take its colour and font from the element around the document instead
 of Fondue's, for example in a dark section or a button label. A look still wins over what is
-inherited. In an editor that offers no text styles, use `textStylePlugin({ styles: [], inheritText: true })`.
+inherited, and links and mentions keep their own colours. In an editor that offers no text styles,
+use `textStylePlugin({ styles: [], inheritText: true })`.
 
 ```tsx
 <RichTextEditor plugins={[textStylePlugin({ inheritText: true }), boldPlugin]} value={doc} onChange={setDoc} />
