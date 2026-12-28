@@ -221,8 +221,9 @@ export type EditorControlApi = {
      * Insert a node at the selection — how void blocks (a column break) and
      * inline elements (mentions) get added, with `value` as what it stores.
      * The caret ends up after what was inserted. After a void block that is the
-     * next text; when no text follows, a new empty paragraph is added right
-     * after the block, and one undo takes back both.
+     * next text in the same container. When there is none, a new empty paragraph
+     * is added right after the block where the container can hold one, and one
+     * undo takes back both.
      *
      * A block whose `value` holds `children` comes in whole, as the document
      * format writes it: in place of a selected or an empty top-level block, or
