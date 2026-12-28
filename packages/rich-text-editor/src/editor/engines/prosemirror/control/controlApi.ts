@@ -2,7 +2,8 @@
 
 import { closeHistory } from 'prosemirror-history';
 import { type Node as PmNode, type ResolvedPos, type Schema } from 'prosemirror-model';
-import { NodeSelection, Selection, TextSelection } from 'prosemirror-state';
+import { NodeSelection, Selection, TextSelection, type Transaction } from 'prosemirror-state';
+import { ReplaceStep } from 'prosemirror-transform';
 import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi, type FocusPosition, INLINE_PLACEHOLDER, type PluginRegistry } from '#/core';
@@ -49,6 +50,39 @@ const insertWhole = (view: EditorView, node: PmNode, dispatch: Dispatch): void =
     transaction.setSelection(Selection.near(transaction.doc.resolve(position + 1)));
     dispatch(transaction.scrollIntoView());
     view.focus();
+};
+
+/**
+ * Puts the caret in the text after the void block just inserted: the next text
+ * in the block's container, or a new empty text block right after it.
+ */
+const continueInText = (transaction: Transaction): void => {
+    const { doc, steps } = transaction;
+    const insertStep = steps[steps.length - 1];
+    if (!(insertStep instanceof ReplaceStep)) {
+        return;
+    }
+
+    const end = insertStep.from + insertStep.slice.size;
+    const $end = doc.resolve(end);
+    // Text only: typing would replace a selected void block.
+    const nextText = Selection.findFrom($end, 1, true);
+    if (nextText !== null && nextText.from <= $end.end()) {
+        transaction.setSelection(nextText);
+        return;
+    }
+
+    const index = $end.index();
+    const textBlock = doc.type.contentMatch.defaultType?.createAndFill();
+    if (textBlock?.isTextblock && $end.parent.canReplaceWith(index, index, textBlock.type)) {
+        transaction.insert(end, textBlock);
+        transaction.setSelection(TextSelection.create(transaction.doc, end + 1));
+        return;
+    }
+
+    if (nextText !== null) {
+        transaction.setSelection(nextText);
+    }
 };
 
 /** The first or last place for text, or the document's edge when it has only void blocks. */
@@ -119,7 +153,12 @@ export const createControlApi = (
             if (!(selection instanceof NodeSelection) && !selection.empty) {
                 transaction.setSelection(TextSelection.create(transaction.doc, selection.to));
             }
-            dispatch(transaction.replaceSelectionWith(nodeType.create(value), true));
+            transaction.replaceSelectionWith(nodeType.create(value), true);
+            if (nodeType.isLeaf) {
+                continueInText(transaction);
+            }
+
+            dispatch(transaction);
             view.focus();
         },
         insertText(text, marks = {}, options = {}) {
