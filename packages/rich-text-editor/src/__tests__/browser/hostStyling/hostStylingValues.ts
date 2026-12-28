@@ -29,6 +29,41 @@ export const ALL_LOOKS_DOCUMENT: RteDocument = {
     ],
 };
 
+/** A text style's text outside any list, in a first-level item, and in a nested item. */
+export const STYLED_TEXTS = {
+    heading3: { outside: 'Heading outside', items: ['Heading item', 'Nested heading item'] },
+    custom1: { outside: 'Custom outside', items: ['Custom item', 'Nested custom item'] },
+} as const;
+
+type BulletListItem = Extract<RteBlock, { type: 'bulletList' }>['children'][number];
+
+const styledItem = (style: keyof typeof STYLED_TEXTS): BulletListItem => {
+    const [outer, nested] = STYLED_TEXTS[style].items;
+
+    return {
+        type: 'listItem',
+        children: [
+            { type: 'textStyle', style, children: [{ text: outer }] },
+            {
+                type: 'bulletList',
+                children: [
+                    { type: 'listItem', children: [{ type: 'textStyle', style, children: [{ text: nested }] }] },
+                ],
+            },
+        ],
+    };
+};
+
+/** The texts of `STYLED_TEXTS`, the items in one bulleted list. */
+export const STYLED_ITEMS_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        { type: 'textStyle', style: 'heading3', children: [{ text: STYLED_TEXTS.heading3.outside }] },
+        { type: 'textStyle', style: 'custom1', children: [{ text: STYLED_TEXTS.custom1.outside }] },
+        { type: 'bulletList', children: [styledItem('heading3'), styledItem('custom1')] },
+    ],
+};
+
 /** A style this version does not know, as a newer version writes it, with a paragraph after it. */
 export const UNKNOWN_STYLE_DOCUMENT: RteDocument = {
     version: 1,
