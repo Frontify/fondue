@@ -88,6 +88,34 @@ const boxPlugin: RtePlugin = definePlugin({
     }),
 });
 
+/** A container that takes void blocks, unlike the shipped ones, and names one first, so its default block is not text. */
+const panelPlugin: RtePlugin = definePlugin({
+    id: 'panel',
+    content: defineContent({
+        blocks: {
+            panel: defineBlock({
+                content: { blocks: ['divider', PARAGRAPH] },
+                toHtml: () => ({ tag: 'section', children: true }),
+                parse: [{ tag: 'section' }],
+            }),
+        },
+    }),
+});
+
+/** A container that takes void blocks and no text, so nothing can be typed in it. */
+const rackPlugin: RtePlugin = definePlugin({
+    id: 'rack',
+    content: defineContent({
+        blocks: {
+            rack: defineBlock({
+                content: { blocks: ['divider'] },
+                toHtml: () => ({ tag: 'aside', children: true }),
+                parse: [{ tag: 'aside' }],
+            }),
+        },
+    }),
+});
+
 /** A mark of the spec's own that survives a clear: the engine reads the declaration, not the name. */
 const pinPlugin: RtePlugin = definePlugin({
     id: 'pin',
@@ -1223,7 +1251,7 @@ describe('insert', () => {
 
         editor.api.insert('divider');
 
-        expect(editor.stored()).toEqual([{ ...paragraph(text('ab')), foo: 1 }, { type: 'divider' }]);
+        expect(editor.stored()).toEqual([{ ...paragraph(text('ab')), foo: 1 }, { type: 'divider' }, paragraph()]);
     });
 
     it('keeps the undeclared keys of a block split by a void block on its first half', () => {
@@ -1302,6 +1330,113 @@ describe('insert', () => {
         expect(editor.stored()).toEqual([
             paragraph(text('a', { bold: true }), { type: 'tag', name: 'Ada' }, text('b', { bold: true })),
         ]);
+    });
+});
+
+describe('typing after an inserted void block', () => {
+    const divider = { type: 'divider' };
+
+    it('goes into a new paragraph when the block ends the document', () => {
+        const editor = editorWith(plugins, [paragraph(text('aaa'))]);
+        editor.caretAfter('aaa');
+
+        editor.api.insert('divider');
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([paragraph(text('aaa')), divider, paragraph(text('y'))]);
+    });
+
+    it('goes into a new paragraph when the block replaces the empty last paragraph', () => {
+        const editor = editorWith(plugins, [paragraph(text('aaa')), paragraph()]);
+        editor.api.focus('end');
+
+        editor.api.insert('divider');
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([paragraph(text('aaa')), divider, paragraph(text('y'))]);
+    });
+
+    it('goes into the next text, past a void block that was already there', () => {
+        const editor = editorWith(plugins, [paragraph(), divider, paragraph(text('ttt'))]);
+        editor.api.focus('start');
+
+        editor.api.insert('divider');
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([divider, divider, paragraph(text('yttt'))]);
+    });
+
+    it('goes into a new paragraph right after the block when only void blocks follow', () => {
+        const editor = editorWith(plugins, [paragraph(text('aaa')), divider]);
+        editor.caretAfter('aaa');
+
+        editor.api.insert('divider');
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([paragraph(text('aaa')), divider, paragraph(text('y')), divider]);
+    });
+
+    it('goes into a new paragraph when the block replaces a selected one at the end', () => {
+        const editor = editorWith(plugins, [paragraph(text('aaa')), divider]);
+        editor.selectDocumentBlock(1);
+
+        editor.api.insert('divider');
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([paragraph(text('aaa')), divider, paragraph(text('y'))]);
+    });
+
+    it('goes into a new paragraph after a list the block cannot go in', () => {
+        const list = { type: 'bulletList', children: [{ type: 'listItem', children: [paragraph(text('aaa'))] }] };
+        const editor = editorWith(plugins, [list]);
+        editor.caretAfter('aaa');
+
+        editor.api.insert('divider');
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([list, divider, paragraph(text('y'))]);
+    });
+
+    it('stays in the container the block went into', () => {
+        const editor = editorWith(
+            [...plugins, panelPlugin],
+            [{ type: 'panel', children: [paragraph(text('aaa'))] }, paragraph(text('ttt'))],
+        );
+        editor.caretAfter('aaa');
+
+        editor.api.insert('divider');
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([
+            { type: 'panel', children: [paragraph(text('aaa')), divider, paragraph(text('y'))] },
+            paragraph(text('ttt')),
+        ]);
+    });
+
+    it('goes into the next text outside a container that takes no text', () => {
+        const editor = editorWith(
+            [...plugins, rackPlugin],
+            [{ type: 'rack', children: [divider] }, divider, paragraph(text('ttt'))],
+        );
+        const { view } = editor;
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 1)));
+
+        editor.api.insert('divider');
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([{ type: 'rack', children: [divider] }, divider, paragraph(text('yttt'))]);
+    });
+
+    it('has a new paragraph that one undo takes back together with the block', () => {
+        const editor = editorWith(plugins, [paragraph(text('aaa'))]);
+        editor.caretAfter('aaa');
+
+        editor.api.insert('divider');
+        expect(editor.stored()).toEqual([paragraph(text('aaa')), divider, paragraph()]);
+
+        editor.api.history.undo();
+
+        expect(editor.stored()).toEqual([paragraph(text('aaa'))]);
     });
 });
 
