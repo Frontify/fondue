@@ -30,6 +30,7 @@ import {
     CHECK_AROUND_TEXT,
     CHECK_IN_BULLET_TEXT,
     CHECK_NESTED_LISTS_DOCUMENT,
+    EMPTY_DOCUMENT,
     GAP_DOCUMENT,
     GAP_ITEM_TEXT,
     H1_COLOR_VARIABLE,
@@ -37,6 +38,13 @@ import {
     HOST_LINK_DECORATION_CSS,
     HOST_RESET_CSS,
     HOST_SCOPED_CSS,
+    INHERITED_BODY_COMPUTED,
+    INHERITED_COLOR,
+    INHERITED_COLOR_TEXTS,
+    INHERITED_TEXT_DOCUMENT,
+    INHERITING_SECTION,
+    LABEL_DOCUMENT,
+    LABEL_TEXT,
     LAST_QUOTE_TEXT,
     LISTS_AROUND_CHECK_ITEMS,
     LISTS_IN_CHECK_ITEMS,
@@ -47,6 +55,8 @@ import {
     NESTED_LISTS_DOCUMENT,
     NUMBERED_FIRST_ITEMS,
     NUMBERED_ITEMS,
+    PAINTED_DOCUMENT,
+    PLACEHOLDER_TEXT,
     PLAIN_LINK_TEXT,
     QUOTES_DOCUMENT,
     RTL_BUTTON_LINK_DOCUMENT,
@@ -1664,5 +1674,166 @@ test.describe('host styling of link padding in both text directions', () => {
         await setDirection(component, 'rtl');
 
         await expectPaddings(component, name, { left: PADDING_LEFT, right: PADDING_START });
+    });
+});
+
+/** A button of its own colour and size, around a document that inherits them. */
+const BUTTON_STYLE = { color: 'rgb(255, 255, 0)', fontSize: '20px' };
+
+const BODY_LOOK_OVER_INHERITED = { color: 'rgb(1, 2, 3)', fontSize: '24px' } satisfies TextLook;
+const QUOTE_LOOK_OVER_INHERITED = { color: 'rgb(4, 5, 6)', fontSize: '26px' } satisfies QuoteLook;
+
+const UNDEFINED_LOOK: TextLook = { color: 'var(--not-defined)', fontSize: 'var(--not-defined)' };
+
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+/** How much of the text colour each tint keeps. */
+const PAINT_SHARE = '12%';
+const PLACEHOLDER_SHARE = '60%';
+
+/** What the browser computes for the tint of `color`, which each browser writes its own way. */
+const tintOf = (surface: Locator, color: string, share: string): Promise<string> =>
+    surface.evaluate((element, mix) => {
+        const probe = document.createElement('div');
+        probe.style.backgroundColor = mix;
+        element.append(probe);
+        const tint = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return tint;
+    }, `color-mix(in srgb, ${color} ${share}, transparent)`);
+
+test.describe('host styling with inherited text', () => {
+    test('takes the colour and font of the element around the document, in the renderer and the editor', async ({
+        mount,
+    }) => {
+        const component = await mount(
+            <div style={INHERITING_SECTION}>
+                <HostLooksPair inheritText itemTextStyles value={INHERITED_TEXT_DOCUMENT} />
+            </div>,
+        );
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            const body = section.getByText('Body text', { exact: true });
+
+            for (const [property, value] of Object.entries(INHERITED_BODY_COMPUTED)) {
+                await expect(body).toHaveCSS(property, value);
+            }
+
+            for (const text of INHERITED_COLOR_TEXTS) {
+                await expect(section.getByText(text, { exact: true })).toHaveCSS('color', INHERITED_COLOR);
+            }
+
+            await expect(section.getByText(DONE_ITEM, { exact: true })).toHaveCSS(
+                'text-decoration-line',
+                'line-through',
+            );
+        }
+    });
+
+    test('takes the colour and size of a button around the document, in the renderer and the editor', async ({
+        mount,
+    }) => {
+        const component = await mount(
+            <button type="button" style={BUTTON_STYLE}>
+                <HostLooksPair inheritText value={LABEL_DOCUMENT} />
+            </button>,
+        );
+
+        for (const surface of SURFACES) {
+            const label = component.getByTestId(surface).getByText(LABEL_TEXT, { exact: true });
+
+            await expect(label).toHaveCSS('color', BUTTON_STYLE.color);
+            await expect(label).toHaveCSS('font-size', BUTTON_STYLE.fontSize);
+        }
+    });
+
+    test('lets a body and a quote look win over what is inherited, a ticked to-do included', async ({ mount }) => {
+        const component = await mount(
+            <div style={INHERITING_SECTION}>
+                <HostLooksPair
+                    inheritText
+                    body={BODY_LOOK_OVER_INHERITED}
+                    quote={QUOTE_LOOK_OVER_INHERITED}
+                    value={INHERITED_TEXT_DOCUMENT}
+                />
+            </div>,
+        );
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            const body = section.getByText('Body text', { exact: true });
+            const quote = section.getByText('A quote', { exact: true });
+            const done = section.getByText(DONE_ITEM, { exact: true });
+
+            await expect(body).toHaveCSS('color', BODY_LOOK_OVER_INHERITED.color);
+            await expect(body).toHaveCSS('font-size', BODY_LOOK_OVER_INHERITED.fontSize);
+            await expect(done).toHaveCSS('color', BODY_LOOK_OVER_INHERITED.color);
+            await expect(quote).toHaveCSS('color', QUOTE_LOOK_OVER_INHERITED.color);
+            await expect(quote).toHaveCSS('font-size', QUOTE_LOOK_OVER_INHERITED.fontSize);
+        }
+    });
+
+    test('inherits where a look value is a variable nobody defines', async ({ mount }) => {
+        const component = await mount(
+            <div style={INHERITING_SECTION}>
+                <HostLooksPair
+                    inheritText
+                    body={UNDEFINED_LOOK}
+                    quote={UNDEFINED_LOOK}
+                    value={INHERITED_TEXT_DOCUMENT}
+                />
+            </div>,
+        );
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+
+            for (const text of ['Body text', DONE_ITEM, 'A quote']) {
+                const block = section.getByText(text, { exact: true });
+
+                await expect(block).toHaveCSS('color', INHERITED_COLOR);
+                await expect(block).toHaveCSS('font-size', INHERITED_BODY_COMPUTED['font-size']);
+            }
+        }
+    });
+
+    test('tints what is painted behind inline code, a code block and a table header with the text colour', async ({
+        mount,
+    }) => {
+        const component = await mount(
+            <div style={INHERITING_SECTION}>
+                <HostLooksPair inheritText value={PAINTED_DOCUMENT} />
+            </div>,
+        );
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            const tint = await tintOf(section, INHERITED_COLOR, PAINT_SHARE);
+            const inlineCode = section.locator('code', { hasText: 'Inline code' });
+            const codeBlock = section.locator('pre');
+            const header = section.locator('th');
+
+            await expect(inlineCode).toHaveCSS('background-color', tint);
+            await expect(codeBlock).toHaveCSS('background-color', tint);
+            await expect(codeBlock.locator('code')).toHaveCSS('background-color', TRANSPARENT);
+            await expect(header).toHaveCSS('background-color', tint);
+        }
+    });
+
+    test('draws the placeholder in a fainter inherited colour, in the editor', async ({ mount }) => {
+        const component = await mount(
+            <div style={INHERITING_SECTION}>
+                <HostLooksPair inheritText value={EMPTY_DOCUMENT} placeholder={PLACEHOLDER_TEXT} />
+            </div>,
+        );
+        const editor = component.getByTestId('editor');
+        const tint = await tintOf(editor, INHERITED_COLOR, PLACEHOLDER_SHARE);
+
+        const color = await editor
+            .locator('[data-placeholder]')
+            .evaluate((element) => getComputedStyle(element, '::before').color);
+
+        expect(color).toBe(tint);
     });
 });

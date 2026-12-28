@@ -31,6 +31,8 @@ import {
     checkListContent,
     checkListPlugin,
     codeBlockPlugin,
+    codeContent,
+    codePlugin,
     columnBreakPlugin,
     defaultPlugins,
     horizontalRulePlugin,
@@ -1742,6 +1744,79 @@ export const LookFromGuidelineVariables: Story = {
             <ThemeProvider theme="dark">
                 <HostStylingSection title="Dark section" guideline={DARK_GUIDELINE} />
             </ThemeProvider>
+        </div>
+    ),
+};
+
+const INHERITED_TEXT_PLUGINS: RtePlugin[] = [
+    textStylePlugin({ inheritText: true }),
+    checkListPlugin(),
+    quotePlugin(),
+    codePlugin(),
+];
+
+const INHERITED_TEXT_CONTENT = [textStyleContent({ inheritText: true }), checkListContent, quoteContent, codeContent];
+
+const INHERITED_TEXT_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        {
+            type: 'paragraph',
+            children: [{ text: 'Body text with ' }, { text: 'inline code', code: true }, { text: '.' }],
+        },
+        {
+            type: 'checkList',
+            children: [
+                { type: 'checkItem', checked: false, children: [{ type: 'paragraph', children: [{ text: 'Open' }] }] },
+                { type: 'checkItem', checked: true, children: [{ type: 'paragraph', children: [{ text: 'Done' }] }] },
+            ],
+        },
+        { type: 'quote', children: [{ text: 'A quote' }] },
+    ],
+};
+
+const INHERITED_LABEL_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [{ type: 'paragraph', children: [{ text: 'A button label' }] }],
+};
+
+const DARK_SERIF_STYLE: CSSProperties = {
+    color: 'white',
+    backgroundColor: 'rgb(20, 20, 20)',
+    fontFamily: 'Georgia, serif',
+};
+
+const YELLOW_LABEL_STYLE: CSSProperties = { color: 'yellow', backgroundColor: 'rgb(20, 20, 20)', fontSize: '20px' };
+
+type InheritedTextPairProps = {
+    initialValue: RteDocument;
+};
+
+const InheritedTextPair = ({ initialValue }: InheritedTextPairProps) => {
+    const [doc, setDoc] = useState<RteDocument>(initialValue);
+
+    return (
+        <div className="tw-grid tw-grid-cols-2 tw-gap-4">
+            <RichTextEditor value={doc} onChange={setDoc} plugins={INHERITED_TEXT_PLUGINS} />
+            <RichTextRenderer value={doc} plugins={INHERITED_TEXT_CONTENT} />
+        </div>
+    );
+};
+
+/**
+ * With `inheritText` the text takes its colour and font from the element around the document: pass it to `textStylePlugin` and `textStyleContent`.
+ * The editor is on the left and the renderer on the right, in a dark section and in a box drawn like a button.
+ */
+export const InheritedText: Story = {
+    name: 'Text inherited from the element around it',
+    render: () => (
+        <div className="tw-grid tw-gap-4 tw-p-4">
+            <div className="tw-p-4" style={DARK_SERIF_STYLE}>
+                <InheritedTextPair initialValue={INHERITED_TEXT_DOCUMENT} />
+            </div>
+            <div className="tw-rounded tw-px-4 tw-py-2" style={YELLOW_LABEL_STYLE}>
+                <InheritedTextPair initialValue={INHERITED_LABEL_DOCUMENT} />
+            </div>
         </div>
     ),
 };

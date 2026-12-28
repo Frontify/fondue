@@ -79,6 +79,12 @@ export type TextStyleContentOptions = {
      * mistake in the host's configuration never passes silently.
      */
     look?: TextStyleLook;
+    /**
+     * Text takes its colour and font from the element around the document instead of Fondue's.
+     * A look still wins over what is inherited, and Fondue's own sizes and weights of headings and other styles stay.
+     * @default false
+     */
+    inheritText?: boolean;
 };
 
 export type TextStylePluginOptions = TextStyleContentOptions & {
@@ -123,9 +129,13 @@ const textStyleBlockFor = (options: readonly TextStyleOption[]): BlockDefinition
 // Shared so every content offering all styles declares the very same block, which the registry requires.
 const ALL_STYLES_BLOCK = textStyleBlockFor(ALL_TEXT_STYLES);
 
-const textStyleContentFor = (options: readonly TextStyleOption[], look: TextStyleLook = {}): RteContent => {
+const textStyleContentFor = (
+    options: readonly TextStyleOption[],
+    look: TextStyleLook | undefined,
+    inheritText: boolean,
+): RteContent => {
     const contentProperties: Record<string, string> = {};
-    const { quote, ...textLooks } = look;
+    const { quote, ...textLooks } = look ?? {};
 
     for (const [name, entry] of Object.entries(textLooks)) {
         if (entry !== undefined) {
@@ -142,16 +152,21 @@ const textStyleContentFor = (options: readonly TextStyleOption[], look: TextStyl
         block = textStyleBlockFor(options);
     }
 
+    let contentClassName = styles.content;
+    if (inheritText) {
+        contentClassName = `${styles.content} ${styles.inheritsText}`;
+    }
+
     return defineContent({
         // The class the body look hangs off, so it reaches plain paragraphs only where this content is mounted.
-        contentClassName: styles.content,
+        contentClassName,
         contentProperties,
         blocks: { textStyle: block },
     });
 };
 
-// Shared so the default plugin, `defaultContent` and every call without looks hand out the very same content.
-const DEFAULT_TEXT_STYLE_CONTENT = textStyleContentFor(ALL_TEXT_STYLES);
+// Shared so the default plugin, `defaultContent` and every call without options hand out the very same content.
+const DEFAULT_TEXT_STYLE_CONTENT = textStyleContentFor(ALL_TEXT_STYLES, undefined, false);
 
 /**
  * The text block carrying a style, and the look of each kind of text. Renders every style, whatever the editor
@@ -160,11 +175,11 @@ const DEFAULT_TEXT_STYLE_CONTENT = textStyleContentFor(ALL_TEXT_STYLES);
  * @example
  * <RichTextRenderer plugins={[textStyleContent({ look }), boldContent]} value={doc} />
  */
-export const textStyleContent = ({ look }: TextStyleContentOptions = {}): RteContent => {
-    if (look === undefined) {
+export const textStyleContent = ({ look, inheritText = false }: TextStyleContentOptions = {}): RteContent => {
+    if (look === undefined && !inheritText) {
         return DEFAULT_TEXT_STYLE_CONTENT;
     }
-    return textStyleContentFor(ALL_TEXT_STYLES, look);
+    return textStyleContentFor(ALL_TEXT_STYLES, look, inheritText);
 };
 
 /** Words the `/` menu also finds a heading by. */
@@ -187,6 +202,7 @@ const HEADING_KEYWORDS: Partial<Record<number, readonly string[]>> = {
 export const textStylePlugin = ({
     styles: options = ALL_TEXT_STYLES,
     look,
+    inheritText = false,
 }: TextStylePluginOptions = {}): RtePlugin => {
     const offered = presetsFor(options);
 
@@ -241,9 +257,9 @@ export const textStylePlugin = ({
     }
 
     // Offering every style is exactly `textStyleContent`, so the default plugin and `defaultContent` share one object.
-    let content = textStyleContent({ look });
+    let content = textStyleContent({ look, inheritText });
     if (options !== ALL_TEXT_STYLES) {
-        content = textStyleContentFor(options, look);
+        content = textStyleContentFor(options, look, inheritText);
     }
 
     return definePlugin({
