@@ -22,7 +22,7 @@ import {
 import { splitKeepingCarriedAttrs, withInlinesAsText } from '../control/blockApi';
 import { keepCarriedAttrs } from '../control/carriedAttrs';
 import { deleteEmptyBlockBesideList, listKeys, rangeForList } from '../control/lists';
-import { redoStep, undoStep } from '../control/undoTurn';
+import { redoStep, undoChange, undoStep, undoStepOrigins } from '../control/undoTurn';
 import { EXTRA_ATTR } from '../schema/documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from '../schema/grid';
 import { labelledItemList, isCodeType } from '../schema/nodeKinds';
@@ -79,8 +79,9 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
 
     return [
         // 1
-        browserRedo(),
+        browserHistory(),
         history(),
+        undoStepOrigins(),
         keymap({
             [EDITOR_SHORTCUTS.undo.key]: undoStep,
             [EDITOR_SHORTCUTS.redo.key]: redoStep,
@@ -114,19 +115,35 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
 
 // Undo and redo
 
-/** Runs a redo from the browser's own menu or gesture as the redo keys do, before `history()` handles it. */
-const browserRedo = (): PmPlugin =>
+/** The command for an undo or redo from the browser's own menu or gesture, or `null` for any other input. */
+const browserHistoryCommand = (inputType: string): Command | null => {
+    switch (inputType) {
+        case 'historyUndo': {
+            return undoChange;
+        }
+        case 'historyRedo': {
+            return redoStep;
+        }
+        default: {
+            return null;
+        }
+    }
+};
+
+/** Runs the browser's own undo and redo before `history()` handles them, which can select a block. */
+const browserHistory = (): PmPlugin =>
     new Plugin({
         props: {
             handleDOMEvents: {
                 beforeinput: (view, event) => {
-                    if (event.inputType !== 'historyRedo' || !view.editable) {
+                    const command = browserHistoryCommand(event.inputType);
+                    if (command === null || !view.editable) {
                         return false;
                     }
 
                     event.preventDefault();
 
-                    return redoStep(view.state, view.dispatch);
+                    return command(view.state, view.dispatch);
                 },
             },
         },
@@ -362,7 +379,9 @@ const markRule = (rule: RuleOfKind<'mark'>, context: RuleContext): InputRule | n
             const prefix = match[0].slice(0, leading);
             const prefixIsWordStart = leading === 0 || WORD_START_CONTEXT_CHARACTER.test(prefix);
             const documentPrefixLength = match[0].length - text.length;
-            const prefixIsExcluded = leading > 0 && leading <= documentPrefixLength &&
+            const prefixIsExcluded =
+                leading > 0 &&
+                leading <= documentPrefixLength &&
                 touchesExcludedMark(state.doc, context.excludedMarks, start, start + leading);
             if (!prefixIsWordStart && !prefixIsExcluded) {
                 return null;
