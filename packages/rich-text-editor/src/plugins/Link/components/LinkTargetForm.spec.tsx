@@ -351,7 +351,7 @@ describe('the link target form', () => {
     });
 
     describe('Escape', () => {
-        it('cancels once when nothing else took it', () => {
+        it('cancels once and takes the key', () => {
             const { press, onCancel } = mountForm();
 
             const event = press({ key: 'Escape' });
@@ -360,13 +360,26 @@ describe('the link target form', () => {
             expect(event.defaultPrevented).toBe(true);
         });
 
-        it('does not cancel when another layer already took it', () => {
+        it('takes the key ahead of a capture listener on the document, such as a dialog has', () => {
             const { press, onCancel } = mountForm();
-            const takeKey = (event: Event): void => event.preventDefault();
-            window.document.addEventListener('keydown', takeKey, true);
-            teardown.push(() => window.document.removeEventListener('keydown', takeKey, true));
+            const onDocumentKey = vi.fn();
+            window.document.addEventListener('keydown', onDocumentKey, true);
+            teardown.push(() => window.document.removeEventListener('keydown', onDocumentKey, true));
 
             press({ key: 'Escape' });
+
+            expect(onDocumentKey).not.toHaveBeenCalled();
+            expect(onCancel).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not cancel on an Escape pressed outside the form', () => {
+            const { onCancel } = mountForm();
+
+            act(() => {
+                window.document.body.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+                );
+            });
 
             expect(onCancel).not.toHaveBeenCalled();
         });
@@ -379,16 +392,8 @@ describe('the link target form', () => {
             expect(onCancel).not.toHaveBeenCalled();
         });
 
-        it("does not cancel while the Style select's list is open and not yet listening itself", () => {
+        it("does not cancel while the Style select's list is open", () => {
             const { styleSelect, onCancel } = mountForm(EDIT_MODE, { appearances: ['primary'] });
-            // Keeps the list's popover deaf, as in the moment before it starts to listen.
-            const listen = window.document.addEventListener.bind(window.document);
-            const deaf = vi.spyOn(window.document, 'addEventListener').mockImplementation((type, listener, options) => {
-                if (type !== 'keydown') {
-                    listen(type, listener, options);
-                }
-            });
-            teardown.push(() => deaf.mockRestore());
             act(() => styleSelect()?.click());
             expect(styleSelect()?.getAttribute('aria-expanded')).toBe('true');
 

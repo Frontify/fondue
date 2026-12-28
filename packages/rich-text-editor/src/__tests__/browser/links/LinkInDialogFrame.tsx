@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-// Mounted by linkInDialog.ct.tsx.
+// Mounted by linkInDialog.ct.tsx and linkFormEscape.ct.tsx.
 
 import { Dialog } from '@frontify/fondue-components';
 import { type ComponentProps, useState } from 'react';
@@ -27,13 +27,13 @@ const DOCUMENT: RteDocument = {
 };
 
 type LinkInDialogFrameProps = Pick<ComponentProps<typeof RichTextEditor>, 'value'> &
-    Pick<ComponentProps<typeof Dialog.Root>, 'modal'>;
+    Pick<ComponentProps<typeof Dialog.Root>, 'modal' | 'onOpenChange'>;
 
-export const LinkInDialogFrame = ({ value = DOCUMENT, modal = true }: LinkInDialogFrameProps) => {
+export const LinkInDialogFrame = ({ value = DOCUMENT, onOpenChange, modal = true }: LinkInDialogFrameProps) => {
     const [count, setCount] = useState(0);
 
     return (
-        <Dialog.Root open modal={modal}>
+        <Dialog.Root open onOpenChange={onOpenChange} modal={modal}>
             <Dialog.Content>
                 <Dialog.Header>{DIALOG_TITLE}</Dialog.Header>
                 <Dialog.Body>

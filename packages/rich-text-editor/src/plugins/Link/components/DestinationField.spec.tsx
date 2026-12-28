@@ -42,6 +42,7 @@ const mountSearchForm = (search: LinkSearch | undefined, { mode = { kind: 'edit'
     window.document.body.append(container);
     const root = createRoot(container);
     const onSave = vi.fn();
+    const onCancel = vi.fn();
     act(() => {
         root.render(
             <LinkTargetForm
@@ -50,7 +51,7 @@ const mountSearchForm = (search: LinkSearch | undefined, { mode = { kind: 'edit'
                 {...mode}
                 search={search}
                 onSave={onSave}
-                onCancel={vi.fn()}
+                onCancel={onCancel}
             />,
         );
     });
@@ -87,6 +88,7 @@ const mountSearchForm = (search: LinkSearch | undefined, { mode = { kind: 'edit'
         type,
         press,
         onSave,
+        onCancel,
         textField: () => container.querySelector<HTMLInputElement>('input[type="text"]'),
         setText: (value: string) => {
             const input = container.querySelector<HTMLInputElement>('input[type="text"]');
@@ -232,16 +234,21 @@ describe('the destination field', () => {
         expect(onSave).not.toHaveBeenCalled();
     });
 
-    it('leaves Escape to the flyout, list or not', async () => {
-        const { type, press } = mountSearchForm(fixed(BRAND));
-        await type('br');
-        const reached = vi.fn();
-        window.document.addEventListener('keydown', reached, true);
-        teardown.push(() => window.document.removeEventListener('keydown', reached, true));
+    it('closes the form on Escape, list or not', async () => {
+        const { type, press, list, onCancel } = mountSearchForm(fixed(BRAND));
 
         press('Escape');
 
-        expect(reached).toHaveBeenCalledTimes(1);
+        expect(list()).toBeNull();
+        expect(onCancel).toHaveBeenCalledTimes(1);
+
+        onCancel.mockClear();
+        await type('br');
+
+        press('Escape');
+
+        expect(list()).not.toBeNull();
+        expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
     it('says what is happening in a status region', async () => {

@@ -1,12 +1,12 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { Button, Checkbox, Label, Select, TextInput } from '@frontify/fondue-components';
-import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { useTranslate } from '#/ui/translation';
 
 import { toHref } from '../../shared/helpers/href';
-import { isCompositionKey } from '../../shared/helpers/keys';
+import { isCompositionKey, isNativeCompositionKey } from '../../shared/helpers/keys';
 import { APPEARANCES, isButtonLink, isLinkAppearance, NO_APPEARANCES } from '../helpers/appearance';
 import { type LinkDestination, type LinkSearch } from '../helpers/destination';
 import { type LinkAppearance, type LinkValue } from '../helpers/value';
@@ -116,6 +116,7 @@ export const LinkTargetForm = (props: LinkTargetFormProps): ReactNode => {
     const startsOnText = textField === '';
     const ownTextFieldRef = useRef<HTMLInputElement>(null);
     const ownUrlFieldRef = useRef<HTMLInputElement>(null);
+    const formRef = useRef<HTMLDivElement>(null);
 
     // Selected text is already there to keep, so the address is what is left to type.
     let textFieldRef: { current: HTMLInputElement | null } = ownTextFieldRef;
@@ -125,6 +126,33 @@ export const LinkTargetForm = (props: LinkTargetFormProps): ReactNode => {
         textFieldRef = initialFocusRef;
         urlFieldRef = ownUrlFieldRef;
     }
+
+    // The popover listens for Escape only a moment after focusing the field; until then a host dialog would take it.
+    useLayoutEffect(() => {
+        const cancelOnEscape = (event: globalThis.KeyboardEvent): void => {
+            if (event.key !== 'Escape') {
+                return;
+            }
+            if (isNativeCompositionKey(event)) {
+                return;
+            }
+            const { target } = event;
+            if (!(target instanceof Element) || !formRef.current?.contains(target)) {
+                return;
+            }
+            // An open list, such as the Style select's, takes this Escape.
+            if (target.getAttribute('aria-expanded') === 'true') {
+                return;
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+            onCancel();
+        };
+
+        window.addEventListener('keydown', cancelOnEscape, true);
+        return () => window.removeEventListener('keydown', cancelOnEscape, true);
+    }, [onCancel]);
 
     const save = (): void => {
         const href = toHref(typed);
@@ -159,23 +187,6 @@ export const LinkTargetForm = (props: LinkTargetFormProps): ReactNode => {
         }
     };
 
-    /** The popover starts listening for Escape only a moment after the field takes focus: an earlier one lands here. */
-    const cancelOnMissedEscape = (event: KeyboardEvent<HTMLDivElement>): void => {
-        if (event.key !== 'Escape') {
-            return;
-        }
-        if (event.defaultPrevented || isCompositionKey(event)) {
-            return;
-        }
-        // An open list, such as the Style select's, takes this Escape.
-        if (event.target instanceof Element && event.target.getAttribute('aria-expanded') === 'true') {
-            return;
-        }
-
-        event.preventDefault();
-        onCancel();
-    };
-
     const pick = (destination: LinkDestination): void => {
         setTyped(destination.href);
         setError(null);
@@ -194,12 +205,7 @@ export const LinkTargetForm = (props: LinkTargetFormProps): ReactNode => {
     };
 
     return (
-        // The div only catches the Escape key bubbling up from the controls inside it; it is not a control itself.
-        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
-        <div // NOSONAR
-            className={styles.fields}
-            onKeyDown={cancelOnMissedEscape}
-        >
+        <div ref={formRef} className={styles.fields}>
             {textField === null ? null : (
                 <div className={styles.field}>
                     <Label htmlFor={textId}>{translate('RichTextEditor_text')}</Label>
