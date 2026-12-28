@@ -1311,7 +1311,7 @@ const LINE_RELATIVE_TEXT_OFFSET = 65;
 const LARGE_BULLET_INDENT = '30px';
 const LARGE_NUMBER_INDENT = '40px';
 
-/** The line height of a 14px custom text style, outside a list and under `LARGE_BODY_LOOK`. */
+/** The line height of a 14px custom text style under `LARGE_BODY_LOOK`: outside a list, then in a list item. */
 const FONDUE_CUSTOM_LINE_HEIGHT = '22.4px';
 const LARGE_BODY_CUSTOM_LINE_HEIGHT = '28px';
 
