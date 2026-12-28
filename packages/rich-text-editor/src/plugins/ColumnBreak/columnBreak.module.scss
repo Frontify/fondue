@@ -6,15 +6,8 @@
  * custom properties on the wrapper.
  */
 .columns {
-    columns: var(--rte-columns, auto);
+    columns: var(--rte-column-layout, auto);
     column-gap: var(--rte-column-gap, var(--spacing-large));
-}
-
-// WebKit cuts printed lines in a one-column multicol container, and CSS cannot map a count of 1 to auto.
-// The renderer puts the custom properties on the content element, the editor on a wrapper around it.
-.columns:is([style*='--rte-columns:1;'], [style*='--rte-columns: 1;']),
-:is([style*='--rte-columns:1;'], [style*='--rte-columns: 1;']) [data-rte-editable].columns {
-    columns: auto;
 }
 
 // The container widths below which the columns collapse to one, as in the legacy editor.
@@ -34,7 +27,7 @@ $many-column-min-width: 740px;
     }
 
     @container rte-columns (min-width: #{$min-width}) {
-        columns: var(--rte-columns);
+        columns: var(--rte-column-layout);
 
         > .break {
             break-after: column;

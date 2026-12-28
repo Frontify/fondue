@@ -326,6 +326,18 @@ describe('the element a document sits in', () => {
         expect(view?.classList.length).toBe(3);
     });
 
+    it('lays one column out as auto and more columns by their count', () => {
+        const oneColumn = rendered(
+            <RichTextRenderer value={doc} plugins={[...defaultPlugins, columnBreakPlugin({ columns: 1 })]} />,
+        ).firstElementChild;
+        const twoColumns = rendered(
+            <RichTextRenderer value={doc} plugins={[...defaultPlugins, columnBreakPlugin({ columns: 2 })]} />,
+        ).firstElementChild;
+
+        expect((oneColumn as HTMLElement | null)?.style.getPropertyValue('--rte-column-layout')).toBe('auto');
+        expect((twoColumns as HTMLElement | null)?.style.getPropertyValue('--rte-column-layout')).toBe('2');
+    });
+
     it('carries the id and the test id the host gives it', () => {
         const root = rendered(
             <RichTextRenderer id="doc-1" value={doc} plugins={plugins} data-test-id="reading-view" />,
