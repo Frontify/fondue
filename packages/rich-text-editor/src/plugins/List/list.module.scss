@@ -108,7 +108,8 @@ $text-align-spellings: ('text-align: ', 'text-align:');
             padding-inline-start: 0;
 
             > #{$text-blocks}:first-child {
-                padding-inline-start: var(--_list-gap);
+                // The text has its own look, so its gap is measured in its own size, not the list's.
+                padding-inline-start: var(--_#{$list}-this-gap);
             }
         }
     }
