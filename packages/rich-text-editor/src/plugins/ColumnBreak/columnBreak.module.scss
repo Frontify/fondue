@@ -13,7 +13,7 @@
 // WebKit cuts printed lines in a one-column multicol container, and CSS cannot map a count of 1 to auto.
 // The renderer puts the custom properties on the content element, the editor on a wrapper around it.
 .columns:is([style*='--rte-columns:1;'], [style*='--rte-columns: 1;']),
-:is([style*='--rte-columns:1;'], [style*='--rte-columns: 1;']) .columns {
+:is([style*='--rte-columns:1;'], [style*='--rte-columns: 1;']) [data-rte-editable].columns {
     columns: auto;
 }
 

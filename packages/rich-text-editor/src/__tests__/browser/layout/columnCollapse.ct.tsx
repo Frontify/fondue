@@ -44,6 +44,7 @@ const AUTO_COLUMN_COUNT = 'auto';
 
 const CASES: readonly ColumnCase[] = [
     { columns: ONE_COLUMN, collapse: false, width: TWO_COLUMNS_ROOMY_WIDTH, layout: 'one column' },
+    { columns: ONE_COLUMN, collapse: true, width: TWO_COLUMNS_ROOMY_WIDTH, layout: 'one column' },
     { columns: TWO_COLUMNS, collapse: true, width: TWO_COLUMNS_ROOMY_WIDTH, layout: 'side by side' },
     { columns: TWO_COLUMNS, collapse: true, width: TWO_COLUMNS_NARROW_WIDTH, layout: 'one column' },
     { columns: THREE_COLUMNS, collapse: true, width: THREE_COLUMNS_ROOMY_WIDTH, layout: 'side by side' },
