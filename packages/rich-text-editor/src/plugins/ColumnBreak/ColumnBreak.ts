@@ -33,8 +33,10 @@ export type ColumnBreakPluginOptions = {
     collapse?: boolean;
 };
 
+const ONE_COLUMN = 1;
 const MANY_COLUMNS = 3;
 const TWO_COLUMNS = 2;
+const AUTO_COLUMN_LAYOUT = 'auto';
 
 type ContentClassNameOptions = Required<Pick<ColumnBreakPluginOptions, 'columns' | 'collapse'>>;
 
@@ -53,6 +55,15 @@ const contentClassNameFor = ({ columns, collapse }: ContentClassNameOptions): st
     }
 
     return styles.columns;
+};
+
+const columnLayoutFor = (columns: number): string => {
+    // WebKit cuts printed lines inside a one-column multicol container, so one column lays out as auto.
+    if (columns === ONE_COLUMN) {
+        return AUTO_COLUMN_LAYOUT;
+    }
+
+    return String(columns);
 };
 
 /**
@@ -80,6 +91,7 @@ export const columnBreakContent = ({ columns = 2, gap = 'normal', collapse = fal
         contentProperties: {
             '--rte-columns': String(columns),
             '--rte-column-gap': gap,
+            '--rte-column-layout': columnLayoutFor(columns),
         },
     });
 

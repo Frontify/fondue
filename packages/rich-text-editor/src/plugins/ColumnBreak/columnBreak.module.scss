@@ -6,7 +6,7 @@
  * custom properties on the wrapper.
  */
 .columns {
-    columns: var(--rte-columns, 1);
+    columns: var(--rte-column-layout, auto);
     column-gap: var(--rte-column-gap, var(--spacing-large));
 }
 
@@ -20,14 +20,14 @@ $many-column-min-width: 740px;
 }
 
 @mixin columns-from($min-width) {
-    columns: 1;
+    columns: auto;
 
     > .break {
         break-after: auto;
     }
 
     @container rte-columns (min-width: #{$min-width}) {
-        columns: var(--rte-columns);
+        columns: var(--rte-column-layout);
 
         > .break {
             break-after: column;
