@@ -35,7 +35,9 @@ export const STYLED_TEXTS = {
     custom1: { outside: 'Custom outside', items: ['Custom item', 'Nested custom item'] },
 } as const;
 
-const styledItem = (style: keyof typeof STYLED_TEXTS): RteBlock => {
+type BulletListItem = Extract<RteBlock, { type: 'bulletList' }>['children'][number];
+
+const styledItem = (style: keyof typeof STYLED_TEXTS): BulletListItem => {
     const [outer, nested] = STYLED_TEXTS[style].items;
 
     return {
