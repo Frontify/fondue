@@ -9,6 +9,7 @@ import { ColumnCollapseFrame } from './ColumnCollapseFrame';
 
 const SURFACES = ['renderer', 'editor'] as const;
 
+const ONE_COLUMN = 1;
 const TWO_COLUMNS = 2;
 const THREE_COLUMNS = 3;
 
@@ -39,7 +40,10 @@ type Layout = 'side by side' | 'one column';
 
 type ColumnCase = { columns: number; collapse: boolean; width: number; layout: Layout };
 
+const AUTO_COLUMN_COUNT = 'auto';
+
 const CASES: readonly ColumnCase[] = [
+    { columns: ONE_COLUMN, collapse: false, width: TWO_COLUMNS_ROOMY_WIDTH, layout: 'one column' },
     { columns: TWO_COLUMNS, collapse: true, width: TWO_COLUMNS_ROOMY_WIDTH, layout: 'side by side' },
     { columns: TWO_COLUMNS, collapse: true, width: TWO_COLUMNS_NARROW_WIDTH, layout: 'one column' },
     { columns: THREE_COLUMNS, collapse: true, width: THREE_COLUMNS_ROOMY_WIDTH, layout: 'side by side' },
@@ -68,6 +72,26 @@ const containerTypeAround = (paragraph: Locator): Promise<string> =>
         return getComputedStyle(around).containerType;
     });
 
+/** The computed column count of the element that holds the paragraph, which is the editable or rendered root. */
+const columnCountOf = (paragraph: Locator): Promise<string> =>
+    paragraph.evaluate((element) => {
+        const root = element.parentElement;
+        if (root === null) {
+            throw new Error('The paragraph has no element holding it');
+        }
+
+        return getComputedStyle(root).columnCount;
+    });
+
+/** The column count a layout computes: `auto` when one column is laid out, the requested count otherwise. */
+const expectedColumnCount = (columns: number, layout: Layout): string => {
+    if (layout === 'one column') {
+        return AUTO_COLUMN_COUNT;
+    }
+
+    return String(columns);
+};
+
 for (const surface of SURFACES) {
     test.describe(`the columns in the ${surface}`, () => {
         for (const { columns, collapse, width, layout } of CASES) {
@@ -79,6 +103,10 @@ for (const surface of SURFACES) {
                 const first = await boxOf(root.getByText('First', { exact: true }));
                 const second = await boxOf(root.getByText('Second', { exact: true }));
                 const third = await boxOf(root.getByText('Third', { exact: true }));
+
+                expect(await columnCountOf(root.getByText('First', { exact: true }))).toBe(
+                    expectedColumnCount(columns, layout),
+                );
 
                 if (layout === 'side by side') {
                     expect(second.x).toBeGreaterThan(first.x);
