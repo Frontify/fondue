@@ -29,6 +29,16 @@ A host that sets its own text looks passes the same `look` to both sides:
 <RichTextRenderer plugins={[textStyleContent({ look }), boldContent]} value={doc} />
 ```
 
+`inheritText` makes the text take its colour and font from the element around the document instead
+of Fondue's, for example in a dark section or a button label. A look still wins over what is
+inherited, and links and mentions keep their own colours. In an editor that offers no text styles,
+use `textStylePlugin({ styles: [], inheritText: true })`.
+
+```tsx
+<RichTextEditor plugins={[textStylePlugin({ inheritText: true }), boldPlugin]} value={doc} onChange={setDoc} />
+<RichTextRenderer plugins={[textStyleContent({ inheritText: true }), boldContent]} value={doc} />
+```
+
 ## Language
 
 The editor and its shipped plugins speak the 11 languages of `@frontify/fondue-components`.

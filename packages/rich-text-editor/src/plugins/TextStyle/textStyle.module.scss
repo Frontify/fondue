@@ -133,3 +133,53 @@ $heading-margin-top: var(--rte-heading-gap, var(--spacing-medium));
 .content :where(p:not([data-text-style])) {
     @include look.look('body', $except: (margin-top, margin-bottom));
 }
+
+// `inheritText`: two classes, so this outranks `.document` whatever order the stylesheets load in.
+.content.inheritsText {
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+// Fondue's grey is hard to read on dark; three classes, so this outranks the editor's own placeholder rule.
+.content.inheritsText [data-placeholder]::before {
+    color: color-mix(in srgb, currentcolor 60%, transparent);
+}
+
+// The class each kind of text carries, by the name of its look.
+$look-keys: (
+    'heading1': 'heading1',
+    'heading2': 'heading2',
+    'heading3': 'heading3',
+    'heading4': 'heading4',
+    'custom1': 'custom1',
+    'custom2': 'custom2',
+    'custom3': 'custom3',
+    'imageTitle': 'image-title',
+    'imageCaption': 'image-caption',
+);
+
+// Each colour is written again above Fondue's muted tone and a checked item's grey.
+@each $class, $key in $look-keys {
+    .inheritsText .#{$class} {
+        @include look.look($key, $only: (color));
+    }
+}
+
+.inheritsText p:not([data-text-style]) {
+    @include look.look('body', $only: (color));
+}
+
+.inheritsText blockquote {
+    @include look.look('quote', $only: (color));
+}
+
+// Fondue paints these surfaces and selected cells light, which would hide light inherited text.
+.inheritsText :is(code:not(pre code), pre, th) {
+    background-color: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+.content.inheritsText :global(.selectedCell) {
+    background-color: color-mix(in srgb, currentcolor 25%, transparent);
+}

@@ -506,3 +506,137 @@ export const GAP_DOCUMENT: RteDocument = {
     version: 1,
     blocks: [gapList(GAP_ITEM_TEXT.ltr), gapList(GAP_ITEM_TEXT.rtl)],
 };
+
+export const INHERITED_COLOR = 'rgb(255, 255, 255)';
+
+/** A dark section with its own text, which a document that inherits takes over. */
+export const INHERITING_SECTION: CSSProperties = {
+    color: INHERITED_COLOR,
+    backgroundColor: 'rgb(20, 20, 20)',
+    fontFamily: 'Georgia, serif',
+    fontSize: '18px',
+    fontWeight: 300,
+    lineHeight: '2',
+    letterSpacing: '1px',
+};
+
+/** What `INHERITING_SECTION` computes to on body text. */
+export const INHERITED_BODY_COMPUTED = {
+    color: INHERITED_COLOR,
+    'font-family': 'Georgia, serif',
+    'font-size': '18px',
+    'font-weight': '300',
+    'line-height': '36px',
+    'letter-spacing': '1px',
+};
+
+/** Body text, a list, to-dos, a quote and the styles Fondue mutes. */
+export const INHERITED_TEXT_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        { type: 'paragraph', children: [{ text: 'Body text' }] },
+        {
+            type: 'bulletList',
+            children: [{ type: 'listItem', children: [{ type: 'paragraph', children: [{ text: 'Bullet item' }] }] }],
+        },
+        {
+            type: 'checkList',
+            children: [
+                {
+                    type: 'checkItem',
+                    checked: false,
+                    children: [{ type: 'paragraph', children: [{ text: 'Check item' }] }],
+                },
+                {
+                    type: 'checkItem',
+                    checked: true,
+                    children: [{ type: 'paragraph', children: [{ text: 'Done item' }] }],
+                },
+                {
+                    type: 'checkItem',
+                    checked: true,
+                    children: [{ type: 'textStyle', style: 'heading2', children: [{ text: 'Done heading' }] }],
+                },
+            ],
+        },
+        { type: 'quote', children: [{ text: 'A quote' }] },
+        { type: 'textStyle', style: 'custom2', children: [{ text: 'Custom 2' }] },
+        { type: 'textStyle', style: 'imageCaption', children: [{ text: 'Image caption' }] },
+        { type: 'textStyle', style: 'heading1', children: [{ text: 'Heading 1' }] },
+    ],
+};
+
+/** The texts of `INHERITED_TEXT_DOCUMENT` whose colour is checked. */
+export const INHERITED_COLOR_TEXTS = [
+    'Bullet item',
+    'Check item',
+    'Done item',
+    'Done heading',
+    'A quote',
+    'Custom 2',
+    'Image caption',
+    'Heading 1',
+] as const;
+
+export const LABEL_TEXT = 'Label';
+
+/** The one paragraph of a button's label. */
+export const LABEL_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [{ type: 'paragraph', children: [{ text: LABEL_TEXT }] }],
+};
+
+/** Inline code, a code block and a table with a header and a body cell: what Fondue paints behind text. */
+export const PAINTED_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        { type: 'paragraph', children: [{ text: 'Inline code', code: true }] },
+        { type: 'codeBlock', children: [{ text: 'Code block' }] },
+        {
+            type: 'table',
+            children: [
+                {
+                    type: 'tableRow',
+                    children: [
+                        {
+                            type: 'tableHeader',
+                            children: [{ type: 'paragraph', children: [{ text: 'Header cell' }] }],
+                        },
+                    ],
+                },
+                {
+                    type: 'tableRow',
+                    children: [
+                        { type: 'tableCell', children: [{ type: 'paragraph', children: [{ text: 'Body cell' }] }] },
+                    ],
+                },
+            ],
+        },
+    ],
+};
+
+export const PLACEHOLDER_TEXT = 'Write here';
+
+/** One empty paragraph, where the editor shows its placeholder. */
+export const EMPTY_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [{ type: 'paragraph', children: [{ text: '' }] }],
+};
+
+/** Every text style, then a ticked to-do holding a heading. */
+export const LOOKS_AND_TICKED_HEADING_DOCUMENT: RteDocument = {
+    version: 1,
+    blocks: [
+        ...ALL_LOOKS_DOCUMENT.blocks,
+        {
+            type: 'checkList',
+            children: [
+                {
+                    type: 'checkItem',
+                    checked: true,
+                    children: [{ type: 'textStyle', style: 'heading2', children: [{ text: 'Done heading' }] }],
+                },
+            ],
+        },
+    ],
+};

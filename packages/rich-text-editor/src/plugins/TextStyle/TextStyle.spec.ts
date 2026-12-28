@@ -76,6 +76,34 @@ describe('the text style plugin looks', () => {
     });
 });
 
+describe('the inheritText option', () => {
+    const CONTENT_CLASS = 'rte-textStyle__content';
+    const INHERITING_CLASSES = `${CONTENT_CLASS} rte-textStyle__inheritsText`;
+
+    it('adds a class to the content of the plugin and of the content', () => {
+        expect(textStylePlugin({ inheritText: true }).content?.contentClassName).toBe(INHERITING_CLASSES);
+        expect(textStyleContent({ inheritText: true }).contentClassName).toBe(INHERITING_CLASSES);
+    });
+
+    it('adds the class to a plugin that offers no styles', () => {
+        const plugin = textStylePlugin({ styles: [], inheritText: true });
+
+        expect(plugin.content?.contentClassName).toBe(INHERITING_CLASSES);
+    });
+
+    it('leaves the content class as it is without the option', () => {
+        expect(textStylePlugin().content?.contentClassName).toBe(CONTENT_CLASS);
+        expect(textStyleContent({ inheritText: false }).contentClassName).toBe(CONTENT_CLASS);
+    });
+
+    it('keeps the properties of the looks beside the class', () => {
+        const content = textStyleContent({ look: { body: { color: 'red' } }, inheritText: true });
+
+        expect(content.contentClassName).toBe(INHERITING_CLASSES);
+        expect(content.contentProperties).toEqual({ '--rte-body-color': 'red' });
+    });
+});
+
 describe('the text style hotkeys', () => {
     it('name each style in English words for the keyboard reference', () => {
         const labels = Object.values(textStylePlugin().hotkeys ?? {}).map(({ label }) => label);
