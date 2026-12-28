@@ -3,7 +3,7 @@
 import { chainCommands } from 'prosemirror-commands';
 import { closeHistory, redo, undo } from 'prosemirror-history';
 import { undoInputRule } from 'prosemirror-inputrules';
-import { type Command, type Transaction } from 'prosemirror-state';
+import { type Command, NodeSelection, Selection, type Transaction } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 
 import { type EditorControlApi } from '#/core';
@@ -12,6 +12,42 @@ import { type Dispatch } from './dispatch';
 
 /** Takes a typing rewrite back first, as Backspace right after one does; Mod-z runs it too. */
 export const undoStep: Command = chainCommands(undoInputRule, undo);
+
+/** The text position closest to a selected node, the one before it on a tie, or `null` in a document without text. */
+const nearestCaret = ({ $from, $to }: NodeSelection): Selection | null => {
+    const before = Selection.findFrom($from, -1, true);
+    const after = Selection.findFrom($to, 1, true);
+
+    if (before === null) {
+        return after;
+    }
+
+    if (after === null || $from.pos - before.to <= after.from - $to.pos) {
+        return before;
+    }
+
+    return after;
+};
+
+/**
+ * Redoes the last undone change with the caret in text. prosemirror-history does not record where the selection was
+ * after a change, so its own redo can select a block beside it, which the next typed character would replace.
+ */
+export const redoStep: Command = (state, dispatch) => {
+    if (!dispatch) {
+        return redo(state);
+    }
+
+    return redo(state, (transaction) => {
+        const { selection } = transaction;
+
+        if (selection instanceof NodeSelection) {
+            transaction.setSelection(nearestCaret(selection) ?? selection);
+        }
+
+        dispatch(transaction);
+    });
+};
 
 export const createHistoryApi = (getView: () => EditorView): EditorControlApi['history'] => ({
     undo() {
@@ -22,7 +58,7 @@ export const createHistoryApi = (getView: () => EditorView): EditorControlApi['h
     },
     redo() {
         const view = getView();
-        redo(view.state, view.dispatch);
+        redoStep(view.state, view.dispatch);
         view.focus();
     },
 });

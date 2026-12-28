@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { baseKeymap, chainCommands, newlineInCode, setBlockType } from 'prosemirror-commands';
-import { history, redo } from 'prosemirror-history';
+import { history } from 'prosemirror-history';
 import { InputRule, inputRules, undoInputRule } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
 import { type Mark as PmMark, type MarkType as PmMarkType, type Node as PmNode, type Schema } from 'prosemirror-model';
@@ -22,7 +22,7 @@ import {
 import { splitKeepingCarriedAttrs, withInlinesAsText } from '../control/blockApi';
 import { keepCarriedAttrs } from '../control/carriedAttrs';
 import { deleteEmptyBlockBesideList, listKeys, rangeForList } from '../control/lists';
-import { undoStep } from '../control/undoTurn';
+import { redoStep, undoStep } from '../control/undoTurn';
 import { EXTRA_ATTR } from '../schema/documentConversion';
 import { gridEditing, gridKeys, hasGrids, outsideGrids } from '../schema/grid';
 import { labelledItemList, isCodeType } from '../schema/nodeKinds';
@@ -79,11 +79,12 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
 
     return [
         // 1
+        browserRedo(),
         history(),
         keymap({
             [EDITOR_SHORTCUTS.undo.key]: undoStep,
-            [EDITOR_SHORTCUTS.redo.key]: redo,
-            [EDITOR_SHORTCUTS.redoWithShift.key]: redo,
+            [EDITOR_SHORTCUTS.redo.key]: redoStep,
+            [EDITOR_SHORTCUTS.redoWithShift.key]: redoStep,
             Backspace: undoInputRule,
         }),
         // 2
@@ -110,6 +111,26 @@ export const keystrokePipeline = (registry: PluginRegistry, schema: Schema, api:
         keymap(baseKeymap),
     ].map(ignoringTextEntryKeys);
 };
+
+// Undo and redo
+
+/** Runs a redo from the browser's own menu or gesture as the redo keys do, before `history()` handles it. */
+const browserRedo = (): PmPlugin =>
+    new Plugin({
+        props: {
+            handleDOMEvents: {
+                beforeinput: (view, event) => {
+                    if (event.inputType !== 'historyRedo' || !view.editable) {
+                        return false;
+                    }
+
+                    event.preventDefault();
+
+                    return redoStep(view.state, view.dispatch);
+                },
+            },
+        },
+    });
 
 // Text entry keys
 

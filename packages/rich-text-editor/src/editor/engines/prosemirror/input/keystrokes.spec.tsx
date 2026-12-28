@@ -611,6 +611,36 @@ describe('undoing a typing rewrite', () => {
 // After the first paragraph, which takes three positions.
 const RULE_POSITION = 3;
 
+describe('redo beside a void block', () => {
+    const redoWays: { name: string; redo: (view: EditorView) => void }[] = [
+        { name: 'Mod-y', redo: (view) => press(view, 'y', mod) },
+        { name: 'Mod-Shift-z', redo: (view) => press(view, 'z', { ...mod, shiftKey: true }) },
+        {
+            name: 'the redo of the browser',
+            redo: (view) => {
+                view.dom.dispatchEvent(new InputEvent('beforeinput', { inputType: 'historyRedo', cancelable: true }));
+            },
+        },
+    ];
+
+    it.each(redoWays)('puts the caret back in the text with $name', ({ redo }) => {
+        const divider = { type: 'horizontalRule' };
+        const editor = editorWith(
+            [...defaultPlugins, horizontalRulePlugin()],
+            [paragraph(text('a')), paragraph(text('b')), divider, paragraph(text('t'))],
+        );
+        const { view } = editor;
+        editor.caretAfter('a');
+        view.dispatch(view.state.tr.delete(3, 6));
+        editor.api.history.undo();
+
+        redo(view);
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([paragraph(text('ay')), divider, paragraph(text('t'))]);
+    });
+});
+
 describe('Backspace', () => {
     it('removes a selected horizontal rule', () => {
         const editor = editorWith(

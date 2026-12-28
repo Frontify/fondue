@@ -23,6 +23,7 @@ import { defaultPlugins, tablePlugin } from '#/plugins';
 
 import { toEngineDocument } from '../schema/documentConversion';
 import {
+    type BlockInput,
     destroyEditors,
     editorWith,
     paragraph,
@@ -1371,6 +1372,98 @@ describe('history', () => {
         editor.api.history.undo();
 
         expect(editor.stored()).toEqual([paragraph(text('## '))]);
+    });
+
+    /** Deletes the paragraph that reads `value`, takes the deletion back and makes it again. */
+    const redoDeletionOf = (editor: ReturnType<typeof editorWith>, value: string): void => {
+        const { view } = editor;
+        let position = 0;
+
+        for (const block of view.state.doc.children) {
+            if (block.textContent === value) {
+                view.dispatch(view.state.tr.delete(position, position + block.nodeSize));
+                break;
+            }
+
+            position += block.nodeSize;
+        }
+
+        editor.api.history.undo();
+        editor.api.history.redo();
+    };
+
+    it.each<{ name: string; block: BlockInput }>([
+        { name: 'a void block', block: { type: 'divider' } },
+        { name: 'an unknown stored block', block: { type: 'mystery', secret: 'tok', children: [] } },
+    ])('keeps $name after the redone change when typing goes on', ({ block }) => {
+        const editor = editorWith(fixtures, [paragraph(text('a')), paragraph(text('b')), block, paragraph(text('t'))]);
+        editor.caretAfter('a');
+
+        redoDeletionOf(editor, 'b');
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([paragraph(text('ay')), block, paragraph(text('t'))]);
+    });
+
+    it('puts the caret in the same text each time a change is redone', () => {
+        const editor = editorWith(fixtures, [
+            paragraph(text('a')),
+            paragraph(text('b')),
+            { type: 'divider' },
+            paragraph(text('t')),
+        ]);
+        editor.caretAfter('a');
+        const caret = editor.view.state.selection;
+
+        redoDeletionOf(editor, 'b');
+        expect(editor.view.state.selection.toJSON()).toEqual(caret.toJSON());
+
+        editor.api.history.undo();
+        editor.api.history.redo();
+        expect(editor.view.state.selection.toJSON()).toEqual(caret.toJSON());
+    });
+
+    it('puts the caret in the text nearest to the block a redo lands on', () => {
+        const editor = editorWith(fixtures, [
+            paragraph(text('a')),
+            { type: 'divider' },
+            paragraph(text('b')),
+            { type: 'divider' },
+            paragraph(text('t')),
+        ]);
+
+        redoDeletionOf(editor, 'b');
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([
+            paragraph(text('a')),
+            { type: 'divider' },
+            { type: 'divider' },
+            paragraph(text('yt')),
+        ]);
+    });
+
+    it('puts the caret in text on redo even where the block was selected before the change', () => {
+        const editor = editorWith(fixtures, [
+            paragraph(text('a')),
+            paragraph(text('b')),
+            { type: 'divider' },
+            paragraph(text('t')),
+        ]);
+        editor.selectDocumentBlock(2);
+
+        redoDeletionOf(editor, 'b');
+
+        expect(editor.api.selection.get().kind).toBe('text');
+    });
+
+    it('keeps the block selected on redo when the document has no text to put the caret in', () => {
+        const editor = editorWith(fixtures, [paragraph(text('b')), { type: 'divider' }]);
+
+        redoDeletionOf(editor, 'b');
+
+        expect(editor.stored()).toEqual([{ type: 'divider' }]);
+        expect(editor.api.selection.get().kind).toBe('node');
     });
 });
 
