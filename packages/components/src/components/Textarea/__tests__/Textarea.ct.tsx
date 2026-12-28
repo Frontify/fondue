@@ -230,6 +230,8 @@ for (const status of ['success', 'error'] as const) {
         expect(iconBox.width).toBeCloseTo(16);
         expect(itemBox.width).toBeCloseTo(24);
         expect(itemBox.height).toBeCloseTo(24);
+        expect(iconBox.x - itemBox.x).toBeCloseTo(4);
+        expect(iconBox.y - itemBox.y).toBeCloseTo(4);
         expect(itemBox.y - rootBox.y).toBeCloseTo(6);
         expect(rootBox.x + rootBox.width - (itemBox.x + itemBox.width)).toBeCloseTo(6);
     });
@@ -296,4 +298,12 @@ test('starts the decorator level with the first text line', async ({ mount }) =>
     const paddingTop = await textarea.evaluate((element) => Number.parseFloat(getComputedStyle(element).paddingTop));
 
     expect(decoratorBox.y).toBeCloseTo(textareaBox.y + paddingTop);
+});
+
+test('sizes an autosize textarea without maxRows to its lines plus its padding and border', async ({ mount }) => {
+    const wrapper = await mount(<Textarea data-test-id={TEXTAREA_TEST_ID} autosize value={'1\n2\n3'} />);
+    const rootBox = await wrapper.getByTestId(TEXTAREA_TEST_ID).boundingBox();
+
+    // 3 lines of 18px, 9px padding above and below, 1px border above and below
+    expect(rootBox?.height).toBeCloseTo(74);
 });

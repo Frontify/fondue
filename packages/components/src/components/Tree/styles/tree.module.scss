@@ -11,7 +11,7 @@
     --tree-gap: #{sizeToken.get(1)};
     --tree-indent-base: 6px;
     --tree-handle-size: 12px;
-    --tree-checkbox-size: 16px;
+    --tree-checkbox-size: #{sizeToken.get(4)};
     /* Inline start of a level-0 row's chevron. */
     --tree-chevron-start: calc(
         var(--tree-item-border) + var(--tree-item-padding) + var(--tree-indent-base) + var(--tree-gap)

@@ -92,7 +92,7 @@ export const Default: Story = {
                 <Tree.Folder key={n.id} id={n.id} isExpanded={n.isExpanded}>
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.FolderHeader>
@@ -101,7 +101,7 @@ export const Default: Story = {
             ) : (
                 <Tree.Item key={n.id} id={n.id}>
                     <Tree.Icon>
-                        <IconDocument size={16} />
+                        <IconDocument size={12} />
                     </Tree.Icon>
                     <Tree.Label>{n.name}</Tree.Label>
                 </Tree.Item>
@@ -162,7 +162,7 @@ export const NestedFolders: Story = {
                 <Tree.Folder key={n.id} id={n.id} isExpanded={n.isExpanded}>
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.FolderHeader>
@@ -171,7 +171,7 @@ export const NestedFolders: Story = {
             ) : (
                 <Tree.Item key={n.id} id={n.id}>
                     <Tree.Icon>
-                        <IconDocument size={16} />
+                        <IconDocument size={12} />
                     </Tree.Icon>
                     <Tree.Label>{n.name}</Tree.Label>
                 </Tree.Item>
@@ -221,7 +221,7 @@ export const SingleSelect: Story = {
                 {nodes.map((n) => (
                     <Tree.Item key={n.id} id={n.id} isSelected={n.isSelected}>
                         <Tree.Icon>
-                            <IconDocument size={16} />
+                            <IconDocument size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.Item>
@@ -300,7 +300,7 @@ export const SingleSelectNestedFolders: Story = {
                 <Tree.Folder key={n.id} id={n.id} isExpanded={n.isExpanded} isSelected={n.isSelected}>
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.FolderHeader>
@@ -309,7 +309,7 @@ export const SingleSelectNestedFolders: Story = {
             ) : (
                 <Tree.Item key={n.id} id={n.id} isSelected={n.isSelected}>
                     <Tree.Icon>
-                        <IconDocument size={16} />
+                        <IconDocument size={12} />
                     </Tree.Icon>
                     <Tree.Label>{n.name}</Tree.Label>
                 </Tree.Item>
@@ -392,7 +392,7 @@ export const MultiSelect: Story = {
                 <Tree.Folder key={n.id} id={n.id} isExpanded={n.isExpanded} isSelected={n.isSelected}>
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.FolderHeader>
@@ -401,7 +401,7 @@ export const MultiSelect: Story = {
             ) : (
                 <Tree.Item key={n.id} id={n.id} isSelected={n.isSelected}>
                     <Tree.Icon>
-                        <IconDocument size={16} />
+                        <IconDocument size={12} />
                     </Tree.Icon>
                     <Tree.Label>{n.name}</Tree.Label>
                 </Tree.Item>
@@ -456,7 +456,7 @@ export const Reorderable: Story = {
                 <Tree.Folder key={n.id} id={n.id} isExpanded={n.isExpanded}>
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.FolderHeader>
@@ -465,7 +465,7 @@ export const Reorderable: Story = {
             ) : (
                 <Tree.Item key={n.id} id={n.id}>
                     <Tree.Icon>
-                        <IconDocument size={16} />
+                        <IconDocument size={12} />
                     </Tree.Icon>
                     <Tree.Label>{n.name}</Tree.Label>
                 </Tree.Item>
@@ -531,7 +531,7 @@ export const MultiSelectAndReorderable: Story = {
                 <Tree.Folder key={n.id} id={n.id} isExpanded={n.isExpanded} isSelected={n.isSelected}>
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.FolderHeader>
@@ -540,7 +540,7 @@ export const MultiSelectAndReorderable: Story = {
             ) : (
                 <Tree.Item key={n.id} id={n.id} isSelected={n.isSelected}>
                     <Tree.Icon>
-                        <IconDocument size={16} />
+                        <IconDocument size={12} />
                     </Tree.Icon>
                     <Tree.Label>{n.name}</Tree.Label>
                 </Tree.Item>
@@ -625,7 +625,7 @@ export const RestrictedDrops: Story = {
                 >
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.FolderHeader>
@@ -634,7 +634,7 @@ export const RestrictedDrops: Story = {
             ) : (
                 <Tree.Item key={n.id} id={n.id} tags={n.tags}>
                     <Tree.Icon>
-                        <IconDocument size={16} />
+                        <IconDocument size={12} />
                     </Tree.Icon>
                     <Tree.Label>{n.name}</Tree.Label>
                 </Tree.Item>
@@ -702,7 +702,7 @@ export const WithItemActions: Story = {
                 <Tree.Folder key={n.id} id={n.id} isExpanded={n.isExpanded}>
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                         {folderAction}
@@ -712,7 +712,7 @@ export const WithItemActions: Story = {
             ) : (
                 <Tree.Item key={n.id} id={n.id}>
                     <Tree.Icon>
-                        <IconDocument size={16} />
+                        <IconDocument size={12} />
                     </Tree.Icon>
                     <Tree.Label>{n.name}</Tree.Label>
                     {itemAction}
@@ -776,7 +776,7 @@ export const WithDecorators: Story = {
                 <Tree.Folder key={n.id} id={n.id} isExpanded={n.isExpanded}>
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                         {hiddenIds.has(n.id) && hiddenBadge}
@@ -791,7 +791,7 @@ export const WithDecorators: Story = {
             ) : (
                 <Tree.Item key={n.id} id={n.id}>
                     <Tree.Icon>
-                        <IconDocument size={16} />
+                        <IconDocument size={12} />
                     </Tree.Icon>
                     <Tree.Label>{n.name}</Tree.Label>
                     {hiddenIds.has(n.id) && hiddenBadge}
@@ -880,7 +880,7 @@ export const Renaming: Story = {
                 <Tree.Folder key={n.id} id={n.id} isExpanded={n.isExpanded} {...renameProps(n)}>
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                         {renameAction(n)}
@@ -890,7 +890,7 @@ export const Renaming: Story = {
             ) : (
                 <Tree.Item key={n.id} id={n.id} {...renameProps(n)}>
                     <Tree.Icon>
-                        <IconDocument size={16} />
+                        <IconDocument size={12} />
                     </Tree.Icon>
                     <Tree.Label>{n.name}</Tree.Label>
                     {n.id === 'logo' && (
@@ -997,7 +997,7 @@ export const LazyLoading: Story = {
                 return (
                     <Tree.Item key={n.id} id={n.id}>
                         <Tree.Icon>
-                            <IconDocument size={16} />
+                            <IconDocument size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.Item>
@@ -1013,7 +1013,7 @@ export const LazyLoading: Story = {
                 >
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.FolderHeader>
@@ -1139,7 +1139,7 @@ export const MultiSelectLazyLoading: Story = {
                         onSelectChange={(isSelected) => handleSelect(n.id, isSelected)}
                     >
                         <Tree.Icon>
-                            <IconDocument size={16} />
+                            <IconDocument size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.Item>
@@ -1157,7 +1157,7 @@ export const MultiSelectLazyLoading: Story = {
                 >
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.FolderHeader>
@@ -1288,7 +1288,7 @@ export const MultiSelectLazyLoadingPartialRestore: Story = {
                         onSelectChange={(isSelected) => handleSelect(n.id, isSelected)}
                     >
                         <Tree.Icon>
-                            <IconDocument size={16} />
+                            <IconDocument size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.Item>
@@ -1306,7 +1306,7 @@ export const MultiSelectLazyLoadingPartialRestore: Story = {
                 >
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.FolderHeader>
@@ -1368,14 +1368,14 @@ export const LoadMore: Story = {
                     <Tree.Folder id="reports" isExpanded>
                         <Tree.FolderHeader>
                             <Tree.Icon>
-                                <IconFolder size={16} />
+                                <IconFolder size={12} />
                             </Tree.Icon>
                             <Tree.Label>Reports</Tree.Label>
                         </Tree.FolderHeader>
                         {children.map((child) => (
                             <Tree.Item key={child.id} id={child.id}>
                                 <Tree.Icon>
-                                    <IconDocument size={16} />
+                                    <IconDocument size={12} />
                                 </Tree.Icon>
                                 <Tree.Label>{child.name}</Tree.Label>
                             </Tree.Item>
@@ -1457,7 +1457,7 @@ export const DisabledRows: Story = {
                 >
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.FolderHeader>
@@ -1466,7 +1466,7 @@ export const DisabledRows: Story = {
             ) : (
                 <Tree.Item key={n.id} id={n.id} isSelected={n.isSelected} isDisabled={isDisabled(n)} tags={n.tags}>
                     <Tree.Icon>
-                        <IconDocument size={16} />
+                        <IconDocument size={12} />
                     </Tree.Icon>
                     <Tree.Label>{n.name}</Tree.Label>
                 </Tree.Item>
@@ -1530,7 +1530,7 @@ export const WithPerItemHandlers: Story = {
                 >
                     <Tree.FolderHeader>
                         <Tree.Icon>
-                            <IconFolder size={16} />
+                            <IconFolder size={12} />
                         </Tree.Icon>
                         <Tree.Label>{n.name}</Tree.Label>
                     </Tree.FolderHeader>
@@ -1546,7 +1546,7 @@ export const WithPerItemHandlers: Story = {
                     onMove={action(`${n.name} onMove`)}
                 >
                     <Tree.Icon>
-                        <IconDocument size={16} />
+                        <IconDocument size={12} />
                     </Tree.Icon>
                     <Tree.Label>{n.name}</Tree.Label>
                 </Tree.Item>

@@ -263,5 +263,10 @@ test.describe('TreeRow sizing', () => {
 
         await expect.poll(() => expandCalls).toEqual([true]);
         expect(selectCalls).toEqual([]);
+
+        await component.getByText('Folder', { exact: true }).click();
+
+        await expect.poll(() => selectCalls).toEqual([true]);
+        expect(expandCalls).toEqual([true]);
     });
 });

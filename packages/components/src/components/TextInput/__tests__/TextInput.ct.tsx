@@ -258,10 +258,15 @@ test('render the right slot 8px from the end', async ({ mount }) => {
     await expect(wrapper.getByTestId(SLOT_TEST_ID).locator('..')).toHaveCSS('padding-right', '8px');
 });
 
-test('render the error icon 12px after the text and 8px from the end', async ({ mount }) => {
-    const wrapper = await mount(<TextInput status="error" data-test-id={TEXT_INPUT_TEST_ID} />);
-    const icon = wrapper.getByTestId(TEXT_INPUT_ERROR_ICON_TEST_ID);
+for (const [status, iconTestId] of [
+    ['success', TEXT_INPUT_SUCCESS_ICON_TEST_ID],
+    ['error', TEXT_INPUT_ERROR_ICON_TEST_ID],
+] as const) {
+    test(`render the ${status} icon 12px after the text and 8px from the end`, async ({ mount }) => {
+        const wrapper = await mount(<TextInput status={status} data-test-id={TEXT_INPUT_TEST_ID} />);
+        const icon = wrapper.getByTestId(iconTestId);
 
-    await expect(icon).toHaveCSS('margin-left', '12px');
-    await expect(icon).toHaveCSS('margin-right', '8px');
-});
+        await expect(icon).toHaveCSS('margin-left', '12px');
+        await expect(icon).toHaveCSS('margin-right', '8px');
+    });
+}
