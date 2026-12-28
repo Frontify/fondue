@@ -641,6 +641,36 @@ describe('redo beside a void block', () => {
     });
 });
 
+describe('undo of a redone change beside a void block', () => {
+    const undoWays: { name: string; undoWith: (view: EditorView) => void }[] = [
+        { name: 'Mod-z', undoWith: (view) => press(view, 'z', mod) },
+        {
+            name: 'the undo of the browser',
+            undoWith: (view) => {
+                view.dom.dispatchEvent(new InputEvent('beforeinput', { inputType: 'historyUndo', cancelable: true }));
+            },
+        },
+    ];
+
+    it.each(undoWays)('puts the caret in the text with $name', ({ undoWith }) => {
+        const divider = { type: 'horizontalRule' };
+        const editor = editorWith(
+            [...defaultPlugins, horizontalRulePlugin()],
+            [paragraph(text('a')), paragraph(text('b')), divider, paragraph(text('t'))],
+        );
+        const { view } = editor;
+        editor.caretAfter('a');
+        view.dispatch(view.state.tr.delete(3, 6));
+        editor.api.history.undo();
+        editor.api.history.redo();
+
+        undoWith(view);
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([paragraph(text('a')), paragraph(text('by')), divider, paragraph(text('t'))]);
+    });
+});
+
 describe('Backspace', () => {
     it('removes a selected horizontal rule', () => {
         const editor = editorWith(

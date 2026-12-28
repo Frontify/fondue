@@ -2,7 +2,7 @@
 
 // @vitest-environment happy-dom
 
-import { undo } from 'prosemirror-history';
+import { closeHistory, undo } from 'prosemirror-history';
 import { NodeSelection, TextSelection } from 'prosemirror-state';
 import { type EditorView } from 'prosemirror-view';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1464,6 +1464,67 @@ describe('history', () => {
 
         expect(editor.stored()).toEqual([{ type: 'divider' }]);
         expect(editor.api.selection.get().kind).toBe('node');
+    });
+
+    it.each<{ name: string; block: BlockInput }>([
+        { name: 'a void block', block: { type: 'divider' } },
+        { name: 'an unknown stored block', block: { type: 'mystery', secret: 'tok', children: [] } },
+    ])('keeps $name when typing goes on after a redone change is undone', ({ block }) => {
+        const editor = editorWith(fixtures, [paragraph(text('a')), paragraph(text('b')), block, paragraph(text('t'))]);
+        editor.caretAfter('a');
+        redoDeletionOf(editor, 'b');
+
+        editor.api.history.undo();
+        editor.type('y');
+
+        expect(editor.stored()).toEqual([paragraph(text('a')), paragraph(text('by')), block, paragraph(text('t'))]);
+    });
+
+    it('selects a block again on the undo of an edit made with it selected, and not on the undo of a redone change', () => {
+        const editor = editorWith(fixtures, [
+            paragraph(text('a')),
+            paragraph(text('b')),
+            { type: 'divider' },
+            paragraph(text('t')),
+        ]);
+        const { view } = editor;
+        editor.caretAfter('a');
+        redoDeletionOf(editor, 'b');
+        editor.selectDocumentBlock(1);
+        view.dispatch(view.state.tr.insertText('z', view.state.doc.content.size - 1));
+
+        editor.api.history.undo();
+        expect(editor.api.selection.get().kind).toBe('node');
+
+        editor.api.history.undo();
+        expect(editor.api.selection.get().kind).toBe('text');
+    });
+
+    it('selects a block again on every undo once the history has dropped a redone change', () => {
+        // More than prosemirror-history keeps, so it drops the oldest steps.
+        const editCount = 130;
+        const editor = editorWith(fixtures, [
+            paragraph(text('a')),
+            paragraph(text('b')),
+            { type: 'divider' },
+            paragraph(text('t')),
+        ]);
+        const { view } = editor;
+        editor.caretAfter('a');
+        redoDeletionOf(editor, 'b');
+        editor.selectDocumentBlock(1);
+
+        for (let edit = 0; edit < editCount; edit += 1) {
+            view.dispatch(closeHistory(view.state.tr.insertText('z', view.state.doc.content.size - 1)));
+        }
+
+        const kinds = new Set<string>();
+        while (editor.api.selection.get().history.canUndo) {
+            editor.api.history.undo();
+            kinds.add(editor.api.selection.get().kind);
+        }
+
+        expect([...kinds]).toEqual(['node']);
     });
 });
 
