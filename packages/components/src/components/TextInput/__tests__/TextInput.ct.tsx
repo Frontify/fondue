@@ -12,6 +12,9 @@ const TEXT_INPUT_TEST_ID = 'fondue-text-input';
 const TEXT_INPUT_LOADER_TEST_ID = 'fondue-text-input-loader';
 const TEXT_INPUT_SUCCESS_ICON_TEST_ID = 'fondue-text-input-success-icon';
 const TEXT_INPUT_ERROR_ICON_TEST_ID = 'fondue-text-input-error-icon';
+const SLOT_TEST_ID = 'slot';
+const PRIMARY_COLOR = 'rgb(17, 17, 16)';
+const DISABLED_TEXT_COLOR = 'rgb(164, 164, 158)';
 
 test('render with the correct value', async ({ mount }) => {
     const wrapper = await mount(<TextInput value={TEXT_INPUT_TEXT} data-test-id={TEXT_INPUT_TEST_ID} />);
@@ -212,4 +215,53 @@ test('render without lang on the input element when not provided', async ({ moun
     const wrapper = await mount(<TextInput data-test-id={TEXT_INPUT_TEST_ID} />);
     const component = wrapper.getByTestId(TEXT_INPUT_TEST_ID);
     await expect(component.locator('input')).not.toHaveAttribute('lang');
+});
+
+test('render the text, placeholder and slot of a disabled input in the disabled colour', async ({ mount }) => {
+    const wrapper = await mount(
+        <TextInput disabled placeholder={TEXT_INPUT_TEXT} data-test-id={TEXT_INPUT_TEST_ID}>
+            <TextInput.Slot name="right">
+                <span data-test-id={SLOT_TEST_ID}>unit</span>
+            </TextInput.Slot>
+        </TextInput>,
+    );
+    const component = wrapper.getByTestId(TEXT_INPUT_TEST_ID);
+
+    await expect(component.getByRole('textbox')).toHaveCSS('color', DISABLED_TEXT_COLOR);
+    await expect(component.getByText(TEXT_INPUT_TEXT)).toHaveCSS('color', DISABLED_TEXT_COLOR);
+    await expect(component.getByTestId(SLOT_TEST_ID)).toHaveCSS('color', DISABLED_TEXT_COLOR);
+});
+
+test('render the text and slot of a read-only input in the primary colour', async ({ mount }) => {
+    const wrapper = await mount(
+        <TextInput readOnly value={TEXT_INPUT_TEXT} data-test-id={TEXT_INPUT_TEST_ID}>
+            <TextInput.Slot name="right">
+                <span data-test-id={SLOT_TEST_ID}>unit</span>
+            </TextInput.Slot>
+        </TextInput>,
+    );
+    const component = wrapper.getByTestId(TEXT_INPUT_TEST_ID);
+
+    await expect(component.getByRole('textbox')).toHaveCSS('color', PRIMARY_COLOR);
+    await expect(component.getByTestId(SLOT_TEST_ID)).toHaveCSS('color', PRIMARY_COLOR);
+});
+
+test('render the right slot 8px from the end', async ({ mount }) => {
+    const wrapper = await mount(
+        <TextInput data-test-id={TEXT_INPUT_TEST_ID}>
+            <TextInput.Slot name="right">
+                <span data-test-id={SLOT_TEST_ID}>unit</span>
+            </TextInput.Slot>
+        </TextInput>,
+    );
+
+    await expect(wrapper.getByTestId(SLOT_TEST_ID).locator('..')).toHaveCSS('padding-right', '8px');
+});
+
+test('render the error icon 12px after the text and 8px from the end', async ({ mount }) => {
+    const wrapper = await mount(<TextInput status="error" data-test-id={TEXT_INPUT_TEST_ID} />);
+    const icon = wrapper.getByTestId(TEXT_INPUT_ERROR_ICON_TEST_ID);
+
+    await expect(icon).toHaveCSS('margin-left', '12px');
+    await expect(icon).toHaveCSS('margin-right', '8px');
 });

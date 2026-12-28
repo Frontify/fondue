@@ -13,4 +13,4 @@ export const ROOT_NAME = 'Root';
  * Pixels per indent level, used by headless-tree for drag-line offsets and reparent
  * hit-testing. `TreeRoot` hands it to `tree.module.scss` as `--tree-indent-step`.
  */
-export const INDENT_STEP_PX = 16;
+export const INDENT_STEP_PX = 20;

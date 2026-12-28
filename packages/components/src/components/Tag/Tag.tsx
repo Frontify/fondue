@@ -279,7 +279,7 @@ const TagActionButtons = ({
                     disabled={disabled}
                     onClick={onAddClick}
                 >
-                    <IconPlus size="16" />
+                    <IconPlus size="12" />
                 </button>
             )}
             {onDismiss && (
@@ -291,7 +291,7 @@ const TagActionButtons = ({
                     disabled={disabled}
                     onClick={onDismiss}
                 >
-                    <IconCross size="16" />
+                    <IconCross size="12" />
                 </button>
             )}
         </>

@@ -1,5 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { IconImage } from '@frontify/fondue-icons';
 import { expect, test } from '@playwright/experimental-ct-react';
 
 import { Tree } from '../Tree';
@@ -96,4 +97,36 @@ test.describe('TreeLoadingRow alignment', () => {
         expect(Math.abs(realChevronBox.x - loadingChevronBox.x)).toBeLessThan(0.5);
         expect(Math.abs(realIndentBox.x - loadingIndentBox.x)).toBeLessThan(0.5);
     });
+
+    for (const { mode, multiSelect, reorderable } of [
+        { mode: 'plain', multiSelect: false, reorderable: false },
+        { mode: 'multi-select reorderable', multiSelect: true, reorderable: true },
+    ]) {
+        test(`lines its label up with the label of a real row with an icon in a ${mode} tree`, async ({ mount }) => {
+            const component = await mount(
+                <Tree.Root multiSelect={multiSelect} reorderable={reorderable}>
+                    <Tree.Folder id="f" isExpanded>
+                        <Tree.FolderHeader>
+                            <Tree.Label>Folder</Tree.Label>
+                        </Tree.FolderHeader>
+                        <Tree.Item id="1">
+                            <Tree.Icon>
+                                <IconImage size={16} />
+                            </Tree.Icon>
+                            <Tree.Label>Sibling</Tree.Label>
+                        </Tree.Item>
+                        <Tree.Loading />
+                    </Tree.Folder>
+                </Tree.Root>,
+            );
+
+            const realLabelBox = await component.getByText('Sibling').boundingBox();
+            const loadingLabelBox = await component.locator('span[class*="loadingLabel"]').boundingBox();
+            if (realLabelBox === null || loadingLabelBox === null) {
+                throw new Error('the rows did not render their labels');
+            }
+
+            expect(loadingLabelBox.x).toBeCloseTo(realLabelBox.x);
+        });
+    }
 });

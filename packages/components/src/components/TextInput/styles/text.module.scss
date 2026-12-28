@@ -50,7 +50,6 @@
 
         .slot {
             cursor: default;
-            color: var(--color-secondary-default);
         }
 
         .slot:not([data-name='right']) {
@@ -66,6 +65,11 @@
     &:has(input:disabled) {
         border-color: var(--color-line-subtle);
         background-color: var(--color-container-disabled-default);
+
+        .slot,
+        .placeholder {
+            color: var(--color-container-disabled-on-disabled-container);
+        }
     }
 
     &[data-status='success'] {
@@ -135,7 +139,6 @@
     // Readonly styles
     &[readonly] {
         cursor: default;
-        color: var(--color-secondary-default);
         padding-inline-start: 0;
         padding-inline-end: 0;
         text-indent: 0px;
@@ -143,11 +146,7 @@
 
     &:disabled {
         cursor: text;
-        color: var(--color-disabled-default);
-    }
-
-    &:disabled ~ .slot {
-        color: var(--color-disabled-default);
+        color: var(--color-container-disabled-on-disabled-container);
     }
 }
 
@@ -170,7 +169,7 @@
     &[data-name='right'] {
         order: 0;
         margin-inline: 0px;
-        padding-inline-end: sizeToken.get(3);
+        padding-inline-end: sizeToken.get(2);
     }
 
     // 2 slots without any name should be implicitly ordered
@@ -185,7 +184,7 @@
     flex-shrink: 0;
     align-items: center;
     height: 100%;
-    margin-inline: sizeToken.get(3);
+    margin-inline: sizeToken.get(3) sizeToken.get(2);
     color: var(--color-success-default);
 }
 
@@ -194,7 +193,7 @@
     flex-shrink: 0;
     align-items: center;
     height: 100%;
-    margin-inline: sizeToken.get(3);
+    margin-inline: sizeToken.get(3) sizeToken.get(2);
     color: var(--color-error-default);
 }
 
