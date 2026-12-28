@@ -55,6 +55,8 @@ import {
     RTL_LINK_TEXT,
     SECTION_A_H1_COLOR,
     SECTION_B_H1_COLOR,
+    STYLED_ITEMS_DOCUMENT,
+    STYLED_TEXTS,
     UNKNOWN_STYLE_DOCUMENT,
     WRAPPING_LINK_DOCUMENT,
     WRAPPING_LINK_TEXT,
@@ -1246,6 +1248,77 @@ const textOffsetOf = (surface: Locator, text: string): Promise<number> =>
         return range.getBoundingClientRect().left - list.getBoundingClientRect().left;
     });
 
+const indentsIn = async (surface: Locator, texts: readonly string[]): Promise<string[]> => {
+    const looks = await markerLooksIn(surface, texts);
+    return looks.map(({ indent }) => roundedPx(indent));
+};
+
+const fontSizesIn = async (surface: Locator, texts: readonly string[]): Promise<string[]> => {
+    const sizes: string[] = [];
+    for (const text of texts) {
+        const look = await computedLookOf(surface.getByText(text, { exact: true }));
+        sizes.push(roundedPx(look['font-size']));
+    }
+    return sizes;
+};
+
+type Face = Pick<ComputedLook, 'font-family' | 'font-weight' | 'font-style'>;
+
+type ItemFaces = { marker: Face; text: Face };
+
+/** The face of the marker and of the text of the item with `text`. */
+const itemFacesOf = (surface: Locator, text: string): Promise<ItemFaces> =>
+    surface.getByText(text, { exact: true }).evaluate((paragraph) => {
+        const faceOf = (style: CSSStyleDeclaration): Face => ({
+            'font-family': style.fontFamily,
+            'font-weight': style.fontWeight,
+            'font-style': style.fontStyle,
+        });
+        const item = paragraph.parentElement;
+        if (item === null) {
+            throw new Error('A text outside a list item');
+        }
+        return { marker: faceOf(getComputedStyle(item, '::marker')), text: faceOf(getComputedStyle(paragraph)) };
+    });
+
+type StyledTextLook = Pick<ComputedLook, 'font-family' | 'font-size' | 'letter-spacing'>;
+
+const styledTextLookOf = async (surface: Locator, text: string): Promise<StyledTextLook> => {
+    const look = await computedLookOf(surface.getByText(text, { exact: true }));
+    return {
+        'font-family': look['font-family'],
+        'font-size': look['font-size'],
+        'letter-spacing': look['letter-spacing'],
+    };
+};
+
+/** A body size and leading that each differ from the document's own. */
+const LARGE_BODY_LOOK: TextLook = { fontSize: '20px', lineHeight: '1.6' };
+
+/** Room written in the text's line height and size: the text starts one line and 25px in. */
+const LINE_RELATIVE_BULLET_LOOK: BulletListLook = [
+    { indent: 'calc(1lh + 25px - calc(0.5lh - 0.175em))', gap: 'calc(0.5lh - 0.175em)' },
+];
+/** The 32px line of `LARGE_BODY_LOOK` plus 25px. */
+const LINE_RELATIVE_TEXT_OFFSET = 57;
+
+/** Fondue's indents, 1.5em and 2em, at the 20px of `LARGE_BODY_LOOK`. */
+const LARGE_BULLET_INDENT = '30px';
+const LARGE_NUMBER_INDENT = '40px';
+
+/** A body size relative to the document's 14px, and what it and Fondue's indents come to. */
+const RELATIVE_BODY_LOOK: TextLook = { fontSize: '1.2em' };
+const RELATIVE_TEXT_SIZE = '16.8px';
+const RELATIVE_BULLET_INDENT = '25.2px';
+const RELATIVE_NUMBER_INDENT = '33.6px';
+
+const STYLED_HEADING_LOOK: TextLook = { fontSize: '1.5em' };
+const STYLED_BODY_LOOK: TextLook = {
+    fontFamily: HOST_LOOK.fontFamily,
+    fontSize: '20px',
+    letterSpacing: HOST_LOOK.letterSpacing,
+};
+
 /** A check item as drawn: its list marker, its room, and where its checkbox starts, in px from the start edge of the surface's outermost check list. */
 type ComputedCheckItemLook = { marker: string; indent: string; gap: string; checkboxOffset: string };
 
@@ -1453,6 +1526,94 @@ test.describe('host styling of list markers', () => {
                 const marker = await markerLookOf(section, text);
                 expect(marker.size).toBe(itemSize);
             }
+        }
+    });
+
+    test('measures an indent and a gap written in lh and em against the body text', async ({ mount }) => {
+        const component = await mount(
+            <HostLooksPair
+                value={NESTED_LISTS_DOCUMENT}
+                body={LARGE_BODY_LOOK}
+                bulletLook={LINE_RELATIVE_BULLET_LOOK}
+            />,
+        );
+
+        for (const surface of SURFACES) {
+            const offset = await textOffsetOf(component.getByTestId(surface), BULLET_ITEMS[0]);
+            expect(offset).toBeCloseTo(LINE_RELATIVE_TEXT_OFFSET, 1);
+        }
+    });
+
+    test("scales Fondue's indents with the body size, at every depth", async ({ mount }) => {
+        const component = await mount(<HostLooksPair value={NESTED_LISTS_DOCUMENT} body={LARGE_BODY_LOOK} />);
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            expect(await indentsIn(section, BULLET_ITEMS)).toEqual(BULLET_ITEMS.map(() => LARGE_BULLET_INDENT));
+            expect(await indentsIn(section, NUMBERED_ITEMS)).toEqual(NUMBERED_ITEMS.map(() => LARGE_NUMBER_INDENT));
+        }
+    });
+
+    test('applies a relative body size once to the text and the indents, at every depth', async ({ mount }) => {
+        const component = await mount(<HostLooksPair value={NESTED_LISTS_DOCUMENT} body={RELATIVE_BODY_LOOK} />);
+        const texts = [...BULLET_ITEMS, ...NUMBERED_ITEMS];
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            expect(await fontSizesIn(section, texts)).toEqual(texts.map(() => RELATIVE_TEXT_SIZE));
+            expect(await indentsIn(section, BULLET_ITEMS)).toEqual(BULLET_ITEMS.map(() => RELATIVE_BULLET_INDENT));
+            expect(await indentsIn(section, NUMBERED_ITEMS)).toEqual(NUMBERED_ITEMS.map(() => RELATIVE_NUMBER_INDENT));
+        }
+    });
+
+    test('draws a bullet marker in the face of its item text under a body look', async ({ mount }) => {
+        const component = await mount(<HostLooksPair value={NESTED_LISTS_DOCUMENT} body={HOST_LOOK} />);
+
+        for (const surface of SURFACES) {
+            for (const text of BULLET_ITEMS) {
+                const faces = await itemFacesOf(component.getByTestId(surface), text);
+                expect(faces.text['font-family']).toBe(HOST_COMPUTED_LOOK['font-family']);
+                expect(faces.marker).toEqual(faces.text);
+            }
+        }
+    });
+
+    test('draws a text style in a list item as outside the list under a body look', async ({ mount }) => {
+        const component = await mount(
+            <HostStylingPair
+                value={STYLED_ITEMS_DOCUMENT}
+                look={{ body: STYLED_BODY_LOOK, heading3: STYLED_HEADING_LOOK }}
+            />,
+        );
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            for (const { outside, items } of Object.values(STYLED_TEXTS)) {
+                const expected = await styledTextLookOf(section, outside);
+                for (const text of items) {
+                    expect(await styledTextLookOf(section, text)).toEqual(expected);
+                }
+            }
+        }
+    });
+
+    test('keeps the room of check items and places the lists in them by the body size', async ({ mount }) => {
+        const component = await mount(<HostLooksPair value={CHECK_NESTED_LISTS_DOCUMENT} body={LARGE_BODY_LOOK} />);
+
+        for (const surface of SURFACES) {
+            const section = component.getByTestId(surface);
+            expect(await checkItemLookOf(section, CHECK_AROUND_TEXT)).toEqual(CHECK_ITEM);
+            // Its checkbox offset is measured from another list, so only its own room is compared.
+            expect(await checkItemLookOf(section, CHECK_IN_BULLET_TEXT)).toMatchObject({
+                marker: CHECK_ITEM.marker,
+                indent: CHECK_ITEM.indent,
+                gap: CHECK_ITEM.gap,
+            });
+            expect(await indentsIn(section, LISTS_AROUND_CHECK_ITEMS)).toEqual([
+                LARGE_BULLET_INDENT,
+                LARGE_BULLET_INDENT,
+            ]);
+            expect(await indentsIn(section, LISTS_IN_CHECK_ITEMS)).toEqual([LARGE_BULLET_INDENT, LARGE_NUMBER_INDENT]);
         }
     });
 
