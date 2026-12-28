@@ -210,7 +210,7 @@ export const TreeRow = ({
             >
                 {reorderable && (
                     <span className={styles.handle} aria-hidden>
-                        <IconGrabHandle size={16} />
+                        <IconGrabHandle size={12} />
                     </span>
                 )}
                 {checkboxProps && (

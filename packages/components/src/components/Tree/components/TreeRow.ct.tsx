@@ -204,3 +204,69 @@ test.describe('TreeRow renaming', () => {
         await expect(component.getByRole('textbox')).toHaveCount(0);
     });
 });
+
+test.describe('TreeRow sizing', () => {
+    test('renders the chevron, icon and handle at 12px with the icon 8px after the chevron', async ({ mount }) => {
+        const component = await mount(
+            <Tree.Root reorderable>
+                <Tree.Folder id="f">
+                    <Tree.FolderHeader>
+                        <Tree.Icon>
+                            <IconImage size={16} data-test-id="custom-icon" />
+                        </Tree.Icon>
+                        <Tree.Label>Folder</Tree.Label>
+                    </Tree.FolderHeader>
+                </Tree.Folder>
+            </Tree.Root>,
+        );
+        const chevronBox = await component.locator('span[class*="chevron"]').boundingBox();
+        const iconBox = await component.locator('span[class*="icon"]').boundingBox();
+        const svgBox = await component.getByTestId('custom-icon').boundingBox();
+        if (chevronBox === null || iconBox === null || svgBox === null) {
+            throw new Error('the row did not render its chevron and icon boxes');
+        }
+
+        for (const box of [chevronBox, iconBox, svgBox]) {
+            expect(box.width).toBeCloseTo(12);
+            expect(box.height).toBeCloseTo(12);
+        }
+        expect(iconBox.x - (chevronBox.x + chevronBox.width)).toBeCloseTo(8);
+        await expect(component.locator('span[class*="handle"]')).toHaveCSS('width', '12px');
+        await expect(component.locator('span[class*="handle"] svg')).toHaveCSS('width', '12px');
+    });
+
+    test('toggles a folder without selecting it from a click 1px outside the chevron box', async ({ mount, page }) => {
+        const expandCalls: boolean[] = [];
+        const selectCalls: boolean[] = [];
+        const component = await mount(
+            <Tree.Root>
+                <Tree.Folder
+                    id="f"
+                    onExpandChange={(isExpanded) => expandCalls.push(isExpanded)}
+                    onSelectChange={(isSelected) => selectCalls.push(isSelected)}
+                >
+                    <Tree.FolderHeader>
+                        <Tree.Label>Folder</Tree.Label>
+                    </Tree.FolderHeader>
+                    <Tree.Item id="child">
+                        <Tree.Label>Child</Tree.Label>
+                    </Tree.Item>
+                </Tree.Folder>
+            </Tree.Root>,
+        );
+        const chevronBox = await component.locator('span[class*="chevron"]').boundingBox();
+        if (chevronBox === null) {
+            throw new Error('the row did not render its chevron box');
+        }
+
+        await page.mouse.click(chevronBox.x - 1, chevronBox.y + chevronBox.height / 2);
+
+        await expect.poll(() => expandCalls).toEqual([true]);
+        expect(selectCalls).toEqual([]);
+
+        await component.getByText('Folder', { exact: true }).click();
+
+        await expect.poll(() => selectCalls).toEqual([true]);
+        expect(expandCalls).toEqual([true]);
+    });
+});

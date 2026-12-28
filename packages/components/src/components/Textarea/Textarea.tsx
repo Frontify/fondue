@@ -266,12 +266,12 @@ export const TextareaRoot = (
                 <div className={styles.tools}>
                     {status === 'success' && (
                         <div className={styles.success}>
-                            <IconCheckMark size={20} />
+                            <IconCheckMark size={16} />
                         </div>
                     )}
                     {status === 'error' && (
                         <div className={styles[status]}>
-                            <IconExclamationMarkTriangle size={20} />
+                            <IconExclamationMarkTriangle size={16} />
                         </div>
                     )}
                     {clearable && (

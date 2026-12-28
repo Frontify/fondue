@@ -10,7 +10,8 @@
     --tree-item-padding: #{sizeToken.get(2)};
     --tree-gap: #{sizeToken.get(1)};
     --tree-indent-base: 6px;
-    --tree-handle-size: 16px;
+    --tree-handle-size: 12px;
+    --tree-checkbox-size: #{sizeToken.get(4)};
     /* Inline start of a level-0 row's chevron. */
     --tree-chevron-start: calc(
         var(--tree-item-border) + var(--tree-item-padding) + var(--tree-indent-base) + var(--tree-gap)
@@ -143,21 +144,41 @@
 }
 
 .chevron {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 16px;
-    height: 16px;
+    width: 12px;
+    height: 12px;
+    margin-inline-end: sizeToken.get(1);
     color: var(--color-primary-default);
+
+    /* Keeps a 16px pointer target around the 12px box. */
+    &::before {
+        content: '';
+        position: absolute;
+        inset: -2px;
+    }
+
+    /* Keeps the glyph above the pointer target, so it stays the element a click hits. */
+    > svg {
+        position: relative;
+    }
 }
 
 .icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 18px;
-    height: 18px;
+    width: 12px;
+    height: 12px;
     color: var(--color-primary-default);
+
+    /* Consumers pass icons sized for a larger box. */
+    > svg {
+        width: 12px;
+        height: 12px;
+    }
 }
 
 .labelGroup {
@@ -241,9 +262,9 @@
     pointer-events: none;
     z-index: 1;
 
-    /* In multi-select the handle and the checkbox (same size) each take a column. */
+    /* In multi-select the handle and the checkbox each take a column. */
     &[data-multi-select='true'] {
-        --tree-drag-line-columns: calc(2 * (var(--tree-handle-size) + var(--tree-gap)));
+        --tree-drag-line-columns: calc(var(--tree-handle-size) + var(--tree-checkbox-size) + 2 * var(--tree-gap));
     }
 
     /* Root-level drops have no target folder to align with — span the full tree width.
@@ -282,12 +303,18 @@
     border-color: transparent;
 }
 
+.checkboxPlaceholder {
+    flex: none;
+    width: var(--tree-checkbox-size);
+    height: var(--tree-checkbox-size);
+}
+
 .spinner {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 16px;
-    height: 16px;
+    width: 12px;
+    height: 12px;
 }
 
 .loadingLabel {

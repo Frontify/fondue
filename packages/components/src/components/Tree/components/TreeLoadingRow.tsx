@@ -24,7 +24,7 @@ export const TreeLoadingRow = ({ level, multiSelect, reorderable }: TreeLoadingR
             >
                 {/* Empty slots mirror `.item`'s grid columns so the label lines up with real rows. */}
                 {reorderable && <span className={styles.handle} aria-hidden />}
-                {multiSelect && <span className={styles.spinner} aria-hidden />}
+                {multiSelect && <span className={styles.checkboxPlaceholder} aria-hidden />}
                 <span className={styles.indent} aria-hidden />
                 <span className={styles.chevron} aria-hidden />
                 <span className={styles.spinner} aria-hidden>

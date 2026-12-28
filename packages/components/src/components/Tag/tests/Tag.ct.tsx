@@ -97,7 +97,7 @@ test('should render correct cross icon size', async ({ mount }) => {
     const wrapper = await mount(<Tag onDismiss={() => {}}>{TAG_TEXT}</Tag>);
     const component = wrapper.locator('div').first();
     const icon = await component.locator('svg').getAttribute('width');
-    expect(icon).toBe('16');
+    expect(icon).toBe('12');
 });
 
 test('should render lang on the element holding the content', async ({ mount }) => {
@@ -107,4 +107,40 @@ test('should render lang on the element holding the content', async ({ mount }) 
         </Tag>,
     );
     await expect(wrapper.getByTestId('tag-root')).toHaveAttribute('lang', 'fr-CH');
+});
+
+test('should render the text in medium weight', async ({ mount }) => {
+    const wrapper = await mount(<Tag>{TAG_TEXT}</Tag>);
+    await expect(wrapper.getByTestId('tag')).toHaveCSS('font-weight', '500');
+});
+
+test('should apply the small paddings', async ({ mount }) => {
+    const wrapper = await mount(<Tag size="small">{TAG_TEXT}</Tag>);
+    const content = wrapper.getByTestId('tag');
+    await expect(content).toHaveCSS('padding-top', '2px');
+    await expect(content).toHaveCSS('padding-bottom', '2px');
+    await expect(content).toHaveCSS('padding-left', '4px');
+    await expect(content).toHaveCSS('padding-right', '8px');
+});
+
+for (const [size, actionWidth] of [
+    ['default', '24px'],
+    ['small', '20px'],
+] as const) {
+    test(`should size the action button and the space before it in a ${size} tag`, async ({ mount }) => {
+        const wrapper = await mount(
+            <Tag size={size} onDismiss={() => {}}>
+                {TAG_TEXT}
+            </Tag>,
+        );
+        const content = wrapper.getByTestId('tag');
+        await expect(content).toHaveCSS('padding-right', '2px');
+        await expect(content).toHaveCSS('margin-right', '0px');
+        await expect(wrapper.getByRole('button', { name: 'Dismiss' })).toHaveCSS('width', actionWidth);
+    });
+}
+
+test('should render the add icon at 12px', async ({ mount }) => {
+    const wrapper = await mount(<Tag onAddClick={() => {}}>{TAG_TEXT}</Tag>);
+    await expect(wrapper.locator('button svg')).toHaveCSS('width', '12px');
 });
